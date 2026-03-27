@@ -715,6 +715,7 @@ def _generate_high_res_curve(
     curve_colors: List = None,
     smooth: bool = True,
     style: Dict[str, Any] = None,
+    style_name: str = None,
 ) -> str:
     """Génère une courbe haute résolution avec rendu haute qualité.
 
@@ -776,11 +777,25 @@ def _generate_high_res_curve(
     from core.plot_layout import create_flexible_figure
     from core.branding import add_branding_header
     
-    # Mapper le style vers un profil si possible, sinon STANDARD
+    # Mapper le style vers un profil HydroPilot GridSpec (STANDARD, ARTICLE, THESE, MINIMAL)
     profile = "STANDARD"
-    if style and not style.get("layout", {}).get("show_header", True):
-        profile = "MINIMAL"
-    
+    if style_name and style_name.upper() in ["STANDARD", "ARTICLE", "THESE", "MINIMAL"]:
+        profile = style_name.upper()
+    elif style:
+        layout = style.get("layout", {})
+        sh = layout.get("show_header", True)
+        sf = layout.get("show_footer", True)
+        sl = layout.get("show_legend", True)
+        
+        if not sh and not sf and not sl:
+            profile = "MINIMAL"
+        elif not sh and not sf and sl:
+            profile = "ARTICLE"
+        elif not sh and sf and sl:
+            profile = "THESE"
+        elif sh and sf and sl:
+            profile = "STANDARD"
+
     axes_dict = create_flexible_figure(profile=profile, figsize=(8, 6), dpi=save_dpi)
     fig = axes_dict["fig"]
     ax = axes_dict["map"] # Zone graphique principale

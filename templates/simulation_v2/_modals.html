@@ -1,0 +1,120 @@
+    <!-- Modal pour affichage interactif des figures -->
+    <div class="modal fade" id="figureModal" tabindex="-1" aria-labelledby="figureModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="figureModalLabel">Figure</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="position: relative; overflow: hidden; background: #f5f5f5;">
+                    <div class="toolbar mb-3 d-flex gap-2 justify-content-center align-items-center flex-wrap">
+                        <button class="btn btn-sm btn-primary" onclick="zoomIn()" title="Zoom avant">
+                            <i class="fas fa-search-plus"></i> Zoom +
+                        </button>
+                        <button class="btn btn-sm btn-primary" onclick="zoomOut()" title="Zoom arrière">
+                            <i class="fas fa-search-minus"></i> Zoom -
+                        </button>
+                        <button class="btn btn-sm btn-primary" onclick="centerFigure()" title="Centrer">
+                            <i class="fas fa-crosshairs"></i> Centrer
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="printFigure()" title="Imprimer">
+                            <i class="fas fa-print"></i> Imprimer
+                        </button>
+                        <button class="btn btn-sm btn-info" onclick="copyToClipboard()" title="Copier dans le presse-papier">
+                            <i class="fas fa-copy"></i> Copier
+                        </button>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="exportStyleSelect" class="fw-bold mb-0" style="font-size:0.85rem;">Style :</label>
+                            <select id="exportStyleSelect" class="form-select form-select-sm" style="width:220px;" onchange="onStyleSelectChange(this.value)">
+                                <option value="" disabled>Chargement...</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="toggleStyleCustomizer()" id="customizeStyleBtn" title="Personnaliser le style">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="exportForPublication()" title="Exporter avec le style sélectionné">
+                                <i class="fas fa-print"></i> Exporter
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panneau de personnalisation du style -->
+                    <div id="styleCustomizer" class="d-none mb-3 p-3 rounded" style="background:#fff; border:1px solid #dee2e6;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 fw-bold"><i class="fas fa-sliders-h me-2"></i>Personnaliser le style</h6>
+                            <button class="btn btn-sm btn-outline-danger" onclick="resetStyleOverrides()">
+                                <i class="fas fa-undo me-1"></i>Réinitialiser
+                            </button>
+                        </div>
+                        <div class="row g-3">
+                            <!-- Colonne 1 : Mise en page -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold mb-2">Mise en page</label>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="overrideShowTitle">
+                                    <label class="form-check-label" for="overrideShowTitle">Afficher le titre</label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="overrideShowHeader">
+                                    <label class="form-check-label" for="overrideShowHeader">Afficher l'en-tête</label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="overrideShowFooter">
+                                    <label class="form-check-label" for="overrideShowFooter">Afficher le pied de page</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="overrideShowBranding">
+                                    <label class="form-check-label" for="overrideShowBranding">Afficher le branding</label>
+                                </div>
+                            </div>
+                            <!-- Colonne 2 : Qualité image -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold mb-2">Qualité image</label>
+                                <div class="mb-2">
+                                    <label for="overrideDpi" class="form-label" style="font-size:0.85rem;">Résolution (DPI)</label>
+                                    <select id="overrideDpi" class="form-select form-select-sm">
+                                        <option value="150">150 DPI (écran)</option>
+                                        <option value="200">200 DPI (standard)</option>
+                                        <option value="300">300 DPI (impression)</option>
+                                        <option value="600">600 DPI (haute qualité)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-0">
+                                    <label for="overrideBgColor" class="form-label" style="font-size:0.85rem;">Couleur de fond</label>
+                                    <input type="color" id="overrideBgColor" class="form-control form-control-sm form-control-color" value="#ffffff" title="Couleur de fond">
+                                </div>
+                            </div>
+                            <!-- Colonne 3 : Langue et polices -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold mb-2">Langue & Polices</label>
+                                <div class="mb-2">
+                                    <label for="overrideLocale" class="form-label" style="font-size:0.85rem;">Langue</label>
+                                    <select id="overrideLocale" class="form-select form-select-sm">
+                                        <option value="fr">Français</option>
+                                        <option value="en">English</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="overrideFontFamily" class="form-label" style="font-size:0.85rem;">Police</label>
+                                    <select id="overrideFontFamily" class="form-select form-select-sm">
+                                        <option value="DejaVu Sans">DejaVu Sans</option>
+                                        <option value="Arial">Arial</option>
+                                        <option value="Times New Roman">Times New Roman</option>
+                                        <option value="Calibri">Calibri</option>
+                                        <option value="Verdana">Verdana</option>
+                                    </select>
+                                </div>
+                                <div class="mb-0">
+                                    <label for="overrideTitleSize" class="form-label" style="font-size:0.85rem;">Taille titre</label>
+                                    <input type="number" id="overrideTitleSize" class="form-control form-control-sm" value="12" min="8" max="24" step="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="figureContainer" style="overflow: auto; height: 70vh; min-height: 60vh; text-align: center; cursor: grab;">
+                        <img id="figureImage" src="" alt="Figure" style="display: block; margin: 0 auto;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>

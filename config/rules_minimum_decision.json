@@ -1,0 +1,19 @@
+{
+  "decision_status_rule": {
+    "required_inputs": [
+      "inp_model",
+      "pressure_timeseries_min_3_points",
+      "inlet_flow_timeseries",
+      "hourly_demand_pattern"
+    ],
+    "if_all_present": "admissible_exploitation",
+    "else": "indicatif_uniquement"
+  },
+  "thresholds_default": {
+    "pressure_min_m": 20.0,
+    "pressure_max_m": 60.0,
+    "velocity_min_m_s": 0.30,
+    "velocity_max_m_s": 2.00
+  },
+  "minimum_calibration_window_h": 24
+}

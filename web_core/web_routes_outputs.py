@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""
+Routes Flask pour la gestion des outputs (cartes, courbes, rapports).
+"""
+
+import io
+import os
+import zipfile
+from pathlib import Path
+
+from flask import jsonify, render_template, send_file, send_from_directory
+
+
+def register_outputs_routes(app):
+    """Enregistre les routes d'accès aux outputs."""
+
+    @app.route('/static/curves/<project_id>/<filename>')
+    def serve_curve(project_id, filename):
+        """Servir les fichiers de courbes générés."""
+        try:
+            project_path = f'projects/{project_id}'
+            curves_dir = f'{project_path}/outputs/courbes/pression_vitesse'
+            file_path = f'{curves_dir}/{filename}'
+
+            if os.path.exists(file_path):
+                return send_file(file_path)
+            return "Fichier non trouvé", 404
+
+        except Exception as e:
+            return str(e), 500
+
+    @app.route('/download_curves/<project_id>')
+    def download_curves(project_id):
+        """Télécharger tous les fichiers de courbes générés."""
+        try:
+            project_path = f'projects/{project_id}'
+            curves_dir = f'{project_path}/outputs/courbes/pression_vitesse'
+
+            if not os.path.exists(curves_dir):
+                return "Aucune courbe disponible", 404
+
+            zip_buffer = io.BytesIO()
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                for root, dirs, files in os.walk(curves_dir):
+                    for file in files:
+                        file_path = os.path.join(root, file)
+                        zip_file.write(file_path, file)
+
+            zip_buffer.seek(0)
+
+            return send_file(
+                zip_buffer,
+                mimetype='application/zip',
+                as_attachment=True,
+                download_name=f'courbes_{project_id}.zip'
+            )
+
+        except Exception as e:
+            return str(e), 500
+
+    @app.route('/download_maps/<project_id>')
+    def download_maps(project_id):
+        """Télécharger tous les fichiers de cartes générés."""
+        try:
+            project_path = f'projects/{project_id}'
+            maps_dir = f'{project_path}/outputs/cartes'
+
+            if not os.path.exists(maps_dir):
+                return "Aucune carte disponible", 404
+
+            zip_buffer = io.BytesIO()
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                for root, dirs, files in os.walk(maps_dir):
+                    for file in files:
+                        file_path = os.path.join(root, file)
+                        zip_file.write(file_path, file)
+
+            zip_buffer.seek(0)
+
+            return send_file(
+                zip_buffer,
+                mimetype='application/zip',
+                as_attachment=True,
+                download_name=f'cartes_{project_id}.zip'
+            )
+
+        except Exception as e:
+            return str(e), 500
+
+    @app.route('/projects/<project_id>/outputs/<path:filename>')
+    def serve_project_outputs(project_id, filename):
+        """Servir les fichiers de outputs d'un projet (cartes, courbes, etc.)."""
+        try:
+            project_path = f'projects/{project_id}'
+            file_path = f'{project_path}/outputs/{filename}'
+
+            if os.path.exists(file_path):
+                return send_file(file_path)
+            return "Fichier non trouvé", 404
+
+        except Exception as e:
+            return str(e), 500
+
+    @app.route('/outputs/<project_id>/<path:filename>')
+    def serve_outputs(project_id, filename):
+        """Sert les fichiers outputs (cartes, courbes, rapports)."""
+        try:
+            outputs_path = f'projects/{project_id}/outputs'
+            if not os.path.exists(outputs_path):
+                return "Dossier outputs non trouvé", 404
+
+            return send_from_directory(outputs_path, filename)
+        except Exception as e:
+            return f"Erreur: {str(e)}", 500
+
+    @app.route('/get_outputs_list/<project_id>')
+    def get_outputs_list(project_id):
+        """Retourne la liste des fichiers outputs disponibles."""
+        try:
+            outputs_path = Path(f'projects/{project_id}/outputs')
+
+            if not outputs_path.exists():
+                return jsonify({'cartes': [], 'courbes': [], 'rapports': [], 'logs': []})
+
+            result = {'cartes': [], 'courbes': [], 'rapports': [], 'logs': []}
+            
+            # Get all PNG files recursively from outputs directory
+            if outputs_path.exists():
+                for img_file in outputs_path.rglob('*.png'):
+                    rel_path = img_file.relative_to(outputs_path)
+                    folder_name = rel_path.parts[0] if rel_path.parts else 'autres'
+                    file_ext = img_file.suffix.lower()
+                    
+                    # Determine category based on folder
+                    if folder_name in ['cartes', 'courbes']:
+                        category = folder_name
+                    else:
+                        category = 'courbes'  # Default to courbes for subfolders
+                    
+                    is_image = file_ext in ['.png', '.jpg', '.jpeg', '.svg']
+                    file_entry = {
+                        'name': img_file.stem.replace('_', ' ').title(),
+                        'path': str(rel_path).replace('\\', '/'),
+                        'category': category,
+                        'type': 'image' if is_image else 'document',
+                        'url': f'/outputs/{project_id}/{str(rel_path).replace(chr(92), "/")}',
+                        'size': img_file.stat().st_size
+                    }
+                    
+                    # Add to appropriate category
+                    if category in result:
+                        result[category].append(file_entry)
+                    else:
+                        result['courbes'].append(file_entry)
+            
+            # Rapports et logs
+            for category in ['rapports', 'logs']:
+                category_path = outputs_path / category
+                if category_path.exists():
+                    for file in category_path.rglob('*'):
+                        if file.is_file():
+                            rel_path = file.relative_to(outputs_path)
+                            result[category].append({
+                                'name': file.stem.replace('_', ' ').title(),
+                                'path': str(rel_path).replace('\\', '/'),
+                                'category': category,
+                                'type': 'document',
+                                'url': f'/outputs/{project_id}/{str(rel_path).replace(chr(92), "/")}',
+                                'size': file.stat().st_size
+                            })
+
+            return jsonify(result)
+
+        except Exception as e:
+            return jsonify({'cartes': [], 'courbes': [], 'rapports': [], 'logs': [], 'error': str(e)})
+
+    @app.route('/generate_pressure_loss_profiles/<project_id>')
+    def generate_pressure_loss_profiles(project_id):
+        """Génère les profils de pertes de charge (PDC) pour un projet."""
+        try:
+            from core.pressure_loss_profiles import generate_all_pressure_loss_profiles
+
+            project_path = Path(f'projects/{project_id}')
+            if not project_path.exists():
+                return jsonify({'error': 'Projet non trouvé'}), 404
+
+            output_dir = project_path / 'outputs' / 'courbes' / 'pression_vitesse'
+            generated = generate_all_pressure_loss_profiles(
+                project_path,
+                output_dir=output_dir,
+                max_profiles=5,
+                show_pressure=True,
+                show_segments=True,
+            )
+
+            files_info = []
+            for f in generated:
+                rel_path = f.relative_to(project_path / 'outputs')
+                files_info.append({
+                    'name': f.stem.replace('_', ' ').title(),
+                    'path': str(rel_path).replace('\\', '/'),
+                    'url': f'/outputs/{project_id}/{str(rel_path).replace(chr(92), "/")}',
+                    'size': f.stat().st_size,
+                })
+
+            return jsonify({
+                'success': True,
+                'count': len(generated),
+                'files': files_info,
+            })
+
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/get_pressure_loss_data/<project_id>')
+    def get_pressure_loss_data(project_id):
+        """Retourne les données de profils PDC pour un projet (JSON)."""
+        try:
+            from core.pressure_loss_profiles import load_profiles_from_csv
+
+            project_path = Path(f'projects/{project_id}')
+            csv_dir = project_path / 'outputs' / 'courbes' / 'pression_vitesse'
+
+            if not csv_dir.exists():
+                return jsonify({'error': 'Aucune donnée de profil disponible'}), 404
+
+            all_data = {}
+            for csv_file in sorted(csv_dir.glob('profils_chute_pression*.csv')):
+                try:
+                    data = load_profiles_from_csv(csv_file)
+                    if data['profile_count'] > 0:
+                        key = csv_file.stem
+                        # Simplifier pour le JSON
+                        sources_summary = {}
+                        for src, profiles in data['sources'].items():
+                            sources_summary[src] = [
+                                {
+                                    'cible': p['cible'],
+                                    'max_chute': round(p['max_chute'], 3),
+                                    'longueur_km': round(p['longueur_km'], 3),
+                                    'taux_m_km': round(p['max_chute'] / p['longueur_km'], 2) if p['longueur_km'] > 0 else 0,
+                                    'n_points': len(p['rows']),
+                                    'rows': [
+                                        {
+                                            'noeud': r['noeud'],
+                                            'segment': r['segment'],
+                                            'distance_km': round(r['distance_km'], 3),
+                                            'pression_m': round(r['pression_m'], 3),
+                                            'chute_pression_m': round(r['chute_pression_m'], 3),
+                                        }
+                                        for r in p['rows']
+                                    ],
+                                }
+                                for p in profiles
+                            ]
+                        all_data[key] = {
+                            'scenario': data['scenario'],
+                            'profile_count': data['profile_count'],
+                            'sources': sources_summary,
+                        }
+                except Exception:
+                    continue
+
+            return jsonify(all_data)
+
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/outputs_viewer/<project_id>')
+    def outputs_viewer(project_id):
+        """Visualiseur des outputs (cartes, courbes, rapports)."""
+        project_path = f'projects/{project_id}'
+        if not os.path.exists(project_path):
+            return "Projet non trouvé", 404
+
+        return render_template('outputs_viewer.html', project_id=project_id)

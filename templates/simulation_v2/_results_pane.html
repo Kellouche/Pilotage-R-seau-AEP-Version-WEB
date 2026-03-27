@@ -1,0 +1,379 @@
+﻿                <!-- CONTENU VISIBLE PAR DÉFAUT : Aucun résultat -->
+                <div id="noResultsBlock">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Aucun résultat disponible.</strong>
+                        <br>Lancez une simulation depuis l'onglet <strong>Configuration</strong>.
+                    </div>
+                </div>
+
+                <!-- CONTENU EN COURS DE CHARGEMENT -->
+                <div id="loadingResultsBlock" style="display: none;">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <h5 class="mt-3">Résultats en cours de chargement...</h5>
+                        <p class="text-muted">Veuillez patienter pendant la préparation des données.</p>
+                    </div>
+                </div>
+
+                <!-- CONTENU APRÈS SIMULATION : Résultats -->
+                <div id="resultsContent" style="display: none;">
+                        <div class="mb-4">
+                            <h4>Indicateurs de Simulation</h4>
+                            <div id="simulationModeDisplay"></div>
+                            <div id="inpSourceDisplay" class="mt-2"></div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-lg-7">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="kpi-card" style="padding: 0.75rem;">
+                                            <div class="kpi-label" style="font-size: 0.85rem;">Verdict Global</div>
+                                            <div class="kpi-value" id="kpiVerdict" style="font-size: 1.5rem;">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="kpi-card" style="padding: 0.75rem;">
+                                            <div class="kpi-label" style="font-size: 0.85rem;">Heure Critique</div>
+                                            <div class="kpi-value" id="kpiCriticalHour" style="font-size: 1.5rem;">-<span class="kpi-unit">h</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card" style="border-left: 4px solid #dc3545;">
+                                            <div class="card-body" style="padding: 0.75rem;">
+                                                <h6 class="mb-2" style="font-size: 0.9rem; color: #6c757d;">Analyse Pression</h6>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <small class="text-muted">Conformité</small>
+                                                        <div class="h4 mb-0" id="kpiPressureConformity">-<span class="kpi-unit">%</span></div>
+                                                    </div>
+                                                    <div class="text-end">
+                                                        <small class="text-muted">Non-Conformes</small>
+                                                        <div class="h4 mb-0" id="kpiNodesUnderPressure">-</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card" style="border-left: 4px solid #ffc107;">
+                                            <div class="card-body" style="padding: 0.75rem;">
+                                                <h6 class="mb-2" style="font-size: 0.9rem; color: #6c757d;">Analyse Vitesse</h6>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <small class="text-muted">Conformité</small>
+                                                        <div class="h4 mb-0" id="kpiVelocityConformity">-<span class="kpi-unit">%</span></div>
+                                                    </div>
+                                                    <div class="text-end">
+                                                        <small class="text-muted">Non-Conformes</small>
+                                                        <div class="h4 mb-0" id="kpiNodesVelocityNC">-</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="card h-100" style="border-left: 4px solid #0d6efd;">
+                                    <div class="card-body" style="padding: 0.9rem;">
+                                        <h6 class="mb-3" style="font-size: 0.95rem; color: #495057;">
+                                            <i class="fas fa-sliders-h me-2 text-primary"></i>Paramètres appliqués
+                                        </h6>
+                                        <div id="paramsUsedSummary"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sous-onglets Résultats -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <ul class="nav nav-pills" id="resultsSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="kpi-subtab" data-bs-toggle="tab" data-bs-target="#kpiSubPane" type="button" role="tab">
+                                        <i class="fas fa-tachometer-alt me-1"></i>KPI / Indicateurs
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="kpi-board-subtab" data-bs-toggle="tab" data-bs-target="#kpiBoardSubPane" type="button" role="tab">
+                                        <i class="fas fa-layer-group me-1"></i>Tableau KPI
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="agents-subtab" data-bs-toggle="tab" data-bs-target="#agentsSubPane" type="button" role="tab">
+                                        <i class="fas fa-users-cog me-1"></i>Actions Agents
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="figures-subtab" data-bs-toggle="tab" data-bs-target="#figuresSubPane" type="button" role="tab">
+                                        <i class="fas fa-chart-line me-1"></i>Figures
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="reports-subtab" data-bs-toggle="tab" data-bs-target="#reportsSubPane" type="button" role="tab">
+                                        <i class="fas fa-file-alt me-1"></i>Rapports
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="critical-paths-subtab" data-bs-toggle="tab" data-bs-target="#criticalPathsSubPane" type="button" role="tab">
+                                        <i class="fas fa-route me-1"></i>Chemins Critiques
+                                    </button>
+                                </li>
+                            </ul>
+                            <div class="btn-group">
+                                <a class="btn btn-sm btn-outline-primary" href="#" onclick="downloadAllCurves(); return false;">
+                                    <i class="fas fa-download me-1"></i>Courbes (ZIP)
+                                </a>
+                                <a class="btn btn-sm btn-outline-success" href="#" onclick="downloadAllMaps(); return false;">
+                                    <i class="fas fa-download me-1"></i>Cartes (ZIP)
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="resultsSubTabContent">
+                            <div class="tab-pane fade show active" id="kpiSubPane" role="tabpanel">
+                                <h5>Détails des Indicateurs</h5>
+                                <div id="kpiDetailsContent"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="kpiBoardSubPane" role="tabpanel">
+                                <div class="kpi-dashboard">
+                                    <div class="kpi-dashboard-header">
+                                        <div>
+                                            <h5>Tableau de bord KPI</h5>
+                                            <div class="kpi-dashboard-subtitle">
+                                                Suivi consolidé des KPI Service, Hydraulique, Vitesse/Risque et Comparatif Futur.
+                                            </div>
+                                        </div>
+                                        <div class="kpi-dashboard-meta" id="kpiDashboardMeta"></div>
+                                    </div>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-lg-4">
+                                            <div class="kpi-table-card">
+                                                <h6>Conformité Pression</h6>
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <div class="chart-wrap d-flex justify-content-center" style="min-height: 140px;">
+                                                            <canvas id="kpiGaugeChart"></canvas>
+                                                        </div>
+                                                        <div class="text-center small text-muted mt-1">Temporelle</div>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <div class="chart-wrap d-flex justify-content-center" style="min-height: 140px;">
+                                                            <canvas id="kpiGaugeSpatialChart"></canvas>
+                                                        </div>
+                                                        <div class="text-center small text-muted mt-1">Spatiale</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="kpi-table-card">
+                                                <h6>Histogramme non-conformités</h6>
+                                                <div class="chart-wrap d-flex justify-content-center" style="min-height: 180px;">
+                                                    <canvas id="kpiBarChart"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="kpi-table-card">
+                                                <h6>Sparklines pression & vitesse</h6>
+                                                <div class="chart-wrap d-flex justify-content-center" style="min-height: 180px;">
+                                                    <canvas id="kpiSparkChart"></canvas>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="kpi-dashboard-grid" id="kpiDashboardGrid"></div>
+                                    <div class="row g-3">
+                                        <div class="col-lg-6">
+                                            <div class="kpi-table-card">
+                                                <h6>Non-conformités pression (Top)</h6>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-hover" id="kpiPressureTable">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Nœud</th>
+                                                                <th>Sous (%)</th>
+                                                                <th>Sur (%)</th>
+                                                                <th>Min (m)</th>
+                                                                <th>Max (m)</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody></tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-6">
+                                            <div class="kpi-table-card">
+                                                <h6>Non-conformités vitesse (Top)</h6>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-hover" id="kpiVelocityTable">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Nœud</th>
+                                                                <th>Bas</th>
+                                                                <th>Haut</th>
+                                                                <th>Vitesse moy.</th>
+                                                                <th>Pas</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody></tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="kpi-table-card">
+                                                <h6>Variantes futures (comparatif)</h6>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-hover" id="kpiVariantsTable">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Variante</th>
+                                                                <th>Score</th>
+                                                                <th>Pression max (%)</th>
+                                                                <th>Pression moyenne (%)</th>
+                                                                <th>Vitesse max (%)</th>
+                                                                <th>Vitesse moyenne (%)</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody></tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="agentsSubPane" role="tabpanel">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Actions Multi-Agents</strong> - Recommandations générées par les agents hydrauliques pour améliorer les performances du réseau.
+                                </div>
+
+                                <!-- Conférence des Agents -->
+                                <div id="agentConferenceCard" class="card mb-4" style="display: none;">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Conférence des Agents (Échange Multi-Agents)</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="agentDialogueContent">
+                                            <p class="text-muted">Aucun échange structuré disponible.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Thèse des Agents -->
+                                <div id="agentThesesCard" class="card mb-4" style="display: none;">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Thèse des Agents (Preuve → Action → Impact)</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="agentThesesContent">
+                                            <p class="text-muted">Aucune thèse agent disponible.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="agentConsensusCard" class="card mb-4" style="display: none;">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fas fa-handshake me-2"></i>Consensus des Agents</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6>Verdict Global</h6>
+                                                <div class="h3" id="agentConsensusVerdict">-</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6>Agents Actifs</h6>
+                                                <div id="agentVotesList"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="agentActionsTimeline"></div>
+
+                                <div id="noAgentActions" class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Aucune action agent disponible. Lancez une simulation pour générer des recommandations.
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="figuresSubPane" role="tabpanel">
+                                <h5>Cartes et Courbes</h5>
+                                <div class="figure-grid" id="figuresGrid"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="reportsSubPane" role="tabpanel">
+                                <h5>Rapports Générés</h5>
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" id="reportSearch" placeholder="Rechercher un rapport...">
+                                </div>
+                                <div class="btn-group mb-3" role="group">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-filter="all">Tous</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-filter="audit">Audit</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-filter="decision">Décision</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-filter="autre">Autre</button>
+                                </div>
+                                <div class="report-list" id="reportsList"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="criticalPathsSubPane" role="tabpanel">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Analyse des Chemins Hydrauliques Critiques</strong> - Identification automatique des conduites limitantes (goulots d'étranglement) avec recommandations d'actions.
+                                </div>
+                                <div id="criticalPathMapBlock" class="card mb-3" style="display: none;">
+                                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Vue Réseau du Chemin Critique</h6>
+                                        <select id="criticalPathSelector" class="form-select form-select-sm" style="max-width: 320px;"></select>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="criticalPathMapSummary" class="alert alert-warning py-2 mb-3"></div>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomCriticalPathMap(1.2)">
+                                                <i class="fas fa-search-plus me-1"></i>Zoom +
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomCriticalPathMap(1 / 1.2)">
+                                                <i class="fas fa-search-minus me-1"></i>Zoom -
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetCriticalPathMapView()">
+                                                <i class="fas fa-crosshairs me-1"></i>Recentrer
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="printCriticalPathMap()">
+                                                <i class="fas fa-print me-1"></i>Imprimer
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="downloadCriticalPathMapPng()">
+                                                <i class="fas fa-download me-1"></i>PNG
+                                            </button>
+                                        </div>
+                                        <div id="criticalPathViewport" style="width: 100%; min-height: 320px; overflow: hidden; background: #f8fafc; border: 1px solid #dee2e6; border-radius: 8px; cursor: grab;">
+                                            <svg id="criticalPathSvg" viewBox="0 0 1200 420" style="width: 100%; height: 420px; display: block;">
+                                                <g id="criticalPathMapTransform"></g>
+                                            </svg>
+                                        </div>
+                                        <div class="mt-2 small text-muted">
+                                            Gris: réseau de fond |
+                                            Rouge: chemin critique |
+                                            Jaune: conduite limitante
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="criticalPathsContent">
+                                    <p class="text-muted">Aucune analyse disponible. Lancez une simulation pour générer l'analyse des chemins critiques.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>

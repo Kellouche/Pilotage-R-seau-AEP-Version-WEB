@@ -1,0 +1,18 @@
+{
+  "profile": "normal",
+  "inp": "data/modele_reseau_minimum.inp",
+  "mode_pompe": "speed",
+  "time_step_s": 3600,
+  "max_rounds": 2,
+  "comparatif_scope": "demand-only",
+  "seuil": 20.0,
+  "seuil_max": 60.0,
+  "seuil_vitesse_min": 0.30,
+  "seuil_vitesse_max": 2.00,
+  "seuil_recurrence_pression": 0.25,
+  "seuil_recurrence_energie": 0.25,
+  "seuil_recurrence_vitesse": 0.25,
+  "skip_courbes": false,
+  "skip_audit_hydraulique": false,
+  "console_compact": true
+}

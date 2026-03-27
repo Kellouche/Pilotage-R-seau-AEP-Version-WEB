@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HydroPilot - Visualiseur de Outputs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        .output-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+        .output-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .file-item {
+            transition: all 0.2s ease;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+        .file-item:hover {
+            background-color: #f8f9fa;
+        }
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            margin-right: 1rem;
+        }
+        .image-icon { background-color: #e3f2fd; color: #1976d2; }
+        .document-icon { background-color: #fff3e0; color: #f57c00; }
+        .csv-icon { background-color: #e8f5e8; color: #4caf50; }
+        .pdf-icon { background-color: #fce4ec; color: #e91e63; }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .modal-body img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-water me-2"></i>HydroPilot
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                    </li>
+                </ul>
+                <span class="navbar-text text-light">
+                    <i class="fas fa-user-graduate me-1"></i> Dr KELLOUCHE Abdelhakim
+                </span>
+            </div>
+        </div>
+    </nav>
+    <!-- Header -->
+    <header class="bg-primary text-white py-3 mb-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="h4 mb-0">
+                        <i class="fas fa-folder-open me-2"></i>
+                        Outputs - {{ project_id }}
+                    </h1>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a href="/dashboard/{{ project_id }}" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Retour Dashboard
+                    </a>
+                    <a href="/projects" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-list me-2"></i>
+                        Projets
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Loading -->
+        <div id="loadingSpinner" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p class="mt-2">Chargement des outputs...</p>
+        </div>
+
+        <!-- Outputs Content -->
+        <div id="outputsContent" class="d-none">
+            <!-- Cartes Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-map-marked-alt me-2"></i>
+                                Cartes du Réseau
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="cartesContainer" class="row">
+                                <!-- Cartes will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Courbes Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-chart-line me-2"></i>
+                                Courbes de Performance
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="courbesContainer" class="row">
+                                <!-- Courbes will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rapports Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-warning text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Rapports et Logs
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="rapportsContainer" class="row">
+                                <!-- Rapports will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Image Modal -->
+    <div class="modal fade" id="imageModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="imageModalTitle">Visualisation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="imageModalImg" src="" alt="Visualisation" class="img-fluid">
+                </div>
+                <div class="modal-footer">
+                    <div class="me-auto d-flex align-items-center">
+                        <label for="exportStyleSelect" class="me-2 fw-bold" style="font-size:0.85rem;">Style :</label>
+                        <select id="exportStyleSelect" class="form-select form-select-sm" style="width:220px;">
+                            <option value="standard" selected>HydroPilot Standard</option>
+                            <option value="article">Article Scientifique</option>
+                            <option value="these">Thèse / Manuscrit</option>
+                            <option value="minimal">Minimal (Dessin pur)</option>
+                            <option value="publication">Héritage : Publication</option>
+                            <option value="dashboard">Héritage : Dashboard</option>
+                            <option value="rapport">Héritage : Rapport technique</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-outline-success d-none" id="exportCsvBtn" onclick="exportToCsv()">
+                        <i class="fas fa-file-csv me-2"></i>
+                        Données CSV
+                    </button>
+                    <a id="imageModalDownload" href="" download class="btn btn-primary">
+                        <i class="fas fa-download me-2"></i>
+                        Télécharger
+                    </a>
+                    <button type="button" class="btn btn-success d-none" id="exportPublicationBtn" onclick="exportForPublication()">
+                        <i class="fas fa-print me-2"></i>
+                        Exporter
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let projectOutputs = {};
+        
+        // Load outputs when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOutputs();
+        });
+        
+        function loadOutputs() {
+            fetch(`/get_outputs_list/{{ project_id }}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Handle both old format {success, outputs} and new format {cartes, courbes, rapports, logs}
+                    if (data.success) {
+                        projectOutputs = data.outputs || {cartes: [], courbes: [], rapports: [], logs: []};
+                    } else if (data.cartes !== undefined) {
+                        projectOutputs = data;
+                    } else {
+                        projectOutputs = {cartes: [], courbes: [], rapports: [], logs: []};
+                        showError('Erreur lors du chargement des outputs: ' + (data.error || 'Format invalide'));
+                    }
+                    displayOutputs();
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    showError('Erreur lors du chargement des outputs');
+                })
+                .finally(() => {
+                    document.getElementById('loadingSpinner').classList.add('d-none');
+                    document.getElementById('outputsContent').classList.remove('d-none');
+                });
+        }
+        
+        function displayOutputs() {
+            displayCartes();
+            displayCourbes();
+            displayRapports();
+        }
+        
+        function displayCartes() {
+            const container = document.getElementById('cartesContainer');
+            const cartes = projectOutputs.cartes || [];
+            
+            if (cartes.length === 0) {
+                container.innerHTML = '<p class="text-muted">Aucune carte disponible</p>';
+                return;
+            }
+            
+            container.innerHTML = cartes.map(file => createFileCard(file, 'carte')).join('');
+        }
+        
+        function displayCourbes() {
+            const container = document.getElementById('courbesContainer');
+            const courbes = projectOutputs.courbes || [];
+            
+            if (courbes.length === 0) {
+                container.innerHTML = '<p class="text-muted">Aucune courbe disponible</p>';
+                return;
+            }
+            
+            container.innerHTML = courbes.map(file => createFileCard(file, 'courbe')).join('');
+        }
+        
+        function displayRapports() {
+            const container = document.getElementById('rapportsContainer');
+            const rapports = [...(projectOutputs.rapports || []), ...(projectOutputs.logs || [])];
+            
+            if (rapports.length === 0) {
+                container.innerHTML = '<p class="text-muted">Aucun rapport disponible</p>';
+                return;
+            }
+            
+            container.innerHTML = rapports.map(file => createFileCard(file, 'rapport')).join('');
+        }
+        
+        function createFileCard(file, type) {
+            const iconClass = getFileIcon(file.name);
+            const fileSize = formatFileSize(file.size);
+            
+            return `
+                <div class="col-md-4 col-lg-3">
+                    <div class="card output-card" onclick="handleFileClick('${file.url}', '${file.name}', '${file.type}')">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="file-icon ${iconClass}">
+                                    <i class="fas ${getFileIconClass(file.name)}"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="card-title mb-0">${file.name}</h6>
+                                    <small class="text-muted">${fileSize}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getFileIcon(filename) {
+            if (filename.endsWith('.png') || filename.endsWith('.jpg') || filename.endsWith('.jpeg') || filename.endsWith('.svg')) {
+                return 'image-icon';
+            } else if (filename.endsWith('.csv')) {
+                return 'csv-icon';
+            } else if (filename.endsWith('.pdf')) {
+                return 'pdf-icon';
+            } else {
+                return 'document-icon';
+            }
+        }
+        
+        function getFileIconClass(filename) {
+            if (filename.endsWith('.png') || filename.endsWith('.jpg') || filename.endsWith('.jpeg') || filename.endsWith('.svg')) {
+                return 'fa-image';
+            } else if (filename.endsWith('.csv')) {
+                return 'fa-file-csv';
+            } else if (filename.endsWith('.pdf')) {
+                return 'fa-file-pdf';
+            } else if (filename.endsWith('.txt')) {
+                return 'fa-file-alt';
+            } else {
+                return 'fa-file';
+            }
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        let currentImagePath = '';
+        let currentImageFilename = '';
+        
+        function handleFileClick(url, filename, type) {
+            const isImage = (type === 'image' || type === 'carte' || type === 'courbe');
+            
+            if (isImage) {
+                currentImageFilename = filename;
+                
+                // Extract the relative path from URL (e.g., "cartes/file.png")
+                const pathMatch = url.match(/\/outputs\/[^\/]+\/(.+)$/);
+                if (pathMatch) {
+                    currentImagePath = pathMatch[1];
+                } else {
+                    currentImagePath = '';
+                }
+                
+                document.getElementById('imageModalImg').src = url;
+                document.getElementById('imageModalTitle').textContent = filename;
+                document.getElementById('imageModalDownload').href = url;
+                document.getElementById('imageModalDownload').download = filename;
+                document.getElementById('exportPublicationBtn').classList.remove('d-none');
+                
+                // Afficher le bouton CSV pour les courbes et les analyses comparatives
+                const btnCsv = document.getElementById('exportCsvBtn');
+                const isDataFile = (type === 'courbe' || 
+                                   currentImagePath.includes('courbes/') || 
+                                   currentImagePath.toLowerCase().includes('pdc') ||
+                                   currentImagePath.toLowerCase().includes('pression') ||
+                                   currentImagePath.toLowerCase().includes('vitesse') ||
+                                   currentImagePath.toLowerCase().includes('comparatif'));
+                
+                if (isDataFile) {
+                    btnCsv.classList.remove('d-none');
+                } else {
+                    btnCsv.classList.add('d-none');
+                }
+                
+                const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+                modal.show();
+            } else {
+                currentImagePath = '';
+                document.getElementById('exportPublicationBtn').classList.add('d-none');
+                document.getElementById('exportCsvBtn').classList.add('d-none');
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+        
+        function exportForPublication() {
+            if (!currentImagePath) {
+                showError('Aucune image sélectionnée');
+                return;
+            }
+
+            const selectedStyle = document.getElementById('exportStyleSelect').value;
+            const styleLabels = {
+                publication: 'Publication 300 DPI',
+                dashboard: 'Dashboard 150 DPI',
+                rapport: 'Rapport technique 300 DPI'
+            };
+
+            const btn = document.getElementById('exportPublicationBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${styleLabels[selectedStyle]}...`;
+
+            fetch(`/generate_high_res/{{ project_id }}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    file_path: currentImagePath,
+                    style: selectedStyle
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.open(data.download_url, '_blank');
+                    btn.innerHTML = '<i class="fas fa-check me-2"></i>Généré';
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
+                    }, 3000);
+                } else {
+                    showError('Erreur: ' + data.error);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
+                }
+            })
+            .catch(error => {
+                showError('Erreur lors de la génération: ' + error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
+            });
+        }
+        
+        function exportToCsv() {
+            if (!currentImagePath) {
+                showError('Aucune image sélectionnée');
+                return;
+            }
+
+            const btn = document.getElementById('exportCsvBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Export...`;
+
+            fetch(`/export_csv/{{ project_id }}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    file_path: currentImagePath
+                })
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Erreur serveur lors de l\'export CSV');
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = currentImageFilename.replace(/\.(png|jpg|jpeg|svg)$/i, '.csv');
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                btn.innerHTML = '<i class="fas fa-check me-2"></i>Prêt';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-file-csv me-2"></i>Données CSV';
+                }, 3000);
+            })
+            .catch(error => {
+                showError('Erreur lors de l\'export CSV : ' + error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-file-csv me-2"></i>Données CSV';
+            });
+        }
+
+        function showError(message) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.parentNode.removeChild(alertDiv);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

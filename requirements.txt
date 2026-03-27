@@ -1,0 +1,16 @@
+epyt
+numpy
+pandas
+psycopg2-binary>=2.9.0
+SQLAlchemy>=2.0.0
+matplotlib
+reportlab>=4.0.0
+fpdf2>=2.7.0
+Pillow>=10.0.0
+openpyxl>=3.1.2
+
+# Web Dashboard Dependencies
+Flask>=2.3.0
+Flask-CORS>=4.0.0
+WeasyPrint>=57.0
+Jinja2>=3.1.0

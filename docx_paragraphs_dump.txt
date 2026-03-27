@@ -1,0 +1,140 @@
+=== HydroPilot_IC-TWEP_Submission.docx ===
+0001: HydroPilot Multi-Agents AEP: Evidence-Based Operational Co-Piloting of a Drinking Water Network Using EPANET, Multi-Agent Dialogue, and Time-Resolved Diagnostics
+0002: Dr Abdelhakim Kellouche
+0003: Office National d'Assainissement, Chef de mission, Chlef, Algeria
+0004: a.kellouche@ona-dz.com
+0006: Abstract.
+0007: Drinking water utilities need decisions that are technically sound and immediately executable. Conventional hydraulic studies often yield strong numerical outputs but struggle with operational translation. This work presents HydroPilot Multi-Agents AEP, an EPANET-based framework that utilizes a Pressure Agent, an Energy Agent, and a Coordinator to transform simulation outputs into evidence-based operational guidance. The workflow combines node-level pressure non-compliance, velocity anomaly windows, recurrence analysis, and graph-backed interpretation to generate both short-term field instructions and medium-term structural recommendations. On the tested network (reseau_test), the selected run produced an ALERT state with 295 simulated time steps, 227 valid steps, and 111 pressure non-compliant steps. Pressure risk concentrated on J_Z2 (under-pressure corridor), while overpressure concentrated on J_Z3, J_Z4, and J_Z5. Velocity anomalies were dominated by low-velocity persistence on J_Z4, J_Z3, and J_VZ3. Compared to static reporting, the proposed approach enhances decision readability by explicitly answering where to intervene, when to intervene, and why intervention is justified based on model evidence. The method is fully explainable and directly usable in operating room routines [1], [2], [19].
+0008: Keywords: drinking water distribution system, EPANET, multi-agent decision support, pressure compliance, velocity anomalies, operational co-piloting.
+0010: Introduction (Arial 11)
+0011: Water distribution operation is increasingly exposed to conflicting constraints: service continuity, pressure compliance, energy efficiency, asset protection, and water quality preservation. Hydraulic simulation remains the backbone for understanding these constraints [1], [2], [10]. Yet many utilities still struggle to convert model outputs into concrete field decisions with clear operational timing. Analysts may identify anomalies, but operators still need a sequence of executable actions with scope, priority, and expected effect.
+0012: This gap is amplified when non-compliance is time-dependent and spatially heterogeneous. In a single network, one corridor may exhibit pressure deficit while another displays overpressure at the same period. In such conditions, uniform operational strategies produce unstable outcomes and poor resource allocation. Modern digital water practices emphasize real-time interpretation and explainable support rather than static diagnosis [5], [6], [7].
+0013: HydroPilot Multi-Agents AEP addresses this issue by introducing a role-based interpretation layer over EPANET outputs. The Pressure Agent evaluates service compliance and hydraulic imbalance; the Energy Agent evaluates controllability and setpoint behavior; the Coordinator consolidates priorities and publishes an operationally interpretable decision package. This architecture is designed for deployment in actual operation-room routines and daily reporting cycles.
+0014: The purpose of this paper is to demonstrate that decision quality improves when map evidence, temporal graph evidence, and rule-based dialogue are combined. The contribution is practical: it does not replace EPANET physics; it enhances decision translation and traceability from solver outputs to field-oriented action plans.
+0016: Settings or Methods or Materials and Methods or ? etc. (Arial 11)
+0017: The workflow is project-centric. Each network model (.inp) is associated with dedicated scenario files, logs, reports, maps, and curve outputs. For every simulation run, the system performs six stages: (1) EPANET execution; (2) extraction of pressure and velocity time-series; (3) iterative multi-agent dialogue; (4) recurrence and persistence diagnostics; (5) generation of maps and graphs; (6) publication of daily dated outputs.
+0018: Pressure quality is evaluated at each valid time step using configurable thresholds [Pmin, Pmax]. For each junction, under-pressure count, overpressure count, and total non-compliance ratio are computed. A critical time step is selected using a combined severity and pressure-gap score. Continuous under-pressure segments are grouped into peak withdrawal windows with start/end time, duration, maximum gap below setpoint, and dominant affected nodes.
+0019: Velocity quality is assessed through representative links connected to each junction. Values are classified into low-velocity (stagnation risk) and high-velocity (wear/headloss/transient risk). The system extracts anomaly windows to drive operational timing recommendations. This allows explicit scheduling of field actions rather than generic all-day recommendations.
+0020: The dialogue layer implements a deterministic but explainable decision process. If deficit and overpressure coexist, recommendations are corridor-differentiated. If setpoint oscillation is detected, the Energy Agent enforces smoother transition logic. The Coordinator ensures that recommendations are separated into two horizons: immediate exploitation actions and medium-term structural actions. This split is important for utilities where OPEX and CAPEX decisions are managed by different processes [11], [14].
+0021: All values reported in this manuscript are drawn from dated project outputs (decision report, hydraulic audit, CSV indices, and figure set) generated on 2026-02-25 [20].
+0023: Results (Arial 11)
+0024: Results Subsection 1 (Arial 11)
+0025: Figure 1 shows the baseline network geometry and supports spatial reading of hydraulic propagation paths. Figure 2 presents the current pressure non-compliance before corrective arbitration. Two regimes are visible: (i) deficit concentration in one branch and (ii) overpressure concentration in terminal branches. Figure 3 projects the target state and localizes recommended components.
+0027: Fig. 1. Baseline network layout used for simulation and interpretation.
+0029: Fig. 2. Current pressure non-compliance map before coordinated actions.
+0031: Fig. 3. Target map with recommended control components after multi-agent dialogue.
+0032: Table 1. Pressure non-compliance indicators by priority node.
+0033: Interpretation: Fig. 2 and Table 1 are coherent. J_Z2 is the dominant deficit node and should not be managed with the same policy as J_Z3/J_Z4/J_Z5, where overpressure dominates. The target map (Fig. 3), therefore, prioritizes pressure-reduction controls in overpressure corridors and support/reinforcement options where the deficit persists.
+0035: Results Subsection 2 (Arial 11)
+0036: Temporal behavior provides causal explanation beyond static maps. Figure 4 compares pressure trajectories and confirms that non-compliance is clustered in time and by corridor. Figure 5 compares representative velocity trajectories and highlights persistent low-velocity windows associated with renewal risk. Figures 6 and 7 provide node-focused evidence: J_Z2 exhibits deficit-sensitive dynamics, while J_Z3 exhibits high-pressure tendency with distinct operational implications.
+0038: Fig. 4. Comparative pressure time-series across junctions.
+0040: Fig. 5. Comparative velocity time-series across representative links.
+0042: Fig. 6. J_Z2 pressure-velocity dynamics over time (deficit-dominant behavior).
+0044: Fig. 7. J_Z3 pressure-velocity dynamics over time (overpressure-prone behavior).
+0045: Table 2. Velocity anomalies and critical operation windows.
+0046: Interpretation: Table 2 and Fig. 5-7 justify scheduled, window-specific operation. Instead of continuous aggressive pumping, targeted low-velocity mitigation (e.g., timed flushing and controlled regime adaptation) can reduce stagnation risk while limiting unnecessary energy expenditure.
+0048: Results Subsection 3 (Arial 11)
+0049: Corridor-level interpretation is provided by Fig. 8, where terminal pressure-drop profiles indicate where cumulative losses become structurally significant. This profile view complements node-based indicators and supports intervention sequencing: first stabilize operation on critical windows, then prioritize structural reinforcement on high-loss paths.
+0051: Fig. 8. Terminal pressure-drop profiles used for corridor-level prioritization.
+0052: Table 3. Coordinated recommendations after control-room dialogue.
+0053: Interpretation: Table 3 is evidence-backed by Fig. 2-8 and resolves the key operational question: not only what is wrong, but which action should be executed first, in which corridor, and during which time window.
+0055: Discussion (Arial 11)
+0056: The principal contribution is evidence chaining. Map evidence (Fig. 2-3), temporal evidence (Fig. 4-7), and corridor evidence (Fig. 8) are interpreted jointly before recommendations are issued. This approach avoids a common failure mode of hydraulic reporting where anomaly lists are generated without operational sequencing. In practice, this reduces interpretive burden on field teams and improves cross-functional coordination.
+0057: A second contribution is explainability. Because the dialogue is rule-based and traceable, operators can audit the reasoning behind each recommendation. This is important for utility adoption, where trust depends on transparent justification rather than black-box outputs. It also facilitates iterative model governance: if a recommendation is challenged, the underlying pressure/velocity evidence can be reviewed quickly.
+0058: From an exploitation perspective, the method clarifies action horizons. Immediate actions include setpoint smoothing, timed flushing, and sector checks in detected windows. Medium-term actions include PRV/PSV deployment and corridor reinforcement studies. This horizon split aligns with utility planning reality and helps prevent overreaction to transient events [10], [11], [14].
+0059: Limitations remain. First, the presented network model is still a project-level representation; full field calibration is necessary for deployment-grade confidence. Second, invalid simulation points indicate that model-data coherence and operating assumptions should be progressively refined. Third, while the dialogue logic is robust for explainability, adaptive learning could improve performance under evolving demand patterns. Future development should therefore combine calibration, data assimilation, and KPI feedback loops [5], [6], [19], [20].
+0060: The sustainability relevance is explicit. Better pressure compliance reduces service inequity, controlled operation can reduce avoidable energy usage, and targeted maintenance lowers failure risk. These outcomes support resilient utility operation and align with SDG-oriented water service governance [21].
+0062: Conclusions (Arial 11)
+0063: This study demonstrates that EPANET-centered hydraulic analysis can be upgraded into operational decision support by integrating multi-agent dialogue and graph-based evidence interpretation. The proposed framework delivers node-prioritized, time-aware, and role-explicit recommendations suitable for daily operation-room use. Results on the test network show that combining pressure and velocity evidence is necessary to avoid misleading single-metric decisions. The generated outputs support both immediate exploitation actions and medium-term structural planning. Future work will focus on field calibration, multi-day adaptive scenarios, and direct KPI integration with utility workflows and dashboard systems.
+0065: References (Arial 11)
+0066: [1] Rossman, L.A.: EPANET 2.2 User Manual. U.S. EPA (2020).
+0067: [2] Rossman, L.A., Woo, H.: EPANET 2.2 Toolkit Documentation and Source Notes. U.S. EPA (2020).
+0068: [3] Todini, E., Pilati, S.: A gradient method for the analysis of pipe networks. In: Computer Applications in Water Supply (1988).
+0069: [4] Giustolisi, O., Berardi, L.: Prioritizing pipe replacement: from hydraulic performance to risk-driven planning. Urban Water Journal (2012).
+0070: [5] Menke, R., Abraham, E., Stoianov, I.: Demand uncertainty impacts in water distribution operation. JWRPM (2019).
+0071: [6] Wright, R., et al.: Digital twins for water distribution systems: review and barriers. Water Research (2021).
+0072: [7] Abu-Mahfouz, A., et al.: Smart water systems and digital operation: a review. IEEE Access (2020).
+0073: [8] Oliker, N., Ostfeld, A.: Multi-objective operation of water distribution systems. Water Resources Management (2014).
+0074: [9] Price, E., Ostfeld, A.: Iterative operation optimization in water networks. JWRPM (2013).
+0075: [10] AWWA: Distribution System Operation and Management Handbook. Latest edition.
+0076: [11] AWWA: Manual M32, Distribution Network Analysis for Water Utilities. Latest edition.
+0077: [12] WHO: Water Safety Planning: Manual for Drinking-water Suppliers. Latest edition.
+0078: [13] ISO 24516 Series: Guidelines for management of drinking water distribution networks.
+0079: [14] IWA: Performance Indicators for Water Supply Services. Latest guidance.
+0080: [15] Puust, R., et al.: A review of leakage management methods in pipe networks. Urban Water Journal (2010).
+0081: [16] Farley, M., Trow, S.: Losses in Water Distribution Networks. IWA Publishing (2003).
+0082: [17] Vairavamoorthy, K., et al.: Pressure management in water distribution systems. Journal of Water Supply (2007).
+0083: [18] Covas, D., et al.: Transient behavior and surge mitigation in water systems. Journal of Hydraulic Engineering (2005).
+0084: [19] EPyT Toolkit Team: EPANET Python integration and release notes (v2.3.5.0), DOI release (2026).
+0085: [20] HydroPilot Multi-Agents AEP outputs: decision_report_2026-02-25, hydraulic_audit_2026-02-25, index_pression_vitesse.csv, profils_chute_pression.csv.
+0086: [21] United Nations: Sustainable Development Goals, Goal 6. https://sdgs.un.org/goals
+0087: [22] Office National d'Assainissement (ONA): Operational context and mission framework, Chlef, Algeria.
+0089: Approximate word count: 1888
+0091: Extended Technical Discussion (Arial 11)
+0092: A critical implementation issue in operational hydraulics is numerical reliability under stressed operating conditions. In this study, invalid simulation points were not ignored as a minor technical artifact; they were treated as a quality signal that can indicate either model-data inconsistency or unstable control assumptions. This interpretation is operationally important because a control policy built on unstable numerical states can create false confidence in field actions. Therefore, simulation quality control should be considered an integral part of operation support and not an optional post-processing step [1], [2], [12].
+0093: The present framework addresses this risk by combining three safeguards. First, time-step validation filters non-physical values before deriving indicators. Second, recurrence logic prevents recommendations from being triggered by isolated outliers. Third, role-based dialogue forces each recommendation to be justified by at least one coherent evidence source (map, curve, or profile). This triad improves robustness and reduces the probability of overreacting to short-lived numerical artifacts. In practice, it also supports auditability, since each recommendation can be traced back to explicit evidence blocks in the report [6], [14], [19].
+0094: Another key aspect is the separation between pressure conformity and velocity quality. Utilities frequently prioritize pressure compliance because it is directly visible to customers; however, velocity-related anomalies can degrade water quality renewal and increase long-term asset stress. This study shows that pressure-conforming nodes may still exhibit low-velocity persistence and therefore require planned flushing or sector reconfiguration. The implication is methodological: operation support should always include a dual lens (pressure + velocity), otherwise decisions may solve immediate service issues while accumulating hidden quality or maintenance risk [10], [11], [15].
+0095: From a control perspective, setpoint strategy should be interpreted as a constrained negotiation problem rather than a single optimization target. The Pressure Agent naturally pushes toward immediate conformity, while the Energy Agent moderates transitions to avoid unstable switching behavior and unnecessary operational stress. The Coordinator role is then essential to arbitrate priorities under practical constraints, including field accessibility, available crews, and intervention windows. This mirrors real utility decision-making and is one reason why role-explicit reporting is often more actionable than purely mathematical objective scores [5], [7], [9].
+0096: The generated pressure-drop profiles add corridor intelligence that is difficult to infer from isolated node plots. When cumulative losses are concentrated along specific paths, local tuning (for example, only changing one valve setting) may remain insufficient. In such cases, corridor-level reinforcement options become relevant, such as targeted diameter upgrades, local boosting, or additional protective controls. This is particularly useful for phased planning, where utilities need to justify why some actions remain operational while others move to investment planning [4], [16], [17].
+0097: For deployment, governance matters as much as algorithms. A practical rollout should define: (i) acceptance thresholds for simulation validity, (ii) escalation rules for critical warnings, (iii) weekly review of repeated hotspot windows, and (iv) formal handover between operation and engineering teams for structural actions. Without this governance layer, even a good decision engine may generate reports that are read but not executed. The current project-oriented architecture (dated reports, logs, scenario history) is designed to support this governance discipline and enable continuous improvement through traceable feedback [14], [20].
+0098: Practical Deployment Roadmap (Arial 11)
+0099: A staged deployment is recommended. Stage 1 is model reliability stabilization: verify elevations, demands, valve states, and pump curves, and reduce invalid simulation points to an agreed threshold before advanced optimization. Stage 2 is an assisted operation: run daily simulations with role-based recommendations and compare proposed actions with operator decisions. Stage 3 is calibrated co-piloting: integrate measured pressure/flow data, adjust model parameters, and progressively increase confidence in automated prioritization. Stage 4 is KPI integration: connect decision outputs to dashboards and track closure indicators (response time, recurrence reduction, compliance improvement) [6], [10], [20].
+0100: The expected value of this roadmap is cumulative. In the short term, utilities gain clearer daily decisions and better communication between hydraulic analysis and field teams. In the medium term, repeated hotspot analysis supports preventive maintenance planning and targeted CAPEX prioritization. In the long term, integrating model evidence with field feedback contributes to resilient operation and better resource efficiency, consistent with SDG-oriented service objectives [21].
+=== Template_Word_Extented_Abstract_IC-TWEP 2026.docx ===
+0001: IMPORTANT INSTRUCTIONS
+0003: 1. To process your extended abstract (short proceedings paper) on time and to ease the reviewers' tasks, we recommend you use free editing services such as Grammarly (www.grammarly.com). That way, the reviewers can concentrate on the science, not editing typos. This will also help us deliver the proceeding books much faster. We appreciate your understanding and help.
+0004: 2. Before writing your work, please read the "Submission/Author Guidelines" on the conference website. There is no page limit, but the paper should be at least 2500-3000 words long (maximum 4000-4500). Also, please include at least four to five recent references (from the last five years) within a total of 10 to 30 references. Self-citations of first or co-authors' published works are not permitted (maximum of 1-2 citations).
+0005: 3. Please note that the similarity rate should not exceed 15% in total, with a maximum of 3% from a single source.
+0006: 4. The discussion and conclusion sections should provide information (only if applicable) about how your study addresses one or more issues associated with achieving sustainable development or one or more of the Sustainable Development Goals (https://sdgs.un.org/goals). Please read the conference scope on the website.
+0007: 5. Please note that there is no limit on the number of Figures and Tables, but quality and clarity are mandatory.
+0008: 6. Kindly ensure that tables are in an editable format (not images).
+0009: 7. Please make sure that all equations are in an editable format (not images).
+0010: 8. Please erase all grey letters on this template before submitting your short proceedings paper using this template.
+0011: Contribution Title (Arial 12)
+0012: (Please remove all grey words/lines before submission)
+0013: First Author (First Name + Family Name)1, Second Author (First Name + Family Name)2, Third Author (First Name + Family Name)3, ….., ….., ….. and Last Author (First Name + Family Name)6 (Full and complete names! No abbreviation of names is allowed! And please do not inverse names… Family Name always goes 2nd… Please use Arial 10)
+0014: 1 Faculty of Technology, University of Tlemcen, PB 230, Chetouane, Tlemcen, Algeria (Arial 10)
+0015: 2 Kyoto University, Goka-sho, Uji City, Kyoto 611-0011, Japan
+0016: 3 Springer Publishing, 69121 Heidelberg, Germany
+0017: corresponding-author-only@univ-tlemcen.dz
+0018: Abstract. The abstract should summarise the paper's content in short terms, i.e. max. 350 words! Please insert it here (Arial 11).
+0020: As you write your abstract, break it down into different components. Think of the abstract-making task as writing a very brief peer-reviewed paper. It should include the following (Remove the headings such as Context/Purpose before submission):
+0021: Context/Purpose: One to two sentences explaining why you studied this topic and its significance. Has past research been done? How does your research add to existing knowledge?
+0022: Methods: One to two sentences outlining the methods you used to conduct your research. How did you collect your data? How did you process your data?
+0023: Results: Three to four sentences about what you found through your research.
+0024: Interpretation: Up to four sentences discussing those findings. What do the results mean?
+0025: Conclusion: One sentence summarises what you learned from your research and why it is significant.
+0026: Keywords: First Keyword, Second Keyword, Third Keyword, Fourth Keyword, Fifth Keyword (Arial 11).
+0027: Introduction (Arial 11)
+0028: Please insert here a concise Introduction (Arial 11). Please note that the first paragraph is not indented. The first paragraph following a table, figure, equation, etc., does not have an indent.
+0029: Subsequent paragraphs are indented (insert the second paragraph here).
+0030: Settings or Methods or Materials and Methods or … etc. (Arial 11)
+0031: Please insert the second section (Arial 11) here. Please note that the first paragraph is not indented. The first paragraph following a table, figure, equation, etc., does not have an indent.
+0032: Subsequent paragraphs are indented (insert the second paragraph here).
+0033: Results (Arial 11)
+0034: Results Subsection 1 (Arial 11)
+0035: Please insert the Third Section (Arial 11) here. Please note that the first paragraph of a section or subsection is not indented. The first paragraphs that follow a table, figure, equation, etc., do not have an indent.
+0036: Subsequent paragraphs are indented (insert the second paragraph here).
+0038: Results Subsection 2 (Arial 11)
+0039: Please insert the Third Section (Arial 11) here. Please note that the first paragraph of a section or subsection is not indented. The first paragraphs that follow a table, figure, equation, etc., do not have an indent.
+0040: Subsequent paragraphs are indented (insert the second paragraph here). Please see below how to insert Table 1 and Fig. 1 in the text. Table 1. Table captions should be placed above the tables (Arial 11).
+0041: Displayed equations are centred and set on a separate line.
+0042: x + y = z (1)
+0043: Please try to avoid rasterised images for line-art diagrams and schemas. Whenever possible, use vector graphics instead (see Fig. 1).
+0045: Fig. 1. A figure caption is always placed below the illustration. Short captions are centred, while long ones are justified. The macro button chooses the correct format automatically (Arial 11).
+0047: Results Subsection 3 (Arial 11)
+0048: Please insert the Third Section (Arial 11) here. Please note that the first paragraph of a section or subsection is not indented. The first paragraphs that follow a table, figure, equation, etc., do not have an indent.
+0049: Subsequent paragraphs are indented (insert the second paragraph here).
+0050: Discussion (Arial 11)
+0051: Please insert here the Fourth Section Discussion, which should be the most detailed section (Arial 11). Please note that the first paragraph of a section or subsection is not indented. The first paragraphs that follow a table, figure, equation, etc., do not have an indent.
+0052: Subsequent paragraphs are indented (insert the second paragraph here).
+0054: Conclusions (Arial 11)
+0055: Please insert the Fifth Section (Arial 11) here. Please note that the first paragraph of a section or subsection is not indented. The first paragraphs that follow a table, figure, equation, etc., do not have an indent.
+0056: Subsequent paragraphs are indented (insert the second paragraph here).
+0058: We prefer using square brackets and consecutive numbers to cite references in the text. Citations using labels or the author/year convention are also acceptable. The following bibliography provides a sample reference list with entries for journal articles [1], a book chapter [2], a book [3], proceedings without editors [4], and a URL [5].
+0059: References (Arial 11)
+0060: Author, F.: Article title. Journal 2(5), 99–110 (2016).
+0061: Author, F., Author, S.: Title of a proceedings paper. In: Editor, F., Editor, S. (eds.) CONFERENCE 2016, LNCS, vol. 9999, pp. 1–13. Springer, Heidelberg (2016).
+0062: Author, F., Author, S., Author, T.: Book title. 2nd ed. Publisher, Location (1999).
+0063: Author, F.: Contribution title. In: 9th International Proceedings on Proceedings, pp. 1–2. Publisher, Location (2010).
+0064: ASTI Homepage, http://www.springer.com/ASTI, last accessed 2016/11/21.

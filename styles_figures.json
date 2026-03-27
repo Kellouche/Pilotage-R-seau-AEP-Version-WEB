@@ -1,0 +1,302 @@
+{
+    "publication": {
+        "_label": "Publication (journal / thèse)",
+        "_description": "Style épuré, anglais, sans titre, prêt pour soumission scientifique",
+        "language": {
+            "locale": "en",
+            "axis_labels": "en",
+            "legends": "en",
+            "tick_labels": "en",
+            "annotations": "en"
+        },
+        "layout": {
+            "show_title": false,
+            "show_footer": false,
+            "show_header": false,
+            "show_branding": false,
+            "figure_width": 14.0,
+            "figure_height": 8.0,
+            "left_margin": 0.10,
+            "right_margin": 0.97,
+            "bottom_margin": 0.10,
+            "top_margin": 0.95,
+            "grid_alpha": 0.20,
+            "grid_linestyle": "--",
+            "grid_linewidth": 0.4,
+            "axes_linewidth": 0.9,
+            "spine_color": "#4a4a4a"
+        },
+        "image_quality": {
+            "dpi": 300,
+            "antialiasing": true,
+            "facecolor": "white",
+            "edgecolor": "none",
+            "bbox_inches": "tight",
+            "pad_inches": 0.05
+        },
+        "fonts": {
+            "family": "DejaVu Sans",
+            "title_size": 11,
+            "label_size": 10,
+            "tick_size": 8,
+            "legend_size": 7,
+            "annotation_size": 7,
+            "title_weight": "bold",
+            "label_weight": "normal"
+        },
+        "color_scheme": {
+            "name": "wong_colorblind",
+            "description": "Colorblind-safe (Wong 2011, Nature Methods)",
+            "colors": [
+                "#0072B2",
+                "#E69F00",
+                "#009E73",
+                "#CC79A7",
+                "#56B4E9",
+                "#D55E00",
+                "#F0E442",
+                "#000000"
+            ],
+            "background": "#FFFFFF",
+            "text_color": "#2b2b2b",
+            "grid_color": "#d0d0d0",
+            "error_bar_color": "#666666",
+            "line_styles": [
+                "-",
+                "--",
+                "-.",
+                ":",
+                "-",
+                "--"
+            ],
+            "marker_styles": [
+                "o",
+                "s",
+                "D",
+                "^",
+                "v",
+                "P"
+            ]
+        }
+    },
+    "dashboard": {
+        "_label": "Dashboard (écran / web)",
+        "_description": "Style vivant pour affichage écran, français, titres visibles, 150 DPI",
+        "language": {
+            "locale": "fr",
+            "axis_labels": "fr",
+            "legends": "fr",
+            "tick_labels": "fr",
+            "annotations": "fr"
+        },
+        "layout": {
+            "show_title": true,
+            "show_footer": true,
+            "show_header": true,
+            "show_branding": true,
+            "figure_width": 14.0,
+            "figure_height": 8.0,
+            "left_margin": 0.08,
+            "right_margin": 0.96,
+            "bottom_margin": 0.08,
+            "top_margin": 0.92,
+            "grid_alpha": 0.30,
+            "grid_linestyle": "-",
+            "grid_linewidth": 0.5,
+            "axes_linewidth": 1.0,
+            "spine_color": "#64748b"
+        },
+        "image_quality": {
+            "dpi": 150,
+            "antialiasing": true,
+            "facecolor": "white",
+            "edgecolor": "none",
+            "bbox_inches": "tight",
+            "pad_inches": 0.08
+        },
+        "fonts": {
+            "family": "DejaVu Sans",
+            "title_size": 14,
+            "label_size": 12,
+            "tick_size": 10,
+            "legend_size": 9,
+            "annotation_size": 8,
+            "title_weight": "bold",
+            "label_weight": "normal"
+        },
+        "color_scheme": {
+            "name": "vibrant_web",
+            "description": "Palette vive pour affichage écran, bon contraste",
+            "colors": [
+                "#1e40af",
+                "#dc2626",
+                "#059669",
+                "#d97706",
+                "#7c3aed",
+                "#0891b2",
+                "#be185d",
+                "#65a30d"
+            ],
+            "background": "#FFFFFF",
+            "text_color": "#1f2937",
+            "grid_color": "#e5e7eb",
+            "error_bar_color": "#6b7280",
+            "line_styles": [
+                "-",
+                "-",
+                "-",
+                "-",
+                "-",
+                "-"
+            ],
+            "marker_styles": [
+                "o",
+                "s",
+                "D",
+                "^",
+                "v",
+                "P"
+            ]
+        }
+    },
+    "rapport": {
+        "_label": "Rapport technique (PDF)",
+        "_description": "Style formel avec en-tête, pied de page et branding, français, 300 DPI",
+        "language": {
+            "locale": "fr",
+            "axis_labels": "fr",
+            "legends": "fr",
+            "tick_labels": "fr",
+            "annotations": "fr"
+        },
+        "layout": {
+            "show_title": true,
+            "show_footer": true,
+            "show_header": true,
+            "show_branding": true,
+            "figure_width": 15.0,
+            "figure_height": 9.0,
+            "left_margin": 0.07,
+            "right_margin": 0.97,
+            "bottom_margin": 0.09,
+            "top_margin": 0.90,
+            "grid_alpha": 0.25,
+            "grid_linestyle": "--",
+            "grid_linewidth": 0.5,
+            "axes_linewidth": 1.1,
+            "spine_color": "#374151"
+        },
+        "image_quality": {
+            "dpi": 300,
+            "antialiasing": true,
+            "facecolor": "white",
+            "edgecolor": "none",
+            "bbox_inches": "tight",
+            "pad_inches": 0.10
+        },
+        "fonts": {
+            "family": "DejaVu Sans",
+            "title_size": 13,
+            "label_size": 11,
+            "tick_size": 9,
+            "legend_size": 8,
+            "annotation_size": 8,
+            "title_weight": "bold",
+            "label_weight": "normal"
+        },
+        "color_scheme": {
+            "name": "professional_technical",
+            "description": "Palette technique professionnelle, bon rendu impression",
+            "colors": [
+                "#2563eb",
+                "#dc2626",
+                "#16a34a",
+                "#ca8a04",
+                "#9333ea",
+                "#0891b2",
+                "#e11d48",
+                "#475569"
+            ],
+            "background": "#FFFFFF",
+            "text_color": "#1e293b",
+            "grid_color": "#cbd5e1",
+            "error_bar_color": "#475569",
+            "line_styles": [
+                "-",
+                "--",
+                "-.",
+                ":",
+                "-",
+                "--"
+            ],
+            "marker_styles": [
+                "o",
+                "s",
+                "D",
+                "^",
+                "v",
+                "P"
+            ]
+        }
+    },
+    "standard": {
+        "_label": "Standard (HydroPilot)",
+        "_description": "Mise en page complète avec en-tête, légende et pied de page",
+        "language": {"locale": "fr"},
+        "layout": {
+            "show_title": true,
+            "show_header": true,
+            "show_footer": true,
+            "show_legend": true,
+            "show_branding": true,
+            "figure_width": 14.0, "figure_height": 9.0,
+            "left_margin": 0.08, "right_margin": 0.95, "bottom_margin": 0.1, "top_margin": 0.92
+        },
+        "image_quality": {"dpi": 300, "antialiasing": true, "facecolor": "white"}
+    },
+    "article": {
+        "_label": "Article Scientifique",
+        "_description": "Sans décoration superflue, titres discrets, prêt pour publication",
+        "language": {"locale": "en"},
+        "layout": {
+            "show_title": false,
+            "show_header": false,
+            "show_footer": false,
+            "show_legend": true,
+            "show_branding": false,
+            "figure_width": 12.0, "figure_height": 7.0,
+            "left_margin": 0.1, "right_margin": 0.98, "bottom_margin": 0.12, "top_margin": 0.95
+        },
+        "image_quality": {"dpi": 300, "antialiasing": true, "facecolor": "white"}
+    },
+    "these": {
+        "_label": "Thèse / Manuscrit",
+        "_description": "Marges généreuses pour reliure, style académique",
+        "language": {"locale": "fr"},
+        "layout": {
+            "show_title": true,
+            "show_header": false,
+            "show_footer": true,
+            "show_legend": true,
+            "show_branding": true,
+            "figure_width": 15.0, "figure_height": 10.0,
+            "left_margin": 0.15, "right_margin": 0.95, "bottom_margin": 0.1, "top_margin": 0.92
+        },
+        "image_quality": {"dpi": 300, "antialiasing": true, "facecolor": "white"}
+    },
+    "minimal": {
+        "_label": "Minimal (Dessin pur)",
+        "_description": "Uniquement la zone de dessin, idéal pour intégration manuelle",
+        "language": {"locale": "fr"},
+        "layout": {
+            "show_title": false,
+            "show_header": false,
+            "show_footer": false,
+            "show_legend": false,
+            "show_branding": false,
+            "figure_width": 10.0, "figure_height": 8.0,
+            "left_margin": 0.05, "right_margin": 0.95, "bottom_margin": 0.05, "top_margin": 0.95
+        },
+        "image_quality": {"dpi": 150, "antialiasing": true, "facecolor": "white"}
+    }
+}

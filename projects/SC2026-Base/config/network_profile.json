@@ -1,0 +1,13 @@
+{
+  "generated_at": "2026-03-27 00:27:22",
+  "network_file": "projects\\SC2026-Base\\data\\SC2026-Base.inp",
+  "counts": {
+    "nodes": 423,
+    "junctions": 421,
+    "links": 462,
+    "pumps": 0,
+    "valves": 0,
+    "reservoirs": 2,
+    "tanks": 0
+  }
+}
