@@ -849,7 +849,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
 
 @app.route('/export_csv/<project_id>', methods=['POST'])
 def export_csv_data(project_id):
-    """Extrait les données brutes d'une courbe et les renvoie en CSV."""
+    """Extrait les données brutes d'une courbe et les renvoie en CSV en utilisant la trace si possible."""
     try:
         data = request.get_json() or {}
         file_path = data.get('file_path', '')
@@ -858,6 +858,8 @@ def export_csv_data(project_id):
 
         project_path = Path(f'projects/{project_id}')
         results_file = project_path / 'results.json'
+        trace_file = project_path / 'graphiques_300_dpi' / 'graph_trace.json'
+        
         if not results_file.exists():
             return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
 
@@ -867,87 +869,88 @@ def export_csv_data(project_id):
         sim = results.get('simulation', {})
         stem = Path(file_path).stem
         csv_data = ""
-        filename = "export_data.csv"
+        filename = f"export_{stem}.csv"
 
-        # 1. Cas : Séries temporelles de pression
-        if 'pressure_time_series' in stem:
-            ts = sim.get('node_pressure_ts', {})
-            hours = sim.get('time_hours', [])
-            if ts and hours:
-                nodes = sorted(ts.keys())
-                header = ["Heure (h)"] + nodes
-                rows = [header]
-                for i, h in enumerate(hours):
-                    row = [f"{h:.2f}"]
-                    for n in nodes:
-                        val = ts[n][i] if i < len(ts[n]) else ""
-                        row.append(str(val))
-                    rows.append(row)
-                csv_data = "\n".join([";".join(r) for r in rows])
-                filename = f"pressions_temporelles_{project_id}.csv"
+        # --- NOUVEAU SYSTÈME DE TRACE ---
+        trace_entry = None
+        if trace_file.exists():
+            try:
+                with open(trace_file, 'r', encoding='utf-8') as f:
+                    trace_data = json.load(f)
+                    trace_entry = trace_data.get(stem)
+            except Exception:
+                pass
 
-        # 2. Cas : Séries temporelles de vitesse
-        elif 'velocity_time_series' in stem:
-            ts = sim.get('link_velocity_ts', {})
-            hours = sim.get('time_hours', [])
-            if ts and hours:
-                links = sorted(ts.keys())
-                header = ["Heure (h)"] + links
-                rows = [header]
-                for i, h in enumerate(hours):
-                    row = [f"{h:.2f}"]
-                    for l in links:
-                        val = abs(float(ts[l][i])) if i < len(ts[l]) else ""
-                        row.append(str(val))
-                    rows.append(row)
-                csv_data = "\n".join([";".join(r) for r in rows])
-                filename = f"vitesses_temporelles_{project_id}.csv"
-
-        # 3. Cas : Profil de perte de charge (PDC)
-        elif 'pdc_' in stem or 'pressure_loss' in stem:
-            # Essayer de trouver pdc_results dans results ou simulation
-            pdc = results.get('analysis', {}).get('pressure_loss_profiles', [])
-            if not pdc:
-                pdc = results.get('pdc_results', [])
+        if trace_entry:
+            source_type = trace_entry.get('source_type')
+            source_ids = trace_entry.get('source_ids')
             
-            if pdc:
-                header = ["Distance (m)", "Pression (m)", "PDC Cumulée (m)", "Elevation (m)", "Nom"]
+            if source_type == 'node_pressure_ts':
+                ts = sim.get('node_pressure_ts', {})
+                hours = sim.get('time_hours', [])
+                ids = source_ids or sorted(ts.keys())
+                header = ["Heure (h)"] + ids
                 rows = [header]
-                for item in pdc:
-                    row = [
-                        str(item.get('distance', '')),
-                        str(item.get('pressure', '')),
-                        str(item.get('cumulative_loss', '')),
-                        str(item.get('elevation', '')),
-                        str(item.get('name', ''))
-                    ]
-                    rows.append(row)
+                for i, h in enumerate(hours):
+                    rows.append([f"{h:.2f}"] + [str(ts.get(nid, [])[i] if i < len(ts.get(nid, [])) else "") for nid in ids])
                 csv_data = "\n".join([";".join(r) for r in rows])
-                filename = f"profil_pdc_{project_id}.csv"
+                
+            elif source_type == 'link_velocity_ts':
+                ts = sim.get('link_velocity_ts', {})
+                hours = sim.get('time_hours', [])
+                ids = source_ids or sorted(ts.keys())
+                header = ["Heure (h)"] + ids
+                rows = [header]
+                for i, h in enumerate(hours):
+                    rows.append([f"{h:.2f}"] + [str(abs(ts.get(lid, [])[i]) if i < len(ts.get(lid, [])) else "") for lid in ids])
+                csv_data = "\n".join([";".join(r) for r in rows])
 
-        # 4. Cas : Statistiques par noeud
-        elif 'statistiques' in stem or 'performance' in stem:
-            stats = sim.get('node_pressure_stats', {})
-            if stats:
+            elif source_type == 'node_pressure_stats':
+                stats = sim.get('node_pressure_stats', {})
+                ids = source_ids or sorted(stats.keys())
                 header = ["ID Noeud", "Min (m)", "Max (m)", "Moyenne (m)"]
-                rows = [header]
-                for nid, s in sorted(stats.items()):
-                    row = [nid, str(s.get('min', '')), str(s.get('max', '')), str(s.get('avg', ''))]
-                    rows.append(row)
+                rows = [header] + [[n, str(stats.get(n,{}).get('min','')), str(stats.get(n,{}).get('max','')), str(stats.get(n,{}).get('avg',''))] for n in ids]
                 csv_data = "\n".join([";".join(r) for r in rows])
-                filename = f"stats_pression_{project_id}.csv"
+
+        # --- FALLBACK ANCIENNE LOGIQUE ---
+        if not csv_data:
+            if 'pressure_time_series' in stem:
+                ts = sim.get('node_pressure_ts', {})
+                hours = sim.get('time_hours', [])
+                if ts and hours:
+                    nodes = sorted(ts.keys())
+                    header = ["Heure (h)"] + nodes
+                    rows = [[f"{h:.2f}"] + [str(ts[n][i] if i < len(ts[n]) else "") for n in nodes] for i, h in enumerate(hours)]
+                    csv_data = "\n".join([";".join(r) for r in [header] + rows])
+            elif 'velocity_time_series' in stem:
+                ts = sim.get('link_velocity_ts', {})
+                hours = sim.get('time_hours', [])
+                if ts and hours:
+                    links = sorted(ts.keys())
+                    header = ["Heure (h)"] + links
+                    rows = [[f"{h:.2f}"] + [str(abs(float(ts[l][i])) if i < len(ts[l]) else "") for l in links] for i, h in enumerate(hours)]
+                    csv_data = "\n".join([";".join(r) for r in [header] + rows])
+            elif 'pdc_' in stem or 'pressure_loss' in stem:
+                pdc = results.get('analysis', {}).get('pressure_loss_profiles', []) or results.get('pdc_results', [])
+                if pdc:
+                    header = ["Distance (m)", "Pression (m)", "PDC Cumulée (m)", "Elevation (m)", "Nom"]
+                    rows = [[str(i.get('distance', '')), str(i.get('pressure', '')), str(i.get('cumulative_loss', '')), str(i.get('elevation', '')), str(i.get('name', ''))] for i in pdc]
+                    csv_data = "\n".join([";".join(r) for r in [header] + rows])
+            elif 'statistiques' in stem or 'performance' in stem:
+                stats = sim.get('node_pressure_stats', {})
+                if stats:
+                    header = ["ID Noeud", "Min (m)", "Max (m)", "Moyenne (m)"]
+                    rows = [[nid, str(s.get('min', '')), str(s.get('max', '')), str(s.get('avg', ''))] for nid, s in sorted(stats.items())]
+                    csv_data = "\n".join([";".join(r) for r in [header] + rows])
 
         if not csv_data:
             return jsonify({'success': False, 'error': 'Aucune donnée extractible pour ce fichier'}), 404
 
         from flask import Response
-        return Response(
-            csv_data,
-            mimetype="text/csv",
-            headers={"Content-disposition": f"attachment; filename={filename}"}
-        )
+        return Response(csv_data, mimetype="text/csv", headers={"Content-disposition": f"attachment; filename={filename}"})
 
     except Exception as e:
+        print(f"Error in export_csv_data: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/generate_all_high_res/<project_id>', methods=['POST'])
