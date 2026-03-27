@@ -1,0 +1,10 @@
+nul
+*.pyc
+__pycache__/
+*.pyo
+.env
+*.log
+outputs/
+*.png
+*.csv
+*.xlsx
