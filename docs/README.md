@@ -22,9 +22,7 @@ HydroPilot-WebDashboard/
 │   ├── projects.html       # Liste des projets
 │   ├── dashboard.html      # Tableau de bord
 │   └── report.html         # Rapport détaillé
-├── projects/                 # Analyses sauvegardées
-├── README_INSTALLATION.md   # Guide d'installation
-└── README_WEBDASHBOARD.md   # Documentation technique
+└── projects/                 # Analyses sauvegardées
 ```
 
 ## 🚀 Installation
@@ -82,6 +80,25 @@ HydroPilot-WebDashboard/
 - **Visualisation** : Chart.js + Leaflet
 - **Analyse** : Modules EPANET Python
 
----
+## 🔧 Dépannage
 
-**Version simplifiée et optimisée pour une expérience utilisateur moderne !** 🚀
+**Port déjà utilisé :**
+```bash
+# Changer le port dans app.py (ligne 85)
+app.run(debug=True, host='0.0.0.0', port=5001)  # Port 5001
+```
+
+**Erreur d'importation :**
+```bash
+pip install -r requirements.txt --force-reinstall
+```
+
+**Fichier .inp non reconnu :**
+- Vérifiez l'extension (.inp exactement)
+- Vérifiez la taille (< 16MB)
+- Essayez avec un fichier test
+
+**Dépendances manquantes (EPANET) :**
+```bash
+pip install git+https://github.com/USEPA/EPANET.git
+```

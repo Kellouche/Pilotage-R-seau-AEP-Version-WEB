@@ -242752,7 +242752,7 @@
         }
       }
     ],
-    "selected": "Variante 1 - Pilotage Hydraulique",
+    "selected": "variant_1",
     "coordinator": {
       "proposals_count": 2,
       "proposals": [
