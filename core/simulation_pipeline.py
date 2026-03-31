@@ -15,7 +15,6 @@ from core.cli_output import (
     print_rounds_journal,
 )
 from core.agent_conference import build_agent_conference, enrich_conference_with_graphs
-from core.database import write_kpis_to_db
 from core.epanet_interface import charger_reseau
 from core.future_network import build_future_inp
 from core.hydraulic_audit import run_hydraulic_audit, write_hydraulic_audit_report
@@ -405,7 +404,8 @@ def _write_kpis_to_database(result_data, args, run_dt):
         # Récupérer l'ID de la simulation insérée
         with engine.connect() as conn:
             result = conn.execute(text("SELECT currval('fait_simulation_kpi_id_simulation_seq')"))
-            id_simulation = result.scalar()
+            id_simulation_result = result.scalar()
+            id_simulation = int(id_simulation_result) if id_simulation_result is not None else 0
         
         print(f"✅ Table de faits: Simulation enregistrée (ID: {id_simulation})")
         
@@ -493,7 +493,7 @@ def execute_simulation(args, progress_cb=None):
         pump_id, node_id, _, _, components = resolve_ids(wn_probe, args.pump_id, args.node_id)
         if args.list_elements:
             print_element_listing(list_elements_lines(components))
-            return {"network": Path(args.inp).name, "verdict": "LISTE_ELEMENTS", "procedure": False}
+            return {"network": Path(str(args.inp)).name, "verdict": "LISTE_ELEMENTS", "procedure": False}
     finally:
         wn_probe.unload()
 
@@ -755,24 +755,63 @@ def execute_simulation(args, progress_cb=None):
     future_build_actions = []
     future_variants = []
     agent_variant_assessment = []
+    coordinator_proposals = []
+    coordinator_report_text = ""
     selected_variant_label = "Variante future"
     if simulate_future:
         if getattr(args, "project", None):
             future_base = Path(str(args.project)) / "data"
         else:
-            future_base = Path(str(args.inp)).parent
+            future_base = Path(str(args.inp)).parent if args.inp else Path(".")
 
-        variant_defs, hydraulic_notes = propose_hydraulic_variants(
-            final_analysis=final_analysis,
-            pressure_diag=pressure_diag,
-            assets=assets,
-            mode_pompe=args.mode_pompe,
-            data_readiness=data_readiness,
-        )
-        agent_variant_assessment.extend(hydraulic_notes or [])
+        # --- Nouveau système multi-agent : collecte de propositions ---
+        try:
+            from core.variant_coordinator import (
+                collect_all_proposals,
+                build_variants,
+                coordinator_report,
+            )
+            coordinator_proposals = collect_all_proposals(
+                final_analysis=final_analysis,
+                pressure_diag=pressure_diag,
+                energy_diag=energy_diag,
+                assets=assets,
+                has_pump=has_pump_effective,
+                mode_pompe=args.mode_pompe,
+                data_readiness=data_readiness,
+            )
+            variant_defs = build_variants(coordinator_proposals, max_variants=4)
+            coordinator_report_text = coordinator_report(variant_defs, coordinator_proposals)
+            agent_variant_assessment.append(
+                f"Coordinateur: {len(coordinator_proposals)} propositions reçues "
+                f"de {len(set(p['agent'] for p in coordinator_proposals))} agent(s), "
+                f"{len(variant_defs)} variante(s) construite(s)."
+            )
+            if coordinator_report_text:
+                agent_variant_assessment.append(coordinator_report_text)
+        except Exception as _coord_err:
+            variant_defs = []
+            agent_variant_assessment.append(
+                f"Coordinateur: erreur ({_coord_err}), fallback vers système legacy."
+            )
+
+        # --- Fallback legacy si le coordinateur ne produit rien ---
+        if not variant_defs:
+            variant_defs_legacy, hydraulic_notes = propose_hydraulic_variants(
+                final_analysis=final_analysis,
+                pressure_diag=pressure_diag,
+                assets=assets,
+                mode_pompe=args.mode_pompe,
+                data_readiness=data_readiness,
+            )
+            agent_variant_assessment.extend(hydraulic_notes or [])
+            variant_defs = variant_defs_legacy
+
+        # --- Simulation de chaque variante (séquentiel, INP isolés) ---
         for i, variant in enumerate(variant_defs, start=1):
-            _progress(progress_cb, 52 + i * 2, f"Phase FUTURE - simulation {variant['label']}...")
-            v_key = variant["key"]
+            v_label = variant.get("label", f"Variante {i}")
+            _progress(progress_cb, 52 + i * 2, f"Phase FUTURE - simulation {v_label}...")
+            v_key = variant.get("key", f"v{i}")
             v_inp_path = _future_variant_path(str(future_base / f"{Path(str(args.inp)).stem}_future.inp"), v_key, ".inp")
             try:
                 future_build = build_future_inp(
@@ -817,7 +856,7 @@ def execute_simulation(args, progress_cb=None):
                 future_variants.append(
                     {
                         "key": v_key,
-                        "label": variant["label"],
+                        "label": v_label,
                         "inp_path": v_inp_path,
                         "final": v_final,
                         "analysis": v_analysis,
@@ -923,6 +962,7 @@ def execute_simulation(args, progress_cb=None):
 
     curves_summary = None
     critical_branches_map_path = None
+    outputs_dir = None
     if not args.skip_courbes:
         _progress(progress_cb, 75, "Phase ACTUELLE - génération des courbes...")
         curves_summary = export_pressure_velocity_curves(
@@ -970,8 +1010,8 @@ def execute_simulation(args, progress_cb=None):
             perf_nodes = final_analysis.get("node_non_conformity", [])
             print(f"[DEBUG] Nœuds non-conformes disponibles: {len(perf_nodes)}")
             if perf_nodes:
-                # Réduit à 3 nœuds critiques pour accélérer l'analyse
-                critical_nodes = [node.get("node") for node in perf_nodes[:3]]
+                # Utiliser tous les nœuds non conformes pour l'analyse complète
+                critical_nodes = [node.get("node") for node in perf_nodes]
                 print(f"[DEBUG] Nœuds critiques sélectionnés: {len(critical_nodes)} - {critical_nodes}")
         
         # Identifier les sources (réservoirs)
@@ -1369,6 +1409,11 @@ def execute_simulation(args, progress_cb=None):
             }
             for v in list(future_variants or [])
         ],
+        "coordinator": {
+            "proposals_count": len(coordinator_proposals),
+            "proposals": coordinator_proposals[:20],
+            "report": coordinator_report_text,
+        },
     }
 
     # Write KPIs to database if enabled

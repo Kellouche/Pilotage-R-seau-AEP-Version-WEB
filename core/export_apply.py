@@ -116,17 +116,6 @@ def get_color_palette(style: Optional[Dict] = None, style_name: Optional[str] = 
     return cfg["color_scheme"]["colors"]
 
 
-def get_color(index: int, style: Optional[Dict] = None, style_name: Optional[str] = None) -> str:
-    """Retourne la couleur de la palette pour un index donné (cyclique)."""
-    palette = get_color_palette(style, style_name)
-    return palette[index % len(palette)]
-
-
-def get_dpi(style: Optional[Dict] = None, style_name: Optional[str] = None) -> int:
-    """Retourne le DPI du style."""
-    cfg = style or load_style(style_name)
-    return cfg["image_quality"]["dpi"]
-
 
 # ── Application d'un style à une figure ─────────────────────────────────────
 
@@ -276,18 +265,6 @@ def apply_style(
     return fig
 
 
-# ── Alias rétro-compatible ──────────────────────────────────────────────────
-def apply_export_settings(
-    fig: plt.Figure,
-    ax: Optional[plt.Axes] = None,
-    config: Optional[Dict[str, Any]] = None,
-    strip_title: bool = True,
-    strip_branding: bool = True,
-) -> plt.Figure:
-    """Rétro-compatibilité : délègue à apply_style()."""
-    return apply_style(fig, ax, style=config)
-
-
 # ── Export d'une figure ─────────────────────────────────────────────────────
 
 def export_figure(
@@ -337,70 +314,6 @@ def export_figure(
     return out
 
 
-# ── Context manager ─────────────────────────────────────────────────────────
-
-@contextmanager
-def export_context(
-    figsize: Optional[Tuple[float, float]] = None,
-    style_name: Optional[str] = None,
-    style: Optional[Dict[str, Any]] = None,
-):
-    """
-    Context manager qui crée une figure pré-configurée avec un style.
-
-    Usage:
-        with export_context(style_name="publication") as (fig, ax):
-            ax.plot(x, y)
-            export_figure(fig, "output.png", style_name="publication")
-    """
-    cfg = style or load_style(style_name)
-    layout = cfg["layout"]
-
-    if figsize is None:
-        figsize = (layout["figure_width"], layout["figure_height"])
-
-    fig, ax = plt.subplots(figsize=figsize)
-    apply_style(fig, ax, style=cfg)
-
-    yield fig, ax
-
-
-# ── Colorisation de courbes / barres ────────────────────────────────────────
-
-def apply_colors_to_lines(
-    ax: plt.Axes,
-    style: Optional[Dict[str, Any]] = None,
-    style_name: Optional[str] = None,
-) -> None:
-    """Re-colorise toutes les lignes d'un axe avec la palette du style."""
-    cfg = style or load_style(style_name)
-    palette = get_color_palette(cfg)
-    line_styles = cfg["color_scheme"]["line_styles"]
-    marker_styles = cfg["color_scheme"]["marker_styles"]
-
-    lines = ax.get_lines()
-    for i, line in enumerate(lines):
-        line.set_color(palette[i % len(palette)])
-        line.set_linestyle(line_styles[i % len(line_styles)])
-        if line.get_marker() and line.get_marker() != "None":
-            line.set_marker(marker_styles[i % len(marker_styles)])
-
-
-def apply_colors_to_bars(
-    ax: plt.Axes,
-    style: Optional[Dict[str, Any]] = None,
-    style_name: Optional[str] = None,
-) -> None:
-    """Re-colorise les barres d'un barplot avec la palette du style."""
-    cfg = style or load_style(style_name)
-    palette = get_color_palette(cfg)
-
-    for i, patch in enumerate(ax.patches):
-        patch.set_facecolor(palette[i % len(palette)])
-        patch.set_edgecolor("white")
-        patch.set_linewidth(0.8)
-
-
 # ── Traduction automatique ──────────────────────────────────────────────────
 
 _TRANSLATIONS_FR_EN = {
@@ -432,7 +345,7 @@ _TRANSLATIONS_FR_EN = {
 }
 
 
-def translate_label(text: str) -> str:
+def _translate_label(text: str) -> str:
     """Traduit un label français vers anglais."""
     result = text
     for fr, en in _TRANSLATIONS_FR_EN.items():
@@ -447,32 +360,15 @@ def _translate_axis_labels(ax: plt.Axes) -> None:
     title = ax.get_title()
 
     if xlabel:
-        ax.set_xlabel(translate_label(xlabel))
+        ax.set_xlabel(_translate_label(xlabel))
     if ylabel:
-        ax.set_ylabel(translate_label(ylabel))
+        ax.set_ylabel(_translate_label(ylabel))
     if title:
-        ax.set_title(translate_label(title))
+        ax.set_title(_translate_label(title))
 
     legend = ax.get_legend()
     if legend:
         for text in legend.get_texts():
-            text.set_text(translate_label(text.get_text()))
+            text.set_text(_translate_label(text.get_text()))
 
 
-# ── Rétro-compatibilité : ancien chemin config/export_settings.json ─────────
-
-def load_export_settings(config_path: Optional[str | Path] = None) -> Dict[str, Any]:
-    """
-    Rétro-compatibilité. Charge un style ou un ancien fichier de config.
-    Si config_path pointe vers styles_figures.json, retourne le style 'publication'.
-    """
-    if config_path is not None:
-        p = Path(config_path)
-        if p.exists():
-            with p.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-            if "publication" in data:
-                return data["publication"]
-            return data
-
-    return load_style("publication")

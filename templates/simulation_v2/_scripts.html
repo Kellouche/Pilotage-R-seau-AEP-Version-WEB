@@ -933,12 +933,170 @@
 
         async function loadFigures() {
             try {
+                const grid = document.getElementById('figuresGrid');
+                grid.innerHTML = '';
+                
+                // First, add the critical paths map (at the top)
+                try {
+                    console.log('Loading critical paths map...');
+                    // Use cached network data if available, otherwise fetch
+                    let networkData = null;
+                    if (typeof cachedNetworkData !== 'undefined' && cachedNetworkData !== null) {
+                        networkData = cachedNetworkData;
+                    } else {
+                        const networkResp = await fetch(`/network_data/${projectId}`);
+                        networkData = await networkResp.json();
+                        // Cache for future use
+                        cachedNetworkData = networkData;
+                    }
+                    // Check if we have valid network data
+                    if (!networkData || !networkData.success || !networkData.nodes || networkData.nodes.length === 0) {
+                        throw new Error('Invalid network data received');
+                    }
+                    // Extract raw coordinates
+                    const rawNodes = networkData.nodes.map(n => ({
+                        id: n.id,
+                        x: parseFloat(n.x),
+                        y: parseFloat(n.y)
+                    }));
+                    // Compute bounding box
+                    const xs = rawNodes.map(n => n.x);
+                    const ys = rawNodes.map(n => n.y);
+                    const minX = Math.min(...xs);
+                    const maxX = Math.max(...xs);
+                    const minY = Math.min(...ys);
+                    const maxY = Math.max(...ys);
+                    const rangeX = maxX - minX;
+                    const rangeY = maxY - minY;
+                    // Canvas dimensions
+                    const width = 1200;
+                    const height = 500;
+                    const padding = 50;
+                    let scaleX = 1, scaleY = 1;
+                    if (rangeX > 0) scaleX = (width - 2 * padding) / rangeX;
+                    if (rangeY > 0) scaleY = (height - 2 * padding) / rangeY;
+                    const scale = Math.min(scaleX, scaleY);
+                    // Compute display coordinates
+                    const nodesById = {};
+                    rawNodes.forEach(n => {
+                        const dispX = padding + (n.x - minX) * scale;
+                        const dispY = padding + (n.y - minY) * scale;
+                        nodesById[n.id] = {x: dispX, y: dispY};
+                    });
+                    // Fetch critical paths data
+                    const pathsResp = await fetch(`/get_critical_paths_data/${projectId}`);
+                    const pathsData = await pathsResp.json();
+                    if (!pathsData.success) {
+                        throw new Error('Failed to fetch critical paths data: ' + (pathsData.error || ''));
+                    }
+                    const paths = pathsData.paths || [];
+
+                    console.log('Critical paths found:', paths.length);
+
+                    if (paths.length > 0) {
+                        // Create a new section for critical paths map
+                        const section = document.createElement('div');
+                        section.className = 'category-section';
+                        section.style.marginBottom = '20px';
+                        
+                        const categoryHeader = document.createElement('h6');
+                        categoryHeader.innerHTML = `<i class="fas fa-route me-2"></i>Cartes des Chemins Critiques <span class="badge bg-primary ms-2">${paths.length}</span>`;
+                        section.appendChild(categoryHeader);
+
+                        // Create container for the map (with legend)
+                        const mapContainer = document.createElement('div');
+                        mapContainer.style.position = 'relative';
+                        mapContainer.style.border = '2px solid #0d6efd';  // More visible border
+                        mapContainer.style.borderRadius = '8px';
+                        mapContainer.style.background = '#f8fafc';
+                        mapContainer.style.marginBottom = '1rem';
+                        mapContainer.style.minHeight = '500px';  // Ensure minimum height
+
+                        // Create SVG canvas
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        svg.setAttribute('width', width.toString());
+                        svg.setAttribute('height', height.toString());
+                        svg.setAttribute('style', 'display: block; background: white;');
+                        mapContainer.appendChild(svg);
+
+                        // Draw background network links (light gray)
+                        if (networkData.links && networkData.links.length > 0) {
+                            networkData.links.forEach(link => {
+                                const fromNode = nodesById[link.from];
+                                const toNode = nodesById[link.to];
+                                if (fromNode && toNode) {
+                                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                                    line.setAttribute('x1', fromNode.x);
+                                    line.setAttribute('y1', fromNode.y);
+                                    line.setAttribute('x2', toNode.x);
+                                    line.setAttribute('y2', toNode.y);
+                                    line.setAttribute('stroke', '#e2e8f0');
+                                    line.setAttribute('stroke-width', '1');
+                                    svg.appendChild(line);
+                                }
+                            });
+                        }
+
+                        // Draw each critical path with color based on source count
+                        paths.forEach(p => {
+                            // Build polyline points from nodes
+                            let points = '';
+                            p.nodes.forEach((node, idx) => {
+                                const coord = nodesById[node.id];
+                                if (coord) {
+                                    points += `${coord.x},${coord.y} `;
+                                }
+                            });
+                            if (points.trim() === '') return;
+
+                            const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                            polyline.setAttribute('points', points.trim());
+                            polyline.setAttribute('fill', 'none');
+                            // Color mapping: 1 source -> red, 2 -> orange, 3+ -> green
+                            let color = '#ff0000'; // red
+                            if (p.source_count === 2) {
+                                color = '#ffa500'; // orange
+                            } else if (p.source_count >= 3) {
+                                color = '#008000'; // green
+                            }
+                            polyline.setAttribute('stroke', color);
+                            polyline.setAttribute('stroke-width', '4');  // Thicker lines
+                            polyline.setAttribute('stroke-linecap', 'round');
+                            polyline.setAttribute('stroke-linejoin', 'round');
+                            // Add tooltip
+                            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+                            title.textContent = `Chemin de ${p.nodes[0]} vers ${p.nodes[p.nodes.length-1]} (sources: ${p.source_count})`;
+                            polyline.appendChild(title);
+                            svg.appendChild(polyline);
+                        });
+
+                        // Add legend
+                        const legend = document.createElement('div');
+                        legend.innerHTML = `
+                            <div style="position: absolute; bottom: 20px; left: 20px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                <div style="font-weight: bold; margin-bottom: 5px;">Légende:</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#ff0000;margin-right:5px; border-radius: 2px;"></span> 1 source (vulnérable)</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#ffa500;margin-right:5px; border-radius: 2px;"></span> 2 sources</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#008000;margin-right:5px; border-radius: 2px;"></span> 3+ sources (résilient)</div>
+                            </div>
+                        `;
+                        mapContainer.appendChild(legend);
+                        section.appendChild(mapContainer);
+                        grid.appendChild(section);
+                        console.log('Critical paths map added to grid');
+                    }
+                } catch (mapError) {
+                    console.error('Erreur chargement carte des chemins critiques:', mapError);
+                    // Silently fail, just don't add the map
+                }
+                
+                // Now load the original figures
                 const response = await fetch(`/get_outputs_list/${projectId}`);
                 const data = await response.json();
                 
                 console.log('get_outputs_list response:', data);
                 
-                // Support both old format (data.figures) and new format (data.cartes, data.cartes)
+                // Support both old format (data.figures) and new format (data.cartes, data.courbes)
                 let figures = [];
                 if (data.figures && Array.isArray(data.figures)) {
                     figures = data.figures;
@@ -949,9 +1107,6 @@
                 
                 console.log('Figures found:', figures.length, figures.map(f => f.name));
 
-                const grid = document.getElementById('figuresGrid');
-                grid.innerHTML = '';
-                
                 if (figures.length === 0) {
                     grid.innerHTML = '<div class="alert alert-warning">Aucune figure disponible</div>';
                     return;
@@ -1025,7 +1180,15 @@
                 });
             } catch (error) {
                 console.error('Erreur chargement figures:', error);
+                const grid = document.getElementById('figuresGrid');
+                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}</div>`;
             }
+        }
+
+        // Fallback function (kept for compatibility)
+        async function loadFiguresOriginal() {
+            // This is now just a wrapper that calls loadFigures (which already includes original figures)
+            await loadFigures();
         }
 
         function autoCropImageElement(img) {
@@ -1113,7 +1276,7 @@
             }
         }
 
-        function loadCriticalPaths(results) {
+        async function loadCriticalPaths(results) {
             const decisionIntel = results.decision_intelligence || {};
             const criticalPathsAnalysis = decisionIntel.critical_paths_analysis;
             const contentDiv = document.getElementById('criticalPathsContent');
@@ -1131,10 +1294,46 @@
                 return;
             }
             
-            let html = '<div class="row">';
+            // Fetch prioritized list from new endpoint
+            let prioritizedList = [];
+            try {
+                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
+                const listData = await listResp.json();
+                if (listData.success && listData.items) {
+                    prioritizedList = listData.items;
+                }
+            } catch (e) {
+                console.error('Erreur chargement liste prioritaires:', e);
+                // Fallback: use all keys from criticalPathsAnalysis
+                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
+                    id: leaf,
+                    leaf: leaf,
+                    source: data.source,
+                    label: `${data.source || 'Inconnu'} → ${leaf}`,
+                    path: { source: data.source, leaf: leaf, nodes: [], source_count: 1 }
+                }));
+            }
             
+            // Sort by source_count ascending (more vulnerable first), then by path length ascending
+            prioritizedList.sort((a, b) => {
+                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
+                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
+            });
+            
+            // Create a map from leaf to analysis data for quick lookup
+            const analysisMap = criticalPathsAnalysis;
+            
+            let html = '<div class="row">';
             let pathIndex = 1;
-            for (const [targetNode, pathData] of Object.entries(criticalPathsAnalysis)) {
+            
+            // Iterate over prioritized list, not over all analysis entries
+            for (const item of prioritizedList) {
+                const leaf = item.leaf;
+                const pathData = analysisMap[leaf];
+                if (!pathData) {
+                    // This path is in the prioritized list but not in the analysis? Skip.
+                    continue;
+                }
                 const source = pathData.source || 'Inconnu';
                 const pathLengthKm = ((pathData.path_length_m || 0) / 1000).toFixed(2);
                 const totalHeadLoss = (pathData.total_head_loss_m || 0).toFixed(2);
@@ -1147,7 +1346,7 @@
                 html += '<div class="card border-danger">';
                 html += `<div class="card-header bg-danger text-white">
                             <h6 class="mb-0">
-                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${targetNode}
+                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${leaf}
                             </h6>
                          </div>`;
                 html += '<div class="card-body">';
@@ -2128,21 +2327,51 @@
             setupCriticalPathMapInteractions();
             cachedCriticalPaths = criticalPathsAnalysis;
             selector.innerHTML = '';
-            Object.entries(criticalPathsAnalysis).forEach(([targetNode, pathData], index) => {
+            
+            // Fetch prioritized list from new endpoint
+            let prioritizedList = [];
+            try {
+                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
+                const listData = await listResp.json();
+                if (listData.success && listData.items) {
+                    prioritizedList = listData.items;
+                }
+            } catch (e) {
+                console.error('Erreur chargement liste prioritaires:', e);
+                // Fallback to using analysis keys
+                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
+                    id: leaf,
+                    label: `${data.source || 'Inconnu'} → ${leaf} | ${((data.total_head_loss_m || 0)).toFixed(2)} m`,
+                    path: { source: data.source, leaf, nodes: [] }
+                }));
+            }
+            
+            // Sort by source_count ascending (more vulnerable first), then by path length ascending
+            prioritizedList.sort((a, b) => {
+                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
+                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
+            });
+            
+            // Populate selector with prioritized list
+            prioritizedList.forEach((item, index) => {
                 const option = document.createElement('option');
-                option.value = targetNode;
-                option.textContent = `${pathData.source || 'Inconnu'} → ${targetNode} | ${((pathData.total_head_loss_m || 0)).toFixed(2)} m`;
+                option.value = item.id; // leaf node
+                option.textContent = item.label;
                 if (index === 0) option.selected = true;
                 selector.appendChild(option);
             });
 
             selector.onchange = () => {
                 const selected = selector.value;
-                renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
+                if (cachedCriticalPaths[selected]) {
+                    renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
+                }
             };
 
             const firstKey = selector.value || Object.keys(criticalPathsAnalysis)[0];
-            renderCriticalPathMap(firstKey, criticalPathsAnalysis[firstKey]);
+            if (cachedCriticalPaths[firstKey]) {
+                renderCriticalPathMap(firstKey, cachedCriticalPaths[firstKey]);
+            }
             block.style.display = 'block';
         }
 

@@ -14,7 +14,6 @@ from datetime import datetime
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.critical_crossing import run_critical_crossing_analysis
-from core.performance_curves import run_performance_analysis
 from core.velocity_hotspots import velocity_hotspots
 
 def analyze_project(inp_path: str, mode: str = "standard") -> Dict[str, Any]:

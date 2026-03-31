@@ -18,7 +18,7 @@ from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
 from core.epanet_interface import charger_reseau, lancer_simulation
 from core.network_inventory import as_list
-from core.epanet_patterns import build_simulation_metadata, format_metadata_for_report
+from core.epanet_patterns import build_simulation_metadata
 from core.decision_intelligence import (
     build_curve_robustness_metrics,
     build_decision_confidence,
@@ -607,9 +607,17 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         node_id = str(item.get("node", "N/A"))
         stats = pressure_stats.get(node_id, pressure_fallback)
         p_critical = critical_pressure_values.get(node_id)
-        pressure_min = float(p_critical) if p_critical is not None else stats.get("min", 0.0)
-        pressure_max = float(p_critical) if p_critical is not None else stats.get("max", 0.0)
-        pressure_avg = float(p_critical) if p_critical is not None else stats.get("avg", 0.0)
+        pressure_min = stats.get("min", 0.0)
+        pressure_max = stats.get("max", 0.0)
+        pressure_avg = stats.get("avg", 0.0)
+        if p_critical is not None:
+            p_crit = float(p_critical)
+            under_count = float(item.get("under_count", 0) or 0.0)
+            over_count = float(item.get("over_count", 0) or 0.0)
+            if under_count > 0 and p_crit < pressure_min:
+                pressure_min = p_crit
+            if over_count > 0 and p_crit > pressure_max:
+                pressure_max = p_crit
         steps = float(item.get("steps") or item.get("steps_total") or 0.0)
         under_count = float(item.get("under_count", 0) or 0.0)
         over_count = float(item.get("over_count", 0) or 0.0)
@@ -839,6 +847,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         "variants": {
             "variants": variants,
             "selected": ((kpis.get("comparatif_futur", {}) or {}).get("selected_variant")),
+            "coordinator": desktop_result.get("coordinator", {}),
         },
         "recommendations": recommendations,
         "decision_intelligence": {

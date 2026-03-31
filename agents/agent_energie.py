@@ -143,3 +143,79 @@ def diagnostiquer_persistance_energie(
         "persistent_low_velocity_nodes": persistent_low_velocity_nodes,
         "persistent_high_velocity_nodes": persistent_high_velocity_nodes,
     }
+
+
+def generate_energy_proposals(energy_diag, has_pump=False, mode_pompe="speed"):
+    """
+    Génère des propositions liées à l'efficacité énergétique.
+
+    Analyse le diagnostic énergie et propose des ajustements de vitesse
+    variable ou d'efficacité pompe.
+    """
+    from core.modification_proposal import (
+        create_proposal,
+        CAT_VARIABLE_SPEED,
+        CAT_PUMP_EFFICIENCY,
+        COST_MEDIUM,
+        COST_HIGH,
+        PRIORITY_IMPORTANT,
+        PRIORITY_SUGGESTED,
+    )
+
+    proposals = []
+    if not has_pump:
+        return proposals
+
+    diag = dict(energy_diag or {})
+    stuck = bool(diag.get("stuck_consigne"))
+    oscillation = bool(diag.get("oscillation"))
+    high_vel = list(diag.get("persistent_high_velocity_nodes", []) or [])
+    low_vel = list(diag.get("persistent_low_velocity_nodes", []) or [])
+    capacity_warning = bool(diag.get("capacity_warning"))
+
+    # --- Proposition 1 : Vitesse variable si pompe fixe oscillante ---
+    if oscillation and mode_pompe == "onoff":
+        proposals.append(create_proposal(
+            agent="energie",
+            category=CAT_VARIABLE_SPEED,
+            target_elements=["__pump__"],
+            params={"convert_to": "speed"},
+            expected_effect="Convertir pompe ON/OFF en vitesse variable pour réduire les oscillations et améliorer la stabilité",
+            expected_pressure_gain=5.0,
+            expected_velocity_gain=3.0,
+            cost_level=COST_HIGH,
+            priority=PRIORITY_IMPORTANT,
+        ))
+
+    # --- Proposition 2 : Ajustement efficacité si pompe hors zone ---
+    if capacity_warning or stuck:
+        proposals.append(create_proposal(
+            agent="energie",
+            category=CAT_PUMP_EFFICIENCY,
+            target_elements=["__pump__"],
+            params={"action": "reassess_operating_point"},
+            expected_effect=(
+                "Réévaluer le point de fonctionnement pompe — "
+                + ("capacité insuffisante détectée" if capacity_warning else "consigne bloquée")
+            ),
+            expected_pressure_gain=3.0 if capacity_warning else 1.0,
+            expected_velocity_gain=2.0 if capacity_warning else 0.5,
+            cost_level=COST_MEDIUM,
+            priority=PRIORITY_IMPORTANT if capacity_warning else PRIORITY_SUGGESTED,
+        ))
+
+    # --- Proposition 3 : Réduire vitesse si haute vitesse persistante ---
+    if high_vel and mode_pompe == "speed":
+        proposals.append(create_proposal(
+            agent="energie",
+            category=CAT_VARIABLE_SPEED,
+            target_elements=[str(n[0]) for n in high_vel[:5]],
+            params={"action": "reduce_speed", "delta": -0.05},
+            expected_effect=f"Réduire vitesse pour résoudre haute vitesse persistante sur {len(high_vel)} nœuds",
+            expected_pressure_gain=0.0,
+            expected_velocity_gain=min(len(high_vel) * 2.0, 15.0),
+            cost_level=COST_MEDIUM,
+            priority=PRIORITY_SUGGESTED,
+        ))
+
+    return proposals

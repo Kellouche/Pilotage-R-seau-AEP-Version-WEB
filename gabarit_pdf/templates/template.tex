@@ -1,0 +1,246 @@
+% ============================================================
+% Gabarit LaTeX/Pandoc pour documents français professionnels
+% Compatible avec : XeLaTeX ou LuaLaTeX
+% ============================================================
+%
+% Usage avec Pandoc :
+%   pandoc input.md -o output.pdf --template=template.tex \
+%     --pdf-engine=xelatex -V lang=fr -V geometry:margin=2.5cm
+%
+% Variables Pandoc supportées :
+%   - title, subtitle, author, date, version
+%   - lang (défaut: french)
+%   - mainfont, sansfont, monofont
+%   - geometry (marges)
+%   - fontsize (défaut: 11pt)
+%   - documentclass (défaut: scrartcl)
+%   - toc (true/false)
+%   - colorlinks, linkcolor, urlcolor
+%   - logo (chemin vers le logo)
+%
+% ============================================================
+
+\documentclass[$if(fontsize)$$fontsize$$else$11pt$endif$,a4paper$if(twocolumn)$,twocolumn$endif$]{scrartcl}
+
+% --- Encodage et langues ---
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{french}
+\setotherlanguages{english}
+
+% --- Polices libres (DejaVu / Liberation ou police système) ---
+$if(mainfont)$
+\setmainfont{$mainfont$}
+$else$
+\setmainfont{DejaVu Serif}[
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  BoldFont = *-Bold,
+  ItalicFont = *-Italic,
+  BoldItalicFont = *-BoldItalic,
+]
+$endif$
+
+$if(sansfont)$
+\setsansfont{$sansfont$}
+$else$
+\setsansfont{DejaVu Sans}[
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  BoldFont = *-Bold,
+  ItalicFont = *-Oblique,
+  BoldItalicFont = *-BoldOblique,
+]
+$endif$
+
+$if(monofont)$
+\setmonofont{$monofont$}
+$else$
+\setmonofont{DejaVu Sans Mono}[
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  BoldFont = *-Bold,
+  Scale=0.85,
+]
+$endif$
+
+% --- Typographie avancée ---
+\usepackage{microtype}
+\usepackage{csquotes}
+\MakeOuterQuote{"}
+
+% --- Mise en page ---
+\usepackage[
+  top=2.5cm,
+  bottom=2.5cm,
+  left=2.5cm,
+  right=2.5cm,
+  headheight=14pt,
+  footskip=1.5cm,
+]{geometry}
+
+% --- En-têtes et pieds de page ---
+\usepackage{scrlayer-scrpage}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ohead[\pagemark]{\headmark}
+\ihead[]{}
+\chead[]{}
+\ofoot[\pagemark]{\pagemark}
+\ifoot[]{}
+\cfoot[]{}
+\setkomafont{pagehead}{\small\itshape\color{gray!70}}
+\setkomafont{pagefoot}{\small\color{gray!70}}
+
+% --- Table des matières ---
+\usepackage{tocbasic}
+\setcounter{tocdepth}{3}
+
+% --- Couleurs ---
+\usepackage{xcolor}
+\definecolor{primary}{HTML}{1a5276}
+\definecolor{secondary}{HTML}{2980b9}
+\definecolor{accent}{HTML}{e74c3c}
+\definecolor{textcolor}{HTML}{2c3e50}
+\definecolor{codebg}{HTML}{f4f6f7}
+\definecolor{tableheader}{HTML}{2c3e50}
+\definecolor{linkcolor}{HTML}{2980b9}
+
+% --- Liens ---
+\usepackage[
+  colorlinks=true,
+  linkcolor=$if(linkcolor)$$linkcolor$$else$linkcolor$endif$,
+  urlcolor=$if(urlcolor)$$urlcolor$$else$secondary$endif$,
+  citecolor=secondary,
+  bookmarks=true,
+  bookmarksopen=true,
+  bookmarksnumbered=true,
+  pdfcreator={Pandoc + XeLaTeX},
+]{hyperref}
+
+% --- Graphiques ---
+\usepackage{graphicx}
+\graphicspath{{./}{./images/}{./figures/}}
+\setkeys{Gin}{width=\linewidth,keepaspectratio}
+
+% --- Légendes ---
+\usepackage{caption}
+\captionsetup{
+  font={small,it},
+  labelfont={bf,color=primary},
+  textfont={color=textcolor!80},
+  margin=1cm,
+}
+
+% --- Tableaux ---
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+
+% --- Code ---
+\usepackage{fancyvrb}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{
+  commandchars=\\\{\},
+  fontsize=\small,
+  frame=leftline,
+  framesep=2mm,
+  rulecolor=\color{primary!30},
+  bgcolor=codebg,
+  xleftmargin=4mm,
+}
+
+% --- Listes ---
+\usepackage{enumitem}
+\setlist{
+  label=\textbullet,
+  leftmargin=2em,
+  itemsep=0.3em,
+  parsep=0pt,
+}
+
+% --- Citations ---
+\usepackage{mdframed}
+\newmdenv[
+  linecolor=secondary,
+  linewidth=2pt,
+  topline=false,
+  bottomline=false,
+  rightline=false,
+  leftmargin=0,
+  rightmargin=0,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=8pt,
+  innerbottommargin=8pt,
+  backgroundcolor=secondary!5,
+]{blockquote}
+
+% --- Équations ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% --- Contrôle des veuves et orphelines ---
+\widowpenalty=10000
+\clubpenalty=10000
+\brokenpenalty=10000
+\usepackage{microtype}
+
+% --- Césures ---
+\sloppy
+\emergencystretch=3em
+
+% --- Numérotation ---
+\setcounter{secnumdepth}{3}
+
+% --- Couleur du titre ---
+\addtokomafont{title}{\color{primary}}
+\addtokomafont{section}{\color{primary}}
+\addtokomafont{subsection}{\color{primary}}
+\addtokomafont{subsubsection}{\color{secondary}}
+
+% --- Pas de césure dans les acronymes ---
+\uchyph=0
+
+% ============================================================
+% DÉBUT DU DOCUMENT
+% ============================================================
+
+\begin{document}
+
+% --- Page de titre ---
+$if(title)$
+\titlehead{
+  $if(logo)$
+  \centering
+  \includegraphics[height=2cm]{$logo$}
+  $endif$
+}
+\title{$title$}
+$if(subtitle)$
+\subtitle{$subtitle$}
+$endif$
+\author{$if(author)$$author$$else$$endif$}
+\date{$if(date)$$date$$else$\today$endif$}
+
+\maketitle
+\thispagestyle{empty}
+
+\vfill
+\begin{center}
+\small\color{gray}
+$if(version)$Version $version$ $endif$— Document généré avec Pandoc + XeLaTeX
+\end{center}
+\clearpage
+$endif$
+
+% --- Table des matières ---
+$if(toc)$
+\tableofcontents
+\clearpage
+$endif$
+
+% --- Corps du document ---
+$body$
+
+\end{document}

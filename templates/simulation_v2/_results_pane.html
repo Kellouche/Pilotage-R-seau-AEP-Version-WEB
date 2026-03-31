@@ -202,8 +202,8 @@
                                                                 <th>Nœud</th>
                                                                 <th>Sous (%)</th>
                                                                 <th>Sur (%)</th>
-                                                                <th>Min (m)</th>
-                                                                <th>Max (m)</th>
+                                                                <th id="kpiPressMinHeader">Min (m)</th>
+                                                                <th id="kpiPressMaxHeader">Max (m)</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody></tbody>
@@ -219,8 +219,8 @@
                                                         <thead>
                                                             <tr>
                                                                 <th>Nœud</th>
-                                                                <th>Bas</th>
-                                                                <th>Haut</th>
+                                                                <th id="kpiVelLowHeader">Bas</th>
+                                                                <th id="kpiVelHighHeader">Haut</th>
                                                                 <th>Vitesse moy.</th>
                                                                 <th>Pas</th>
                                                             </tr>
@@ -280,6 +280,33 @@
                                     <div class="card-body">
                                         <div id="agentThesesContent">
                                             <p class="text-muted">Aucune thèse agent disponible.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Coordinateur de Variantes -->
+                                <div id="coordinatorCard" class="card mb-4" style="display: none;">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Coordinateur — Propositions et Variantes</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="coordinatorReportContent">
+                                            <p class="text-muted">Aucun rapport coordinateur disponible.</p>
+                                        </div>
+                                        <div class="table-responsive mt-3" style="display: none;" id="coordinatorProposalsTable">
+                                            <table class="table table-sm table-hover">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Agent</th>
+                                                        <th>Action</th>
+                                                        <th>Cible</th>
+                                                        <th>Gain Pression</th>
+                                                        <th>Gain Vitesse</th>
+                                                        <th>Coût</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="coordinatorProposalsBody"></tbody>
+                                            </table>
                                         </div>
                                     </div>
                                 </div>

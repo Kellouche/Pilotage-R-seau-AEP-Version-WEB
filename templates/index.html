@@ -169,6 +169,71 @@
         </main>
     </div>
 
+    <!-- Modal Unités -->
+    <div class="modal fade" id="unitsModal" tabindex="-1" aria-labelledby="unitsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="unitsModalLabel">
+                        <i class="fas fa-ruler-combined me-2"></i>Unités du projet
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3">Unités détectées depuis le fichier INP. Vous pouvez les modifier avant de continuer.</p>
+
+                    <h6 class="fw-bold mt-3"><i class="fas fa-water me-1 text-primary"></i> Débit</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Unité EPANET (débit)</label>
+                            <select id="unit-flow-epanet" class="form-select">
+                                <option value="CMH">CMH (m³/h)</option>
+                                <option value="LPS">LPS (L/s)</option>
+                                <option value="GPM">GPM (gal/min)</option>
+                                <option value="MLD">MLD (million L/jour)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Unité affichage (débit)</label>
+                            <select id="unit-flow-ui" class="form-select">
+                                <option value="l/s">L/s</option>
+                                <option value="m3/h">m³/h</option>
+                                <option value="gpm">GPM</option>
+                                <option value="mld">MLD</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mt-3"><i class="fas fa-tachometer-alt me-1 text-danger"></i> Pression</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Unité EPANET (pression)</label>
+                            <select id="unit-pressure-epanet" class="form-select">
+                                <option value="METERS">Mètres (m)</option>
+                                <option value="PSI">PSI</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Unité affichage (pression)</label>
+                            <select id="unit-pressure-ui" class="form-select">
+                                <option value="m">Mètres (m)</option>
+                                <option value="psi">PSI</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="units-cancel-btn">
+                        <i class="fas fa-forward me-1"></i>Fermer et continuer
+                    </button>
+                    <button type="button" class="btn btn-success" id="units-confirm-btn">
+                        <i class="fas fa-check me-1"></i>Confirmer et continuer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/upload.js') }}"></script>

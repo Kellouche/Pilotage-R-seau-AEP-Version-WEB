@@ -1,0 +1,138 @@
+{
+  "_doc": "Template de mise en forme pour GUIDE_EXPLOITATION_UTILISATEURS_A_Z.pdf",
+  "_version": "1.0",
+  "_usage": "Appliquer via: python scripts/generate_guide_pdf.py",
+
+  "page": {
+    "format": "A4",
+    "orientation": "P",
+    "unit": "mm",
+    "margins": {
+      "left": 15,
+      "right": 15,
+      "top": 20,
+      "bottom": 20
+    }
+  },
+
+  "fonts": {
+    "title": {
+      "family": "Helvetica",
+      "style": "B",
+      "size_h1": 22,
+      "size_h2": 17,
+      "size_h3": 14,
+      "size_h4": 12
+    },
+    "body": {
+      "family": "Helvetica",
+      "style": "",
+      "size": 10,
+      "line_height": 5.5
+    },
+    "code": {
+      "family": "Courier",
+      "style": "",
+      "size_normal": 7.5,
+      "size_enlarged": 9.5
+    },
+    "bold": {
+      "family": "Helvetica",
+      "style": "B"
+    },
+    "italic": {
+      "family": "Helvetica",
+      "style": "I"
+    }
+  },
+
+  "colors": {
+    "title_h1": [0, 51, 102],
+    "title_h2": [0, 76, 153],
+    "title_h3": [51, 51, 51],
+    "body_text": [30, 30, 30],
+    "code_bg": [245, 245, 245],
+    "code_text": [30, 30, 30],
+    "table_header_bg": [0, 76, 153],
+    "table_header_text": [255, 255, 255],
+    "table_row_alt": [240, 245, 255],
+    "link": [0, 102, 204],
+    "separator": [200, 200, 200],
+    "quote_bg": [240, 248, 255],
+    "quote_border": [0, 102, 204],
+    "schema_border": [0, 51, 102],
+    "cover_title": [0, 51, 102],
+    "cover_subtitle": [80, 80, 80]
+  },
+
+  "schema_conceptuel": {
+    "_comment": "Bloc spécial pour le Schéma Conceptuel Global - agrandi",
+    "font_size": 9.5,
+    "line_height": 3.8,
+    "border": true,
+    "border_color": [0, 51, 102],
+    "bg_color": [250, 250, 255],
+    "title_size": 14,
+    "padding_top": 8,
+    "padding_bottom": 8,
+    "full_page": true
+  },
+
+  "schema_multi_agents": {
+    "_comment": "Bloc pour le schéma multi-agents",
+    "font_size": 8.5,
+    "line_height": 3.5,
+    "border": true,
+    "border_color": [21, 128, 61],
+    "bg_color": [245, 255, 250],
+    "full_page": false
+  },
+
+  "cover_page": {
+    "logo_file": "hydroPilot_architecture.png",
+    "title": "HydroPilot",
+    "subtitle": "Guide d'Exploitation Utilisateur - De A à Z",
+    "version": "2.0",
+    "date": "Mars 2026",
+    "author": "Dr Kellouche Abdelhakim",
+    "author_subtitle": "27 ans d'expérience en gestion des ressources en eau",
+    "perimetre": "Exploitation HydroPilot WebDashboard"
+  },
+
+  "header": {
+    "text": "HydroPilot - Guide d'Exploitation A-Z",
+    "font_size": 8,
+    "color": [150, 150, 150]
+  },
+
+  "footer": {
+    "text_left": "HydroPilot v2.0 - Dr Kellouche Abdelhakim",
+    "text_right": "Page {page}",
+    "font_size": 8,
+    "color": [150, 150, 150]
+  },
+
+  "rendering": {
+    "images_max_width": 170,
+    "images_dpi": 150,
+    "table_font_size": 9,
+    "table_cell_padding": 2,
+    "page_break_before_h1": true,
+    "page_break_before_h2": false,
+    "skip_sommaire_links": true,
+    "code_block_padding": 3,
+    "quote_padding": 5
+  },
+
+  "enlarged_blocks": {
+    "_comment": "Identifiants des blocs ASCII à afficher en grand",
+    "blocks": [
+      "SCHEMA_CONCEPTUEL_GLOBAL",
+      "SCHEMA_MULTI_AGENTS",
+      "SCHEMA_INTELLIGENCE_DECISIONNELLE",
+      "SCHEMA_EXTRACTION_DOCUMENTAIRE",
+      "SCHEMA_FEEDBACK_TERRAIN",
+      "SCHEMA_WORKFLOW_AUTO"
+    ]
+  }
+}

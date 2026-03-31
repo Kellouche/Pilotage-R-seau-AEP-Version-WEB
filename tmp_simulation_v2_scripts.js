@@ -608,6 +608,13 @@ const projectId = "{{ project_id }}";
 
             const pressureTableBody = document.querySelector('#kpiPressureTable tbody');
             if (pressureTableBody) {
+                const pressMinHeader = document.getElementById('kpiPressMinHeader');
+                const pressMaxHeader = document.getElementById('kpiPressMaxHeader');
+                const constraints = (results.params_used || {});
+                const seuilPMin = parseFloat(constraints.seuil) || 20.0;
+                const seuilPMax = parseFloat(constraints.seuil_max) || 70.0;
+                if (pressMinHeader) pressMinHeader.textContent = `Min (seuil ${seuilPMin.toFixed(0)}m)`;
+                if (pressMaxHeader) pressMaxHeader.textContent = `Max (seuil ${seuilPMax.toFixed(0)}m)`;
                 const pressureRows = [...pressureNodes]
                     .sort((a, b) => (Math.max(b.pressure_under_pct || 0, b.pressure_over_pct || 0)) - (Math.max(a.pressure_under_pct || 0, a.pressure_over_pct || 0)))
                     .slice(0, 10);
@@ -626,6 +633,12 @@ const projectId = "{{ project_id }}";
 
             const velocityTableBody = document.querySelector('#kpiVelocityTable tbody');
             if (velocityTableBody) {
+                const velLowHeader = document.getElementById('kpiVelLowHeader');
+                const velHighHeader = document.getElementById('kpiVelHighHeader');
+                const seuilVMin = parseFloat(((results.params_used || {}).seuil_vitesse_min)) || 0.30;
+                const seuilVMax = parseFloat(((results.params_used || {}).seuil_vitesse_max)) || 2.00;
+                if (velLowHeader) velLowHeader.textContent = `Bas (<${seuilVMin.toFixed(2)} m/s)`;
+                if (velHighHeader) velHighHeader.textContent = `Haut (>${seuilVMax.toFixed(2)} m/s)`;
                 const velocityRows = [...velocityNodes]
                     .sort((a, b) => (Math.max(b.low_pct || 0, b.high_pct || 0)) - (Math.max(a.low_pct || 0, a.high_pct || 0)))
                     .slice(0, 10);
@@ -644,13 +657,22 @@ const projectId = "{{ project_id }}";
 
             const variantsTableBody = document.querySelector('#kpiVariantsTable tbody');
             if (variantsTableBody) {
+                const coordinator = (results.variants || {}).coordinator || {};
+                const coordProposals = coordinator.proposals || [];
                 variantsTableBody.innerHTML = variants.length ?
                      variants.map(variant => {
                         const pressureKpi = variant.pressure_kpi || {};
                         const velocityKpi = variant.velocity_kpi || {};
+                        const variantProposals = coordProposals.filter(p => {
+                            const gain = (p.expected_pressure_gain || 0) + 0.5 * (p.expected_velocity_gain || 0);
+                            return gain > 0;
+                        });
+                        const agentIcons = {hydraulique: '🔧', pression: '💧', energie: '⚡'};
+                        const agents = [...new Set(variantProposals.map(p => p.agent))];
+                        const agentBadge = agents.map(a => agentIcons[a] || a).join(' ');
                         return `
                             <tr>
-                                <td>${escapeHtml(variant.label || variant.key || '-')}</td>
+                                <td>${escapeHtml(variant.label || variant.key || '-')} ${agentBadge}</td>
                                 <td>${formatMetricValue(variant.score, 2)}</td>
                                 <td>${formatMetricValue(pressureKpi.max_rate, 1)}</td>
                                 <td>${formatMetricValue(pressureKpi.mean_rate, 1)}</td>
@@ -2307,6 +2329,33 @@ const projectId = "{{ project_id }}";
                     `;
                 });
                 document.getElementById('agentThesesContent').innerHTML = thesesHtml;
+            }
+
+            // Afficher le Coordinateur
+            const coordinator = (results.variants || {}).coordinator || {};
+            const coordReport = coordinator.report || '';
+            const coordProposals = coordinator.proposals || [];
+            if (coordReport || coordProposals.length > 0) {
+                document.getElementById('coordinatorCard').style.display = 'block';
+                if (coordReport) {
+                    document.getElementById('coordinatorReportContent').innerHTML =
+                        `<pre class="bg-light p-3 rounded" style="font-size: 0.85em; max-height: 300px; overflow-y: auto;">${escapeHtml(coordReport)}</pre>`;
+                }
+                if (coordProposals.length > 0) {
+                    document.getElementById('coordinatorProposalsTable').style.display = 'block';
+                    const costLabels = {1: 'Faible', 2: 'Moyen', 3: 'Élevé'};
+                    document.getElementById('coordinatorProposalsBody').innerHTML =
+                        coordProposals.map(p => `
+                            <tr>
+                                <td>${escapeHtml(p.agent || '-')}</td>
+                                <td>${escapeHtml(p.category || '-')}</td>
+                                <td>${escapeHtml((p.target_elements || []).slice(0, 3).join(', ') || 'global')}</td>
+                                <td>+${formatMetricValue(p.expected_pressure_gain, 1)}</td>
+                                <td>${(p.expected_velocity_gain || 0) >= 0 ? '+' : ''}${formatMetricValue(p.expected_velocity_gain, 1)}</td>
+                                <td>${costLabels[p.cost_level] || p.cost_level}</td>
+                            </tr>
+                        `).join('');
+                }
             }
             
             if (traceableActions.length === 0 && agentDialogue.length === 0 && agentTheses.length === 0) {

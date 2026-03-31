@@ -268,6 +268,7 @@
             }
             
             container.innerHTML = cartes.map(file => createFileCard(file, 'carte')).join('');
+
         }
         
         function displayCourbes() {
@@ -300,7 +301,7 @@
             
             return `
                 <div class="col-md-4 col-lg-3">
-                    <div class="card output-card" onclick="handleFileClick('${file.url}', '${file.name}', '${file.type}')">
+                    <div class="card output-card" onclick="handleFileClick('${file.url}', '${file.name}', '${type}')">
                         <div class="card-body">
                             <div class="d-flex align-items-center mb-2">
                                 <div class="file-icon ${iconClass}">
@@ -352,6 +353,7 @@
         }
         
         let currentImagePath = '';
+        let currentImagePathForCsv = '';
         let currentImageFilename = '';
         
         function handleFileClick(url, filename, type) {
@@ -367,6 +369,11 @@
                 } else {
                     currentImagePath = '';
                 }
+
+                // Normalize for CSV export: use just the filename under graphiques_300_dpi/
+                // so the backend finds the file in the right directory
+                const csvFileName = currentImagePath.split('/').pop();
+                currentImagePathForCsv = 'graphiques_300_dpi/' + csvFileName;
                 
                 document.getElementById('imageModalImg').src = url;
                 document.getElementById('imageModalTitle').textContent = filename;
@@ -452,7 +459,7 @@
         }
         
         function exportToCsv() {
-            if (!currentImagePath) {
+            if (!currentImagePathForCsv) {
                 showError('Aucune image sélectionnée');
                 return;
             }
@@ -465,7 +472,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    file_path: currentImagePath
+                    file_path: currentImagePathForCsv
                 })
             })
             .then(response => {

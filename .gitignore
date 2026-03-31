@@ -5,6 +5,6 @@ __pycache__/
 .env
 *.log
 outputs/
-*.png
 *.csv
 *.xlsx
+*.zip

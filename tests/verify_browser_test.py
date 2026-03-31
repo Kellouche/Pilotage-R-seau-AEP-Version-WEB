@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""
+Test browser automatisé (simulation navigateur) pour HydroPilot Web Dashboard.
+Vérifie :
+  - Accès à la page d'accueil
+  - Navigation vers la liste des projets
+  - Accès au projet SC2026-Base
+  - Export CSV via l'interface graphique
+  - Vérification du contenu du fichier CSV téléchargé
+"""
+
+import sys
+import os
+import json
+from pathlib import Path
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from app import app
+
+PROJECT_ID = "SC2026-Base"
+CSV_STEM = "pressure_time_series"
+
+
+def test_home_page():
+    """Vérifie que la page d'accueil se charge correctement."""
+    with app.test_client() as client:
+        resp = client.get("/")
+        assert resp.status_code == 200, f"Page d'accueil inaccessible: {resp.status_code}"
+        html = resp.data.decode("utf-8", errors="replace")
+        assert len(html) > 100, "Page d'accueil vide"
+        print(f"  [OK] Page d'accueil chargee ({len(html)} octets)")
+        return True
+
+
+def test_projects_list():
+    """Vérifie que la liste des projets est accessible et contient SC2026-Base."""
+    with app.test_client() as client:
+        resp = client.get("/projects")
+        assert resp.status_code == 200, f"Page projets inaccessible: {resp.status_code}"
+        html = resp.data.decode("utf-8", errors="replace")
+        assert PROJECT_ID in html, f"Projet {PROJECT_ID} non trouve dans la liste"
+        print(f"  [OK] Page projets accessible, {PROJECT_ID} present")
+        return True
+
+
+def test_load_project():
+    """Vérifie que les resultats du projet SC2026-Base sont accessibles."""
+    with app.test_client() as client:
+        resp = client.get(f"/load_project/{PROJECT_ID}")
+        assert resp.status_code == 200, f"load_project inaccessible: {resp.status_code}"
+        data = resp.get_json()
+        assert data.get("success"), f"load_project a echoue: {data}"
+        results = data.get("results", {})
+        sim = results.get("simulation", {})
+        assert sim, "Pas de donnees de simulation dans les resultats"
+        print(f"  [OK] Projet {PROJECT_ID} charge avec {len(sim)} cles simulation")
+        return True
+
+
+def test_network_data():
+    """Vérifie que les donnees reseau sont accessibles pour le projet."""
+    with app.test_client() as client:
+        resp = client.get(f"/network_data/{PROJECT_ID}")
+        assert resp.status_code == 200, f"network_data inaccessible: {resp.status_code}"
+        data = resp.get_json()
+        assert "nodes" in data, "Pas de noeuds dans network_data"
+        assert "links" in data, "Pas de liens dans network_data"
+        stats = data.get("stats", {})
+        print(f"  [OK] Reseau: {stats.get('total_nodes', '?')} noeuds, "
+              f"{stats.get('pipes', '?')} conduites")
+        return True
+
+
+def test_outputs_list():
+    """Vérifie que la liste des outputs est accessible."""
+    with app.test_client() as client:
+        resp = client.get(f"/get_outputs_list/{PROJECT_ID}")
+        assert resp.status_code == 200, f"outputs_list inaccessible: {resp.status_code}"
+        data = resp.get_json()
+        total = sum(len(v) for k, v in data.items() if isinstance(v, list))
+        print(f"  [OK] Outputs: {total} fichiers au total")
+        return True
+
+
+def test_outputs_viewer_page():
+    """Vérifie que la page outputs_viewer se charge."""
+    with app.test_client() as client:
+        resp = client.get(f"/outputs_viewer/{PROJECT_ID}")
+        assert resp.status_code == 200, f"outputs_viewer inaccessible: {resp.status_code}"
+        html = resp.data.decode("utf-8", errors="replace")
+        assert "exportToCsv" in html or "export_csv" in html or "CSV" in html, \
+            "Bouton CSV non trouve dans la page"
+        print(f"  [OK] Page outputs_viewer chargee ({len(html)} octets)")
+        return True
+
+
+def test_export_csv_api():
+    """Teste l'export CSV via l'endpoint API (simulation du clic bouton)."""
+    file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
+    with app.test_client() as client:
+        resp = client.post(
+            f"/export_csv/{PROJECT_ID}",
+            json={"file_path": file_path},
+            content_type="application/json"
+        )
+        assert resp.status_code == 200, f"export_csv a retourne {resp.status_code}"
+        content_type = resp.content_type or ""
+        assert "text/csv" in content_type, \
+            f"Mauvais content-type: {content_type}"
+
+        csv_data = resp.data.decode("utf-8", errors="replace")
+        assert len(csv_data) > 0, "CSV vide"
+        lines = csv_data.strip().split("\n")
+        assert len(lines) > 1, f"Pas assez de lignes: {len(lines)}"
+
+        header = lines[0]
+        assert "Heure" in header, f"Header invalide: {header}"
+
+        # Sauvegarder pour verification manuelle
+        out_path = Path(__file__).parent / f"exported_{CSV_STEM}.csv"
+        out_path.write_text(csv_data, encoding="utf-8")
+
+        print(f"  [OK] Export CSV reussi: {len(lines)} lignes, "
+              f"sauvegarde dans {out_path.name}")
+        return csv_data
+
+
+def test_csv_content(csv_data):
+    """Vérifie la qualite du contenu CSV exporte."""
+    lines = csv_data.strip().split("\n")
+    header = lines[0]
+    sep = ";" if ";" in header else ","
+    cols = header.split(sep)
+    assert len(cols) > 1, "CSV avec une seule colonne"
+    assert "Heure" in cols[0], f"Premiere colonne inattendue: {cols[0]}"
+
+    # Verifier quelques lignes de donnees
+    data_lines = lines[1:]
+    numeric_count = 0
+    for line in data_lines[:5]:
+        parts = line.split(sep)
+        if len(parts) == len(cols):
+            for val in parts[1:]:
+                try:
+                    float(val)
+                    numeric_count += 1
+                except ValueError:
+                    pass
+
+    assert numeric_count > 0, "Aucune valeur numerique trouvee dans le CSV"
+    print(f"  [OK] Contenu CSV valide: {len(cols)} colonnes, "
+          f"{len(data_lines)} lignes de donnees, "
+          f"{numeric_count} valeurs numeriques verifiees")
+    return True
+
+
+def run_all():
+    """Execute tous les tests browser."""
+    print(f"\n{'='*60}")
+    print(f"TEST BROWSER - HydroPilot Web Dashboard")
+    print(f"Projet cible: {PROJECT_ID}")
+    print(f"{'='*60}\n")
+
+    results = {}
+
+    tests = [
+        ("Page d'accueil", test_home_page),
+        ("Liste des projets", test_projects_list),
+        ("Chargement projet", test_load_project),
+        ("Donnees reseau", test_network_data),
+        ("Liste outputs", test_outputs_list),
+        ("Page outputs viewer", test_outputs_viewer_page),
+    ]
+
+    csv_data = None
+    for name, fn in tests:
+        print(f"[TEST] {name}...")
+        try:
+            result = fn()
+            results[name] = "OK"
+        except Exception as e:
+            print(f"  [ECHEC] {e}")
+            results[name] = f"ECHEC: {e}"
+
+    # Test export CSV specifique
+    print(f"[TEST] Export CSV via API...")
+    try:
+        csv_data = test_export_csv_api()
+        results["Export CSV API"] = "OK"
+    except Exception as e:
+        print(f"  [ECHEC] {e}")
+        results["Export CSV API"] = f"ECHEC: {e}"
+
+    # Verification contenu CSV
+    if csv_data:
+        print(f"[TEST] Verification contenu CSV...")
+        try:
+            test_csv_content(csv_data)
+            results["Verification contenu CSV"] = "OK"
+        except Exception as e:
+            print(f"  [ECHEC] {e}")
+            results["Verification contenu CSV"] = f"ECHEC: {e}"
+
+    # Resume
+    print(f"\n{'='*60}")
+    print(f"RESUME")
+    print(f"{'='*60}")
+    ok_count = sum(1 for v in results.values() if v == "OK")
+    total = len(results)
+    for name, status in results.items():
+        marker = "[OK]" if status == "OK" else "[!!]"
+        print(f"  {marker} {name}: {status}")
+    print(f"\nResultat: {ok_count}/{total} tests reussis")
+
+    if ok_count == total:
+        print("TOUS LES TESTS SONT PASSES")
+    else:
+        print("CERTAINS TESTS ONT ECHOUE")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    run_all()

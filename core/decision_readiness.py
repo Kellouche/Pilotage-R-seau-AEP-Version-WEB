@@ -231,29 +231,6 @@ def evaluate_data_readiness(project_dir=None, inp_path=None, rules_path=None):
     }
 
 
-def readiness_summary_lines(readiness):
-    r = dict(readiness or {})
-    lines = [f"Statut decision: {r.get('status', 'indicatif_uniquement')}"]
-    missing = list(r.get("missing_inputs", []) or [])
-    if missing:
-        lines.append("Données minimales manquantes:")
-        for key in missing:
-            meta = INPUT_REQUIREMENTS.get(key, {})
-            label = meta.get("label", key)
-            definition = meta.get("definition", "Définition non disponible.")
-            expected = meta.get("expected_file", "Fichier non défini.")
-            lines.append(f"- {label}")
-            lines.append(f"  Définition: {definition}")
-            lines.append(f"  Fichier attendu: {expected}")
-        lines.append("Gabarits disponibles: config/scenario_template.json, config/rules_minimum_decision.json")
-    checks = dict(r.get("checks", {}) or {})
-    for k in sorted(checks.keys()):
-        c = checks[k]
-        lines.append(f"- {k}: {'OK' if c.get('ok') else 'NON'} ({c.get('detail', 'N/A')})")
-    for note in list(r.get("notes", []) or []):
-        lines.append(f"Note: {note}")
-    return lines
-
 
 def missing_inputs_user_lines(readiness):
     r = dict(readiness or {})

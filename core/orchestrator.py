@@ -75,7 +75,7 @@ def run_dialogue(
     try:
         if float(time_step_s or 0) > 0:
             wn.setTimeHydraulicStep(int(float(time_step_s)))
-        if float(demand_multiplier or 1.0) > 0:
+        if demand_multiplier is not None and float(demand_multiplier) != 1.0:
             try:
                 wn.setOptionsPatternDemandMultiplier(float(demand_multiplier))
             except Exception:

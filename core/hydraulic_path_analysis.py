@@ -122,10 +122,14 @@ def analyze_critical_hydraulic_paths(
             if path and (shortest_path is None or len(path) < len(shortest_path)):
                 best_source = source
                 shortest_path = path
-        
+ 
         if not best_source or not shortest_path:
             continue
-        
+ 
+        # Ignorer les chemins où la source et la cible sont identiques (mêmes terminaux)
+        if best_source == critical_node:
+            continue
+ 
         # Analyser le chemin
         path_analysis = _analyze_path_segments(
             path=shortest_path,

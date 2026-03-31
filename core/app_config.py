@@ -52,31 +52,8 @@ CONFIG_KEYS = [
 ]
 
 
-def config_from_args(args):
-    out = {}
-    for key in CONFIG_KEYS:
-        if hasattr(args, key):
-            out[key] = getattr(args, key)
-    return out
-
-
-def apply_config_to_args(args, data):
-    if not isinstance(data, dict):
-        return args
-    for key in CONFIG_KEYS:
-        if key in data and hasattr(args, key):
-            setattr(args, key, data[key])
-    return args
-
-
 def load_config_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def save_config_json(path, payload):
-    out = Path(path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def build_parser():

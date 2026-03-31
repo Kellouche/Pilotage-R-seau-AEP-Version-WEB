@@ -45,11 +45,6 @@ def print_error(message):
     print(f"❌ {message}")
 
 
-def print_warning(message):
-    """Affiche un avertissement."""
-    print(f"⚠️  {message}")
-
-
 def test_connection():
     """
     Teste la connexion à PostgreSQL.

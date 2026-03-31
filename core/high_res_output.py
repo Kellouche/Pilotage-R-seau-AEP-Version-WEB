@@ -21,6 +21,10 @@ import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
 
+def set_default_dpi():
+    """Set the default DPI for matplotlib figures."""
+    matplotlib.rcParams['figure.dpi'] = _get_effective_dpi()
+
 # === OPTIMISATION PERFORMANCES GRAPHiques 300 DPI ===
 DPI_HIGH_RES = 300
 DEFAULT_OUTPUT_DIR = "graphiques_300_dpi"

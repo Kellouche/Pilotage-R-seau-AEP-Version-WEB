@@ -7,6 +7,7 @@ Interface web pour l'analyse hydraulique des réseaux AEP
 import logging
 import sys
 import matplotlib
+from collections import defaultdict, deque
 matplotlib.use('Agg')
 
 logging.basicConfig(
@@ -74,6 +75,301 @@ os.makedirs('templates', exist_ok=True)
 register_workflow_routes(app)
 register_report_routes(app)
 register_outputs_routes(app)
+
+# Critical paths analysis helpers
+def load_network(project_id):
+    """Load nodes and links from INP file and return adjacency list."""
+    project_path = f'projects/{project_id}'
+    data_dir = f'{project_path}/data'
+    inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp') and 'temp' not in f and 'future' not in f]
+    if not inp_files:
+        return [], [], defaultdict(list)  # Return empty lists and empty adjacency dict
+    inp_file = inp_files[0]
+    inp_path = f'{data_dir}/{inp_file}'
+    
+    nodes = []  # list of dicts with id, type, x, y
+    links = []  # list of dicts with id, from, to
+    coordinates = {}
+    
+    with open(inp_path, 'r', encoding='utf-8') as f:
+        section = None
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith(';'):
+                continue
+            if line.startswith('[') and line.endswith(']'):
+                section = line[1:-1]
+                continue
+            if section == 'JUNCTIONS':
+                parts = line.split()
+                if len(parts) >= 2:
+                    node_id = parts[0]
+                    elevation = float(parts[1])
+                    nodes.append({
+                        'id': node_id,
+                        'elevation': elevation,
+                        'x': 0,
+                        'y': 0,
+                        'type': 'junction'
+                    })
+            elif section == 'RESERVOIRS':
+                parts = line.split()
+                if len(parts) >= 2:
+                    node_id = parts[0]
+                    head = float(parts[1])
+                    nodes.append({
+                        'id': node_id,
+                        'head': head,
+                        'x': 0,
+                        'y': 0,
+                        'type': 'reservoir'
+                    })
+            elif section == 'PIPES':
+                parts = line.split()
+                if len(parts) >= 3:
+                    link_id = parts[0]
+                    from_node = parts[1]
+                    to_node = parts[2]
+                    links.append({
+                        'id': link_id,
+                        'from': from_node,
+                        'to': to_node,
+                        'type': 'pipe'
+                    })
+            elif section == 'PUMPS':
+                parts = line.split()
+                if len(parts) >= 3:
+                    link_id = parts[0]
+                    from_node = parts[1]
+                    to_node = parts[2]
+                    links.append({
+                        'id': link_id,
+                        'from': from_node,
+                        'to': to_node,
+                        'type': 'pump'
+                    })
+            elif section == 'COORDINATES':
+                parts = line.split()
+                if len(parts) >= 3:
+                    node_id = parts[0]
+                    x = float(parts[1])
+                    y = float(parts[2])
+                    coordinates[node_id] = {'x': x, 'y': y}
+                    for node in nodes:
+                        if node['id'] == node_id:
+                            node['x'] = x
+                            node['y'] = y
+                            break
+    # Normalize coordinates if exist
+    if coordinates:
+        all_x = [n['x'] for n in nodes if n['x'] > 0]
+        all_y = [n['y'] for n in nodes if n['y'] > 0]
+        if all_x and all_y:
+            min_x, max_x = min(all_x), max(all_x)
+            min_y, max_y = min(all_y), max(all_y)
+            canvas_width, canvas_height = 1200, 500
+            padding = 50
+            scale_x = (canvas_width - 2 * padding) / (max_x - min_x) if max_x != min_x else 1
+            scale_y = (canvas_height - 2 * padding) / (max_y - min_y) if max_y != min_y else 1
+            scale = min(scale_x, scale_y)
+            for node in nodes:
+                if node['x'] > 0 and node['y'] > 0:
+                    node['x'] = padding + (node['x'] - min_x) * scale
+                    node['y'] = padding + (node['y'] - min_y) * scale
+    else:
+        # Auto layout
+        reservoirs = [n for n in nodes if n['type'] == 'reservoir']
+        junctions = [n for n in nodes if n['type'] == 'junction']
+        for index, node in enumerate(reservoirs):
+            node['x'] = 50
+            node['y'] = 100 + index * 200
+        for index, node in enumerate(junctions):
+            row = index // 15
+            col = index % 15
+            node['x'] = 200 + col * 40
+            node['y'] = 50 + row * 40
+    # Build adjacency (undirected)
+    adj = defaultdict(list)
+    for link in links:
+        adj[link['from']].append((link['to'], link['id']))
+        adj[link['to']].append((link['from'], link['id']))
+    return nodes, links, adj
+
+def find_critical_paths(project_id):
+    """Compute critical paths from reservoirs to leaf nodes."""
+    project_path = f'projects/{project_id}'
+    results_file = f'{project_path}/results.json'
+    if not os.path.exists(results_file):
+        return []
+    with open(results_file, 'r', encoding='utf-8') as f:
+        results = json.load(f)
+    
+    # Use existing analysis from decision_intelligence if available
+    decision_intel = results.get('decision_intelligence', {})
+    critical_analysis = decision_intel.get('critical_paths_analysis', {})
+    
+    if not critical_analysis:
+        # Fallback: return empty list
+        return []
+    
+    nodes, links, adj = load_network(project_id)
+    if not nodes:
+        return []
+    
+    # Group by bottleneck conduit (pipe_id)
+    bottlenecks = {}
+    for leaf, data in critical_analysis.items():
+        source = data.get('source', 'Unknown')
+        total_head_loss = data.get('total_head_loss_m', 0)
+        segments = data.get('segments', [])
+        
+        # Find segment with highest bottleneck score
+        worst_seg = None
+        max_score = 0
+        for seg in segments:
+            score = seg.get('bottleneck_score', 0)
+            if score > max_score:
+                max_score = score
+                worst_seg = seg
+        
+        if not worst_seg or max_score <= 0:
+            continue
+            
+        pipe_id = worst_seg.get('pipe_id', 'Unknown')
+        
+        # Keep only the worst path per bottleneck conduit
+        if pipe_id not in bottlenecks or total_head_loss > bottlenecks[pipe_id]['total_head_loss']:
+            # Try to reconstruct path
+            node_path = []
+            link_path = []
+            if source in adj and leaf in adj:
+                visited = {source: None}
+                queue = deque([source])
+                found = False
+                while queue:
+                    cur = queue.popleft()
+                    if cur == leaf:
+                        found = True
+                        break
+                    for neigh, link_id in adj[cur]:
+                        if neigh not in visited:
+                            visited[neigh] = (cur, link_id)
+                            queue.append(neigh)
+                if found:
+                    node_path = []
+                    link_path = []
+                    cur = leaf
+                    while cur is not None:
+                        node_path.append(cur)
+                        prev = visited[cur]
+                        if prev is None:
+                            break
+                        prev_node, link_id = prev
+                        link_path.append(link_id)
+                        cur = prev_node
+                    node_path.reverse()
+                    link_path.reverse()
+            
+            bottlenecks[pipe_id] = {
+                'source': source,
+                'leaf': leaf,
+                'nodes': node_path,
+                'links': link_path,
+                'source_count': 1,  # Will be updated later
+                'bottleneck_score': max_score,
+                'bottleneck_pipe': pipe_id,
+                'total_head_loss': total_head_loss
+            }
+    
+    # Convert to list and sort by bottleneck score descending
+    paths = list(bottlenecks.values())
+    paths.sort(key=lambda p: p.get('bottleneck_score', 0), reverse=True)
+    
+    # Limit to top 5 bottleneck conduits
+    paths = paths[:5]
+    
+    # Determine source count for each path
+    if paths:
+        reservoirs = [n['id'] for n in nodes if n['type'] == 'reservoir']
+        leaf_to_sources = defaultdict(set)
+        
+        for src in reservoirs:
+            visited = {src}
+            queue = deque([src])
+            while queue:
+                cur = queue.popleft()
+                for neigh, _ in adj[cur]:
+                    if neigh not in visited:
+                        visited.add(neigh)
+                        queue.append(neigh)
+            
+            for p in paths:
+                if p['leaf'] in visited:
+                    leaf_to_sources[p['leaf']].add(src)
+        
+        for p in paths:
+            p['source_count'] = len(leaf_to_sources.get(p['leaf'], {p['source']}))
+    
+    return paths
+
+# New endpoints
+@app.route('/get_critical_paths_data/<project_id>')
+def get_critical_paths_data(project_id):
+    """Return data for mapping critical paths."""
+    try:
+        paths = find_critical_paths(project_id)
+        project_path = f'projects/{project_id}'
+        results_file = f'{project_path}/results.json'
+        with open(results_file, 'r', encoding='utf-8') as f:
+            results = json.load(f)
+        sim = results.get('simulation', {})
+        # Build node id -> coordinates lookup
+        nodes_info = {n['id']: n for n in sim.get('nodes', [])}  # we don't have nodes in results; need to reload from INP
+        # Instead, reuse load_network to get nodes with coordinates
+        nodes, _, _ = load_network(project_id)
+        node_coords = {n['id']: {'x': n['x'], 'y': n['y']} for n in nodes} if nodes else {}
+        # Color mapping by source count
+        def get_color(source_count):
+            if source_count == 1:
+                return '#ff0000'  # red
+            elif source_count == 2:
+                return '#ffa500'  # orange
+            else:
+                return '#008000'  # green
+        data = []
+        for idx, p in enumerate(paths):
+            color = get_color(p['source_count'])
+            path_nodes = [{'id': nid, 'x': node_coords.get(nid, {}).get('x', 0), 'y': node_coords.get(nid, {}).get('y', 0)} for nid in p['nodes']]
+            data.append({
+                'id': idx,
+                'source_count': p['source_count'],
+                'color': color,
+                'nodes': path_nodes,
+                'links': p['links']
+            })
+        return jsonify({'success': True, 'paths': data})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/get_critical_paths_list/<project_id>')
+def get_critical_paths_list(project_id):
+    """Return prioritized list of critical paths for dropdown."""
+    try:
+        paths = find_critical_paths(project_id)
+        # Simplify for dropdown: show description
+        items = []
+        for p in paths:
+            desc = f"Chemin de {p['source']} vers {p['leaf']} (sources: {p['source_count']}, longueur: {len(p['nodes'])} noeuds)"
+            items.append({
+                'id': p['leaf'],  # use leaf node as id (unique per path after deduplication)
+                'source': p['source'],
+                'leaf': p['leaf'],
+                'label': desc,
+                'path': p
+            })
+        return jsonify({'success': True, 'items': items})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/favicon.ico')
@@ -744,9 +1040,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             horizontal_lines=[
                 {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min threshold {pmin}m"},
                 {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max threshold {pmax}m"},
-            ],
-            style=style,
-            style_name=style_name,
+            ]
         )
         return True
 
@@ -764,9 +1058,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             horizontal_lines=[
                 {"value": vmin, "color": "#d97706", "style": "--", "label": f"Lower limit {vmin}m/s"},
                 {"value": vmax, "color": "#dc2626", "style": "--", "label": f"Upper limit {vmax}m/s"},
-            ],
-            style=style,
-            style_name=style_name,
+            ]
         )
         return True
 
@@ -784,13 +1076,10 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
                 title="Pressure Comparative", x_data=list(range(len(nodes))),
                 y_data=[vals], labels=["Pressure (m)"],
                 x_label="Junction", y_label="Pressure (m)",
-                x_min=0, x_max=len(nodes),
                 horizontal_lines=[
                     {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min {pmin}m"},
                     {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max {pmax}m"},
-                ],
-                style=style,
-                style_name=style_name,
+                ]
             )
             return True
 
@@ -808,13 +1097,10 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
                 title="Velocity Comparative", x_data=list(range(len(links))),
                 y_data=[vals], labels=["Velocity (m/s)"],
                 x_label="Link", y_label="Velocity (m/s)",
-                x_min=0, x_max=len(links),
                 horizontal_lines=[
                     {"value": vmin, "color": "#d97706", "style": "--", "label": f"Lower {vmin}m/s"},
                     {"value": vmax, "color": "#dc2626", "style": "--", "label": f"Upper {vmax}m/s"},
-                ],
-                style=style,
-                style_name=style_name,
+                ]
             )
             return True
 
@@ -839,9 +1125,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
                     horizontal_lines=[
                         {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min {pmin}m"},
                         {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max {pmax}m"},
-                    ],
-                    style=style,
-                    style_name=style_name,
+                    ]
                 )
                 return True
 
@@ -849,7 +1133,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
 
 @app.route('/export_csv/<project_id>', methods=['POST'])
 def export_csv_data(project_id):
-    """Extrait les données brutes d'une courbe et les renvoie en CSV en utilisant la trace si possible."""
+    """Extrait les données brutes d'une courbe et les renvoie en CSV."""
     try:
         data = request.get_json() or {}
         file_path = data.get('file_path', '')
@@ -867,52 +1151,75 @@ def export_csv_data(project_id):
             results = json.load(f)
         
         sim = results.get('simulation', {})
-        stem = Path(file_path).stem
+        analysis = results.get('analysis', {})
+        filename_only = Path(file_path).name
+        stem = Path(filename_only).stem
         csv_data = ""
         filename = f"export_{stem}.csv"
 
-        # --- NOUVEAU SYSTÈME DE TRACE ---
-        trace_entry = None
-        if trace_file.exists():
+        # --- PRIORITÉ 1 : CSV pré-généré dans outputs/courbes/ ---
+        if not csv_data:
+            courbes_dir = project_path / 'outputs' / 'courbes'
+            # Chercher un CSV avec le même stem
+            for csv_file in courbes_dir.rglob(f'{stem}.csv'):
+                try:
+                    csv_data = csv_file.read_text(encoding='utf-8')
+                    break
+                except Exception:
+                    pass
+
+        # Chercher un CSV dont le nom contient le stem (ex: profils_chute_pression_ensemble.csv)
+        if not csv_data:
+            courbes_dir = project_path / 'outputs' / 'courbes'
+            for csv_file in courbes_dir.rglob('*.csv'):
+                if stem in csv_file.stem:
+                    try:
+                        csv_data = csv_file.read_text(encoding='utf-8')
+                        break
+                    except Exception:
+                        pass
+
+        # --- PRIORITÉ 2 : Système de trace ---
+        if not csv_data and trace_file.exists():
             try:
                 with open(trace_file, 'r', encoding='utf-8') as f:
                     trace_data = json.load(f)
                     trace_entry = trace_data.get(stem)
             except Exception:
-                pass
+                trace_entry = None
 
-        if trace_entry:
-            source_type = trace_entry.get('source_type')
-            source_ids = trace_entry.get('source_ids')
-            
-            if source_type == 'node_pressure_ts':
-                ts = sim.get('node_pressure_ts', {})
-                hours = sim.get('time_hours', [])
-                ids = source_ids or sorted(ts.keys())
-                header = ["Heure (h)"] + ids
-                rows = [header]
-                for i, h in enumerate(hours):
-                    rows.append([f"{h:.2f}"] + [str(ts.get(nid, [])[i] if i < len(ts.get(nid, [])) else "") for nid in ids])
-                csv_data = "\n".join([";".join(r) for r in rows])
+            if trace_entry:
+                source_type = trace_entry.get('source_type')
+                source_ids = trace_entry.get('source_ids')
                 
-            elif source_type == 'link_velocity_ts':
-                ts = sim.get('link_velocity_ts', {})
-                hours = sim.get('time_hours', [])
-                ids = source_ids or sorted(ts.keys())
-                header = ["Heure (h)"] + ids
-                rows = [header]
-                for i, h in enumerate(hours):
-                    rows.append([f"{h:.2f}"] + [str(abs(ts.get(lid, [])[i]) if i < len(ts.get(lid, [])) else "") for lid in ids])
-                csv_data = "\n".join([";".join(r) for r in rows])
+                if source_type == 'node_pressure_ts':
+                    ts = sim.get('node_pressure_ts', {})
+                    hours = sim.get('time_hours', [])
+                    ids = source_ids or sorted(ts.keys())
+                    header = ["Heure (h)"] + ids
+                    rows = [header]
+                    for i, h in enumerate(hours):
+                        rows.append([f"{h:.2f}"] + [str(ts.get(nid, [])[i] if i < len(ts.get(nid, [])) else "") for nid in ids])
+                    csv_data = "\n".join([";".join(r) for r in rows])
+                    
+                elif source_type == 'link_velocity_ts':
+                    ts = sim.get('link_velocity_ts', {})
+                    hours = sim.get('time_hours', [])
+                    ids = source_ids or sorted(ts.keys())
+                    header = ["Heure (h)"] + ids
+                    rows = [header]
+                    for i, h in enumerate(hours):
+                        rows.append([f"{h:.2f}"] + [str(abs(ts.get(lid, [])[i]) if i < len(ts.get(lid, [])) else "") for lid in ids])
+                    csv_data = "\n".join([";".join(r) for r in rows])
 
-            elif source_type == 'node_pressure_stats':
-                stats = sim.get('node_pressure_stats', {})
-                ids = source_ids or sorted(stats.keys())
-                header = ["ID Noeud", "Min (m)", "Max (m)", "Moyenne (m)"]
-                rows = [header] + [[n, str(stats.get(n,{}).get('min','')), str(stats.get(n,{}).get('max','')), str(stats.get(n,{}).get('avg',''))] for n in ids]
-                csv_data = "\n".join([";".join(r) for r in rows])
+                elif source_type == 'node_pressure_stats':
+                    stats = sim.get('node_pressure_stats', {})
+                    ids = source_ids or sorted(stats.keys())
+                    header = ["ID Noeud", "Min (m)", "Max (m)", "Moyenne (m)"]
+                    rows = [header] + [[n, str(stats.get(n,{}).get('min','')), str(stats.get(n,{}).get('max','')), str(stats.get(n,{}).get('avg',''))] for n in ids]
+                    csv_data = "\n".join([";".join(r) for r in rows])
 
-        # --- FALLBACK ANCIENNE LOGIQUE ---
+        # --- PRIORITÉ 3 : Fallback étendu par pattern ---
         if not csv_data:
             if 'pressure_time_series' in stem:
                 ts = sim.get('node_pressure_ts', {})
@@ -922,6 +1229,7 @@ def export_csv_data(project_id):
                     header = ["Heure (h)"] + nodes
                     rows = [[f"{h:.2f}"] + [str(ts[n][i] if i < len(ts[n]) else "") for n in nodes] for i, h in enumerate(hours)]
                     csv_data = "\n".join([";".join(r) for r in [header] + rows])
+
             elif 'velocity_time_series' in stem:
                 ts = sim.get('link_velocity_ts', {})
                 hours = sim.get('time_hours', [])
@@ -930,18 +1238,85 @@ def export_csv_data(project_id):
                     header = ["Heure (h)"] + links
                     rows = [[f"{h:.2f}"] + [str(abs(float(ts[l][i])) if i < len(ts[l]) else "") for l in links] for i, h in enumerate(hours)]
                     csv_data = "\n".join([";".join(r) for r in [header] + rows])
-            elif 'pdc_' in stem or 'pressure_loss' in stem:
-                pdc = results.get('analysis', {}).get('pressure_loss_profiles', []) or results.get('pdc_results', [])
-                if pdc:
-                    header = ["Distance (m)", "Pression (m)", "PDC Cumulée (m)", "Elevation (m)", "Nom"]
-                    rows = [[str(i.get('distance', '')), str(i.get('pressure', '')), str(i.get('cumulative_loss', '')), str(i.get('elevation', '')), str(i.get('name', ''))] for i in pdc]
-                    csv_data = "\n".join([";".join(r) for r in [header] + rows])
+
+            elif 'comparatif_pression' in stem:
+                node_ids = sim.get('pressure_node_ids', [])
+                pressures = sim.get('pressures', [])
+                if node_ids and pressures:
+                    header = ["ID Noeud", "Pression (m)"]
+                    rows = [header] + [[nid, f"{p:.2f}"] for nid, p in zip(node_ids, pressures)]
+                    csv_data = "\n".join([";".join(r) for r in rows])
+
+            elif 'comparatif_vitesse' in stem:
+                link_ids = sim.get('velocity_link_ids', [])
+                velocities = sim.get('velocities', [])
+                if link_ids and velocities:
+                    header = ["ID Conduite", "Vitesse (m/s)"]
+                    rows = [header] + [[lid, f"{v:.4f}"] for lid, v in zip(link_ids, velocities)]
+                    csv_data = "\n".join([";".join(r) for r in rows])
+
+            elif 'pdc_' in stem or 'pressure_loss' in stem or 'profil_pdc' in stem:
+                # Chercher les profils PDC depuis les chemins critiques
+                cpa = sim.get('critical_paths_analysis', {})
+                if cpa:
+                    header = ["Conduite", "Source", "Cible", "Longueur (m)", "Perte charge (m)", "Bottleneck"]
+                    rows = [header]
+                    for pipe_id, cp in cpa.items():
+                        rows.append([
+                            pipe_id,
+                            str(cp.get('source', '')),
+                            str(cp.get('target', '')),
+                            f"{cp.get('path_length_m', 0):.1f}",
+                            f"{cp.get('total_head_loss_m', 0):.2f}",
+                            str(cp.get('bottleneck_pipe', ''))
+                        ])
+                    csv_data = "\n".join([";".join(r) for r in rows])
+
             elif 'statistiques' in stem or 'performance' in stem:
                 stats = sim.get('node_pressure_stats', {})
                 if stats:
                     header = ["ID Noeud", "Min (m)", "Max (m)", "Moyenne (m)"]
                     rows = [[nid, str(s.get('min', '')), str(s.get('max', '')), str(s.get('avg', ''))] for nid, s in sorted(stats.items())]
                     csv_data = "\n".join([";".join(r) for r in [header] + rows])
+
+            elif 'top_noeuds' in stem or 'top_nodes' in stem or 'noeuds_critiques' in stem:
+                stats = sim.get('node_pressure_stats', {})
+                if stats:
+                    sorted_nodes = sorted(stats.items(), key=lambda x: x[1].get('min', 999))
+                    header = ["ID Noeud", "Pression Min (m)", "Pression Max (m)", "Pression Moy. (m)"]
+                    rows = [header] + [[nid, f"{s.get('min',0):.2f}", f"{s.get('max',0):.2f}", f"{s.get('avg',0):.2f}"] for nid, s in sorted_nodes[:50]]
+                    csv_data = "\n".join([";".join(r) for r in rows])
+
+            elif 'equilibre' in stem or 'zones_pression' in stem:
+                node_ids = sim.get('pressure_node_ids', [])
+                pressures = sim.get('pressures', [])
+                vel_link_ids = sim.get('velocity_link_ids', [])
+                velocities = sim.get('velocities', [])
+                if node_ids and pressures:
+                    header = ["ID Noeud", "Pression (m)", "Vitesse (m/s)"]
+                    rows = [header]
+                    for i, (nid, p) in enumerate(zip(node_ids, pressures)):
+                        v = velocities[i] if i < len(velocities) else ""
+                        rows.append([nid, f"{p:.2f}", f"{float(v):.4f}" if v != "" else ""])
+                    csv_data = "\n".join([";".join(r) for r in rows])
+
+            elif 'croisement' in stem or 'crossing' in stem:
+                crossing = analysis.get('crossing', {}).get('temporal_spatial_crossing', {})
+                results_list = crossing.get('crossing_results', [])
+                if results_list:
+                    header = ["Heure", "Segment", "Delta P (m)", "Noeuds affectés", "Diagnostic", "Priorité"]
+                    rows = [header]
+                    for cr in results_list:
+                        diag = cr.get('diagnosis', {})
+                        rows.append([
+                            f"{cr.get('hour', 0):.1f}",
+                            str(cr.get('segment_id', '')),
+                            f"{cr.get('segment_delta_p', 0):.2f}",
+                            str(cr.get('affected_nodes_count', '')),
+                            str(diag.get('diagnosis', '')),
+                            str(cr.get('action_priority', ''))
+                        ])
+                    csv_data = "\n".join([";".join(r) for r in rows])
 
         if not csv_data:
             return jsonify({'success': False, 'error': 'Aucune donnée extractible pour ce fichier'}), 404
@@ -951,6 +1326,8 @@ def export_csv_data(project_id):
 
     except Exception as e:
         print(f"Error in export_csv_data: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/generate_all_high_res/<project_id>', methods=['POST'])
@@ -987,6 +1364,46 @@ def generate_all_high_res(project_id):
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/get_units/<project_id>')
+def get_units(project_id):
+    """Retourne les unités lues depuis le fichier INP d'un projet."""
+    try:
+        from core.project_manager import ensure_units_reference
+        project_path = Path(f'projects/{project_id}')
+        if not project_path.exists():
+            return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+        payload = ensure_units_reference(project_path)
+        return jsonify({'success': True, 'units': payload})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/save_units/<project_id>', methods=['POST'])
+def save_units(project_id):
+    """Sauvegarde les unités modifiées par l'utilisateur."""
+    try:
+        project_path = Path(f'projects/{project_id}')
+        if not project_path.exists():
+            return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+        data = request.get_json()
+        units_file = project_path / 'config' / 'units_reference.json'
+        if not units_file.exists():
+            return jsonify({'success': False, 'error': 'Fichier unités non trouvé'}), 404
+        with open(units_file, 'r', encoding='utf-8') as f:
+            payload = json.load(f)
+        if 'epanet' in data:
+            payload['epanet'] = data['epanet']
+        if 'working' in data:
+            payload['working'] = data['working']
+        payload['user_modified'] = True
+        payload['modified_at'] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open(units_file, 'w', encoding='utf-8') as f:
+            json.dump(payload, f, indent=2, ensure_ascii=False)
+        return jsonify({'success': True, 'units': payload})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 
 @app.route('/get_project_results/<project_id>')
 def get_project_results(project_id):
@@ -1130,157 +1547,6 @@ def list_scenarios(project_id):
             'success': False,
             'error': str(e)
         })
-
-def analyze_network(inp_path):
-    """
-    Analyse un réseau hydraulique (version simplifiée)
-    """
-    # Importer les modules d'analyse existants
-    import sys
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    
-    # Utiliser le nom du fichier comme nom de projet (simple et logique)
-    project_id = Path(inp_path).stem.replace(' ', '_').replace('-', '_')
-    project_path = f'projects/{project_id}'
-    
-    try:
-        from core.analysis_engine import analyze_project
-        
-        # Lancer l'analyse
-        results = analyze_project(inp_path)
-        logger.debug(f"Analysis results: {results}")
-        
-    except Exception as e:
-        logger.warning(f"Erreur lors de l'analyse: {str(e)}")
-        logger.info("Utilisation des données de test...")
-        # Retourner des résultats de test pour le développement
-        results = {
-            "project_info": {
-                "name": project_id,
-                "inp_path": inp_path,
-                "mode": "standard",
-                "timestamp": datetime.now().isoformat(),
-            },
-            "summary": {
-                "overall_status": "ALERTE",
-                "critical_issues": 3,
-                "warnings": 8,
-                "nodes_analyzed": 583,
-                "segments_analyzed": 55
-            },
-            "analysis": {
-                "performance": {
-                    "nodes": [
-                        {"node": "J1", "pressure_avg": 18.5, "pressure_under_pct": 25, "pressure_over_pct": 0, "pressure_min": 15.2, "pressure_max": 22.8},
-                        {"node": "J2", "pressure_avg": 65.2, "pressure_under_pct": 0, "pressure_over_pct": 8, "pressure_min": 58.5, "pressure_max": 72.1},
-                        {"node": "J3", "pressure_avg": 22.1, "pressure_under_pct": 5, "pressure_over_pct": 0, "pressure_min": 19.8, "pressure_max": 24.5},
-                        {"node": "J4", "pressure_avg": 71.5, "pressure_under_pct": 0, "pressure_over_pct": 15, "pressure_min": 65.2, "pressure_max": 78.5},
-                        {"node": "J5", "pressure_avg": 19.2, "pressure_under_pct": 30, "pressure_over_pct": 0, "pressure_min": 16.8, "pressure_max": 21.5},
-                        {"node": "J6", "pressure_avg": 45.8, "pressure_under_pct": 0, "pressure_over_pct": 0, "pressure_min": 42.1, "pressure_max": 49.5},
-                        {"node": "J7", "pressure_avg": 38.2, "pressure_under_pct": 0, "pressure_over_pct": 0, "pressure_min": 35.8, "pressure_max": 40.5},
-                        {"node": "J8", "pressure_avg": 52.3, "pressure_under_pct": 0, "pressure_over_pct": 0, "pressure_min": 48.5, "pressure_max": 56.2}
-                    ]
-                },
-                "velocity": [
-                    {"node": "J1", "avg_velocity": 0.25, "min_velocity": 0.1, "max_velocity": 0.4, "low_count": 5, "high_count": 0},
-                    {"node": "J2", "avg_velocity": 2.1, "min_velocity": 1.8, "max_velocity": 2.5, "low_count": 0, "high_count": 3},
-                    {"node": "J3", "avg_velocity": 0.8, "min_velocity": 0.5, "max_velocity": 1.2, "low_count": 0, "high_count": 0},
-                    {"node": "J4", "avg_velocity": 1.2, "min_velocity": 0.8, "max_velocity": 1.6, "low_count": 2, "high_count": 0},
-                    {"node": "J5", "avg_velocity": 0.35, "min_velocity": 0.2, "max_velocity": 0.5, "low_count": 8, "high_count": 0}
-                ],
-                "crossing": {
-                    "temporal_spatial_crossing": {
-                        "critical_hours": 25,
-                        "critical_segments": 55,
-                        "crossing_results": [
-                            {"hour": 9.0, "segment_id": "P1-P2", "segment_delta_p": 15.2, "affected_nodes_count": 12, "diagnosis": {"diagnosis": "Problème local - diamètre trop petit"}, "action_priority": "HIGH"},
-                            {"hour": 22.0, "segment_id": "P3-P4", "segment_delta_p": 8.5, "affected_nodes_count": 8, "diagnosis": {"diagnosis": "Problème modéré - vanne partiellement fermée"}, "action_priority": "MEDIUM"},
-                            {"hour": 14.0, "segment_id": "P5-P6", "segment_delta_p": 12.3, "affected_nodes_count": 15, "diagnosis": {"diagnosis": "Problème critique - obstruction"}, "action_priority": "HIGH"},
-                            {"hour": 18.0, "segment_id": "P7-P8", "segment_delta_p": 18.7, "affected_nodes_count": 22, "diagnosis": {"diagnosis": "Problème majeur - perte de charge excessive"}, "action_priority": "HIGH"},
-                            {"hour": 7.0, "segment_id": "P9-P10", "segment_delta_p": 6.2, "affected_nodes_count": 6, "diagnosis": {"diagnosis": "Problème mineur - faible débit"}, "action_priority": "MEDIUM"}
-                        ]
-                    }
-                }
-            },
-            "recommendations": [
-                {
-                    "type": "operational",
-                    "priority": "high",
-                    "title": "Installer PRV sur les branches critiques",
-                    "description": "Les segments P1-P2, P5-P6 et P7-P8 présentent une perte de charge excessive",
-                    "actions": ["Installer des PRV", "Vérifier les diamètres", "Contrôler l'état des vannes"]
-                },
-                {
-                    "type": "infrastructure",
-                    "priority": "high",
-                    "title": "Renforcer les points de livraison",
-                    "description": "Plusieurs nœuds en sous-pression critique détectés (J1, J5)",
-                    "actions": ["Installer des pompes de renforcement", "Augmenter les diamètres", "Optimiser les points de livraison"]
-                },
-                {
-                    "type": "maintenance",
-                    "priority": "medium",
-                    "title": "Optimiser les vitesses",
-                    "description": "Vitesses faibles détectées sur plusieurs segments",
-                    "actions": ["Nettoyer les conduites", "Vérifier les pompes", "Éliminer les obstructions"]
-                },
-                {
-                    "type": "monitoring",
-                    "priority": "medium",
-                    "title": "Mettre en place une surveillance continue",
-                    "description": "Problèmes récurrents aux heures de pointe",
-                    "actions": ["Installer des capteurs de pression", "Mettre en place un système d'alerte", "Planifier des inspections régulières"]
-                }
-            ],
-            "visualizations": {
-                "pressure_chart": {
-                    "nodes": ["J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8"],
-                    "pressures": [18.5, 65.2, 22.1, 71.5, 19.2, 45.8, 38.2, 52.3],
-                    "thresholds": [20, 70]
-                },
-                "velocity_chart": {
-                    "nodes": ["J1", "J2", "J3", "J4", "J5"],
-                    "velocities": [0.25, 2.1, 0.8, 1.2, 0.35],
-                    "thresholds": [0.3, 2.0]
-                },
-                "network_map": {
-                    "nodes": [
-                        {"node": "J1", "pressure_avg": 18.5},
-                        {"node": "J2", "pressure_avg": 65.2},
-                        {"node": "J3", "pressure_avg": 22.1},
-                        {"node": "J4", "pressure_avg": 71.5},
-                        {"node": "J5", "pressure_avg": 19.2},
-                        {"node": "J6", "pressure_avg": 45.8},
-                        {"node": "J7", "pressure_avg": 38.2},
-                        {"node": "J8", "pressure_avg": 52.3}
-                    ]
-                }
-            }
-        }
-    
-    # Sauvegarder TOUJOURS les résultats
-    os.makedirs(project_path, exist_ok=True)
-    
-    # Créer aussi le dossier data/ et copier le .inp
-    data_path = os.path.join(project_path, 'data')
-    os.makedirs(data_path, exist_ok=True)
-    
-    # Copier le fichier .inp dans data/
-    import shutil
-    shutil.copy2(inp_path, os.path.join(data_path, Path(inp_path).name))
-    
-    # Mettre à jour le chemin dans les résultats
-    results['project_info']['inp_path'] = f'projects/{project_id}/data/{Path(inp_path).name}'
-    results['project_info']['name'] = project_id  # S'assurer que le nom est simple
-    
-    # Sauvegarder les résultats
-    with open(f'{project_path}/results.json', 'w', encoding='utf-8') as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
-    
-    logger.warning(f"Projet sauvegardé: {project_id}")
-    logger.warning(f"Chemin: {project_path}")
-
-    return results
 
 if __name__ == '__main__':
     logger.warning("Demarrage de HydroPilot Web Dashboard")

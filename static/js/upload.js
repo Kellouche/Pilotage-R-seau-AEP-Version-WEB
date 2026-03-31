@@ -1,6 +1,8 @@
 // HydroPilot Upload JavaScript
 
 let selectedFile = null;
+let pendingProjectId = null;
+let pendingProjectName = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
@@ -152,11 +154,9 @@ function startAnalysis() {
         
         if (data.project_id) {
             showAlert(`Projet "${data.project_name}" créé avec succès !`, 'success');
-            
-            // Rediriger vers la page de simulation du projet après un court délai
-            setTimeout(() => {
-                window.location.href = `/simulation/${data.project_id}`;
-            }, 1500);
+            pendingProjectId = data.project_id;
+            pendingProjectName = data.project_name;
+            loadAndShowUnitsDialog(data.project_id);
         } else {
             console.error('Upload error:', data.error);
             showAlert(data.error || 'Erreur lors de la création du projet', 'danger');
@@ -272,4 +272,113 @@ function showAlert(message, type) {
             alertDiv.parentNode.removeChild(alertDiv);
         }
     }, 5000);
+}
+
+function loadAndShowUnitsDialog(projectId) {
+    fetch(`/get_units/${projectId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                showAlert('Impossible de charger les unités, redirection en cours...', 'warning');
+                setTimeout(() => {
+                    window.location.href = `/simulation/${projectId}`;
+                }, 1500);
+                return;
+            }
+            populateUnitsForm(data.units);
+            showUnitsModal();
+        })
+        .catch(err => {
+            console.error('Erreur chargement unités:', err);
+            showAlert('Erreur lors du chargement des unités, redirection...', 'warning');
+            setTimeout(() => {
+                window.location.href = `/simulation/${projectId}`;
+            }, 1500);
+        });
+}
+
+function populateUnitsForm(units) {
+    const epanet = units.epanet || {};
+    const working = units.working || {};
+
+    const flowEpanet = document.getElementById('unit-flow-epanet');
+    const flowUi = document.getElementById('unit-flow-ui');
+    const pressureEpanet = document.getElementById('unit-pressure-epanet');
+    const pressureUi = document.getElementById('unit-pressure-ui');
+
+    if (flowEpanet) flowEpanet.value = (epanet.flow || 'CMH').toUpperCase();
+    if (flowUi) flowUi.value = (working.flow_input || 'l/s').toLowerCase();
+    if (pressureEpanet) pressureEpanet.value = (epanet.pressure || 'METERS').toUpperCase();
+    if (pressureUi) pressureUi.value = (working.pressure_input || 'm').toLowerCase();
+}
+
+function showUnitsModal() {
+    const modalEl = document.getElementById('unitsModal');
+    if (!modalEl) return;
+    const modal = new bootstrap.Modal(modalEl, { backdrop: 'static', keyboard: false });
+    modal.show();
+
+    const confirmBtn = document.getElementById('units-confirm-btn');
+    const cancelBtn = document.getElementById('units-cancel-btn');
+
+    const handleConfirm = function () {
+        confirmBtn.removeEventListener('click', handleConfirm);
+        cancelBtn.removeEventListener('click', handleCancel);
+        saveUnitsAndRedirect();
+    };
+
+    const handleCancel = function () {
+        confirmBtn.removeEventListener('click', handleConfirm);
+        cancelBtn.removeEventListener('click', handleCancel);
+        window.location.href = `/simulation/${pendingProjectId}`;
+    };
+
+    confirmBtn.addEventListener('click', handleConfirm);
+    cancelBtn.addEventListener('click', handleCancel);
+}
+
+function saveUnitsAndRedirect() {
+    const flowEpanetVal = document.getElementById('unit-flow-epanet').value;
+    const flowUiVal = document.getElementById('unit-flow-ui').value;
+    const pressureEpanetVal = document.getElementById('unit-pressure-epanet').value;
+    const pressureUiVal = document.getElementById('unit-pressure-ui').value;
+
+    var flowInternalMap = { 'l/s': 'm3/h', 'm3/h': 'm3/h', 'gpm': 'gpm', 'mld': 'mld' };
+
+    var payload = {
+        epanet: {
+            flow: flowEpanetVal,
+            pressure: pressureEpanetVal
+        },
+        working: {
+            flow_input: flowUiVal,
+            flow_internal: flowInternalMap[flowUiVal] || flowUiVal,
+            pressure_input: pressureUiVal,
+            pressure_internal: pressureUiVal
+        }
+    };
+
+    fetch(`/save_units/${pendingProjectId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('Unités sauvegardées avec succès !', 'success');
+            } else {
+                showAlert('Erreur sauvegarde unités: ' + (data.error || 'inconnue'), 'warning');
+            }
+            setTimeout(() => {
+                window.location.href = `/simulation/${pendingProjectId}`;
+            }, 1000);
+        })
+        .catch(err => {
+            console.error('Erreur sauvegarde unités:', err);
+            showAlert('Erreur lors de la sauvegarde des unités', 'danger');
+            setTimeout(() => {
+                window.location.href = `/simulation/${pendingProjectId}`;
+            }, 1500);
+        });
 }

@@ -1,42 +1,4 @@
-﻿def agent_pression(results, node_id: str, seuil: float):
-    """Compat: vérifie un nœud unique."""
-    pression = results["node"]["pressure"][node_id]
-    return pression >= seuil
-
-
-def evaluer_reseau_pression(results, junction_ids, seuil_min: float, seuil_max: float):
-    """Évalue la qualité hydraulique du réseau sur les jonctions."""
-    pressures = results["node"]["pressure"]
-    items = [(node, pressures[node]) for node in junction_ids if node in pressures]
-    if not items:
-        raise ValueError("Aucune pression de jonction disponible.")
-
-    min_node, min_p = min(items, key=lambda x: x[1])
-    max_node, max_p = max(items, key=lambda x: x[1])
-    under = [(node, p) for node, p in items if p < seuil_min]
-    over = [(node, p) for node, p in items if p > seuil_max]
-
-    severity = len(under) + len(over)
-    if under and over:
-        verdict = "CRITIQUE"
-    elif severity > 0:
-        verdict = "ALERTE"
-    else:
-        verdict = "OK"
-
-    return {
-        "min_node": min_node,
-        "min_p": float(min_p),
-        "max_node": max_node,
-        "max_p": float(max_p),
-        "under": under,
-        "over": over,
-        "severity": severity,
-        "verdict": verdict,
-    }
-
-
-def evaluer_reseau_pression_temporelle(
+﻿def evaluer_reseau_pression_temporelle(
     results,
     junction_ids,
     seuil_min: float,
@@ -415,3 +377,133 @@ def diagnostiquer_persistance_pression(rounds, seuil_recurrence=0.20):
         "persistent_under_nodes": persistent_under_nodes,
         "persistent_over_nodes": persistent_over_nodes,
     }
+
+
+def generate_pressure_proposals(
+    final_analysis, pressure_diag, has_pump=False, mode_pompe="speed"
+):
+    """
+    Génère des propositions de modification liées à la pression et au pompage.
+
+    Analyse le diagnostic pression et propose des ajustements de pompe,
+    des horaires de pompage, ou l'ajout de surpresseurs.
+    """
+    from core.modification_proposal import (
+        create_proposal,
+        CAT_PUMP_SPEED,
+        CAT_PUMP_SCHEDULE,
+        CAT_BOOSTER_ADD,
+        COST_LOW,
+        COST_MEDIUM,
+        COST_HIGH,
+        PRIORITY_URGENT,
+        PRIORITY_IMPORTANT,
+        PRIORITY_SUGGESTED,
+    )
+
+    proposals = []
+    persistent_under = list((pressure_diag or {}).get("persistent_under_nodes", []) or [])
+    persistent_over = list((pressure_diag or {}).get("persistent_over_nodes", []) or [])
+    recurrence_ratio = float((pressure_diag or {}).get("recurrence_ratio", 0.0) or 0.0)
+
+    under_count = len(persistent_under)
+    over_count = len(persistent_over)
+
+    # --- Proposition 1 : Ajustement vitesse pompe ---
+    if has_pump and mode_pompe == "speed":
+        if under_count > 0 and over_count == 0:
+            # Sous-pression uniquement -> accélérer
+            delta = min(0.12, 0.04 * max(1, under_count // 10))
+            gain_p = min(under_count * 1.5, 20.0)
+            proposals.append(create_proposal(
+                agent="pression",
+                category=CAT_PUMP_SPEED,
+                target_elements=["__pump__"],
+                params={"speed_delta": delta, "direction": "increase"},
+                expected_effect=f"Augmenter vitesse pompe de +{delta:.2f} pour compenser {under_count} nœuds en sous-pression",
+                expected_pressure_gain=round(gain_p, 1),
+                expected_velocity_gain=round(gain_p * 0.3, 1),
+                cost_level=COST_LOW,
+                priority=PRIORITY_IMPORTANT if under_count > 5 else PRIORITY_SUGGESTED,
+            ))
+        elif over_count > 0 and under_count == 0:
+            # Surpression uniquement -> ralentir
+            delta = min(0.12, 0.04 * max(1, over_count // 10))
+            gain_v = min(over_count * 1.5, 20.0)
+            proposals.append(create_proposal(
+                agent="pression",
+                category=CAT_PUMP_SPEED,
+                target_elements=["__pump__"],
+                params={"speed_delta": -delta, "direction": "decrease"},
+                expected_effect=f"Réduire vitesse pompe de -{delta:.2f} pour résoudre {over_count} nœuds en surpression",
+                expected_pressure_gain=0.0,
+                expected_velocity_gain=round(gain_v, 1),
+                cost_level=COST_LOW,
+                priority=PRIORITY_IMPORTANT if over_count > 5 else PRIORITY_SUGGESTED,
+            ))
+        elif under_count > 0 and over_count > 0:
+            # Mixte -> proposer augmentation (priorité sous-pression)
+            delta = min(0.08, 0.04 * max(1, under_count // 15))
+            gain_p = min(under_count * 1.0, 15.0)
+            proposals.append(create_proposal(
+                agent="pression",
+                category=CAT_PUMP_SPEED,
+                target_elements=["__pump__"],
+                params={"speed_delta": delta, "direction": "increase", "conflict_note": "surpression coexistante"},
+                expected_effect=(
+                    f"Augmenter vitesse pompe +{delta:.2f} (priorité sous-pression {under_count} nœuds, "
+                    f"attention {over_count} nœuds surpression)"
+                ),
+                expected_pressure_gain=round(gain_p, 1),
+                expected_velocity_gain=-round(gain_p * 0.2, 1),
+                cost_level=COST_LOW,
+                priority=PRIORITY_IMPORTANT,
+            ))
+
+    # --- Proposition 2 : Horaires de pompage ---
+    if has_pump and recurrence_ratio > 0.15:
+        if under_count > over_count:
+            proposals.append(create_proposal(
+                agent="pression",
+                category=CAT_PUMP_SCHEDULE,
+                target_elements=["__pump__"],
+                params={"action": "extend_hours", "extra_hours": 4},
+                expected_effect=f"Prolonger les heures de pompage (+4h) pour réduire la récurrence ({recurrence_ratio:.0%})",
+                expected_pressure_gain=round(recurrence_ratio * 15.0, 1),
+                expected_velocity_gain=0.0,
+                cost_level=COST_LOW,
+                priority=PRIORITY_SUGGESTED,
+            ))
+        elif over_count > under_count:
+            proposals.append(create_proposal(
+                agent="pression",
+                category=CAT_PUMP_SCHEDULE,
+                target_elements=["__pump__"],
+                params={"action": "reduce_peak_hours", "reduce_hours": 3},
+                expected_effect=f"Réduire le pompage en heures de pointe (-3h) pour limiter la surpression",
+                expected_pressure_gain=0.0,
+                expected_velocity_gain=round(recurrence_ratio * 10.0, 1),
+                cost_level=COST_LOW,
+                priority=PRIORITY_SUGGESTED,
+            ))
+
+    # --- Proposition 3 : Ajout surpresseur (si pas de pompe) ---
+    if not has_pump and under_count > 3:
+        gain_p = min(under_count * 2.0, 25.0)
+        top_nodes = [str(n[0]) for n in persistent_under[:5]]
+        proposals.append(create_proposal(
+            agent="pression",
+            category=CAT_BOOSTER_ADD,
+            target_elements=top_nodes,
+            params={"booster_count": min(3, (under_count + 9) // 10)},
+            expected_effect=(
+                f"Ajout surpresseur(s) sur {len(top_nodes)} nœuds critiques "
+                f"({', '.join(top_nodes[:3])}...) — réseau sans pompe existante"
+            ),
+            expected_pressure_gain=round(gain_p, 1),
+            expected_velocity_gain=0.0,
+            cost_level=COST_HIGH,
+            priority=PRIORITY_URGENT if under_count > 10 else PRIORITY_IMPORTANT,
+        ))
+
+    return proposals

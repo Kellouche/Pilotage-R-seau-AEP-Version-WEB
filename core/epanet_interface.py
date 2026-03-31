@@ -143,11 +143,4 @@ def lancer_simulation(wn):
     }
 
 
-def lire_pression(results, node_id: str):
-    """Lit la pression au nœud spécifié."""
-    return results["node"]["pressure"][node_id]
 
-
-def lire_debit(results, link_id: str):
-    """Lit le débit sur la liaison spécifiée."""
-    return results["link"]["flowrate"][link_id]

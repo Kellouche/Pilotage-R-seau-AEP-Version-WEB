@@ -101,16 +101,30 @@ def _infer_units_reference_from_inp(inp_path):
                 payload["epanet"]["pressure"] = compact.split(" ", 1)[1].strip().upper()
         flow_unit = str(payload["epanet"]["flow"]).upper()
         pressure_unit = str(payload["epanet"]["pressure"]).upper()
-        if flow_unit in {"CMH"}:
+        if flow_unit in {"NONE", ""}:
+            payload["epanet"]["flow"] = "CMH"
+            payload["working"]["flow_input"] = "l/s"
+            payload["working"]["flow_internal"] = "m3/h"
+        elif flow_unit in {"CMH"}:
             payload["working"]["flow_input"] = "l/s"
             payload["working"]["flow_internal"] = "m3/h"
         elif flow_unit in {"LPS", "L/S"}:
             payload["working"]["flow_input"] = "l/s"
             payload["working"]["flow_internal"] = "l/s"
+        elif flow_unit in {"GPM"}:
+            payload["working"]["flow_input"] = "gpm"
+            payload["working"]["flow_internal"] = "gpm"
+        elif flow_unit in {"MLD"}:
+            payload["working"]["flow_input"] = "mld"
+            payload["working"]["flow_internal"] = "mld"
         else:
             payload["working"]["flow_input"] = flow_unit.lower()
             payload["working"]["flow_internal"] = flow_unit.lower()
-        if pressure_unit == "METERS":
+        if pressure_unit in {"NONE", ""}:
+            payload["epanet"]["pressure"] = "METERS"
+            payload["working"]["pressure_input"] = "m"
+            payload["working"]["pressure_internal"] = "m"
+        elif pressure_unit == "METERS":
             payload["working"]["pressure_input"] = "m"
             payload["working"]["pressure_internal"] = "m"
         elif pressure_unit == "PSI":
@@ -243,7 +257,6 @@ def create_project(project_name, inp_source):
     inp_source_path = Path(inp_source)
     if not inp_source_path.exists():
         raise FileNotFoundError(f"Fichier INP introuvable: {inp_source}")
-    # Conserver le nom d'origine du fichier pour la traçabilité projet.
     inp_target = project_dir / "data" / inp_source_path.name
     shutil.copy2(inp_source_path, inp_target)
 
@@ -272,10 +285,8 @@ def load_project_defaults(project_dir):
         raise FileNotFoundError(f"Configuration projet introuvable: {cfg}")
     ensure_units_reference(project_dir)
     
-    # Vérifier si la carte initiale existe, sinon la générer
     initial_map_path = project_dir / "outputs" / "cartes" / "schema_reseau_initial.png"
     if not initial_map_path.exists():
-        # Trouver le fichier INP du projet
         inp_files = list((project_dir / "data").glob("*.inp"))
         if inp_files:
             inp_path = inp_files[0]
@@ -286,134 +297,3 @@ def load_project_defaults(project_dir):
                 print(f"Erreur lors de la génération de la carte initiale: {e}")
     
     return load_config_json(str(cfg))
-
-
-def project_selector_dialog():
-    import tkinter as tk
-    from tkinter import filedialog, messagebox, simpledialog, ttk
-
-    selected = {"path": None}
-    root = tk.Tk()
-    root.title("Gestion des projets")
-    width, height = 500, 330
-    root.resizable(False, False)
-    _center_window(root, width, height)
-
-    frame = ttk.Frame(root, padding=10)
-    frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text=PROGRAM_NAME, font=("Segoe UI", 11, "bold")).pack(anchor="w")
-    ttk.Label(frame, text=f"Auteur: {AUTHOR_NAME}", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 8))
-    ttk.Label(frame, text="Projets existants", font=("Segoe UI", 10, "bold")).pack(anchor="w")
-
-    listbox = tk.Listbox(
-        frame,
-        height=10,
-        activestyle="none",  # évite le soulignement de l'élément actif
-        font=("Segoe UI", 10, "normal"),
-    )
-    listbox.pack(fill="both", expand=True, pady=(6, 10))
-
-    def refresh():
-        listbox.delete(0, "end")
-        for p in list_projects():
-            listbox.insert("end", p.name)
-        if listbox.size() > 0:
-            listbox.selection_clear(0, "end")
-            listbox.selection_set(0)
-            listbox.activate(0)
-            listbox.see(0)
-
-    def get_selected_name():
-        sel = listbox.curselection()
-        if not sel:
-            return None
-        return listbox.get(sel[0])
-
-    def create_action():
-        name = simpledialog.askstring("Nouveau projet", "Nom du projet:", parent=root)
-        if not name:
-            return
-        inp = filedialog.askopenfilename(
-            title="Choisir le schéma INP",
-            filetypes=[("EPANET INP", "*.inp"), ("Tous fichiers", "*.*")],
-        )
-        if not inp:
-            return
-        try:
-            create_project(name, inp)
-            refresh()
-            messagebox.showinfo("Projet", f"Projet créé: {_safe_project_name(name)}")
-        except Exception as exc:
-            messagebox.showerror("Erreur", str(exc))
-
-    def load_action():
-        name = get_selected_name()
-        if not name:
-            messagebox.showwarning("Projet", "Sélectionne un projet.")
-            return
-        project_path = PROJECTS_ROOT / name
-        readiness = evaluate_data_readiness(project_dir=project_path)
-        try:
-            defaults = load_project_defaults(project_path)
-            network_name = Path(str(defaults.get("inp", "reseau_inconnu.inp"))).name
-        except Exception:
-            network_name = "reseau_inconnu.inp"
-        status = str(readiness.get("status", "indicatif_uniquement"))
-        status_txt = "décisionnel" if status == "admissible_exploitation" else "indicatif"
-        dlg = tk.Toplevel(root)
-        dlg.title("Qualification données")
-        dlg.transient(root)
-        dlg.grab_set()
-        dlg.resizable(False, False)
-
-        body = ttk.Frame(dlg, padding=12)
-        body.pack(fill="both", expand=True)
-        ttk.Label(
-            body,
-            text=f"Les données du réseau ({network_name}) servent à dresser un statut indicatif ou décisionnel.",
-            wraplength=460,
-            justify="left",
-        ).pack(anchor="w")
-        ttk.Label(body, text="").pack(anchor="w")  # retour à la ligne
-        ttk.Label(
-            body,
-            text=f"Statut actuel : {status_txt}.",
-            font=("Segoe UI", 10, "bold"),
-            justify="left",
-        ).pack(anchor="w")
-        ttk.Button(body, text="OK", command=dlg.destroy).pack(anchor="e", pady=(10, 0))
-
-        dw, dh = 520, 160
-        _center_window(dlg, dw, dh, parent=None)
-        root.wait_window(dlg)
-        selected["path"] = str(project_path)
-        root.destroy()
-
-    def delete_action():
-        name = get_selected_name()
-        if not name:
-            messagebox.showwarning("Projet", "Sélectionne un projet.")
-            return
-        ok = messagebox.askyesno(
-            "Suppression",
-            f"Supprimer le projet '{name}' avec tout son contenu ",
-            icon="warning",
-        )
-        if not ok:
-            return
-        try:
-            delete_project(name)
-            refresh()
-        except Exception as exc:
-            messagebox.showerror("Erreur", str(exc))
-
-    actions = ttk.Frame(frame)
-    actions.pack(fill="x")
-    ttk.Button(actions, text="Nouveau", command=create_action).pack(side="left")
-    ttk.Button(actions, text="Charger", command=load_action).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text="Supprimer", command=delete_action).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text="Annuler", command=root.destroy).pack(side="right")
-
-    refresh()
-    root.mainloop()
-    return selected["path"]
