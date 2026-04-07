@@ -1,4 +1,4 @@
-﻿"""
+"""
 Pipeline Web aligne sur le pipeline Desktop multi-agents.
 """
 
@@ -910,6 +910,38 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     except Exception as e:
         payload["outputs"]["pressure_heatmap"] = {"heatmap": "error", "error": str(e)}
 
+    # ---------------------------------------------------------------------------
+    # Export données brutes CSV (data_csv/) — reproductibles sous Excel
+    # ---------------------------------------------------------------------------
+    try:
+        from core.csv_curve_exporter import export_all_curves_from_simulation
+        _crossing_results = []
+        _tsc = (desktop_result.get("crossing_analysis") or {}).get("temporal_spatial_crossing") or {}
+        if _tsc:
+            _crossing_results = list(_tsc.get("crossing_results") or [])
+        _scenario_name = str(scenario or "sim")
+        _p_min = float((config_overrides or {}).get("seuil", (config_overrides or {}).get("pressureMin", 20.0)) or 20.0)
+        _p_max = float((config_overrides or {}).get("seuil_max", (config_overrides or {}).get("pressureMax", 70.0)) or 70.0)
+        _v_min = float((config_overrides or {}).get("velocityMin", 0.3) or 0.3)
+        _v_max = float((config_overrides or {}).get("velocityMax", 2.0) or 2.0)
+        _csv_files = export_all_curves_from_simulation(
+            project_path=str(Path("projects") / project_id),
+            sim_snapshot=sim_snapshot,
+            scenario=_scenario_name,
+            pressure_min=_p_min,
+            pressure_max=_p_max,
+            velocity_min=_v_min,
+            velocity_max=_v_max,
+            crossing_results=_crossing_results if _crossing_results else None,
+        )
+        payload["outputs"]["data_csv"] = {
+            "folder": f"projects/{project_id}/data_csv",
+            "files": _csv_files,
+            "count": sum(1 for k in _csv_files if not k.endswith("_error")),
+        }
+    except Exception as _csv_err:
+        payload["outputs"]["data_csv"] = {"error": str(_csv_err)}
+
     return payload
 
 
@@ -1009,7 +1041,10 @@ class WebSimulationPipeline:
 
         # Mise à jour progression: Cartes de pression
         update_progress(80, "Génération des cartes de pression...")
-        
+
+        # Sauvegarde de secours au cas où un payload partiel écraserait les résultats complets
+        payload_guard = payload
+
         # Générer les cartes de profils de chute de pression (UNIQUEMENT carte 1/2 pour l'instant)
         try:
             from core.pressure_map_overlay import export_pressure_drop_map
@@ -1079,6 +1114,15 @@ class WebSimulationPipeline:
                 )
         except Exception as e:
             pass
+
+        # Restauration de secours si le payload a été écrasé par erreur
+        if (
+            not (isinstance(payload, dict) and payload.get("summary") and payload.get("project_info"))
+            and isinstance(payload_guard, dict)
+            and payload_guard.get("summary")
+            and payload_guard.get("project_info")
+        ):
+            payload = payload_guard
 
         # Mise à jour progression: Finalisation
         update_progress(90, "Finalisation des résultats...")

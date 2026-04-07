@@ -274,3 +274,118 @@ def register_outputs_routes(app):
             return "Projet non trouvé", 404
 
         return render_template('outputs_viewer.html', project_id=project_id)
+
+    # -----------------------------------------------------------------------
+    # Routes data_csv/ — données brutes reproductibles sous Excel
+    # -----------------------------------------------------------------------
+
+    @app.route('/get_data_csv_list/<project_id>')
+    def get_data_csv_list(project_id):
+        """
+        Retourne la liste des fichiers CSV bruts disponibles dans data_csv/.
+
+        Chaque entrée contient :
+          - name       : nom du fichier
+          - url        : URL de téléchargement direct
+          - size_kb    : taille en Ko
+          - curve_type : type de courbe extrait des métadonnées du fichier
+        """
+        try:
+            data_csv_dir = Path(f'projects/{project_id}/data_csv')
+            if not data_csv_dir.exists():
+                return jsonify({'success': True, 'files': [], 'count': 0})
+
+            files_info = []
+            for csv_file in sorted(data_csv_dir.glob('*.csv')):
+                curve_type = ''
+                try:
+                    with csv_file.open('r', encoding='utf-8-sig') as fh:
+                        for line in fh:
+                            line = line.strip()
+                            if line.startswith('# Type de courbe :'):
+                                curve_type = line.split(':', 1)[-1].strip()
+                                break
+                            if not line.startswith('#') and line:
+                                break
+                except Exception:
+                    pass
+
+                files_info.append({
+                    'name': csv_file.name,
+                    'url': f'/data_csv/{project_id}/{csv_file.name}',
+                    'size_kb': round(csv_file.stat().st_size / 1024, 1),
+                    'curve_type': curve_type or csv_file.stem.replace('_', ' ').title(),
+                })
+
+            # Lire l'index JSON si présent
+            index_path = data_csv_dir / 'index_data_csv.json'
+            index_data = {}
+            if index_path.exists():
+                try:
+                    import json
+                    index_data = json.loads(index_path.read_text(encoding='utf-8'))
+                except Exception:
+                    pass
+
+            return jsonify({
+                'success': True,
+                'files': files_info,
+                'count': len(files_info),
+                'folder': f'projects/{project_id}/data_csv',
+                'index': index_data,
+            })
+
+        except Exception as e:
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    @app.route('/data_csv/<project_id>/<filename>')
+    def serve_data_csv(project_id, filename):
+        """Télécharge un fichier CSV brut depuis data_csv/."""
+        try:
+            data_csv_dir = Path(f'projects/{project_id}/data_csv')
+            file_path = data_csv_dir / filename
+            if not file_path.exists() or not file_path.is_file():
+                return 'Fichier CSV non trouvé', 404
+            # Sécurité : s'assurer que le fichier est bien dans data_csv/
+            if data_csv_dir not in file_path.parents and file_path.parent != data_csv_dir:
+                return 'Accès refusé', 403
+            return send_file(
+                str(file_path),
+                mimetype='text/csv; charset=utf-8',
+                as_attachment=True,
+                download_name=filename,
+            )
+        except Exception as e:
+            return str(e), 500
+
+    @app.route('/download_data_csv/<project_id>')
+    def download_data_csv(project_id):
+        """
+        Télécharge tous les fichiers data_csv/ d'un projet dans une archive ZIP.
+        Utile pour ouvrir l'ensemble des données brutes dans Excel.
+        """
+        try:
+            data_csv_dir = Path(f'projects/{project_id}/data_csv')
+            if not data_csv_dir.exists():
+                return 'Aucune donnée CSV disponible pour ce projet', 404
+
+            csv_files = list(data_csv_dir.glob('*.csv'))
+            if not csv_files:
+                return 'Aucun fichier CSV trouvé dans data_csv/', 404
+
+            zip_buffer = io.BytesIO()
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for csv_file in sorted(csv_files):
+                    zf.write(str(csv_file), csv_file.name)
+
+            zip_buffer.seek(0)
+            return send_file(
+                zip_buffer,
+                mimetype='application/zip',
+                as_attachment=True,
+                download_name=f'data_csv_{project_id}.zip',
+            )
+
+        except Exception as e:
+            return str(e), 500
+
