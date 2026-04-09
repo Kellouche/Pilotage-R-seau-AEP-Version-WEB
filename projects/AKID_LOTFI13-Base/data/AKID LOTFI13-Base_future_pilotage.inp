@@ -1324,589 +1324,589 @@
 
 [DEMANDS]
 ;;Junction                       	Demand        	Pattern                        	Category                       
- 1_12                           	0.308000      	                               	;BASE
- 1_5                            	0.742000      	                               	;BASE
- BD1248                         	0.350000      	                               	;BASE
- BD1249                         	0.056000      	                               	;BASE
- BD1250                         	0.014000      	                               	;BASE
- BD1251                         	0.126000      	                               	;BASE
- BD1252                         	0.098000      	                               	;BASE
- BD1256                         	0.126000      	                               	;BASE
- BD1259                         	0.252000      	                               	;BASE
- BD1260                         	0.322000      	                               	;BASE
- BD1267                         	0.070000      	                               	;BASE
- BD1269                         	0.672000      	                               	;BASE
- BD1275                         	0.602000      	                               	;BASE
- BD1276                         	1.792000      	                               	;BASE
- BD1277                         	0.042000      	                               	;BASE
- BD1278                         	0.084000      	                               	;BASE
- BD1281                         	0.028000      	                               	;BASE
- BD1287                         	0.042000      	                               	;BASE
- BD1288                         	0.014000      	                               	;BASE
- BD1292                         	0.014000      	                               	;BASE
- BD1293                         	0.014000      	                               	;BASE
- BD1294                         	0.014000      	                               	;BASE
- BD1295                         	0.014000      	                               	;BASE
- BD1305                         	0.014000      	                               	;BASE
- BD1306                         	0.056000      	                               	;BASE
- BD1307                         	2.828000      	                               	;BASE
- BD1308                         	0.028000      	                               	;BASE
- BD1309                         	0.042000      	                               	;BASE
- BD1310                         	0.042000      	                               	;BASE
- BD1313                         	0.042000      	                               	;BASE
- BD1315                         	0.028000      	                               	;BASE
- BD1316                         	0.154000      	                               	;BASE
- BD1319                         	0.098000      	                               	;BASE
- BD1320                         	0.070000      	                               	;BASE
- BD1324                         	0.714000      	                               	;BASE
- BD1325                         	0.098000      	                               	;BASE
- BD1326                         	0.238000      	                               	;BASE
- BD1327                         	0.196000      	                               	;BASE
- BD1328                         	0.154000      	                               	;BASE
- BD1329                         	0.028000      	                               	;BASE
- BD1330                         	0.210000      	                               	;BASE
- BD1331                         	0.126000      	                               	;BASE
- BD1332                         	0.196000      	                               	;BASE
- BD1333                         	0.056000      	                               	;BASE
- BD1334                         	0.224000      	                               	;BASE
- BD1335                         	0.238000      	                               	;BASE
- BD1336                         	0.070000      	                               	;BASE
- BD1337                         	0.014000      	                               	;BASE
- BD1338                         	0.210000      	                               	;BASE
- BD1339                         	0.238000      	                               	;BASE
- BD1340                         	0.098000      	                               	;BASE
- BD1341                         	0.140000      	                               	;BASE
- BD1342                         	0.182000      	                               	;BASE
- BD1343                         	0.210000      	                               	;BASE
- BD1344                         	0.252000      	                               	;BASE
- BD1345                         	0.182000      	                               	;BASE
- BD1346                         	0.042000      	                               	;BASE
- BD1347                         	0.098000      	                               	;BASE
- BD1348                         	0.196000      	                               	;BASE
- BD1349                         	2.814000      	                               	;BASE
- BD1350                         	0.112000      	                               	;BASE
- BD1351                         	0.098000      	                               	;BASE
- BD1352                         	0.098000      	                               	;BASE
- BD1353                         	0.140000      	                               	;BASE
- BD1354                         	0.140000      	                               	;BASE
- BD1355                         	0.112000      	                               	;BASE
- BD1356                         	0.182000      	                               	;BASE
- BD1357                         	0.266000      	                               	;BASE
- BD1358                         	0.294000      	                               	;BASE
- BD1359                         	0.084000      	                               	;BASE
- BD1360                         	0.126000      	                               	;BASE
- BD1361                         	0.126000      	                               	;BASE
- BD1362                         	0.042000      	                               	;BASE
- BD1363                         	0.056000      	                               	;BASE
- BD1364                         	0.168000      	                               	;BASE
- BD1365                         	0.168000      	                               	;BASE
- BD1366                         	0.126000      	                               	;BASE
- BD1367                         	0.084000      	                               	;BASE
- BD1368                         	0.098000      	                               	;BASE
- BD1369                         	0.042000      	                               	;BASE
- BD1370                         	0.056000      	                               	;BASE
- BD1371                         	0.098000      	                               	;BASE
- BD1372                         	0.112000      	                               	;BASE
- BD1373                         	0.140000      	                               	;BASE
- BD1374                         	0.126000      	                               	;BASE
- BD1375                         	0.098000      	                               	;BASE
- BD1376                         	0.126000      	                               	;BASE
- BD1377                         	0.196000      	                               	;BASE
- BD1378                         	0.196000      	                               	;BASE
- BD1379                         	0.140000      	                               	;BASE
- BD1380                         	0.126000      	                               	;BASE
- BD1381                         	0.126000      	                               	;BASE
- BD1382                         	0.112000      	                               	;BASE
- BD1383                         	0.252000      	                               	;BASE
- BD1384                         	0.112000      	                               	;BASE
- BD1385                         	0.238000      	                               	;BASE
- BD1386                         	0.098000      	                               	;BASE
- BD1387                         	0.154000      	                               	;BASE
- BD1388                         	0.154000      	                               	;BASE
- BD1389                         	0.168000      	                               	;BASE
- BD1390                         	0.140000      	                               	;BASE
- BD1391                         	0.140000      	                               	;BASE
- BD1392                         	0.280000      	                               	;BASE
- BD1393                         	0.266000      	                               	;BASE
- BD1394                         	0.112000      	                               	;BASE
- BD1395                         	0.112000      	                               	;BASE
- BD1396                         	0.112000      	                               	;BASE
- BD1397                         	0.056000      	                               	;BASE
- BD1398                         	0.042000      	                               	;BASE
- BD1399                         	0.126000      	                               	;BASE
- BD1400                         	0.126000      	                               	;BASE
- BD1401                         	0.098000      	                               	;BASE
- BD1402                         	0.042000      	                               	;BASE
- BD1403                         	0.070000      	                               	;BASE
- BD1404                         	0.098000      	                               	;BASE
- BD1405                         	0.154000      	                               	;BASE
- BD1406                         	0.252000      	                               	;BASE
- BD1407                         	0.126000      	                               	;BASE
- BD1408                         	0.084000      	                               	;BASE
- BD1409                         	0.252000      	                               	;BASE
- BD1410                         	0.126000      	                               	;BASE
- BD1411                         	0.126000      	                               	;BASE
- BD1412                         	0.098000      	                               	;BASE
- BD1413                         	0.182000      	                               	;BASE
- BD1414                         	0.168000      	                               	;BASE
- BD1415                         	0.112000      	                               	;BASE
- BD1416                         	0.084000      	                               	;BASE
- BD1551                         	0.112000      	                               	;BASE
- BD1552                         	0.490000      	                               	;BASE
- BD1553                         	0.616000      	                               	;BASE
- BD1554                         	0.168000      	                               	;BASE
- BD1555                         	0.154000      	                               	;BASE
- BD1556                         	0.112000      	                               	;BASE
- BD1557                         	0.140000      	                               	;BASE
- BD1558                         	0.140000      	                               	;BASE
- BD1559                         	0.210000      	                               	;BASE
- BD1560                         	0.238000      	                               	;BASE
- BD1561                         	0.140000      	                               	;BASE
- BD1562                         	0.126000      	                               	;BASE
- BD1563                         	0.168000      	                               	;BASE
- BD1564                         	0.182000      	                               	;BASE
- BD1565                         	0.224000      	                               	;BASE
- BD1566                         	0.084000      	                               	;BASE
- BD1567                         	0.028000      	                               	;BASE
- BD1568                         	0.840000      	                               	;BASE
- BD1569                         	0.140000      	                               	;BASE
- BD1570                         	0.182000      	                               	;BASE
- BD1571                         	0.028000      	                               	;BASE
- BD1572                         	0.126000      	                               	;BASE
- BD1573                         	0.126000      	                               	;BASE
- BD1574                         	0.042000      	                               	;BASE
- BD1575                         	0.126000      	                               	;BASE
- BD1576                         	0.112000      	                               	;BASE
- BD1577                         	0.098000      	                               	;BASE
- BD1578                         	0.056000      	                               	;BASE
- BD1579                         	0.070000      	                               	;BASE
- BD1580                         	0.084000      	                               	;BASE
- BD1581                         	0.042000      	                               	;BASE
- BD1582                         	0.196000      	                               	;BASE
- BD1583                         	0.196000      	                               	;BASE
- BD1584                         	0.112000      	                               	;BASE
- BD1585                         	0.798000      	                               	;BASE
- BD1586                         	1.428000      	                               	;BASE
- BD1587                         	0.980000      	                               	;BASE
- BD1588                         	0.266000      	                               	;BASE
- BD1589                         	0.392000      	                               	;BASE
- BD1590                         	0.406000      	                               	;BASE
- BD1591                         	0.098000      	                               	;BASE
- BD1592                         	0.350000      	                               	;BASE
- BD1593                         	0.196000      	                               	;BASE
- BD1594                         	3.122000      	                               	;BASE
- BD1595                         	5.810000      	                               	;BASE
- BD1596                         	0.210000      	                               	;BASE
- BD1597                         	0.182000      	                               	;BASE
- BD1598                         	0.154000      	                               	;BASE
- BD1599                         	0.182000      	                               	;BASE
- BD1600                         	0.056000      	                               	;BASE
- BD1601                         	0.084000      	                               	;BASE
- BD1602                         	0.098000      	                               	;BASE
- BD1603                         	0.042000      	                               	;BASE
- BD1604                         	0.070000      	                               	;BASE
- BD1605                         	0.084000      	                               	;BASE
- BD1606                         	0.126000      	                               	;BASE
- BD1607                         	0.182000      	                               	;BASE
- BD1608                         	0.084000      	                               	;BASE
- BD1609                         	0.070000      	                               	;BASE
- BD1610                         	0.098000      	                               	;BASE
- BD1611                         	0.126000      	                               	;BASE
- BD1612                         	0.140000      	                               	;BASE
- BD1613                         	0.084000      	                               	;BASE
- BD1614                         	0.112000      	                               	;BASE
- BD1615                         	0.070000      	                               	;BASE
- BD1616                         	0.056000      	                               	;BASE
- BD1617                         	0.084000      	                               	;BASE
- BD1618                         	0.098000      	                               	;BASE
- BD1619                         	0.126000      	                               	;BASE
- BD1620                         	0.126000      	                               	;BASE
- BD1621                         	0.140000      	                               	;BASE
- BD1622                         	0.140000      	                               	;BASE
- BD1623                         	3.122000      	                               	;BASE
- BD1624                         	0.084000      	                               	;BASE
- BD1625                         	0.294000      	                               	;BASE
- BD1626                         	0.112000      	                               	;BASE
- BD1627                         	0.126000      	                               	;BASE
- BD1628                         	0.084000      	                               	;BASE
- BD1630                         	0.308000      	                               	;BASE
- BD1635                         	0.042000      	                               	;BASE
- BD1643                         	0.028000      	                               	;BASE
- BD1644                         	0.182000      	                               	;BASE
- BD1645                         	0.196000      	                               	;BASE
- BD1646                         	0.098000      	                               	;BASE
- BD1647                         	0.112000      	                               	;BASE
- BD1648                         	0.630000      	                               	;BASE
- BD1649                         	0.840000      	                               	;BASE
- BD1650                         	0.840000      	                               	;BASE
- BD1651                         	2.394000      	                               	;BASE
- BD1652                         	1.918000      	                               	;BASE
- BD1653                         	1.778000      	                               	;BASE
- BD1654                         	0.168000      	                               	;BASE
- BD1655                         	0.994000      	                               	;BASE
- BD1656                         	1.708000      	                               	;BASE
- BD1660                         	0.126000      	                               	;BASE
- BD1667                         	0.182000      	                               	;BASE
- BD1668                         	0.084000      	                               	;BASE
- BD1669                         	0.574000      	                               	;BASE
- BD1675                         	0.196000      	                               	;BASE
- BD1676                         	1.414000      	                               	;BASE
- BD1677                         	0.042000      	                               	;BASE
- BD1678                         	0.042000      	                               	;BASE
- BD1683                         	0.028000      	                               	;BASE
- BD1694                         	0.252000      	                               	;BASE
- BD1705                         	0.140000      	                               	;BASE
- BD1739                         	0.126000      	                               	;BASE
- BD1750                         	0.098000      	                               	;BASE
- BD1761                         	0.154000      	                               	;BASE
- BD1768                         	0.098000      	                               	;BASE
- BD1770                         	0.294000      	                               	;BASE
- BD1772                         	1.414000      	                               	;BASE
- BD1773                         	0.812000      	                               	;BASE
- BD1774                         	0.294000      	                               	;BASE
- BD1775                         	0.224000      	                               	;BASE
- BD1776                         	0.182000      	                               	;BASE
- BD1777                         	0.308000      	                               	;BASE
- BD1778                         	0.126000      	                               	;BASE
- BD1779                         	0.252000      	                               	;BASE
- BD1780                         	0.406000      	                               	;BASE
- BD1781                         	0.112000      	                               	;BASE
- BD1782                         	0.280000      	                               	;BASE
- BD1783                         	1.386000      	                               	;BASE
- BD1784                         	0.140000      	                               	;BASE
- BD1785                         	0.168000      	                               	;BASE
- BD1786                         	0.098000      	                               	;BASE
- BD1787                         	0.168000      	                               	;BASE
- BD1788                         	0.154000      	                               	;BASE
- BD1789                         	0.252000      	                               	;BASE
- BD1790                         	0.098000      	                               	;BASE
- BD1791                         	0.182000      	                               	;BASE
- BD1792                         	0.098000      	                               	;BASE
- BD1793                         	0.126000      	                               	;BASE
- BD1794                         	0.294000      	                               	;BASE
- BD1795                         	0.070000      	                               	;BASE
- BD1796                         	0.084000      	                               	;BASE
- BD1797                         	0.084000      	                               	;BASE
- BD1798                         	0.042000      	                               	;BASE
- BD1799                         	0.084000      	                               	;BASE
- BD1800                         	0.056000      	                               	;BASE
- BD1801                         	0.098000      	                               	;BASE
- BD1802                         	0.098000      	                               	;BASE
- BD1803                         	0.056000      	                               	;BASE
- BD1804                         	0.056000      	                               	;BASE
- BD1805                         	0.098000      	                               	;BASE
- BD1806                         	0.028000      	                               	;BASE
- BD1807                         	0.042000      	                               	;BASE
- BD1808                         	0.014000      	                               	;BASE
- BD1810                         	0.210000      	                               	;BASE
- BD1811                         	0.042000      	                               	;BASE
- BD1812                         	0.350000      	                               	;BASE
- BD1813                         	0.182000      	                               	;BASE
- BD1814                         	0.056000      	                               	;BASE
- BD1815                         	0.070000      	                               	;BASE
- BD1816                         	0.182000      	                               	;BASE
- BD1817                         	0.112000      	                               	;BASE
- BD1818                         	2.198000      	                               	;BASE
- BD1819                         	1.862000      	                               	;BASE
- BD1820                         	0.224000      	                               	;BASE
- BD1821                         	0.098000      	                               	;BASE
- BD1822                         	0.210000      	                               	;BASE
- BD1823                         	0.098000      	                               	;BASE
- BD1824                         	0.042000      	                               	;BASE
- BD1825                         	0.070000      	                               	;BASE
- BD1826                         	0.182000      	                               	;BASE
- BD1827                         	0.238000      	                               	;BASE
- BD1828                         	0.154000      	                               	;BASE
- BD1829                         	0.042000      	                               	;BASE
- BD1830                         	0.056000      	                               	;BASE
- BD1831                         	0.182000      	                               	;BASE
- BD1832                         	0.224000      	                               	;BASE
- BD1833                         	0.266000      	                               	;BASE
- BD1837                         	2.100000      	                               	;BASE
- BD1839                         	2.660000      	                               	;BASE
- BD1840                         	0.042000      	                               	;BASE
- BD1841                         	0.084000      	                               	;BASE
- BD1842                         	0.420000      	                               	;BASE
- BD1844                         	0.140000      	                               	;BASE
- BD1845                         	1.036000      	                               	;BASE
- BD1846                         	3.500000      	                               	;BASE
- BD1847                         	0.980000      	                               	;BASE
- BD1848                         	2.310000      	                               	;BASE
- BD1850                         	0.084000      	                               	;BASE
- BD1851                         	0.098000      	                               	;BASE
- BD1853                         	0.252000      	                               	;BASE
- BD1854                         	0.182000      	                               	;BASE
- BD1855                         	3.136000      	                               	;BASE
- BD1856                         	0.028000      	                               	;BASE
- BD1857                         	0.406000      	                               	;BASE
- BD1858                         	3.094000      	                               	;BASE
- BD1859                         	0.098000      	                               	;BASE
- BD1860                         	0.126000      	                               	;BASE
- BD1861                         	0.140000      	                               	;BASE
- BD1867                         	0.378000      	                               	;BASE
- BD1868                         	0.210000      	                               	;BASE
- BD1872                         	4.102000      	                               	;BASE
- BD1876                         	2.548000      	                               	;BASE
- BD1877                         	0.070000      	                               	;BASE
- BD1878                         	0.056000      	                               	;BASE
- BD1880                         	0.616000      	                               	;BASE
- BD1881                         	0.378000      	                               	;BASE
- BD1882                         	0.028000      	                               	;BASE
- BD1883                         	0.042000      	                               	;BASE
- BD1884                         	0.070000      	                               	;BASE
- BD1885                         	0.042000      	                               	;BASE
- BD1886                         	0.056000      	                               	;BASE
- BD1887                         	0.056000      	                               	;BASE
- BD1888                         	0.028000      	                               	;BASE
- BD1889                         	0.028000      	                               	;BASE
- BD1890                         	1.078000      	                               	;BASE
- BD1900                         	0.168000      	                               	;BASE
- BD1901                         	0.042000      	                               	;BASE
- BD1912                         	1.316000      	                               	;BASE
- BD1923                         	0.140000      	                               	;BASE
- BD1933                         	0.112000      	                               	;BASE
- BD1944                         	0.140000      	                               	;BASE
- BD1955                         	0.322000      	                               	;BASE
- BD1977                         	0.070000      	                               	;BASE
- BD1988                         	0.098000      	                               	;BASE
- BD2005                         	0.210000      	                               	;BASE
- BD2006                         	0.140000      	                               	;BASE
- BD2011                         	0.140000      	                               	;BASE
- BD2013                         	0.588000      	                               	;BASE
- BD2014                         	0.392000      	                               	;BASE
- BD2015                         	0.098000      	                               	;BASE
- BD2016                         	0.084000      	                               	;BASE
- BD2018                         	0.070000      	                               	;BASE
- BD2019                         	0.070000      	                               	;BASE
- BD2020                         	0.014000      	                               	;BASE
- BD2021                         	0.070000      	                               	;BASE
- BD2022                         	0.770000      	                               	;BASE
- BD2023                         	0.084000      	                               	;BASE
- BD2024                         	0.028000      	                               	;BASE
- BD2025                         	0.056000      	                               	;BASE
- BD2026                         	0.098000      	                               	;BASE
- BD2027                         	0.042000      	                               	;BASE
- BD2028                         	0.056000      	                               	;BASE
- BD2029                         	0.070000      	                               	;BASE
- BD2030                         	0.042000      	                               	;BASE
- BD2031                         	0.910000      	                               	;BASE
- BD2032                         	0.168000      	                               	;BASE
- BD2033                         	0.350000      	                               	;BASE
- BD2035                         	0.728000      	                               	;BASE
- BD2036                         	0.126000      	                               	;BASE
- BD2037                         	0.238000      	                               	;BASE
- BD2038                         	0.098000      	                               	;BASE
- BD2039                         	0.210000      	                               	;BASE
- BD2040                         	0.728000      	                               	;BASE
- BD2041                         	0.238000      	                               	;BASE
- BD2042                         	0.322000      	                               	;BASE
- BD2043                         	0.630000      	                               	;BASE
- BD2044                         	0.210000      	                               	;BASE
- BD2045                         	0.308000      	                               	;BASE
- BD2046                         	2.086000      	                               	;BASE
- BD2047                         	0.098000      	                               	;BASE
- BD2048                         	0.420000      	                               	;BASE
- BD2049                         	0.056000      	                               	;BASE
- BD2050                         	0.602000      	                               	;BASE
- BD2051                         	6.440000      	                               	;BASE
- BD2053                         	0.126000      	                               	;BASE
- BD2054                         	0.336000      	                               	;BASE
- BD2055                         	3.052000      	                               	;BASE
- BD2056                         	0.252000      	                               	;BASE
- BD2057                         	0.126000      	                               	;BASE
- BD2058                         	0.112000      	                               	;BASE
- BD2059                         	0.196000      	                               	;BASE
- BD2060                         	0.098000      	                               	;BASE
- BD2061                         	0.098000      	                               	;BASE
- BD2062                         	0.322000      	                               	;BASE
- BD2063                         	0.098000      	                               	;BASE
- BD2064                         	0.560000      	                               	;BASE
- BD2065                         	0.070000      	                               	;BASE
- BD2066                         	0.308000      	                               	;BASE
- BD2067                         	0.266000      	                               	;BASE
- BD2068                         	0.266000      	                               	;BASE
- BD2069                         	0.154000      	                               	;BASE
- BD2070                         	0.140000      	                               	;BASE
- BD2071                         	1.806000      	                               	;BASE
- BD2072                         	3.010000      	                               	;BASE
- BD2073                         	5.922000      	                               	;BASE
- BD2074                         	0.560000      	                               	;BASE
- BD2075                         	0.532000      	                               	;BASE
- BD2076                         	0.336000      	                               	;BASE
- BD2077                         	0.182000      	                               	;BASE
- BD2078                         	0.182000      	                               	;BASE
- BD2079                         	0.140000      	                               	;BASE
- BD2080                         	0.140000      	                               	;BASE
- BD2081                         	0.014000      	                               	;BASE
- BD2082                         	0.168000      	                               	;BASE
- BD2092                         	0.014000      	                               	;BASE
- BD2103                         	0.028000      	                               	;BASE
- BD2114                         	0.028000      	                               	;BASE
- BD2125                         	0.084000      	                               	;BASE
- BD2136                         	0.168000      	                               	;BASE
- BD2146                         	0.014000      	                               	;BASE
- BD2157                         	0.070000      	                               	;BASE
- BD2167                         	0.126000      	                               	;BASE
- BD2168                         	0.042000      	                               	;BASE
- BD2172                         	0.070000      	                               	;BASE
- BD2173                         	0.056000      	                               	;BASE
- BD2174                         	0.098000      	                               	;BASE
- BD2175                         	0.056000      	                               	;BASE
- BD2176                         	0.084000      	                               	;BASE
- BD2177                         	0.154000      	                               	;BASE
- BD2178                         	0.070000      	                               	;BASE
- BD2179                         	0.056000      	                               	;BASE
- BD2180                         	0.070000      	                               	;BASE
- BD2181                         	0.112000      	                               	;BASE
- BD2182                         	0.028000      	                               	;BASE
- BD2183                         	0.154000      	                               	;BASE
- BD2184                         	0.098000      	                               	;BASE
- BD2185                         	0.028000      	                               	;BASE
- BD2186                         	0.070000      	                               	;BASE
- BD2187                         	0.042000      	                               	;BASE
- BD2188                         	0.028000      	                               	;BASE
- BD2189                         	0.322000      	                               	;BASE
- BD2190                         	0.028000      	                               	;BASE
- BD2191                         	0.210000      	                               	;BASE
- BD2192                         	0.056000      	                               	;BASE
- BD2193                         	0.042000      	                               	;BASE
- BD2194                         	0.014000      	                               	;BASE
- BD2195                         	0.070000      	                               	;BASE
- BD2196                         	0.140000      	                               	;BASE
- BD2197                         	0.084000      	                               	;BASE
- BD2198                         	0.014000      	                               	;BASE
- BD2199                         	0.084000      	                               	;BASE
- BD2200                         	1.260000      	                               	;BASE
- BD2201                         	0.196000      	                               	;BASE
- BD2202                         	0.112000      	                               	;BASE
- BD2203                         	0.126000      	                               	;BASE
- BD2204                         	0.140000      	                               	;BASE
- BD2205                         	0.028000      	                               	;BASE
- BD2206                         	0.084000      	                               	;BASE
- BD2207                         	0.070000      	                               	;BASE
- BD2208                         	0.266000      	                               	;BASE
- BD2209                         	0.056000      	                               	;BASE
- BD2210                         	0.056000      	                               	;BASE
- BD2211                         	0.042000      	                               	;BASE
- BD2212                         	0.042000      	                               	;BASE
- BD2213                         	0.028000      	                               	;BASE
- BD2214                         	0.210000      	                               	;BASE
- BD2215                         	0.112000      	                               	;BASE
- BD2216                         	0.182000      	                               	;BASE
- BD2217                         	0.322000      	                               	;BASE
- BD2218                         	0.014000      	                               	;BASE
- BD2220                         	0.126000      	                               	;BASE
- BD2222                         	0.182000      	                               	;BASE
- BD2223                         	0.140000      	                               	;BASE
- BD2224                         	0.210000      	                               	;BASE
- BD2227                         	0.014000      	                               	;BASE
- BD2229                         	0.252000      	                               	;BASE
- BD2238                         	0.098000      	                               	;BASE
- BD2239                         	0.028000      	                               	;BASE
- BD2240                         	0.014000      	                               	;BASE
- BD2248                         	0.014000      	                               	;BASE
- BD2249                         	0.042000      	                               	;BASE
- BD2250                         	0.028000      	                               	;BASE
- BD2253                         	0.014000      	                               	;BASE
- BD2254                         	0.014000      	                               	;BASE
- BD2257                         	0.070000      	                               	;BASE
- BD2258                         	0.196000      	                               	;BASE
- BD2259                         	0.168000      	                               	;BASE
- BD2261                         	1.106000      	                               	;BASE
- BD2263                         	0.336000      	                               	;BASE
- BD2264                         	0.224000      	                               	;BASE
- BD2265                         	1.176000      	                               	;BASE
- BD2266                         	0.910000      	                               	;BASE
- BD2267                         	0.014000      	                               	;BASE
- BD2269                         	0.042000      	                               	;BASE
- BD2270                         	0.182000      	                               	;BASE
- BD2271                         	0.140000      	                               	;BASE
- BD2272                         	0.126000      	                               	;BASE
- BD2273                         	0.490000      	                               	;BASE
- BD2276                         	0.084000      	                               	;BASE
- BD2277                         	0.140000      	                               	;BASE
- BD2278                         	0.014000      	                               	;BASE
- BD2279                         	2.044000      	                               	;BASE
- BD2280                         	0.210000      	                               	;BASE
- BD2282                         	0.364000      	                               	;BASE
- BD2287                         	0.014000      	                               	;BASE
- BD2288                         	0.294000      	                               	;BASE
- BD2289                         	0.126000      	                               	;BASE
- BD2290                         	0.056000      	                               	;BASE
- BD2292                         	0.112000      	                               	;BASE
- BD2295                         	0.084000      	                               	;BASE
- BD2297                         	0.056000      	                               	;BASE
- BD2321                         	0.084000      	                               	;BASE
- BD2330                         	0.056000      	                               	;BASE
- BD2344                         	0.042000      	                               	;BASE
- BD2345                         	0.042000      	                               	;BASE
- BD2353                         	0.014000      	                               	;BASE
- BD2368                         	0.196000      	                               	;BASE
- BD2370                         	0.028000      	                               	;BASE
- BD2389                         	0.056000      	                               	;BASE
- BD2396                         	0.280000      	                               	;BASE
- BD2397                         	0.294000      	                               	;BASE
- BD2398                         	2.184000      	                               	;BASE
- BD2399                         	1.554000      	                               	;BASE
- BD2400                         	0.056000      	                               	;BASE
- BD2402                         	0.770000      	                               	;BASE
- BD2404                         	0.224000      	                               	;BASE
- BD2405                         	0.224000      	                               	;BASE
- BD2406                         	0.070000      	                               	;BASE
- BD2407                         	0.056000      	                               	;BASE
- BD2408                         	0.070000      	                               	;BASE
- BD2409                         	0.084000      	                               	;BASE
- BD2411                         	0.014000      	                               	;BASE
- BD2412                         	0.056000      	                               	;BASE
- BD2419                         	0.014000      	                               	;BASE
- BD2420                         	0.028000      	                               	;BASE
- BD2421                         	0.070000      	                               	;BASE
- BD2422                         	0.014000      	                               	;BASE
- BD2423                         	0.098000      	                               	;BASE
- BD2425                         	0.112000      	                               	;BASE
- BD2426                         	0.098000      	                               	;BASE
- BD2427                         	0.098000      	                               	;BASE
- BD2428                         	0.126000      	                               	;BASE
- BD2429                         	0.476000      	                               	;BASE
- BD2430                         	0.070000      	                               	;BASE
- BD2431                         	0.042000      	                               	;BASE
- BD2433                         	0.014000      	                               	;BASE
- BD2434                         	1.344000      	                               	;BASE
- BD2435                         	0.112000      	                               	;BASE
- BD2436                         	0.014000      	                               	;BASE
- BD2437                         	0.126000      	                               	;BASE
- BD2438                         	0.140000      	                               	;BASE
- BD2439                         	0.056000      	                               	;BASE
- BD2442                         	0.280000      	                               	;BASE
- BD2443                         	0.280000      	                               	;BASE
- BD2444                         	0.084000      	                               	;BASE
- BD2445                         	0.126000      	                               	;BASE
- BD2447                         	2.030000      	                               	;BASE
- BD2448                         	0.070000      	                               	;BASE
- BD2449                         	0.042000      	                               	;BASE
- BD2450                         	0.084000      	                               	;BASE
- BD2455                         	0.042000      	                               	;BASE
- BD2456                         	0.014000      	                               	;BASE
- BD2459                         	0.014000      	                               	;BASE
- BD2460                         	0.014000      	                               	;BASE
- BD2477                         	0.140000      	                               	;BASE
- BD2478                         	0.140000      	                               	;BASE
- BD2479                         	0.140000      	                               	;BASE
- BD2480                         	0.140000      	                               	;BASE
- BD2481                         	0.140000      	                               	;BASE
- BD2482                         	0.042000      	                               	;BASE
- BD2727                         	10.500000     	                               	;BASE
- BD2805                         	0.168000      	                               	;BASE
- BD3022                         	0.014000      	                               	;BASE
- BD3023                         	3.122000      	                               	;BASE
- BD3043                         	9.996000      	                               	;BASE
- BD3209                         	0.504000      	                               	;BASE
- BD6121                         	0.014000      	                               	;BASE
- BD6389                         	6.118000      	                               	;BASE
- BD6404                         	0.028000      	                               	;BASE
- BD6469                         	2.030000      	                               	;BASE
- BD6475                         	0.196000      	                               	;BASE
- PPBD12                         	15.120000     	                               	;BASE
+ 1_12                           	0.308000      	                               
+ 1_5                            	0.742000      	                               
+ BD1248                         	0.350000      	                               
+ BD1249                         	0.056000      	                               
+ BD1250                         	0.014000      	                               
+ BD1251                         	0.126000      	                               
+ BD1252                         	0.098000      	                               
+ BD1256                         	0.126000      	                               
+ BD1259                         	0.252000      	                               
+ BD1260                         	0.322000      	                               
+ BD1267                         	0.070000      	                               
+ BD1269                         	0.672000      	                               
+ BD1275                         	0.602000      	                               
+ BD1276                         	1.792000      	                               
+ BD1277                         	0.042000      	                               
+ BD1278                         	0.084000      	                               
+ BD1281                         	0.028000      	                               
+ BD1287                         	0.042000      	                               
+ BD1288                         	0.014000      	                               
+ BD1292                         	0.014000      	                               
+ BD1293                         	0.014000      	                               
+ BD1294                         	0.014000      	                               
+ BD1295                         	0.014000      	                               
+ BD1305                         	0.014000      	                               
+ BD1306                         	0.056000      	                               
+ BD1307                         	2.828000      	                               
+ BD1308                         	0.028000      	                               
+ BD1309                         	0.042000      	                               
+ BD1310                         	0.042000      	                               
+ BD1313                         	0.042000      	                               
+ BD1315                         	0.028000      	                               
+ BD1316                         	0.154000      	                               
+ BD1319                         	0.098000      	                               
+ BD1320                         	0.070000      	                               
+ BD1324                         	0.714000      	                               
+ BD1325                         	0.098000      	                               
+ BD1326                         	0.238000      	                               
+ BD1327                         	0.196000      	                               
+ BD1328                         	0.154000      	                               
+ BD1329                         	0.028000      	                               
+ BD1330                         	0.210000      	                               
+ BD1331                         	0.126000      	                               
+ BD1332                         	0.196000      	                               
+ BD1333                         	0.056000      	                               
+ BD1334                         	0.224000      	                               
+ BD1335                         	0.238000      	                               
+ BD1336                         	0.070000      	                               
+ BD1337                         	0.014000      	                               
+ BD1338                         	0.210000      	                               
+ BD1339                         	0.238000      	                               
+ BD1340                         	0.098000      	                               
+ BD1341                         	0.140000      	                               
+ BD1342                         	0.182000      	                               
+ BD1343                         	0.210000      	                               
+ BD1344                         	0.252000      	                               
+ BD1345                         	0.182000      	                               
+ BD1346                         	0.042000      	                               
+ BD1347                         	0.098000      	                               
+ BD1348                         	0.196000      	                               
+ BD1349                         	2.814000      	                               
+ BD1350                         	0.112000      	                               
+ BD1351                         	0.098000      	                               
+ BD1352                         	0.098000      	                               
+ BD1353                         	0.140000      	                               
+ BD1354                         	0.140000      	                               
+ BD1355                         	0.112000      	                               
+ BD1356                         	0.182000      	                               
+ BD1357                         	0.266000      	                               
+ BD1358                         	0.294000      	                               
+ BD1359                         	0.084000      	                               
+ BD1360                         	0.126000      	                               
+ BD1361                         	0.126000      	                               
+ BD1362                         	0.042000      	                               
+ BD1363                         	0.056000      	                               
+ BD1364                         	0.168000      	                               
+ BD1365                         	0.168000      	                               
+ BD1366                         	0.126000      	                               
+ BD1367                         	0.084000      	                               
+ BD1368                         	0.098000      	                               
+ BD1369                         	0.042000      	                               
+ BD1370                         	0.056000      	                               
+ BD1371                         	0.098000      	                               
+ BD1372                         	0.112000      	                               
+ BD1373                         	0.140000      	                               
+ BD1374                         	0.126000      	                               
+ BD1375                         	0.098000      	                               
+ BD1376                         	0.126000      	                               
+ BD1377                         	0.196000      	                               
+ BD1378                         	0.196000      	                               
+ BD1379                         	0.140000      	                               
+ BD1380                         	0.126000      	                               
+ BD1381                         	0.126000      	                               
+ BD1382                         	0.112000      	                               
+ BD1383                         	0.252000      	                               
+ BD1384                         	0.112000      	                               
+ BD1385                         	0.238000      	                               
+ BD1386                         	0.098000      	                               
+ BD1387                         	0.154000      	                               
+ BD1388                         	0.154000      	                               
+ BD1389                         	0.168000      	                               
+ BD1390                         	0.140000      	                               
+ BD1391                         	0.140000      	                               
+ BD1392                         	0.280000      	                               
+ BD1393                         	0.266000      	                               
+ BD1394                         	0.112000      	                               
+ BD1395                         	0.112000      	                               
+ BD1396                         	0.112000      	                               
+ BD1397                         	0.056000      	                               
+ BD1398                         	0.042000      	                               
+ BD1399                         	0.126000      	                               
+ BD1400                         	0.126000      	                               
+ BD1401                         	0.098000      	                               
+ BD1402                         	0.042000      	                               
+ BD1403                         	0.070000      	                               
+ BD1404                         	0.098000      	                               
+ BD1405                         	0.154000      	                               
+ BD1406                         	0.252000      	                               
+ BD1407                         	0.126000      	                               
+ BD1408                         	0.084000      	                               
+ BD1409                         	0.252000      	                               
+ BD1410                         	0.126000      	                               
+ BD1411                         	0.126000      	                               
+ BD1412                         	0.098000      	                               
+ BD1413                         	0.182000      	                               
+ BD1414                         	0.168000      	                               
+ BD1415                         	0.112000      	                               
+ BD1416                         	0.084000      	                               
+ BD1551                         	0.112000      	                               
+ BD1552                         	0.490000      	                               
+ BD1553                         	0.616000      	                               
+ BD1554                         	0.168000      	                               
+ BD1555                         	0.154000      	                               
+ BD1556                         	0.112000      	                               
+ BD1557                         	0.140000      	                               
+ BD1558                         	0.140000      	                               
+ BD1559                         	0.210000      	                               
+ BD1560                         	0.238000      	                               
+ BD1561                         	0.140000      	                               
+ BD1562                         	0.126000      	                               
+ BD1563                         	0.168000      	                               
+ BD1564                         	0.182000      	                               
+ BD1565                         	0.224000      	                               
+ BD1566                         	0.084000      	                               
+ BD1567                         	0.028000      	                               
+ BD1568                         	0.840000      	                               
+ BD1569                         	0.140000      	                               
+ BD1570                         	0.182000      	                               
+ BD1571                         	0.028000      	                               
+ BD1572                         	0.126000      	                               
+ BD1573                         	0.126000      	                               
+ BD1574                         	0.042000      	                               
+ BD1575                         	0.126000      	                               
+ BD1576                         	0.112000      	                               
+ BD1577                         	0.098000      	                               
+ BD1578                         	0.056000      	                               
+ BD1579                         	0.070000      	                               
+ BD1580                         	0.084000      	                               
+ BD1581                         	0.042000      	                               
+ BD1582                         	0.196000      	                               
+ BD1583                         	0.196000      	                               
+ BD1584                         	0.112000      	                               
+ BD1585                         	0.798000      	                               
+ BD1586                         	1.428000      	                               
+ BD1587                         	0.980000      	                               
+ BD1588                         	0.266000      	                               
+ BD1589                         	0.392000      	                               
+ BD1590                         	0.406000      	                               
+ BD1591                         	0.098000      	                               
+ BD1592                         	0.350000      	                               
+ BD1593                         	0.196000      	                               
+ BD1594                         	3.122000      	                               
+ BD1595                         	5.810000      	                               
+ BD1596                         	0.210000      	                               
+ BD1597                         	0.182000      	                               
+ BD1598                         	0.154000      	                               
+ BD1599                         	0.182000      	                               
+ BD1600                         	0.056000      	                               
+ BD1601                         	0.084000      	                               
+ BD1602                         	0.098000      	                               
+ BD1603                         	0.042000      	                               
+ BD1604                         	0.070000      	                               
+ BD1605                         	0.084000      	                               
+ BD1606                         	0.126000      	                               
+ BD1607                         	0.182000      	                               
+ BD1608                         	0.084000      	                               
+ BD1609                         	0.070000      	                               
+ BD1610                         	0.098000      	                               
+ BD1611                         	0.126000      	                               
+ BD1612                         	0.140000      	                               
+ BD1613                         	0.084000      	                               
+ BD1614                         	0.112000      	                               
+ BD1615                         	0.070000      	                               
+ BD1616                         	0.056000      	                               
+ BD1617                         	0.084000      	                               
+ BD1618                         	0.098000      	                               
+ BD1619                         	0.126000      	                               
+ BD1620                         	0.126000      	                               
+ BD1621                         	0.140000      	                               
+ BD1622                         	0.140000      	                               
+ BD1623                         	3.122000      	                               
+ BD1624                         	0.084000      	                               
+ BD1625                         	0.294000      	                               
+ BD1626                         	0.112000      	                               
+ BD1627                         	0.126000      	                               
+ BD1628                         	0.084000      	                               
+ BD1630                         	0.308000      	                               
+ BD1635                         	0.042000      	                               
+ BD1643                         	0.028000      	                               
+ BD1644                         	0.182000      	                               
+ BD1645                         	0.196000      	                               
+ BD1646                         	0.098000      	                               
+ BD1647                         	0.112000      	                               
+ BD1648                         	0.630000      	                               
+ BD1649                         	0.840000      	                               
+ BD1650                         	0.840000      	                               
+ BD1651                         	2.394000      	                               
+ BD1652                         	1.918000      	                               
+ BD1653                         	1.778000      	                               
+ BD1654                         	0.168000      	                               
+ BD1655                         	0.994000      	                               
+ BD1656                         	1.708000      	                               
+ BD1660                         	0.126000      	                               
+ BD1667                         	0.182000      	                               
+ BD1668                         	0.084000      	                               
+ BD1669                         	0.574000      	                               
+ BD1675                         	0.196000      	                               
+ BD1676                         	1.414000      	                               
+ BD1677                         	0.042000      	                               
+ BD1678                         	0.042000      	                               
+ BD1683                         	0.028000      	                               
+ BD1694                         	0.252000      	                               
+ BD1705                         	0.140000      	                               
+ BD1739                         	0.126000      	                               
+ BD1750                         	0.098000      	                               
+ BD1761                         	0.154000      	                               
+ BD1768                         	0.098000      	                               
+ BD1770                         	0.294000      	                               
+ BD1772                         	1.414000      	                               
+ BD1773                         	0.812000      	                               
+ BD1774                         	0.294000      	                               
+ BD1775                         	0.224000      	                               
+ BD1776                         	0.182000      	                               
+ BD1777                         	0.308000      	                               
+ BD1778                         	0.126000      	                               
+ BD1779                         	0.252000      	                               
+ BD1780                         	0.406000      	                               
+ BD1781                         	0.112000      	                               
+ BD1782                         	0.280000      	                               
+ BD1783                         	1.386000      	                               
+ BD1784                         	0.140000      	                               
+ BD1785                         	0.168000      	                               
+ BD1786                         	0.098000      	                               
+ BD1787                         	0.168000      	                               
+ BD1788                         	0.154000      	                               
+ BD1789                         	0.252000      	                               
+ BD1790                         	0.098000      	                               
+ BD1791                         	0.182000      	                               
+ BD1792                         	0.098000      	                               
+ BD1793                         	0.126000      	                               
+ BD1794                         	0.294000      	                               
+ BD1795                         	0.070000      	                               
+ BD1796                         	0.084000      	                               
+ BD1797                         	0.084000      	                               
+ BD1798                         	0.042000      	                               
+ BD1799                         	0.084000      	                               
+ BD1800                         	0.056000      	                               
+ BD1801                         	0.098000      	                               
+ BD1802                         	0.098000      	                               
+ BD1803                         	0.056000      	                               
+ BD1804                         	0.056000      	                               
+ BD1805                         	0.098000      	                               
+ BD1806                         	0.028000      	                               
+ BD1807                         	0.042000      	                               
+ BD1808                         	0.014000      	                               
+ BD1810                         	0.210000      	                               
+ BD1811                         	0.042000      	                               
+ BD1812                         	0.350000      	                               
+ BD1813                         	0.182000      	                               
+ BD1814                         	0.056000      	                               
+ BD1815                         	0.070000      	                               
+ BD1816                         	0.182000      	                               
+ BD1817                         	0.112000      	                               
+ BD1818                         	2.198000      	                               
+ BD1819                         	1.862000      	                               
+ BD1820                         	0.224000      	                               
+ BD1821                         	0.098000      	                               
+ BD1822                         	0.210000      	                               
+ BD1823                         	0.098000      	                               
+ BD1824                         	0.042000      	                               
+ BD1825                         	0.070000      	                               
+ BD1826                         	0.182000      	                               
+ BD1827                         	0.238000      	                               
+ BD1828                         	0.154000      	                               
+ BD1829                         	0.042000      	                               
+ BD1830                         	0.056000      	                               
+ BD1831                         	0.182000      	                               
+ BD1832                         	0.224000      	                               
+ BD1833                         	0.266000      	                               
+ BD1837                         	2.100000      	                               
+ BD1839                         	2.660000      	                               
+ BD1840                         	0.042000      	                               
+ BD1841                         	0.084000      	                               
+ BD1842                         	0.420000      	                               
+ BD1844                         	0.140000      	                               
+ BD1845                         	1.036000      	                               
+ BD1846                         	3.500000      	                               
+ BD1847                         	0.980000      	                               
+ BD1848                         	2.310000      	                               
+ BD1850                         	0.084000      	                               
+ BD1851                         	0.098000      	                               
+ BD1853                         	0.252000      	                               
+ BD1854                         	0.182000      	                               
+ BD1855                         	3.136000      	                               
+ BD1856                         	0.028000      	                               
+ BD1857                         	0.406000      	                               
+ BD1858                         	3.094000      	                               
+ BD1859                         	0.098000      	                               
+ BD1860                         	0.126000      	                               
+ BD1861                         	0.140000      	                               
+ BD1867                         	0.378000      	                               
+ BD1868                         	0.210000      	                               
+ BD1872                         	4.102000      	                               
+ BD1876                         	2.548000      	                               
+ BD1877                         	0.070000      	                               
+ BD1878                         	0.056000      	                               
+ BD1880                         	0.616000      	                               
+ BD1881                         	0.378000      	                               
+ BD1882                         	0.028000      	                               
+ BD1883                         	0.042000      	                               
+ BD1884                         	0.070000      	                               
+ BD1885                         	0.042000      	                               
+ BD1886                         	0.056000      	                               
+ BD1887                         	0.056000      	                               
+ BD1888                         	0.028000      	                               
+ BD1889                         	0.028000      	                               
+ BD1890                         	1.078000      	                               
+ BD1900                         	0.168000      	                               
+ BD1901                         	0.042000      	                               
+ BD1912                         	1.316000      	                               
+ BD1923                         	0.140000      	                               
+ BD1933                         	0.112000      	                               
+ BD1944                         	0.140000      	                               
+ BD1955                         	0.322000      	                               
+ BD1977                         	0.070000      	                               
+ BD1988                         	0.098000      	                               
+ BD2005                         	0.210000      	                               
+ BD2006                         	0.140000      	                               
+ BD2011                         	0.140000      	                               
+ BD2013                         	0.588000      	                               
+ BD2014                         	0.392000      	                               
+ BD2015                         	0.098000      	                               
+ BD2016                         	0.084000      	                               
+ BD2018                         	0.070000      	                               
+ BD2019                         	0.070000      	                               
+ BD2020                         	0.014000      	                               
+ BD2021                         	0.070000      	                               
+ BD2022                         	0.770000      	                               
+ BD2023                         	0.084000      	                               
+ BD2024                         	0.028000      	                               
+ BD2025                         	0.056000      	                               
+ BD2026                         	0.098000      	                               
+ BD2027                         	0.042000      	                               
+ BD2028                         	0.056000      	                               
+ BD2029                         	0.070000      	                               
+ BD2030                         	0.042000      	                               
+ BD2031                         	0.910000      	                               
+ BD2032                         	0.168000      	                               
+ BD2033                         	0.350000      	                               
+ BD2035                         	0.728000      	                               
+ BD2036                         	0.126000      	                               
+ BD2037                         	0.238000      	                               
+ BD2038                         	0.098000      	                               
+ BD2039                         	0.210000      	                               
+ BD2040                         	0.728000      	                               
+ BD2041                         	0.238000      	                               
+ BD2042                         	0.322000      	                               
+ BD2043                         	0.630000      	                               
+ BD2044                         	0.210000      	                               
+ BD2045                         	0.308000      	                               
+ BD2046                         	2.086000      	                               
+ BD2047                         	0.098000      	                               
+ BD2048                         	0.420000      	                               
+ BD2049                         	0.056000      	                               
+ BD2050                         	0.602000      	                               
+ BD2051                         	6.440000      	                               
+ BD2053                         	0.126000      	                               
+ BD2054                         	0.336000      	                               
+ BD2055                         	3.052000      	                               
+ BD2056                         	0.252000      	                               
+ BD2057                         	0.126000      	                               
+ BD2058                         	0.112000      	                               
+ BD2059                         	0.196000      	                               
+ BD2060                         	0.098000      	                               
+ BD2061                         	0.098000      	                               
+ BD2062                         	0.322000      	                               
+ BD2063                         	0.098000      	                               
+ BD2064                         	0.560000      	                               
+ BD2065                         	0.070000      	                               
+ BD2066                         	0.308000      	                               
+ BD2067                         	0.266000      	                               
+ BD2068                         	0.266000      	                               
+ BD2069                         	0.154000      	                               
+ BD2070                         	0.140000      	                               
+ BD2071                         	1.806000      	                               
+ BD2072                         	3.010000      	                               
+ BD2073                         	5.922000      	                               
+ BD2074                         	0.560000      	                               
+ BD2075                         	0.532000      	                               
+ BD2076                         	0.336000      	                               
+ BD2077                         	0.182000      	                               
+ BD2078                         	0.182000      	                               
+ BD2079                         	0.140000      	                               
+ BD2080                         	0.140000      	                               
+ BD2081                         	0.014000      	                               
+ BD2082                         	0.168000      	                               
+ BD2092                         	0.014000      	                               
+ BD2103                         	0.028000      	                               
+ BD2114                         	0.028000      	                               
+ BD2125                         	0.084000      	                               
+ BD2136                         	0.168000      	                               
+ BD2146                         	0.014000      	                               
+ BD2157                         	0.070000      	                               
+ BD2167                         	0.126000      	                               
+ BD2168                         	0.042000      	                               
+ BD2172                         	0.070000      	                               
+ BD2173                         	0.056000      	                               
+ BD2174                         	0.098000      	                               
+ BD2175                         	0.056000      	                               
+ BD2176                         	0.084000      	                               
+ BD2177                         	0.154000      	                               
+ BD2178                         	0.070000      	                               
+ BD2179                         	0.056000      	                               
+ BD2180                         	0.070000      	                               
+ BD2181                         	0.112000      	                               
+ BD2182                         	0.028000      	                               
+ BD2183                         	0.154000      	                               
+ BD2184                         	0.098000      	                               
+ BD2185                         	0.028000      	                               
+ BD2186                         	0.070000      	                               
+ BD2187                         	0.042000      	                               
+ BD2188                         	0.028000      	                               
+ BD2189                         	0.322000      	                               
+ BD2190                         	0.028000      	                               
+ BD2191                         	0.210000      	                               
+ BD2192                         	0.056000      	                               
+ BD2193                         	0.042000      	                               
+ BD2194                         	0.014000      	                               
+ BD2195                         	0.070000      	                               
+ BD2196                         	0.140000      	                               
+ BD2197                         	0.084000      	                               
+ BD2198                         	0.014000      	                               
+ BD2199                         	0.084000      	                               
+ BD2200                         	1.260000      	                               
+ BD2201                         	0.196000      	                               
+ BD2202                         	0.112000      	                               
+ BD2203                         	0.126000      	                               
+ BD2204                         	0.140000      	                               
+ BD2205                         	0.028000      	                               
+ BD2206                         	0.084000      	                               
+ BD2207                         	0.070000      	                               
+ BD2208                         	0.266000      	                               
+ BD2209                         	0.056000      	                               
+ BD2210                         	0.056000      	                               
+ BD2211                         	0.042000      	                               
+ BD2212                         	0.042000      	                               
+ BD2213                         	0.028000      	                               
+ BD2214                         	0.210000      	                               
+ BD2215                         	0.112000      	                               
+ BD2216                         	0.182000      	                               
+ BD2217                         	0.322000      	                               
+ BD2218                         	0.014000      	                               
+ BD2220                         	0.126000      	                               
+ BD2222                         	0.182000      	                               
+ BD2223                         	0.140000      	                               
+ BD2224                         	0.210000      	                               
+ BD2227                         	0.014000      	                               
+ BD2229                         	0.252000      	                               
+ BD2238                         	0.098000      	                               
+ BD2239                         	0.028000      	                               
+ BD2240                         	0.014000      	                               
+ BD2248                         	0.014000      	                               
+ BD2249                         	0.042000      	                               
+ BD2250                         	0.028000      	                               
+ BD2253                         	0.014000      	                               
+ BD2254                         	0.014000      	                               
+ BD2257                         	0.070000      	                               
+ BD2258                         	0.196000      	                               
+ BD2259                         	0.168000      	                               
+ BD2261                         	1.106000      	                               
+ BD2263                         	0.336000      	                               
+ BD2264                         	0.224000      	                               
+ BD2265                         	1.176000      	                               
+ BD2266                         	0.910000      	                               
+ BD2267                         	0.014000      	                               
+ BD2269                         	0.042000      	                               
+ BD2270                         	0.182000      	                               
+ BD2271                         	0.140000      	                               
+ BD2272                         	0.126000      	                               
+ BD2273                         	0.490000      	                               
+ BD2276                         	0.084000      	                               
+ BD2277                         	0.140000      	                               
+ BD2278                         	0.014000      	                               
+ BD2279                         	2.044000      	                               
+ BD2280                         	0.210000      	                               
+ BD2282                         	0.364000      	                               
+ BD2287                         	0.014000      	                               
+ BD2288                         	0.294000      	                               
+ BD2289                         	0.126000      	                               
+ BD2290                         	0.056000      	                               
+ BD2292                         	0.112000      	                               
+ BD2295                         	0.084000      	                               
+ BD2297                         	0.056000      	                               
+ BD2321                         	0.084000      	                               
+ BD2330                         	0.056000      	                               
+ BD2344                         	0.042000      	                               
+ BD2345                         	0.042000      	                               
+ BD2353                         	0.014000      	                               
+ BD2368                         	0.196000      	                               
+ BD2370                         	0.028000      	                               
+ BD2389                         	0.056000      	                               
+ BD2396                         	0.280000      	                               
+ BD2397                         	0.294000      	                               
+ BD2398                         	2.184000      	                               
+ BD2399                         	1.554000      	                               
+ BD2400                         	0.056000      	                               
+ BD2402                         	0.770000      	                               
+ BD2404                         	0.224000      	                               
+ BD2405                         	0.224000      	                               
+ BD2406                         	0.070000      	                               
+ BD2407                         	0.056000      	                               
+ BD2408                         	0.070000      	                               
+ BD2409                         	0.084000      	                               
+ BD2411                         	0.014000      	                               
+ BD2412                         	0.056000      	                               
+ BD2419                         	0.014000      	                               
+ BD2420                         	0.028000      	                               
+ BD2421                         	0.070000      	                               
+ BD2422                         	0.014000      	                               
+ BD2423                         	0.098000      	                               
+ BD2425                         	0.112000      	                               
+ BD2426                         	0.098000      	                               
+ BD2427                         	0.098000      	                               
+ BD2428                         	0.126000      	                               
+ BD2429                         	0.476000      	                               
+ BD2430                         	0.070000      	                               
+ BD2431                         	0.042000      	                               
+ BD2433                         	0.014000      	                               
+ BD2434                         	1.344000      	                               
+ BD2435                         	0.112000      	                               
+ BD2436                         	0.014000      	                               
+ BD2437                         	0.126000      	                               
+ BD2438                         	0.140000      	                               
+ BD2439                         	0.056000      	                               
+ BD2442                         	0.280000      	                               
+ BD2443                         	0.280000      	                               
+ BD2444                         	0.084000      	                               
+ BD2445                         	0.126000      	                               
+ BD2447                         	2.030000      	                               
+ BD2448                         	0.070000      	                               
+ BD2449                         	0.042000      	                               
+ BD2450                         	0.084000      	                               
+ BD2455                         	0.042000      	                               
+ BD2456                         	0.014000      	                               
+ BD2459                         	0.014000      	                               
+ BD2460                         	0.014000      	                               
+ BD2477                         	0.140000      	                               
+ BD2478                         	0.140000      	                               
+ BD2479                         	0.140000      	                               
+ BD2480                         	0.140000      	                               
+ BD2481                         	0.140000      	                               
+ BD2482                         	0.042000      	                               
+ BD2727                         	10.500000     	                               
+ BD2805                         	0.168000      	                               
+ BD3022                         	0.014000      	                               
+ BD3023                         	3.122000      	                               
+ BD3043                         	9.996000      	                               
+ BD3209                         	0.504000      	                               
+ BD6121                         	0.014000      	                               
+ BD6389                         	6.118000      	                               
+ BD6404                         	0.028000      	                               
+ BD6469                         	2.030000      	                               
+ BD6475                         	0.196000      	                               
+ PPBD12                         	15.120000     	                               
 
 [EMITTERS]
 ;;Junction                       	Coefficient   

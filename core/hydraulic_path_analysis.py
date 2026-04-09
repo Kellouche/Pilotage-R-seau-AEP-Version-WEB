@@ -32,6 +32,7 @@ def analyze_critical_hydraulic_paths(
     critical_nodes: List[str],
     sources: List[str],
     time_hours: List[float],
+    head_results: Optional[Dict[str, List[float]]] = None,
     velocity_results: Optional[Dict[str, List[float]]] = None,
     flow_results: Optional[Dict[str, List[float]]] = None,
     quick_mode: bool = False,
@@ -42,6 +43,7 @@ def analyze_critical_hydraulic_paths(
     Args:
         inp_path: Chemin vers le fichier .inp
         pressure_results: Résultats de pression par nœud {node_id: [pressures]} (peut être vide)
+        head_results: Résultats de charge hydraulique par nœud {node_id: [heads]} (optionnel)
         critical_nodes: Liste des nœuds critiques à analyser
         sources: Liste des sources (réservoirs)
         time_hours: Liste des heures de simulation (peut être vide)
@@ -93,6 +95,7 @@ def analyze_critical_hydraulic_paths(
                 sim_results = lancer_simulation(wn_sim)
                 print(f"[DEBUG] Simulation EPANET terminée en {time.time()-t0:.1f}s")
                 pressure_results = sim_results.get('node', {}).get('pressure_ts', {})
+                head_results = sim_results.get('node', {}).get('head_ts', {}) or {}
                 velocity_results = sim_results.get('link', {}).get('velocity_ts', {})
                 flow_results = sim_results.get('link', {}).get('flowrate_ts', {})
                 time_hours = sim_results.get('time', {}).get('hours', [])
@@ -131,17 +134,18 @@ def analyze_critical_hydraulic_paths(
             continue
  
         # Analyser le chemin
-        path_analysis = _analyze_path_segments(
-            path=shortest_path,
-            link_meta=link_meta,
-            pipe_properties=pipe_properties,
-            pressure_results=pressure_results,
-            elev_by_node=elev_by_node,
-            time_hours=time_hours,
-            velocity_results=velocity_results,
-            flow_results=flow_results,
-            quick_mode=quick_mode,
-        )
+            path_analysis = _analyze_path_segments(
+                path=shortest_path,
+                link_meta=link_meta,
+                pipe_properties=pipe_properties,
+                pressure_results=pressure_results,
+                head_results=head_results,
+                elev_by_node=elev_by_node,
+                time_hours=time_hours,
+                velocity_results=velocity_results,
+                flow_results=flow_results,
+                quick_mode=quick_mode,
+            )
         
         critical_paths[critical_node] = {
             'source': best_source,
@@ -216,6 +220,7 @@ def _analyze_path_segments(
     link_meta: Dict[str, Dict[str, Any]],
     pipe_properties: Dict[str, Dict[str, Any]],
     pressure_results: Dict[str, List[float]],
+    head_results: Optional[Dict[str, List[float]]],
     elev_by_node: Dict[str, float],
     time_hours: List[float],
     velocity_results: Optional[Dict[str, List[float]]] = None,
@@ -237,13 +242,17 @@ def _analyze_path_segments(
     target_node = path[-1]['node'] if path else None
     worst_time_idx = 0
     
-    if target_node and target_node in pressure_results:
-        pressures = pressure_results[target_node]
-        if pressures:
-            if quick_mode:
-                worst_time_idx = len(pressures) - 1
-            else:
-                worst_time_idx = min(range(len(pressures)), key=lambda i: pressures[i])
+    series_for_target = None
+    if target_node:
+        if head_results and target_node in head_results:
+            series_for_target = head_results.get(target_node) or []
+        elif target_node in pressure_results:
+            series_for_target = pressure_results.get(target_node) or []
+    if series_for_target:
+        if quick_mode:
+            worst_time_idx = len(series_for_target) - 1
+        else:
+            worst_time_idx = min(range(len(series_for_target)), key=lambda i: series_for_target[i])
     
     for idx in range(1, len(path)):
         prev_step = path[idx - 1]
@@ -265,12 +274,19 @@ def _analyze_path_segments(
         
         p_from = pressure_results.get(node_from, [0])[worst_time_idx] if node_from in pressure_results else 0
         p_to = pressure_results.get(node_to, [0])[worst_time_idx] if node_to in pressure_results else 0
-        
+
         elev_from = elev_by_node.get(node_from, 0)
         elev_to = elev_by_node.get(node_to, 0)
-        
-        h_from = p_from + elev_from
-        h_to = p_to + elev_to
+
+        if head_results and node_from in head_results and worst_time_idx < len(head_results[node_from]):
+            h_from = float(head_results[node_from][worst_time_idx])
+        else:
+            h_from = float(p_from) + float(elev_from)
+
+        if head_results and node_to in head_results and worst_time_idx < len(head_results[node_to]):
+            h_to = float(head_results[node_to][worst_time_idx])
+        else:
+            h_to = float(p_to) + float(elev_to)
         head_loss_m = max(0, h_from - h_to)
         
         total_head_loss_m += head_loss_m

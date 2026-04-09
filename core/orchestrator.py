@@ -70,7 +70,19 @@ def run_dialogue(
     seuil_vitesse_max=2.00,
     time_step_s=0,
     demand_multiplier=1.0,
+    progress_cb=None,
 ):
+    import time
+    t_start = time.time()
+    print(f"[DEBUG] run_dialogue started: max_rounds={max_rounds}, mode_pompe={mode_pompe}")
+    
+    def _progress(pct, msg):
+        if progress_cb:
+            try:
+                progress_cb(float(pct), str(msg))
+            except Exception:
+                pass
+    
     wn = charger_reseau(inp_path)
     try:
         if float(time_step_s or 0) > 0:
@@ -88,6 +100,9 @@ def run_dialogue(
         seen_consigne = set()
 
         for i in range(1, max_rounds + 1):
+            t_round = time.time()
+            print(f"[DEBUG] Round {i}/{max_rounds} starting...")
+            
             if mode_pompe == "onoff":
                 seen_consigne.add(int(current_consigne))
             else:
@@ -97,6 +112,13 @@ def run_dialogue(
                 wn, pump_id=pump_id, mode_pompe=mode_pompe, consigne=current_consigne
             )
             results = lancer_simulation(wn)
+            print(f"[DEBUG] Round {i}: simulation done in {time.time()-t_round:.1f}s")
+            
+            # Report progress for this round
+            if max_rounds and max_rounds > 0:
+                round_pct = 20 + (i / max_rounds) * 25  # 20-45% range
+                _progress(round_pct, f"Itération {i} - Simulation terminée")
+            
             node_velocity_ts = _build_node_velocity_ts(
                 wn,
                 junction_ids=junction_ids,

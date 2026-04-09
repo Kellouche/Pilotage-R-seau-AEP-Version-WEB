@@ -84,14 +84,13 @@ def _link_segments(wn, node_coords):
 
 
 def _build_network_geometry(inp_path):
+    print(f"[DEBUG] _build_network_geometry: loading {inp_path}")
     wn = charger_reseau(inp_path)
     try:
         node_ids = as_list(wn.getNodeNameID())
         junctions = set(as_list(wn.getNodeJunctionNameID()))
         reservoirs = set(as_list(wn.getNodeReservoirNameID()))
         tanks = set(as_list(wn.getNodeTankNameID()))
-        # Keep original EPANET coordinates (no presentation remap) so map geometry
-        # matches EPANET and the critical-profiles map.
         node_coords = _node_coordinates(wn, node_ids)
         segments = _link_segments(wn, node_coords)
     finally:
@@ -401,12 +400,12 @@ def export_non_conformity_map(
     uniform_junction_color=None,
     export_profile="STANDARD",
 ):
+    print(f"[DEBUG] export_non_conformity_map: starting for {output_path}")
     from core.plot_layout import create_flexible_figure
     
     rate_by_node = {item["node"]: float(item["rate_pct"]) for item in node_non_conformity}
     geometry = _build_network_geometry(inp_path)
     
-    # Création du layout flexible
     axes_dict = create_flexible_figure(profile=export_profile)
     fig = axes_dict["fig"]
     ax = axes_dict["map"]
@@ -522,6 +521,68 @@ def export_recommended_map(
         for node in over_nodes[:4]:
             recs.append({"node": node, "kind": "prv_psv", "label": "PRV/PSV"})
 
+    # Prepare annotation layout
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    placed_bboxes = []
+    offset_candidates = [(12, 12), (14, -10), (-70, 12), (-70, -10), (12, 0), (-80, 0), (0, -14), (0, 16)]
+
+    def _place_annotation(xy, text, color):
+        for dx, dy in offset_candidates:
+            ann = ax.annotate(
+                text,
+                xy=xy,
+                xytext=(dx, dy),
+                textcoords='offset points',
+                fontsize=8,
+                fontweight='bold',
+                color='#1f2937',
+                bbox=dict(
+                    boxstyle='round,pad=0.35',
+                    facecolor='white',
+                    edgecolor=color,
+                    linewidth=1.2,
+                    alpha=0.96,
+                ),
+                arrowprops=dict(
+                    arrowstyle='->',
+                    color=color,
+                    lw=1.1,
+                ),
+                zorder=7,
+            )
+            bb = ann.get_window_extent(renderer=renderer).expanded(1.02, 1.08)
+            if not any(bb.overlaps(prev) for prev in placed_bboxes):
+                placed_bboxes.append(bb)
+                return
+            ann.remove()
+        ann = ax.annotate(
+            text,
+            xy=xy,
+            xytext=offset_candidates[-1],
+            textcoords='offset points',
+            fontsize=8,
+            fontweight='bold',
+            color='#1f2937',
+            bbox=dict(
+                boxstyle='round,pad=0.35',
+                facecolor='white',
+                edgecolor=color,
+                linewidth=1.2,
+                alpha=0.96,
+            ),
+            arrowprops=dict(
+                arrowstyle='->',
+                color=color,
+                lw=1.1,
+            ),
+            zorder=7,
+        )
+        placed_bboxes.append(ann.get_window_extent(renderer=renderer))
+
+    from collections import Counter
+    kind_counts = Counter()
+
     for rec in recs:
         node = str(rec.get("node", "")).strip()
         kind = str(rec.get("kind", "")).strip().lower()
@@ -534,8 +595,11 @@ def export_recommended_map(
             continue
         plotted_nodes.add((node, kind))
         plotted_kinds.add(kind)
+        kind_counts[kind] += 1
         x, y = geometry["node_coords"][node]
         ax.scatter([x], [y], s=st["size"], marker=st["marker"], c=st["color"], edgecolors="white", linewidths=1.2, zorder=6)
+        label = str(rec.get("label") or st["label"]).strip()
+        _place_annotation((x, y), f"{node}\n{label}", st["color"])
 
     for kind in sorted(plotted_kinds):
         st = style_by_kind[kind]
@@ -580,6 +644,29 @@ def export_recommended_map(
     else:
         if export_profile != "MINIMAL":
             ax.legend(handles=handles, loc="upper right", fontsize=8.2)
+
+    # Summary box for recommendations
+    if kind_counts:
+        summary_lines = ["Recommended actions:"]
+        for kind in sorted(kind_counts.keys()):
+            summary_lines.append(f"- {style_by_kind[kind]['label']}: {kind_counts[kind]}")
+        ax.text(
+            0.02,
+            0.98,
+            "\n".join(summary_lines),
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=8.5,
+            color="#111827",
+            bbox=dict(
+                boxstyle="round,pad=0.4",
+                facecolor="white",
+                edgecolor="#cbd5f5",
+                alpha=0.92,
+            ),
+            zorder=9,
+        )
 
     # Footer & Branding
     if ax_foot:

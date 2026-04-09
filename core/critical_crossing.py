@@ -108,6 +108,7 @@ def extract_time_series_from_simulation(
         
         time_hours = results.get("time", {}).get("hours", [])
         pressure_ts = results.get("node", {}).get("pressure_ts", {})
+        head_ts = results.get("node", {}).get("head_ts", {})
         velocity_ts = results.get("link", {}).get("velocity_ts", {})
         
         # Construire les données de vitesse par nœud
@@ -117,6 +118,7 @@ def extract_time_series_from_simulation(
         return {
             "time_hours": time_hours,
             "pressures": {n: pressure_ts.get(n, []) for n in junction_ids if n in pressure_ts},
+            "heads": {n: head_ts.get(n, []) for n in junction_ids if n in head_ts},
             "velocities": node_velocity_ts,
             "junction_ids": junction_ids,
             "has_pump": has_pump,
@@ -208,31 +210,60 @@ def load_pressure_time_series(csv_path: str) -> Dict[str, Any]:
     return data
 
 
-def load_pressure_drop_profiles(csv_path: str) -> List[Dict[str, Any]]:
+def load_pressure_drop_profiles(
+    csv_path: str,
+    velocity_data: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
     """
     Charge les profils de chute de pression depuis un CSV.
     
     Args:
         csv_path: Chemin vers le fichier CSV (format: scenario,source,cible,heure_h,...)
+        velocity_data: Données de vitesse optionnelles pour enrichir les profils
     
     Returns:
         Liste des profils avec métadonnées
     """
     profiles = []
+    velocities = velocity_data.get("velocities", {}) if velocity_data else {}
     
     with open(csv_path, 'r', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         for row in reader:
-            profiles.append({
+            node_id = row.get("noeud", "")
+            segment_id = row.get("segment", "")
+            
+            profile = {
                 "scenario": row.get("scenario", ""),
                 "source": row.get("source", ""),
                 "target": row.get("cible", ""),
                 "hour": float(row.get("heure_h", 0)),
-                "node": row.get("noeud", ""),
+                "node": node_id,
+                "segment": segment_id,
                 "distance_km": float(row.get("distance_km", 0)),
                 "pressure_m": float(row.get("pression_m", 0)),
                 "pressure_drop_m": float(row.get("chute_pression_m", 0)),
-            })
+                "velocity_m_s": 0.0,
+            }
+            
+            if velocities:
+                found_velocity = False
+                
+                if node_id in velocities:
+                    node_vel = velocities[node_id]
+                    if isinstance(node_vel, list) and node_vel:
+                        profile["velocity_m_s"] = sum(abs(v) for v in node_vel) / len(node_vel)
+                        found_velocity = True
+                
+                if not found_velocity and node_id.startswith('BD'):
+                    for vel_key in velocities.keys():
+                        if str(vel_key) == node_id:
+                            node_vel = velocities[vel_key]
+                            if isinstance(node_vel, list) and node_vel:
+                                profile["velocity_m_s"] = sum(abs(v) for v in node_vel) / len(node_vel)
+                            break
+            
+            profiles.append(profile)
     
     return profiles
 
@@ -405,6 +436,24 @@ def cross_temporal_spatial_analysis(
             delta_p_threshold,
         )
         
+        velocity_nodes = []
+        segment_avg_velocity = segment.get("avg_velocity", 0.0)
+        if segment_avg_velocity > 0:
+            velocity_nodes = [(segment.get("target", "UNKNOWN"), segment_avg_velocity)]
+        elif velocity_data:
+            velocities = velocity_data.get("velocities", {})
+            if velocities:
+                all_velocities = []
+                for node_name in velocities.keys():
+                    if isinstance(node_name, str) and node_name not in ('wNode_1', 'wNode_7', 'RESERVOIR'):
+                        node_vel = velocities[node_name]
+                        if isinstance(node_vel, list) and len(node_vel) > 0:
+                            all_velocities.extend(node_vel)
+                
+                if all_velocities:
+                    avg_v = sum(abs(v) for v in all_velocities) / len(all_velocities)
+                    velocity_nodes = [("AVG_NETWORK", avg_v)]
+        
         crossing_results.append({
             "hour": hour,
             "segment_id": segment["segment_id"],
@@ -414,9 +463,11 @@ def cross_temporal_spatial_analysis(
             "node_type": node_type,
             "under_pressure_nodes": list(under_affected) if under_affected else [],
             "over_pressure_nodes": list(over_affected) if over_affected else [],
+            "velocity_nodes": velocity_nodes,
             "diagnosis": diagnosis,
             "action_priority": diagnosis["priority"],
             "recommended_action": diagnosis["action"],
+            "pressure_at_node": segment.get("nodes", [{}])[-1].get("pressure", 0.0) if segment.get("nodes") else 0.0,
         })
     
     # Ajouter aussi les heures critiques sans segments (problèmes globaux)
@@ -435,6 +486,62 @@ def cross_temporal_spatial_analysis(
                 0.0,
                 delta_p_threshold,
             )
+            
+            velocity_nodes = []
+            if velocity_data and critical_hours:
+                velocities = velocity_data.get("velocities", {})
+                velocities_ts = velocity_data.get("time_hours", [])
+                
+                hour_idx = None
+                for i, h in enumerate(velocities_ts):
+                    if abs(h - hour) < 0.5:
+                        hour_idx = i
+                        break
+                
+                if hour_idx is not None and velocities:
+                    hourly_velocities = []
+                    for node_name, node_vels in velocities.items():
+                        if isinstance(node_name, str) and node_name not in ('wNode_1', 'wNode_7', 'RESERVOIR'):
+                            if isinstance(node_vels, list) and len(node_vels) > hour_idx:
+                                v = abs(node_vels[hour_idx])
+                                if v == v and v < 10:  # Valid finite value
+                                    hourly_velocities.append(v)
+                    if hourly_velocities:
+                        avg_v = sum(hourly_velocities) / len(hourly_velocities)
+                        velocity_nodes = [("AVG_NETWORK", avg_v)]
+            
+            if not velocity_nodes and velocity_data:
+                velocities = velocity_data.get("velocities", {})
+                if velocities:
+                    all_velocities = []
+                    for node_name in velocities.keys():
+                        if isinstance(node_name, str) and node_name not in ('wNode_1', 'wNode_7', 'RESERVOIR'):
+                            node_vel = velocities[node_name]
+                            if isinstance(node_vel, list) and len(node_vel) > 0:
+                                all_velocities.extend(node_vel)
+                    if all_velocities:
+                        avg_v = sum(abs(v) for v in all_velocities) / len(all_velocities)
+                        velocity_nodes = [("AVG_NETWORK", avg_v)]
+            
+            pressure_at_node = 0.0
+            if pressure_data and under_nodes:
+                pressures = pressure_data.get("pressures", {})
+                time_hours = pressure_data.get("time_hours", [])
+                hour_idx = None
+                for i, h in enumerate(time_hours):
+                    if abs(h - hour) < 0.5:
+                        hour_idx = i
+                        break
+                if hour_idx is not None:
+                    node_pressures = []
+                    for n, p_list in pressures.items():
+                        if isinstance(p_list, list) and len(p_list) > hour_idx:
+                            p = p_list[hour_idx]
+                            if p == p and 0 < p < 100:
+                                node_pressures.append(p)
+                    if node_pressures:
+                        pressure_at_node = sum(node_pressures) / len(node_pressures)
+            
             crossing_results.append({
                 "hour": hour,
                 "segment_id": "GLOBAL",
@@ -444,9 +551,11 @@ def cross_temporal_spatial_analysis(
                 "node_type": "under_pressure" if under_nodes else "over_pressure",
                 "under_pressure_nodes": [n[0] for n in under_nodes[:10]],
                 "over_pressure_nodes": [n[0] for n in over_nodes[:10]],
+                "velocity_nodes": velocity_nodes,
                 "diagnosis": diagnosis,
                 "action_priority": "MEDIUM",
                 "recommended_action": "Analyser la consigne de pompage à cette heure",
+                "pressure_at_node": pressure_at_node,
             })
     
     # Trier par priorité
@@ -475,7 +584,6 @@ def _identify_critical_spatial_segments(
     for profile in profiles:
         segment_id = f"{profile['source']}→{profile['target']}"
         hour = profile.get("hour", 0)
-        # Clé unique par segment ET heure pour éviter les doublons
         segment_hour_key = f"{segment_id}@H{hour}"
         
         if segment_hour_key not in segments:
@@ -487,19 +595,31 @@ def _identify_critical_spatial_segments(
                 "nodes": [],
                 "max_drop": 0.0,
                 "total_drop": 0.0,
+                "avg_velocity": 0.0,
+                "velocities": [],
             }
         
         
         segment = segments[segment_hour_key]
+        node_velocity = profile.get("velocity_m_s", 0.0)
         segment["nodes"].append({
             "node": profile["node"],
+            "segment": profile.get("segment", ""),
             "distance": profile["distance_km"],
             "pressure": profile["pressure_m"],
             "drop": profile["pressure_drop_m"],
+            "velocity": node_velocity,
         })
         
         segment["max_drop"] = max(segment["max_drop"], profile["pressure_drop_m"])
         segment["total_drop"] += profile["pressure_drop_m"]
+        
+        if node_velocity > 0:
+            segment["velocities"].append(node_velocity)
+    
+    for seg in segments.values():
+        if seg["velocities"]:
+            seg["avg_velocity"] = sum(seg["velocities"]) / len(seg["velocities"])
     
     # Filtrer les segments critiques (seuil réduit si beaucoup de sous-pressions)
     critical_segments = [
@@ -1000,6 +1120,12 @@ def run_critical_crossing_analysis(
             pressure_csv_path = curves_dir / "comparatif_pressions_jonctions.csv"
         pressure_csv = str(pressure_csv_path) if pressure_csv_path.exists() else None
     
+    if not velocity_csv:
+        velocity_csv_path = curves_dir / "velocity_time_series.csv"
+        if not velocity_csv_path.exists():
+            velocity_csv_path = curves_dir / "comparatif_vitesses_troncons.csv"
+        velocity_csv = str(velocity_csv_path) if velocity_csv_path.exists() else None
+    
     if not profiles_csv:
         profiles_csv_path = curves_dir / "profils_chute_pression_ensemble.csv"
         profiles_csv = str(profiles_csv_path) if profiles_csv_path.exists() else None
@@ -1019,7 +1145,7 @@ def run_critical_crossing_analysis(
         velocity_data = {"velocities": velocity_data.get("pressures", {})}
     
     if profiles_csv and Path(profiles_csv).exists():
-        profiles = load_pressure_drop_profiles(profiles_csv)
+        profiles = load_pressure_drop_profiles(profiles_csv, velocity_data)
     
     # Si pas de données de pression ET (run_simulation=True OU index disponible), extraire depuis EPANET
     if not pressure_data and run_simulation:
@@ -1033,7 +1159,10 @@ def run_critical_crossing_analysis(
                     "time_hours": ts_data["time_hours"],
                     "pressures": ts_data["pressures"],
                 }
-                velocity_data = {"velocities": ts_data["velocities"]}
+                velocity_data = {
+                    "time_hours": ts_data["time_hours"],
+                    "velocities": ts_data["velocities"]
+                }
                 simulation_run = True
                 
                 # Utiliser la détection automatique de pompe
@@ -1090,6 +1219,21 @@ def run_critical_crossing_analysis(
         delta_p_threshold=delta_p_threshold,
     )
     
+    # Enrichir les profils avec les données de vitesse si pas encore fait
+    if profiles and not any(p.get('velocity_m_s', 0) > 0 for p in profiles):
+        if profiles_csv and Path(profiles_csv).exists():
+            profiles = load_pressure_drop_profiles(profiles_csv, velocity_data)
+            temporal_spatial_crossing = cross_temporal_spatial_analysis(
+                pressure_data,
+                velocity_data,
+                profiles,
+                pressure_min,
+                pressure_max,
+                velocity_min,
+                velocity_max,
+                delta_p_threshold=delta_p_threshold,
+            )
+    
     # Analyse legacy (conservée pour compatibilité)
     crossing_data = cross_pressure_profiles_with_critical_hours(profiles, critical_hours)
     
@@ -1102,6 +1246,8 @@ def run_critical_crossing_analysis(
     
     return {
         "project": project_dir,
+        "pressure_data": pressure_data,
+        "velocity_data": velocity_data,
         "pressure_data_loaded": bool(pressure_data),
         "velocity_data_loaded": velocity_data is not None,
         "profiles_loaded": len(profiles),

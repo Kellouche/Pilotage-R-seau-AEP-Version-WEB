@@ -35,6 +35,7 @@ def register_network_routes(app):
             stats = get_network_stats(nodes, links)
 
             return jsonify({
+                'success': True,
                 'nodes': nodes,
                 'links': links,
                 'coordinates': coordinates,
@@ -42,4 +43,4 @@ def register_network_routes(app):
             })
 
         except Exception as e:
-            return jsonify({'error': f'Erreur parsing INP: {str(e)}'}), 500
+            return jsonify({'success': False, 'error': f'Erreur parsing INP: {str(e)}'}), 500

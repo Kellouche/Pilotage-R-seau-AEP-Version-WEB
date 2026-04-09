@@ -40,6 +40,18 @@ def _reachable_nodes(graph, source_nodes):
 
 
 def run_hydraulic_audit(inp_path, time_step_s=0):
+    from pathlib import Path
+    
+    # Determine output directory for EPANET report
+    inp_path_obj = Path(inp_path)
+    if inp_path_obj.parent.name.lower() == "data":
+        project_root = inp_path_obj.parent.parent
+        output_dir = project_root / "outputs" / "logs"
+    else:
+        output_dir = Path(inp_path).parent / "outputs" / "logs"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = str(output_dir / "epanet_simulation.rpt")
+    
     wn = charger_reseau(inp_path)
     try:
         if float(time_step_s or 0) > 0:
@@ -86,7 +98,8 @@ def run_hydraulic_audit(inp_path, time_step_s=0):
                 negative_elevation_nodes.append((node_id, elevations[i]))
         elevation_span = (max(elevations) - min(elevations)) if elevations else 0.0
 
-        sim = lancer_simulation(wn)
+        sim = lancer_simulation(wn, report_output_path=report_path)
+        report_path_result = sim.get("report_path", "")
         pressure_ts = sim.get("node", {}).get("pressure_ts", {})
         junctions = set(as_list(wn.getNodeJunctionNameID()))
         total_points = 0
@@ -144,6 +157,7 @@ def run_hydraulic_audit(inp_path, time_step_s=0):
                 "negative_pressure_points": negative_points,
                 "negative_pressure_ratio_pct": negative_ratio_pct,
                 "warning_counts": warning_counts,
+                "epanet_report_path": report_path_result,
             },
         }
     finally:

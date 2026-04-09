@@ -1,7 +1,8 @@
-﻿from datetime import datetime
+from datetime import datetime
 from pathlib import Path
 import json
 import csv
+import shutil
 import pandas as pd
 
 from agents.agent_energie import diagnostiquer_persistance_energie
@@ -450,6 +451,42 @@ def _write_kpis_to_database(result_data, args, run_dt):
 
 
 def execute_simulation(args, progress_cb=None):
+    def _reset_project_outputs(project_dir: str | None):
+        if not project_dir:
+            return
+        proj = Path(project_dir)
+        if not proj.exists():
+            return
+
+        outputs_dir = proj / "outputs"
+        if outputs_dir.exists():
+            for child in outputs_dir.iterdir():
+                try:
+                    if child.is_dir():
+                        shutil.rmtree(child)
+                    else:
+                        child.unlink()
+                except Exception:
+                    pass
+        outputs_dir.mkdir(parents=True, exist_ok=True)
+
+        # Recreate base structure expected by the app
+        for sub in ["cartes", "courbes", "logs", "rapports", "reports", "graphiques_300_dpi"]:
+            (outputs_dir / sub).mkdir(parents=True, exist_ok=True)
+        (outputs_dir / "courbes" / "pression_vitesse").mkdir(parents=True, exist_ok=True)
+
+        data_csv_dir = proj / "data_csv"
+        if data_csv_dir.exists():
+            for child in data_csv_dir.iterdir():
+                try:
+                    if child.is_dir():
+                        shutil.rmtree(child)
+                    else:
+                        child.unlink()
+                except Exception:
+                    pass
+        data_csv_dir.mkdir(parents=True, exist_ok=True)
+
     def _merge_actions(base, extra):
         out = []
         seen = set()
@@ -465,7 +502,10 @@ def execute_simulation(args, progress_cb=None):
     if not scenario_name:
         scenario_name = str(getattr(args, "profile", "") or "").strip() or "non_precise"
 
-    _progress(progress_cb, 5, "Phase ACTUELLE - lecture du réseau...")
+    # Reset outputs at the start of each simulation run
+    _reset_project_outputs(getattr(args, "project", None))
+
+    _progress(progress_cb, 5, "Lecture du fichier réseau hydraulique...")
     run_dt = datetime.now()
     tech_log_path = dated_report_path(args.log_technique, date_value=run_dt)
     exploit_log_path = dated_report_path(args.log_exploitation, date_value=run_dt)
@@ -500,7 +540,7 @@ def execute_simulation(args, progress_cb=None):
     if not args.no_console_output:
         print_configuration(args, pump_id, node_id)
 
-    _progress(progress_cb, 20, "Phase ACTUELLE - dialogue multi-agents...")
+    _progress(progress_cb, 20, "Optimisation de la pompe...")
     consigne_start = float(args.speed_start) if args.mode_pompe == "speed" else (1 if args.etat_start >= 1 else 0)
     rounds = run_dialogue(
         inp_path=args.inp,
@@ -518,12 +558,13 @@ def execute_simulation(args, progress_cb=None):
         seuil_vitesse_max=args.seuil_vitesse_max,
         time_step_s=args.time_step_s,
         demand_multiplier=float((assets or {}).get("inlet_demand_multiplier", 1.0) or 1.0),
+        progress_cb=progress_cb,
     )
 
     if not args.no_console_output:
         print_rounds_journal(rounds, mode_pompe=args.mode_pompe, node_id=node_id, compact=args.console_compact)
 
-    _progress(progress_cb, 45, "Phase ACTUELLE - diagnostic pression/énergie...")
+    _progress(progress_cb, 45, "Calcul des indicateurs de performance...")
     final = select_best_round(rounds, args.seuil, args.seuil_max)
     final_analysis = final["analysis"]
     pressure_diag = diagnostiquer_persistance_pression(rounds, seuil_recurrence=args.seuil_recurrence_pression)
@@ -579,61 +620,124 @@ def execute_simulation(args, progress_cb=None):
             )
             print(f"[DEBUG] run_critical_crossing_analysis terminé en {time.time()-t_crossing_start:.1f}s")
             
-            # Générer graphique de croisement temporel-spatial
-            if crossing_analysis and crossing_analysis.get("temporal_spatial_crossing"):
-                try:
-                    from core.crossing_visualization import generate_temporal_spatial_crossing_chart
-                    from pathlib import Path
-                    
-                    ts_crossing = crossing_analysis["temporal_spatial_crossing"]
-                    output_dir = Path(project_dir) / "outputs" / "courbes" / "pression_vitesse"
-                    output_dir.mkdir(parents=True, exist_ok=True)
-                    
-                    generate_temporal_spatial_crossing_chart(
-                        ts_crossing,
-                        str(output_dir / "croisement_temporel_spatial.png")
-                    )
-                except Exception as e:
-                    print(f"[WARN] Erreur génération graphique croisement: {e}")
-            
-            # Générer cartes avec profils de pression superposés
-            # Utiliser les fichiers branches_critiques existants pour extraire les données
-            try:
-                from pathlib import Path
-                import re
-                
-                output_dir_maps = Path(project_dir) / "outputs" / "cartes"
-                output_dir_maps.mkdir(parents=True, exist_ok=True)
-                
-                # Chercher les fichiers branches_critiques_*_source_*.txt
-                source_files = list(output_dir_maps.glob("branches_critiques_*_source_*.txt"))
-                
-                for txt_file in source_files:
+            # Générer graphique de croisement temporel-spatial UNIQUEMENT si skip_courbes est False
+            if not args.skip_courbes:
+                if crossing_analysis and crossing_analysis.get("temporal_spatial_crossing"):
                     try:
-                        # Extraire le nom de la source depuis le nom du fichier
-                        # Format: branches_critiques_{project}_source_{source_id}.txt
-                        match = re.search(r'source_(.+)\.txt$', txt_file.name)
-                        if not match:
-                            continue
+                        from core.crossing_visualization import generate_temporal_spatial_crossing_chart
                         
-                        source_id = match.group(1)
+                        ts_crossing = crossing_analysis["temporal_spatial_crossing"]
+                        output_dir = Path(project_dir) / "outputs" / "courbes" / "pression_vitesse"
+                        output_dir.mkdir(parents=True, exist_ok=True)
                         
-                        # Lire le fichier pour extraire les nœuds terminaux
-                        terminal_nodes = []
-                        with open(txt_file, 'r', encoding='utf-8') as f:
-                            content = f.read()
-                            # Chercher les lignes "Profil #N: NODE_ID"
-                            profile_matches = re.findall(r'Profil #\d+:\s+(\S+)', content)
-                            terminal_nodes = profile_matches[:10]  # Limiter à 10
+                        generate_temporal_spatial_crossing_chart(
+                            ts_crossing,
+                            str(output_dir / "croisement_temporel_spatial.png")
+                        )
+                    except Exception as e:
+                        print(f"[WARN] Erreur génération graphique croisement: {e}")
+                
+                if not args.skip_courbes:
+                    # Générer cartes avec profils de pression superposés
+                    # Utiliser les fichiers branches_critiques existants pour extraire les données
+                    try:
+                        import re
                         
-                        if not terminal_nodes:
-                            print(f"[INFO] Aucun terminal trouvé pour source {source_id}, skip")
-                            continue
+                        output_dir_maps = Path(project_dir) / "outputs" / "cartes"
+                        output_dir_maps.mkdir(parents=True, exist_ok=True)
                         
-                        print(f"[INFO] Génération cartes pour source {source_id} avec {len(terminal_nodes)} terminaux")
+                        # Chercher les fichiers branches_critiques_*_source_*.txt
+                        source_files = list(output_dir_maps.glob("branches_critiques_*_source_*.txt"))
                         
-                        # Carte profils de chute de pression
+                        for txt_file in source_files:
+                            try:
+                                # Extraire le nom de la source depuis le nom du fichier
+                                # Format: branches_critiques_{project}_source_{source_id}.txt
+                                match = re.search(r'source_(.+)\.txt$', txt_file.name)
+                                if not match:
+                                    continue
+                                
+                                source_id = match.group(1)
+                                
+                                # Lire le fichier pour extraire les nœuds terminaux
+                                terminal_nodes = []
+                                with open(txt_file, 'r', encoding='utf-8') as f:
+                                    content = f.read()
+                                    # Chercher les lignes "Profil #N: NODE_ID"
+                                    profile_matches = re.findall(r'Profil #\d+:\s+(\S+)', content)
+                                    terminal_nodes = profile_matches[:10]  # Limiter à 10
+                                
+                                if not terminal_nodes:
+                                    print(f"[INFO] Aucun terminal trouvé pour source {source_id}, skip")
+                                    continue
+                                
+                                print(f"[INFO] Génération cartes pour source {source_id} avec {len(terminal_nodes)} terminaux")
+                                
+                                # Carte profils de chute de pression
+                                try:
+                                    map_path = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
+                                    export_pressure_drop_map(
+                                        inp_path=args.inp,
+                                        source_node=source_id,
+                                        target_nodes=terminal_nodes,
+                                        output_path=str(map_path),
+                                        pressure_min=args.seuil,
+                                        pressure_max=args.seuil_max,
+                                        scenario_name=scenario_name,
+                                        add_title=False,
+                                    )
+                                    print(f"[INFO] ✓ Carte profils chute pression: {map_path.name}")
+                                except Exception as e:
+                                    print(f"[WARN] Erreur carte profils {source_id}: {e}")
+                                
+                                # Carte comparatif pression/distance
+                                # Construire le chemin ordenado: source + terminaux
+                                try:
+                                    ordered_path = [source_id] + terminal_nodes[:15]
+                                    map_path = output_dir_maps / f"carte_comparatif_pression_distance_{source_id}.png"
+                                    export_pressure_distance_map(
+                                        inp_path=args.inp,
+                                        path_nodes=ordered_path,
+                                        output_path=str(map_path),
+                                        pressure_min=args.seuil,
+                                        pressure_max=args.seuil_max,
+                                        scenario_name=scenario_name,
+                                        add_title=False,
+                                    )
+                                    print(f"[INFO] ✓ Carte comparatif pression/distance: {map_path.name}")
+                                except Exception as e:
+                                    print(f"[WARN] Erreur carte comparatif {source_id}: {e}")
+                            
+                            except Exception as e:
+                                print(f"[WARN] Erreur traitement {txt_file.name}: {e}")
+                        
+                        if not source_files:
+                            print("[INFO] Aucun fichier branches_critiques source trouvé, cartes pression non générées")
+                    
+                    except Exception as e:
+                        print(f"[WARN] Erreur génération cartes pression: {e}")
+            else:
+                # Mode léger: régénérer uniquement les cartes profils de chute si les fichiers branches_critiques existent déjà
+                try:
+                    import re
+                    
+                    output_dir_maps = Path(project_dir) / "outputs" / "cartes"
+                    output_dir_maps.mkdir(parents=True, exist_ok=True)
+                    
+                    source_files = list(output_dir_maps.glob("branches_critiques_*_source_*.txt"))
+                    for txt_file in source_files:
                         try:
+                            match = re.search(r'source_(.+)\.txt$', txt_file.name)
+                            if not match:
+                                continue
+                            source_id = match.group(1)
+                            terminal_nodes = []
+                            with open(txt_file, 'r', encoding='utf-8') as f:
+                                content = f.read()
+                                profile_matches = re.findall(r'Profil #\d+:\s+(\S+)', content)
+                                terminal_nodes = profile_matches[:10]
+                            if not terminal_nodes:
+                                continue
                             map_path = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
                             export_pressure_drop_map(
                                 inp_path=args.inp,
@@ -643,36 +747,12 @@ def execute_simulation(args, progress_cb=None):
                                 pressure_min=args.seuil,
                                 pressure_max=args.seuil_max,
                                 scenario_name=scenario_name,
+                                add_title=False,
                             )
-                            print(f"[INFO] ✓ Carte profils chute pression: {map_path.name}")
-                        except Exception as e:
-                            print(f"[WARN] Erreur carte profils {source_id}: {e}")
-                        
-                        # Carte comparatif pression/distance
-                        # Construire le chemin ordonné: source + terminaux
-                        try:
-                            ordered_path = [source_id] + terminal_nodes[:15]
-                            map_path = output_dir_maps / f"carte_comparatif_pression_distance_{source_id}.png"
-                            export_pressure_distance_map(
-                                inp_path=args.inp,
-                                path_nodes=ordered_path,
-                                output_path=str(map_path),
-                                pressure_min=args.seuil,
-                                pressure_max=args.seuil_max,
-                                scenario_name=scenario_name,
-                            )
-                            print(f"[INFO] ✓ Carte comparatif pression/distance: {map_path.name}")
-                        except Exception as e:
-                            print(f"[WARN] Erreur carte comparatif {source_id}: {e}")
-                    
-                    except Exception as e:
-                        print(f"[WARN] Erreur traitement {txt_file.name}: {e}")
-                
-                if not source_files:
-                    print("[INFO] Aucun fichier branches_critiques source trouvé, cartes pression non générées")
-            
-            except Exception as e:
-                print(f"[WARN] Erreur génération cartes pression: {e}")
+                        except Exception:
+                            continue
+                except Exception:
+                    pass
     except Exception as e:
         print(f"[WARN] Erreur analyse croisement: {e}")
 
@@ -810,7 +890,7 @@ def execute_simulation(args, progress_cb=None):
         # --- Simulation de chaque variante (séquentiel, INP isolés) ---
         for i, variant in enumerate(variant_defs, start=1):
             v_label = variant.get("label", f"Variante {i}")
-            _progress(progress_cb, 52 + i * 2, f"Phase FUTURE - simulation {v_label}...")
+            _progress(progress_cb, 52 + i * 2, f"Simulation scénario futur: {v_label}...")
             v_key = variant.get("key", f"v{i}")
             v_inp_path = _future_variant_path(str(future_base / f"{Path(str(args.inp)).stem}_future.inp"), v_key, ".inp")
             try:
@@ -845,6 +925,7 @@ def execute_simulation(args, progress_cb=None):
                     seuil_vitesse_min=args.seuil_vitesse_min,
                     seuil_vitesse_max=args.seuil_vitesse_max,
                     time_step_s=args.time_step_s,
+                    progress_cb=progress_cb,
                 )
                 if not v_rounds:
                     continue
@@ -913,7 +994,7 @@ def execute_simulation(args, progress_cb=None):
     if future_build_actions:
         final_actions_technique = _merge_actions(final_actions_technique, future_build_actions)
 
-    _progress(progress_cb, 60, "Phase ACTUELLE - génération des cartes...")
+    _progress(progress_cb, 60, "Génération de la carte du réseau...")
     simulation_dt = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     map_metadata = {
         "datetime": simulation_dt,
@@ -964,7 +1045,7 @@ def execute_simulation(args, progress_cb=None):
     critical_branches_map_path = None
     outputs_dir = None
     if not args.skip_courbes:
-        _progress(progress_cb, 75, "Phase ACTUELLE - génération des courbes...")
+        _progress(progress_cb, 75, "Génération des courbes de performance...")
         curves_summary = export_pressure_velocity_curves(
             inp_path=args.inp,
             pump_id=pump_id,
@@ -973,6 +1054,8 @@ def execute_simulation(args, progress_cb=None):
             scenario_name=scenario_name,
             seuil_min=args.seuil,
             seuil_max=args.seuil_max,
+            seuil_vitesse_min=args.seuil_vitesse_min,
+            seuil_vitesse_max=args.seuil_vitesse_max,
             output_dir=args.courbes_dir,
             comparison_scope=args.comparatif_scope,
             time_step_s=args.time_step_s,
@@ -995,13 +1078,20 @@ def execute_simulation(args, progress_cb=None):
     # Analyse avancée des chemins hydrauliques critiques (conduites limitantes)
     critical_paths_analysis = None
     try:
-        _progress(progress_cb, 78, "Analyse des conduites limitantes sur chemins critiques...")
+        _progress(progress_cb, 78, "Analyse des chemins hydrauliques...")
         # Identifier les nœuds critiques (sous-pression persistante OU pire pression)
         critical_nodes = []
         if pressure_diag:
             persistent_under = pressure_diag.get("persistent_under_nodes", [])
             if persistent_under:
-                critical_nodes = [node.get("node") for node in persistent_under[:10]]  # Top 10
+                # Gérer les deux formats: [(node, ratio), ...] ou [{"node": node, ...}, ...]
+                for item in persistent_under[:10]:
+                    if isinstance(item, tuple):
+                        critical_nodes.append(str(item[0]))
+                    elif isinstance(item, dict):
+                        critical_nodes.append(item.get("node"))
+                    else:
+                        critical_nodes.append(str(item))
                 print(f"[DEBUG] Nœuds critiques depuis persistent_under: {len(critical_nodes)}")
         
         # Si pas de nœuds persistants, utiliser les nœuds avec les pires pressions depuis final_analysis
@@ -1012,13 +1102,22 @@ def execute_simulation(args, progress_cb=None):
             if perf_nodes:
                 # Utiliser tous les nœuds non conformes pour l'analyse complète
                 critical_nodes = [node.get("node") for node in perf_nodes]
+                # Limiter strictement pour éviter un calcul trop long (583 nœuds → timeout)
+                critical_nodes = [n for n in critical_nodes if n][:10]
                 print(f"[DEBUG] Nœuds critiques sélectionnés: {len(critical_nodes)} - {critical_nodes}")
         
         # Identifier les sources (réservoirs)
+        elev_by_node = {}
         wn_temp = charger_reseau(args.inp)
         try:
             sources = [str(x) for x in wn_temp.getNodeReservoirNameID()]
             print(f"[DEBUG] Sources identifiées: {len(sources)} - {sources}")
+            all_nodes = [str(x) for x in wn_temp.getNodeNameID()]
+            elevations = [float(x) for x in wn_temp.getNodeElevations()]
+            elev_by_node = {
+                all_nodes[i]: elevations[i]
+                for i in range(min(len(all_nodes), len(elevations)))
+            }
         finally:
             wn_temp.unload()
         
@@ -1026,6 +1125,7 @@ def execute_simulation(args, progress_cb=None):
         
         # Récupérer les données de pression depuis crossing_analysis si disponibles
         cached_pressure_results = {}
+        cached_head_results = {}
         cached_time_hours = []
         cached_velocity_results = {}
         cached_sim_results = {}
@@ -1034,13 +1134,21 @@ def execute_simulation(args, progress_cb=None):
             pd = crossing_analysis.get("pressure_data", {})
             cached_pressure_results = pd.get("pressures", {})
             cached_time_hours = pd.get("time_hours", [])
+            hd = crossing_analysis.get("head_data", {})
+            if hd:
+                cached_head_results = hd.get("heads", {}) or {}
             vd = crossing_analysis.get("velocity_data", {})
             if vd:
                 cached_velocity_results = vd.get("velocities", {})
             
             # Construire le format sim_results pour export_critical_path_biaxial
+            if cached_pressure_results and not cached_head_results:
+                for node_id, series in cached_pressure_results.items():
+                    elev = float(elev_by_node.get(str(node_id), 0.0))
+                    cached_head_results[str(node_id)] = [float(p) + elev for p in (series or [])]
+
             cached_sim_results = {
-                "node": {"pressure_ts": cached_pressure_results},
+                "node": {"pressure_ts": cached_pressure_results, "head_ts": cached_head_results},
                 "link": {"velocity_ts": cached_velocity_results},
             }
             print(f"[DEBUG] Données récupérées depuis crossing_analysis: {len(cached_pressure_results)} nœuds, {len(cached_time_hours)} pas de temps")
@@ -1051,6 +1159,7 @@ def execute_simulation(args, progress_cb=None):
             critical_paths_analysis = analyze_critical_hydraulic_paths(
                 inp_path=args.inp,
                 pressure_results=cached_pressure_results if cached_pressure_results else {},
+                head_results=cached_head_results if cached_head_results else None,
                 critical_nodes=critical_nodes,
                 sources=sources,
                 time_hours=cached_time_hours if cached_time_hours else [],
@@ -1061,7 +1170,7 @@ def execute_simulation(args, progress_cb=None):
             print(f"[DEBUG] Résultat analyse: {len(critical_paths_analysis) if critical_paths_analysis else 0} chemins")
             
             # Générer un rapport texte des chemins critiques
-            if critical_paths_analysis:
+            if critical_paths_analysis and outputs_dir is not None:
                 paths_summary = format_critical_paths_summary(critical_paths_analysis)
                 paths_report_path = outputs_dir / "rapports" / "chemins_critiques_analyse.txt"
                 paths_report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1073,7 +1182,6 @@ def execute_simulation(args, progress_cb=None):
                 # On ne les génère pas ici pour éviter doublons et lenteur
                 print(f"[DEBUG] Analyse terminée, graphiques générés par étape haute résolution")
                 
-                # Générer un rapport texte des chemins critiques
         else:
             print(f"[DEBUG] Analyse ignorée - conditions non remplies")
     except Exception as e:
@@ -1090,7 +1198,7 @@ def execute_simulation(args, progress_cb=None):
 
     audit_report_path = None
     if not args.skip_audit_hydraulique:
-        _progress(progress_cb, 85, "Phase ACTUELLE - audit hydraulique...")
+        _progress(progress_cb, 85, "Génération du rapport d'audit hydraulique...")
         if float(args.time_step_s or 0) > 0:
             audit = run_hydraulic_audit(args.inp, time_step_s=args.time_step_s)
         else:
@@ -1130,7 +1238,7 @@ def execute_simulation(args, progress_cb=None):
             "optimization_iterations": int(len(future_variants)),
         }
 
-    _progress(progress_cb, 92, "Phase RAPPORT - écriture des rapports...")
+    _progress(progress_cb, 92, "Écriture des fichiers de sortie...")
     decision_audit_payload = {
         "timestamp": run_dt.isoformat(),
         "scenario": scenario_name,

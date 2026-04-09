@@ -599,10 +599,20 @@ def register_workflow_routes(app):
     def run_simulation():
         """Exécuter la simulation EPANET avec les paramètres"""
         try:
-            data = request.get_json()
-            project_id = data.get('project_id')
+            data = request.get_json(silent=True)
+            if data is None:
+                raw = request.get_data(as_text=True) or ""
+                try:
+                    data = json.loads(raw) if raw.strip() else {}
+                except Exception:
+                    data = {}
+            if not isinstance(data, dict):
+                data = {}
+            project_id = (data.get('project_id') or '').strip()
             project_path = f'projects/{project_id}'
 
+            if not project_id:
+                return jsonify({'error': 'project_id manquant'}), 400
             if not Path(project_path).exists():
                 return jsonify({'error': 'Projet non trouvé'}), 404
 
@@ -640,6 +650,7 @@ def register_workflow_routes(app):
                     'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
                     'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
                     'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
+                    'generate_outputs_on_demand': _as_bool(_get_first(config_overrides, ['generateOutputsOnDemand', 'generate_outputs_on_demand'], default=True), default=True),
                 }
 
             data_dir = Path(project_path) / 'data'
@@ -673,13 +684,23 @@ def register_workflow_routes(app):
                     # Configure le callback de progression
                     from web_core.web_simulation_pipeline import set_progress_callback
                     
+                    last_progress = -1
+
                     def progress_update(progress: int, message: str):
                         """Met à jour le fichier de statut de simulation."""
+                        nonlocal last_progress
                         try:
+                            try:
+                                progress_val = int(progress)
+                            except Exception:
+                                progress_val = last_progress if last_progress >= 0 else 0
+                            if last_progress >= 0 and progress_val < last_progress:
+                                progress_val = last_progress
+                            last_progress = progress_val
                             with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                                 json.dump({
                                     'status': 'running',
-                                    'progress': progress,
+                                    'progress': progress_val,
                                     'message': message
                                 }, f, ensure_ascii=False, indent=2)
                         except Exception:
@@ -748,6 +769,9 @@ def register_workflow_routes(app):
             })
 
         except Exception as e:
+            import traceback
+            print(f"❌ Erreur run_simulation: {e}")
+            print(traceback.format_exc())
             return jsonify({'error': f'Erreur lors du démarrage: {str(e)}'}), 500
 
     @app.route('/extract_simulation_document', methods=['POST'])
@@ -1125,245 +1149,8 @@ def register_workflow_routes(app):
                     'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
                     'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
                     'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
+                    'generate_outputs_on_demand': _as_bool(_get_first(config_overrides, ['generateOutputsOnDemand', 'generate_outputs_on_demand'], default=True), default=True),
                 }
-
-            def _scenario_score(result_payload):
-                summary = (result_payload or {}).get('summary', {}) or {}
-                status = str(summary.get('overall_status', 'OK')).upper()
-                status_weight = {'CRITIQUE': 3, 'ALERTE': 2, 'OK': 1}.get(status, 1)
-                critical = float(summary.get('critical_issues', 0) or 0)
-                warnings = float(summary.get('warnings', 0) or 0)
-                non_conform = float(summary.get('nodes_non_conform', 0) or 0)
-                worst_pressure = float(summary.get('worst_pressure', 0) or 0)
-                return (status_weight * 1000.0) + (critical * 10.0) + (warnings * 2.0) + non_conform - worst_pressure
-
-            def _extract_non_conformity_rates(result_payload):
-                result_payload = result_payload or {}
-                summary = dict(result_payload.get('summary', {}) or {})
-                desktop = dict(result_payload.get('desktop_result', {}) or {})
-                kpis = dict(desktop.get('kpis', {}) or {})
-                service = dict(kpis.get('service', {}) or {})
-                vitesse = dict(kpis.get('vitesse_risque', {}) or {})
-
-                nodes_total = int(summary.get('nodes_total', 0) or 0)
-                nodes_non_conform = int(summary.get('nodes_non_conform', 0) or 0)
-                pressure_conformity_pct = service.get('pressure_conformity_pct')
-                if pressure_conformity_pct is None:
-                    pressure_non_conformity_pct = (100.0 * nodes_non_conform / max(1, nodes_total)) if nodes_total > 0 else 0.0
-                else:
-                    pressure_non_conformity_pct = max(0.0, 100.0 - float(pressure_conformity_pct or 0.0))
-
-                velocity_non_ok_nodes = int(vitesse.get('velocity_non_ok_nodes_count', summary.get('links_non_conform', 0)) or 0)
-                velocity_non_conformity_pct = (100.0 * velocity_non_ok_nodes / max(1, nodes_total)) if nodes_total > 0 else 0.0
-
-                return {
-                    'nodes_total': nodes_total,
-                    'pressure_non_conformity_pct': round(float(pressure_non_conformity_pct), 2),
-                    'velocity_non_conformity_pct': round(float(velocity_non_conformity_pct), 2),
-                    'velocity_non_ok_nodes': velocity_non_ok_nodes,
-                }
-
-            def _write_screening_traceability(screening_payload):
-                reports_dir = Path(project_path) / 'reports' / 'rapports'
-                reports_dir.mkdir(parents=True, exist_ok=True)
-                ts = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-                txt_path = reports_dir / f'workflow_auto_screening_{ts}.txt'
-                json_path = reports_dir / f'workflow_auto_screening_{ts}.json'
-
-                workflow = screening_payload.get('workflow_auto', {}) or {}
-                lines = [
-                    '=== WORKFLOW AUTO - SYNTHESE SCREENING 4 SCENARIOS ===',
-                    f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-                    f"Projet: {project_id}",
-                    f"Profil de demande: {workflow.get('selected_profile', 'DEFAUT')}",
-                    '',
-                    'Classement des scenarios (du plus defavorable au plus favorable):',
-                ]
-                ranked = list(workflow.get('screening_summary', []) or [])
-                ranked.sort(key=lambda x: float(x.get('score', 0) or 0), reverse=True)
-                for idx, item in enumerate(ranked, start=1):
-                    lines.append(
-                        f"{idx}. {item.get('scenario', 'N/A')} | score={item.get('score', 0):.2f} | "
-                        f"status={item.get('overall_status', 'N/A')} | critical_issues={item.get('critical_issues', 0)} | "
-                        f"warnings={item.get('warnings', 0)} | nodes_non_conform={item.get('nodes_non_conform', 0)} | "
-                        f"non_conformite_pression={float(item.get('pressure_non_conformity_pct', 0) or 0):.2f}% | "
-                        f"non_conformite_vitesse={float(item.get('velocity_non_conformity_pct', 0) or 0):.2f}%"
-                    )
-                lines.append('')
-                ex_aequo = list(workflow.get('worst_scenarios_ex_aequo', []) or [])
-                if ex_aequo:
-                    lines.append(f"Scenarios ex aequo (defavorables): {', '.join(ex_aequo)}")
-                lines.append(f"Scenario defavorable retenu: {workflow.get('worst_scenario', 'N/A')}")
-                lines.append('Simulation detaillee non lancee automatiquement (confirmation utilisateur requise).')
-
-                txt_path.write_text('\n'.join(lines), encoding='utf-8')
-                json_path.write_text(json.dumps(screening_payload, ensure_ascii=False, indent=2), encoding='utf-8')
-
-                return {
-                    'screening_report_txt': str(txt_path),
-                    'screening_report_json': str(json_path),
-                }
-
-            payload = dict((data or {}).get('config') or {})
-            if not payload:
-                payload = dict(data or {})
-
-            def run_auto_workflow_async():
-                try:
-                    inp_path = str(inp_candidates[0])
-                    base_config = _build_sim_config(payload)
-                    base_config, _ = _apply_document_thresholds(payload, Path(project_path), base_config)
-                    selected_profile = base_config.get('profile', 'DEFAUT')
-
-                    screening_scenarios = ['NORMAL', 'JOUR', 'NUIT', 'POINTE']
-                    screening_results = []
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'running',
-                            'progress': 10,
-                            'message': f'Workflow auto: profil {selected_profile} sélectionné, démarrage du screening 4 scénarios...',
-                            'simulation_mode': simulation_mode,
-                            'readiness_gate': readiness_gate,
-                        }, f, ensure_ascii=False, indent=2)
-
-                    for idx, scenario_name in enumerate(screening_scenarios, start=1):
-                        progress = 10 + int((idx / len(screening_scenarios)) * 45)
-                        with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                            json.dump({
-                                'status': 'running',
-                                'progress': progress,
-                                'message': f'Screening sommaire: scénario {scenario_name} ({idx}/{len(screening_scenarios)})...',
-                                'simulation_mode': simulation_mode,
-                                'readiness_gate': readiness_gate,
-                            }, f, ensure_ascii=False, indent=2)
-
-                        screening_config = dict(base_config)
-                        screening_config.update({
-                            'max_rounds': int(base_config.get('max_rounds', 10) or 10),  # Utiliser le nombre de tours configuré
-                            'skip_courbes': False,  # Générer les courbes pour chaque scénario
-                            'skip_audit_hydraulique': False,  # Faire l'audit complet
-                            'console_compact': True,
-                        })
-
-                        result = run_web_simulation(
-                            project_id=project_id,
-                            inp_path=inp_path,
-                            scenario=scenario_name,
-                            config_overrides=screening_config,
-                        )
-
-                        summary = (result or {}).get('summary', {}) or {}
-                        non_conf = _extract_non_conformity_rates(result)
-                        screening_results.append({
-                            'scenario': scenario_name,
-                            'overall_status': summary.get('overall_status', 'N/A'),
-                            'critical_issues': summary.get('critical_issues', 0),
-                            'warnings': summary.get('warnings', 0),
-                            'nodes_non_conform': summary.get('nodes_non_conform', 0),
-                            'nodes_total': non_conf.get('nodes_total', 0),
-                            'pressure_non_conformity_pct': non_conf.get('pressure_non_conformity_pct', 0.0),
-                            'velocity_non_conformity_pct': non_conf.get('velocity_non_conformity_pct', 0.0),
-                            'worst_node': summary.get('worst_node', 'N/A'),
-                            'worst_pressure': summary.get('worst_pressure', 0),
-                            'score': _scenario_score(result),
-                        })
-
-                    if not screening_results:
-                        raise RuntimeError('Aucun résultat de screening généré.')
-
-                    ranked_summary = sorted(screening_results, key=lambda x: float(x.get('score', 0) or 0), reverse=True)
-                    top_score = float(ranked_summary[0].get('score', 0) or 0)
-                    tie_tolerance = 1e-9
-                    worst_scenarios_ex_aequo = [
-                        str(item.get('scenario', 'N/A')).upper()
-                        for item in ranked_summary
-                        if abs(float(item.get('score', 0) or 0) - top_score) <= tie_tolerance
-                    ]
-                    worst_scenario = str(worst_scenarios_ex_aequo[0] if worst_scenarios_ex_aequo else ranked_summary[0].get('scenario', 'NORMAL')).upper()
-
-                    worst = ranked_summary[0]
-                    for item in ranked_summary:
-                        if str(item.get('scenario', '')).upper() == worst_scenario:
-                            worst = item
-                            break
-
-                    screening_payload = {
-                        'project_info': {
-                            'name': project_id,
-                            'inp_path': inp_path,
-                            'mode': 'workflow_auto_screening',
-                            'timestamp': datetime.now().isoformat(),
-                        },
-                        'summary': {
-                            'overall_status': worst.get('overall_status', 'N/A'),
-                            'critical_issues': worst.get('critical_issues', 0),
-                            'warnings': worst.get('warnings', 0),
-                            'nodes_non_conform': worst.get('nodes_non_conform', 0),
-                            'nodes_total': worst.get('nodes_total', 0),
-                            'pressure_non_conformity_pct': worst.get('pressure_non_conformity_pct', 0.0),
-                            'velocity_non_conformity_pct': worst.get('velocity_non_conformity_pct', 0.0),
-                            'worst_node': worst.get('worst_node', 'N/A'),
-                            'worst_pressure': worst.get('worst_pressure', 0),
-                        },
-                        'workflow_auto': {
-                            'enabled': True,
-                            'phase': 'screening_completed',
-                            'selected_profile': selected_profile,
-                            'screening_scenarios': screening_scenarios,
-                            'screening_summary': ranked_summary,
-                            'worst_scenario': worst_scenario,
-                            'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
-                            'is_ex_aequo': len(worst_scenarios_ex_aequo) > 1,
-                            'requires_confirmation': True,
-                            'continuation_endpoint': '/run_auto_workflow_continue',
-                            'detailed_simulation_scenario': None,
-                        },
-                    }
-
-                    traces = _write_screening_traceability(screening_payload)
-                    screening_payload['workflow_auto']['traceability'] = traces
-
-                    pending_state = {
-                        'project_id': project_id,
-                        'inp_path': inp_path,
-                        'base_config': base_config,
-                        'selected_profile': selected_profile,
-                        'worst_scenario': worst_scenario,
-                        'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
-                        'screening_summary': ranked_summary,
-                        'simulation_mode': simulation_mode,
-                        'readiness_gate': readiness_gate,
-                        'traceability': traces,
-                        'created_at': datetime.now().isoformat(),
-                    }
-                    with open(f'{project_path}/workflow_auto_pending.json', 'w', encoding='utf-8') as f:
-                        json.dump(pending_state, f, ensure_ascii=False, indent=2)
-
-                    with open(f'{project_path}/results.json', 'w', encoding='utf-8') as f:
-                        json.dump(screening_payload, f, ensure_ascii=False, indent=2)
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        ex_aequo_note = ''
-                        if len(worst_scenarios_ex_aequo) > 1:
-                            ex_aequo_note = f" Ex aequo: {', '.join(worst_scenarios_ex_aequo)}."
-                        json.dump({
-                            'status': 'awaiting_confirmation',
-                            'progress': 100,
-                            'message': f'Finalisation de l\'analyse et génération des rapports... Scénario défavorable retenu: {worst_scenario}.{ex_aequo_note}',
-                            'simulation_mode': simulation_mode,
-                            'readiness_gate': readiness_gate,
-                            'results': screening_payload,
-                        }, f, ensure_ascii=False, indent=2)
-
-                except Exception as e:
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'error',
-                            'progress': 0,
-                            'message': f'Erreur workflow auto: {str(e)}',
-                            'error': str(e),
-                        }, f, ensure_ascii=False, indent=2)
 
             with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                 json.dump({

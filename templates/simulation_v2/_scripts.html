@@ -7,7 +7,16 @@
         let cachedDailyInputBounds = null;
         let cachedDailyInputUnits = null;
         let cachedCriticalPaths = null;
-        let criticalPathMapState = {
+        let criticalPathMapOverviewState = {
+            scale: 1,
+            translateX: 0,
+            translateY: 0,
+            minX: 0,
+            minY: 0,
+            width: 1200,
+            height: 420
+        };
+        let criticalPathMapZoomState = {
             scale: 1,
             translateX: 0,
             translateY: 0,
@@ -247,7 +256,10 @@
                         clearInterval(simulationPolling);
                         document.getElementById('simRunningBlock').style.display = 'none';
                         
-                        // Afficher l'onglet Résultats et son contenu
+                        // Redirect to results page with showReport parameter to display modal
+                        const resultsUrl = `/simulation/${projectId}?showReport=true`;
+                        window.location.href = resultsUrl;
+                        return;
                         document.querySelectorAll('#mainTabs .nav-link').forEach(tab => tab.classList.remove('active'));
                         document.getElementById('results-tab').classList.add('active');
                         document.getElementById('configPane').style.display = 'none';
@@ -266,18 +278,20 @@
                         }, 500);
                     } else if (data.status === 'error') {
                         clearInterval(simulationPolling);
-                        document.getElementById('simStatusText').textContent = 'Erreur: ' + (data.error || 'Erreur inconnue');
+                        const errText = fixMojibake(data.error || 'Erreur inconnue');
+                        document.getElementById('simStatusText').textContent = 'Erreur: ' + errText;
                     } else {
                         const progress = data.progress || 0;
                         document.getElementById('simProgressBar').style.width = progress + '%';
                         document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
-                        document.getElementById('simStatusText').textContent = data.message || 'Simulation en cours...';
+                        const statusMessage = fixMojibake(data.message || 'Simulation en cours...');
+                        document.getElementById('simStatusText').textContent = statusMessage;
                         
                         if (data.mode) {
                             const modeClass = data.mode === 'INDICATIF' ? 'indicatif' : 'decisionnel';
                             const modeText = data.mode === 'INDICATIF' ? 'INDICATIF (non décisionnel)' : 'DÉCISIONNEL';
-                            const profileName = document.getElementById('demandProfile').selectedOptions[0].text || 'Non spécifié';
-                            const scenarioName = document.getElementById('scenario').selectedOptions[0].text || 'Non spécifié';
+                            const profileName = fixMojibake(document.getElementById('demandProfile').selectedOptions[0].text || 'Non spécifié');
+                            const scenarioName = fixMojibake(document.getElementById('scenario').selectedOptions[0].text || 'Non spécifié');
                             
                             document.getElementById('simulationModeIndicator').innerHTML = 
                                 `<div class="mode-badge ${modeClass}">Simulation lancée en mode ${modeText}</div>
@@ -297,9 +311,83 @@
 
         let resultsLoadAttempts = 0;
         const MAX_RESULTS_LOAD_ATTEMPTS = 6;
+        let outputsGenerated = {}; // Track which outputs have been generated
+
+        // Check if outputs (cartes, courbes) exist and generate if needed
+        async function ensureOutputsGenerated() {
+            try {
+                // Check if files exist using the correct path format: /outputs/PROJECT_ID/cartes/carte_reseau.png
+                const checkMap = await fetch(`/outputs/${projectId}/cartes/carte_reseau.png`);
+                const hasMaps = checkMap.ok;
+                
+                // Check if curves exist
+                const checkCurves = await fetch(`/outputs/${projectId}/courbes/pression_vitesse/desequilibre_pression_vitesse.png`);
+                const hasCurves = checkCurves.ok;
+                
+                console.log('[DEBUG] ensureOutputsGenerated - hasMaps:', hasMaps, 'hasCurves:', hasCurves);
+                
+                if (!hasMaps || !hasCurves) {
+                    // Show generation message
+                    document.getElementById('loadingResultsBlock').innerHTML = 
+                        '<div class="text-center"><div class="spinner-border text-primary mb-3" role="status"></div>' +
+                        '<p>Génération des cartes et courbes en cours...</p></div>';
+                    document.getElementById('loadingResultsBlock').style.display = 'block';
+                    
+                    // Generate outputs in background
+                    if (!hasMaps) {
+                        console.log('[DEBUG] Generating map...');
+                        fetch(`/generate_map/${projectId}`).catch(e => console.warn('Map generation failed:', e));
+                    }
+                    if (!hasCurves) {
+                        console.log('[DEBUG] Generating curves...');
+                        fetch(`/generate_curves/${projectId}`).catch(e => console.warn('Curves generation failed:', e));
+                    }
+                    
+                    // Wait for generation to complete
+                    await new Promise(r => setTimeout(r, 3000));
+                    return true;
+                }
+            } catch (e) {
+                console.warn('Could not check/generate outputs:', e);
+            }
+            return false;
+        }
+
+        async function openEpanetReportModal(silent = false) {
+            try {
+                const reportResponse = await fetch(`/projects/${projectId}/outputs/logs/epanet_simulation.rpt`);
+                if (!reportResponse.ok) {
+                    if (!silent) {
+                        alert('Rapport EPANET introuvable. Lancez une simulation pour le générer.');
+                    }
+                    return;
+                }
+                const reportContent = await reportResponse.text();
+                const reportContentEl = document.getElementById('epanetReportContent');
+                if (reportContentEl) {
+                    reportContentEl.textContent = reportContent;
+                    if (typeof reportOriginalContent !== 'undefined') {
+                        reportOriginalContent = reportContent;
+                    }
+                    if (typeof setReportLang === 'function') {
+                        setReportLang(reportCurrentLang || 'fr');
+                    }
+                    const modalEl = document.getElementById('epanetReportModal');
+                    if (modalEl) {
+                        const modal = new bootstrap.Modal(modalEl);
+                        modal.show();
+                    }
+                }
+            } catch (e) {
+                if (!silent) {
+                    alert('Erreur lors du chargement du rapport EPANET.');
+                }
+            }
+        }
 
         async function loadResults(options = {}) {
             const retry = options.retry !== false;
+            console.log('[DEBUG] loadResults called, retry:', retry);
             try {
                 // Afficher le loader pendant le chargement
                 document.getElementById('noResultsBlock').style.display = 'none';
@@ -307,7 +395,18 @@
                 document.getElementById('loadingResultsBlock').style.display = 'block';
                 
                 const response = await fetch(`/get_project_results/${projectId}`);
+                console.log('[DEBUG] loadResults response status:', response.status);
+                if (response.status === 202) {
+                    document.getElementById('loadingResultsBlock').style.display = 'none';
+                    document.getElementById('noResultsBlock').style.display = 'block';
+                    if (retry && resultsLoadAttempts < MAX_RESULTS_LOAD_ATTEMPTS) {
+                        resultsLoadAttempts += 1;
+                        setTimeout(() => loadResults({ retry: true }), 800 * resultsLoadAttempts);
+                    }
+                    return;
+                }
                 if (!response.ok) {
+                    console.error('[DEBUG] loadResults: response not ok, status:', response.status);
                     if (response.status === 404) {
                         document.getElementById('loadingResultsBlock').style.display = 'none';
                         document.getElementById('noResultsBlock').style.display = 'block';
@@ -320,12 +419,14 @@
                     throw new Error('Erreur HTTP: ' + response.status);
                 }
                 const results = await response.json();
+                console.log('[DEBUG] loadResults: got results, keys:', Object.keys(results));
 
                 if (results.error) {
-                    console.error('Erreur chargement résultats:', results.error);
+                    const errorText = fixMojibake(results.error);
+                    console.error('Erreur chargement résultats:', errorText);
                     document.getElementById('loadingResultsBlock').style.display = 'none';
                     document.getElementById('noResultsBlock').style.display = 'block';
-                    alert('Erreur lors du chargement des résultats: ' + results.error);
+                    alert('Erreur lors du chargement des résultats: ' + errorText);
                     return;
                 }
 
@@ -345,6 +446,17 @@
                     return;
                 }
                 resultsLoadAttempts = 0;
+
+                // Check if outputs need to be generated (first visit)
+                const outputsGeneratedNow = await ensureOutputsGenerated();
+                
+                // If outputs were just generated, reload results to get updated paths
+                if (outputsGeneratedNow) {
+                    const resultsReloaded = await fetch(`/get_project_results/${projectId}`);
+                    if (resultsReloaded.ok) {
+                        Object.assign(results, await resultsReloaded.json());
+                    }
+                }
 
                 document.getElementById('loadingResultsBlock').style.display = 'none';
                 document.getElementById('noResultsBlock').style.display = 'none';
@@ -427,12 +539,26 @@
                     summary.links_non_conform || '-';
                 
                 displayAgentActions(results);
-                loadKPIDetails(results);
                 renderKpiDashboard(results);
                 loadParamsUsed(results);
                 loadCriticalPaths(results);
                 loadFigures();
                 loadReports();
+
+                // Show EPANET report modal only AFTER a new simulation completes, not on page load
+                // Use URL parameter to detect if we just completed a simulation
+                const urlParams = new URLSearchParams(window.location.search);
+                const showReport = urlParams.get('showReport');
+                
+                console.log('[DEBUG] loadResults - showReport URL param:', showReport);
+                
+                if (showReport === 'true') {
+                    const newUrl = window.location.pathname + window.location.hash;
+                    window.history.replaceState({}, document.title, newUrl);
+                    await openEpanetReportModal(true);
+                } else {
+                    console.log('[DEBUG] No new simulation completed, skipping modal');
+                }
 
                 // Ne pas forcer le basculement automatique vers l'onglet Résultats
                 // L'utilisateur peut naviguer manuellement entre les onglets
@@ -1092,6 +1218,9 @@
                 
                 // Now load the original figures
                 const response = await fetch(`/get_outputs_list/${projectId}`);
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch outputs list: ${response.status}`);
+                }
                 const data = await response.json();
                 
                 console.log('get_outputs_list response:', data);
@@ -1103,85 +1232,93 @@
                 } else if (data.cartes || data.courbes) {
                     // New format: combine cartes and courbes
                     figures = [...(data.cartes || []), ...(data.courbes || [])];
+                } else if (data.error) {
+                    throw new Error(`Server error: ${data.error}`);
                 }
                 
-                console.log('Figures found:', figures.length, figures.map(f => f.name));
+                console.log('Figures found:', figures.length);
+                console.log('Cartes:', (data.cartes || []).map(f => f.path));
+                console.log('Courbes:', (data.courbes || []).map(f => f.path));
+
+                // Limiter à 1 seul graphe pour test
+                // figures = figures.slice(0, 1);
 
                 if (figures.length === 0) {
                     grid.innerHTML = '<div class="alert alert-warning">Aucune figure disponible</div>';
                     return;
                 }
 
-                const categories = {
-                    'Cartes Réseau': [],
-                    'Branches Critiques': [],
-                    'Courbes Pression/Vitesse': [],
-                    'Autres': []
+                const getOrderAndUtility = (name) => {
+                    const n = (name || '').toLowerCase();
+                    const rules = [
+                        { order: 1, match: () => n.includes('carte reseau'), utility: 'Vue globale du réseau.' },
+                        { order: 7, match: () => n.includes('comparatif pressions'), utility: 'Classement pressions par nœud.' },
+                        { order: 8, match: () => n.includes('comparatif vitesses'), utility: 'Classement vitesses par conduite.' },
+                        { order: 9, match: () => n.includes('top noeuds'), utility: 'Top nœuds sous-pression.' },
+                        { order: 10, match: () => n.includes('desequilibre'), utility: 'Diagnostic pression/vitesse.' },
+                        { order: 12, match: () => n.includes('non conformites'), utility: 'Zones hors seuil.' },
+                        { order: 13, match: () => n.includes('recommandations'), utility: 'Actions suggérées.' },
+                        { order: 14, match: () => n.includes('pressure time'), utility: ' Évolution pression.' },
+                    ];
+                    for (const r of rules) {
+                        if (r.match()) return r;
+                    }
+                    return { order: 999, utility: 'Visualisation.' };
                 };
 
-                figures.forEach(fig => {
-                    const name = fig.name.toLowerCase();
-                    if (name.includes('schema') || name.includes('non_conformites') || name.includes('recommandations')) {
-                        categories['Cartes Réseau'].push(fig);
-                    } else if (name.includes('branches_critiques') || name.includes('critical')) {
-                        categories['Branches Critiques'].push(fig);
-                    } else if (name.includes('pression') || name.includes('vitesse') || name.includes('pressure') || name.includes('velocity') || name.includes('equilibre') || name.includes('profil')) {
-                        categories['Courbes Pression/Vitesse'].push(fig);
-                    } else {
-                        categories['Autres'].push(fig);
-                    }
+                figures = figures.map(fig => {
+                    const info = getOrderAndUtility(fig.name);
+                    return { ...fig, order: info.order, utility: info.utility };
+                }).sort((a, b) => {
+                    if (a.order !== b.order) return a.order - b.order;
+                    return (a.name || '').localeCompare(b.name || '');
                 });
 
-                Object.entries(categories).forEach(([category, items]) => {
-                    if (items.length === 0) return;
-                    
-                    const section = document.createElement('div');
-                    section.className = 'category-section';
-                    
-                    const categoryHeader = document.createElement('h6');
-                    const icons = {
-                        'Cartes Réseau': 'fa-map',
-                        'Branches Critiques': 'fa-project-diagram',
-                        'Courbes Pression/Vitesse': 'fa-chart-line',
-                        'Autres': 'fa-folder'
-                    };
-                    categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category} <span class="badge bg-primary ms-2">${items.length}</span>`;
-                    section.appendChild(categoryHeader);
-                    
-                    const categoryGrid = document.createElement('div');
-                    categoryGrid.className = 'figure-grid';
-                    
-                    items.forEach(fig => {
-                        const item = document.createElement('div');
-                        item.className = 'figure-item';
-                        item.style.cursor = 'pointer';
-                        item.innerHTML = `
-                            <div class="figure-canvas">
-                                <img class="figure-img" src="/outputs/${projectId}/${fig.path}" alt="${fig.name}" loading="lazy">
-                                <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
-                            </div>
-                            <div class="figure-title">${fig.name}</div>
-                        `;
-                        const img = item.querySelector('.figure-img');
-                        if (img) {
-                            img.addEventListener('load', () => autoCropImageElement(img));
-                            if (img.complete) {
-                                autoCropImageElement(img);
-                            }
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                const header = document.createElement('h6');
+                header.innerHTML = `<i class="fas fa-list-ol me-2"></i>Parcours de Lecture Recommandé <span class="badge bg-primary ms-2">${figures.length}</span>`;
+                section.appendChild(header);
+
+                const orderedGrid = document.createElement('div');
+                orderedGrid.className = 'figure-grid';
+
+                figures.forEach(fig => {
+                    const item = document.createElement('div');
+                    item.className = 'figure-item';
+                    item.style.cursor = 'pointer';
+                    const orderBadge = fig.order < 999 ? `<span class="badge bg-secondary ms-2">#${fig.order}</span>` : '';
+                    // Use correct path format: /outputs/PROJECT_ID/path/to/file
+                    const imgSrc = `/outputs/${projectId}/${fig.path}`;
+                    item.innerHTML = `
+                        <div class="figure-canvas">
+                            <img class="figure-img" src="${imgSrc}" alt="${fig.name}" loading="lazy" onerror="console.error('Failed to load image:', '${imgSrc}'); this.style.display='none';">
+                            <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
+                        </div>
+                        <div class="figure-title">${fig.name}${orderBadge}</div>
+                        <div class="figure-utility">Utilité : ${fig.utility}</div>
+                    `;
+                    const img = item.querySelector('.figure-img');
+                    if (img) {
+                        img.addEventListener('load', () => autoCropImageElement(img));
+                        if (img.complete) {
+                            autoCropImageElement(img);
                         }
-                        item.addEventListener('click', () => {
-                            openFigureModal(fig);
-                        });
-                        categoryGrid.appendChild(item);
+                    }
+                    item.addEventListener('click', () => {
+                        openFigureModal(fig);
                     });
-                    
-                    section.appendChild(categoryGrid);
-                    grid.appendChild(section);
+                    orderedGrid.appendChild(item);
                 });
+
+                section.appendChild(orderedGrid);
+                grid.appendChild(section);
             } catch (error) {
                 console.error('Erreur chargement figures:', error);
+                console.error('Project ID:', projectId);
+                console.error('Figures data:', figures);
                 const grid = document.getElementById('figuresGrid');
-                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}</div>`;
+                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}. Vérifiez la console pour plus de détails.</div>`;
             }
         }
 
@@ -1262,6 +1399,7 @@
                 reports.forEach(report => {
                     const item = document.createElement('div');
                     item.className = 'report-item';
+                    item.style.cursor = 'pointer';
                     item.innerHTML = `
                         <div>
                             <div class="report-name">${report.name}</div>
@@ -1269,6 +1407,9 @@
                         </div>
                         <span class="report-badge ${report.kind}">${report.kind.toUpperCase()}</span>
                     `;
+                    item.onclick = () => {
+                        window.location.href = report.view_url;
+                    };
                     list.appendChild(item);
                 });
             } catch (error) {
@@ -2086,8 +2227,18 @@
             return cachedNetworkData;
         }
 
+        function fixMojibake(text) {
+            if (typeof text !== 'string') return text;
+            if (!/[ÃÂâ�]/.test(text)) return text;
+            try {
+                return decodeURIComponent(escape(text));
+            } catch (e) {
+                return text;
+            }
+        }
+
         function escapeHtml(text) {
-            return String(text ?? '')
+            return String(fixMojibake(text ?? ''))
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -2095,55 +2246,54 @@
                 .replace(/'/g, '&#039;');
         }
 
-        function updateCriticalPathMapTransform() {
-            const transformGroup = document.getElementById('criticalPathMapTransform');
-            if (!transformGroup) return;
+        function updateCriticalPathMapTransform(state, transformGroupId) {
+            const transformGroup = document.getElementById(transformGroupId);
+            if (!transformGroup || !state) return;
             transformGroup.setAttribute(
                 'transform',
-                `translate(${criticalPathMapState.translateX} ${criticalPathMapState.translateY}) scale(${criticalPathMapState.scale})`
+                `translate(${state.translateX} ${state.translateY}) scale(${state.scale})`
             );
         }
 
-        function fitCriticalPathMapToViewport() {
-            const svg = document.getElementById('criticalPathSvg');
-            const viewport = document.getElementById('criticalPathViewport');
-            if (!svg || !viewport) return;
+        function fitCriticalPathMapToViewport(state, viewportId, transformGroupId) {
+            const viewport = document.getElementById(viewportId);
+            if (!viewport || !state) return;
 
             const viewportWidth = Math.max(viewport.clientWidth || 1200, 200);
             const viewportHeight = Math.max(viewport.clientHeight || 420, 200);
             const padding = 24;
-            const boundsWidth = Math.max(criticalPathMapState.width || 1, 1);
-            const boundsHeight = Math.max(criticalPathMapState.height || 1, 1);
+            const boundsWidth = Math.max(state.width || 1, 1);
+            const boundsHeight = Math.max(state.height || 1, 1);
             const scaleX = (viewportWidth - 2 * padding) / boundsWidth;
             const scaleY = (viewportHeight - 2 * padding) / boundsHeight;
-            criticalPathMapState.scale = Math.max(0.2, Math.min(scaleX, scaleY, 3));
-            criticalPathMapState.translateX = ((viewportWidth - boundsWidth * criticalPathMapState.scale) / 2) - (criticalPathMapState.minX * criticalPathMapState.scale);
-            criticalPathMapState.translateY = ((viewportHeight - boundsHeight * criticalPathMapState.scale) / 2) - (criticalPathMapState.minY * criticalPathMapState.scale);
-            updateCriticalPathMapTransform();
+            state.scale = Math.max(0.2, Math.min(scaleX, scaleY, 3));
+            state.translateX = ((viewportWidth - boundsWidth * state.scale) / 2) - (state.minX * state.scale);
+            state.translateY = ((viewportHeight - boundsHeight * state.scale) / 2) - (state.minY * state.scale);
+            updateCriticalPathMapTransform(state, transformGroupId);
         }
 
         function zoomCriticalPathMap(factor) {
-            const viewport = document.getElementById('criticalPathViewport');
+            const viewport = document.getElementById('criticalPathViewportZoom');
             if (!viewport) return;
             const rect = viewport.getBoundingClientRect();
             const centerX = rect.width / 2;
             const centerY = rect.height / 2;
-            const prevScale = criticalPathMapState.scale;
+            const prevScale = criticalPathMapZoomState.scale;
             const nextScale = Math.max(0.2, Math.min(prevScale * factor, 12));
-            const worldX = (centerX - criticalPathMapState.translateX) / prevScale;
-            const worldY = (centerY - criticalPathMapState.translateY) / prevScale;
-            criticalPathMapState.scale = nextScale;
-            criticalPathMapState.translateX = centerX - worldX * nextScale;
-            criticalPathMapState.translateY = centerY - worldY * nextScale;
-            updateCriticalPathMapTransform();
+            const worldX = (centerX - criticalPathMapZoomState.translateX) / prevScale;
+            const worldY = (centerY - criticalPathMapZoomState.translateY) / prevScale;
+            criticalPathMapZoomState.scale = nextScale;
+            criticalPathMapZoomState.translateX = centerX - worldX * nextScale;
+            criticalPathMapZoomState.translateY = centerY - worldY * nextScale;
+            updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
         }
 
         function resetCriticalPathMapView() {
-            fitCriticalPathMapToViewport();
+            fitCriticalPathMapToViewport(criticalPathMapZoomState, 'criticalPathViewportZoom', 'criticalPathMapTransformZoom');
         }
 
         function setupCriticalPathMapInteractions() {
-            const viewport = document.getElementById('criticalPathViewport');
+            const viewport = document.getElementById('criticalPathViewportZoom');
             if (!viewport || viewport.dataset.bound === 'true') return;
 
             viewport.addEventListener('wheel', (event) => {
@@ -2151,39 +2301,39 @@
                 const rect = viewport.getBoundingClientRect();
                 const pointerX = event.clientX - rect.left;
                 const pointerY = event.clientY - rect.top;
-                const prevScale = criticalPathMapState.scale;
+                const prevScale = criticalPathMapZoomState.scale;
                 const factor = event.deltaY < 0 ? 1.12 : (1 / 1.12);
                 const nextScale = Math.max(0.2, Math.min(prevScale * factor, 12));
-                const worldX = (pointerX - criticalPathMapState.translateX) / prevScale;
-                const worldY = (pointerY - criticalPathMapState.translateY) / prevScale;
-                criticalPathMapState.scale = nextScale;
-                criticalPathMapState.translateX = pointerX - worldX * nextScale;
-                criticalPathMapState.translateY = pointerY - worldY * nextScale;
-                updateCriticalPathMapTransform();
+                const worldX = (pointerX - criticalPathMapZoomState.translateX) / prevScale;
+                const worldY = (pointerY - criticalPathMapZoomState.translateY) / prevScale;
+                criticalPathMapZoomState.scale = nextScale;
+                criticalPathMapZoomState.translateX = pointerX - worldX * nextScale;
+                criticalPathMapZoomState.translateY = pointerY - worldY * nextScale;
+                updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
             }, { passive: false });
 
             viewport.addEventListener('pointerdown', (event) => {
-                criticalPathMapState.isDragging = true;
-                criticalPathMapState.dragStartX = event.clientX;
-                criticalPathMapState.dragStartY = event.clientY;
-                criticalPathMapState.dragOriginX = criticalPathMapState.translateX;
-                criticalPathMapState.dragOriginY = criticalPathMapState.translateY;
+                criticalPathMapZoomState.isDragging = true;
+                criticalPathMapZoomState.dragStartX = event.clientX;
+                criticalPathMapZoomState.dragStartY = event.clientY;
+                criticalPathMapZoomState.dragOriginX = criticalPathMapZoomState.translateX;
+                criticalPathMapZoomState.dragOriginY = criticalPathMapZoomState.translateY;
                 viewport.style.cursor = 'grabbing';
                 viewport.setPointerCapture(event.pointerId);
             });
 
             viewport.addEventListener('pointermove', (event) => {
-                if (!criticalPathMapState.isDragging) return;
-                criticalPathMapState.translateX = criticalPathMapState.dragOriginX + (event.clientX - criticalPathMapState.dragStartX);
-                criticalPathMapState.translateY = criticalPathMapState.dragOriginY + (event.clientY - criticalPathMapState.dragStartY);
-                updateCriticalPathMapTransform();
+                if (!criticalPathMapZoomState.isDragging) return;
+                criticalPathMapZoomState.translateX = criticalPathMapZoomState.dragOriginX + (event.clientX - criticalPathMapZoomState.dragStartX);
+                criticalPathMapZoomState.translateY = criticalPathMapZoomState.dragOriginY + (event.clientY - criticalPathMapZoomState.dragStartY);
+                updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
             });
 
             const stopDrag = (event) => {
-                if (criticalPathMapState.isDragging && event.pointerId !== undefined && viewport.hasPointerCapture(event.pointerId)) {
+                if (criticalPathMapZoomState.isDragging && event.pointerId !== undefined && viewport.hasPointerCapture(event.pointerId)) {
                     viewport.releasePointerCapture(event.pointerId);
                 }
-                criticalPathMapState.isDragging = false;
+                criticalPathMapZoomState.isDragging = false;
                 viewport.style.cursor = 'grab';
             };
 
@@ -2193,8 +2343,9 @@
         }
 
         function printCriticalPathMap() {
-            const svg = document.getElementById('criticalPathSvg');
-            if (!svg) return;
+            const svgOverview = document.getElementById('criticalPathSvgOverview');
+            const svgZoom = document.getElementById('criticalPathSvgZoom');
+            if (!svgOverview || !svgZoom) return;
             const popup = window.open('', '_blank', 'width=1200,height=800');
             if (!popup) return;
             popup.document.write(`
@@ -2204,7 +2355,16 @@
                     </head>
                     <body style="margin:0;padding:20px;font-family:Arial,sans-serif;background:#fff;">
                         <h3 style="margin-bottom:16px;">Carte du chemin critique</h3>
-                        ${svg.outerHTML}
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div>
+                                <div style="font-size:12px;color:#555;margin-bottom:6px;">Vue globale</div>
+                                ${svgOverview.outerHTML}
+                            </div>
+                            <div>
+                                <div style="font-size:12px;color:#555;margin-bottom:6px;">Zoom chemin critique</div>
+                                ${svgZoom.outerHTML}
+                            </div>
+                        </div>
                     </body>
                 </html>
             `);
@@ -2214,7 +2374,7 @@
         }
 
         function downloadCriticalPathMapPng() {
-            const svg = document.getElementById('criticalPathSvg');
+            const svg = document.getElementById('criticalPathSvgZoom');
             if (!svg) return;
             const serializer = new XMLSerializer();
             const svgString = serializer.serializeToString(svg);
@@ -2238,11 +2398,12 @@
             img.src = url;
         }
 
+        
         function renderCriticalPathMap(pathKey, pathData) {
-            const svg = document.getElementById('criticalPathSvg');
             const summary = document.getElementById('criticalPathMapSummary');
-            const transformGroup = document.getElementById('criticalPathMapTransform');
-            if (!svg || !transformGroup || !cachedNetworkData || !pathData) return;
+            const transformOverview = document.getElementById('criticalPathMapTransformOverview');
+            const transformZoom = document.getElementById('criticalPathMapTransformZoom');
+            if (!transformOverview || !transformZoom || !cachedNetworkData || !pathData) return;
 
             const nodes = cachedNetworkData.nodes || [];
             const links = cachedNetworkData.links || [];
@@ -2257,54 +2418,149 @@
             const pathLinkIds = new Set(segments.map(seg => String(seg.pipe_id || '')));
             const bottleneckId = String(pathData.bottleneck_pipe || '');
 
-            let markup = '';
-            const renderedNodes = [];
-            links.forEach(link => {
-                const fromNode = nodeMap.get(String(link.from));
-                const toNode = nodeMap.get(String(link.to));
-                if (!fromNode || !toNode) return;
-                const isOnPath = pathLinkIds.has(String(link.id));
-                const isBottleneck = bottleneckId && String(link.id) === bottleneckId;
-                const stroke = isBottleneck ? '#ffc107' : (isOnPath ? '#dc3545' : '#cbd5e1');
-                const width = isBottleneck ? 8 : (isOnPath ? 5 : 2);
-                const opacity = isOnPath || isBottleneck ? 0.95 : 0.7;
-                markup += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"></line>`;
-                renderedNodes.push(fromNode, toNode);
-            });
+            const placeLabels = (labelNodes) => {
+                const occupied = [];
+                const labels = [];
+                const fontSize = 12;
+                const charWidth = 6.5;
+                const padding = 2;
+                const offsets = [
+                    [10, -10],
+                    [10, 12],
+                    [-60, -10],
+                    [-60, 12],
+                    [12, 0],
+                    [-70, 0],
+                    [0, -14],
+                    [0, 16],
+                ];
 
-            nodes.forEach(node => {
-                const nodeId = String(node.id);
-                const isOnPath = pathNodeIds.includes(nodeId);
-                const isSource = nodeId === String(pathData.source || '');
-                const isTarget = nodeId === String(pathData.target || pathKey || '');
-                const fill = isSource ? '#0d6efd' : (isTarget ? '#dc3545' : (isOnPath ? '#f97316' : '#64748b'));
-                const radius = isSource || isTarget ? 8 : (isOnPath ? 6 : 3.5);
-                markup += `<circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"></circle>`;
-                if (isOnPath || isSource || isTarget) {
-                    markup += `<text x="${node.x + 8}" y="${node.y - 8}" font-size="12" fill="#0f172a">${escapeHtml(nodeId)}</text>`;
+                const intersects = (a, b) => (
+                    a.x < b.x + b.w &&
+                    a.x + a.w > b.x &&
+                    a.y < b.y + b.h &&
+                    a.y + a.h > b.y
+                );
+
+                labelNodes.forEach(node => {
+                    const text = String(node.id || '');
+                    if (!text) return;
+                    const width = Math.max(20, text.length * charWidth);
+                    const height = fontSize + padding;
+                    let placed = false;
+
+                    const tryPlace = (x, y) => {
+                        const rect = { x, y: y - height, w: width, h: height };
+                        const collision = occupied.some(o => intersects(rect, o));
+                        if (!collision) {
+                            occupied.push(rect);
+                            labels.push({ x, y, text });
+                            placed = true;
+                        }
+                    };
+
+                    offsets.forEach(([dx, dy]) => {
+                        if (placed) return;
+                        tryPlace(node.x + dx, node.y + dy);
+                    });
+
+                    if (!placed) {
+                        for (let r = 20; r <= 120 && !placed; r += 10) {
+                            for (let a = 0; a < 360 && !placed; a += 45) {
+                                const rad = (a * Math.PI) / 180;
+                                tryPlace(node.x + r * Math.cos(rad), node.y + r * Math.sin(rad));
+                            }
+                        }
+                    }
+                });
+
+                return labels;
+            };
+
+            const buildMarkup = (showLabels) => {
+                let markup = '';
+                const renderedNodes = [];
+                const labelNodes = [];
+                links.forEach(link => {
+                    const fromNode = nodeMap.get(String(link.from));
+                    const toNode = nodeMap.get(String(link.to));
+                    if (!fromNode || !toNode) return;
+                    const isOnPath = pathLinkIds.has(String(link.id));
+                    const isBottleneck = bottleneckId && String(link.id) === bottleneckId;
+                    const stroke = isBottleneck ? '#ffc107' : (isOnPath ? '#dc3545' : '#cbd5e1');
+                    const width = isBottleneck ? 8 : (isOnPath ? 5 : 2);
+                    const opacity = isOnPath || isBottleneck ? 0.95 : 0.7;
+                    markup += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"></line>`;
+                    renderedNodes.push(fromNode, toNode);
+                });
+
+                nodes.forEach(node => {
+                    const nodeId = String(node.id);
+                    const isOnPath = pathNodeIds.includes(nodeId);
+                    const isSource = nodeId === String(pathData.source || '');
+                    const isTarget = nodeId === String(pathData.target || pathKey || '');
+                    const fill = isSource ? '#0d6efd' : (isTarget ? '#dc3545' : (isOnPath ? '#f97316' : '#64748b'));
+                    const radius = isSource || isTarget ? 8 : (isOnPath ? 6 : 3.5);
+                    markup += `<circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"></circle>`;
+                    if (showLabels && (isOnPath || isSource || isTarget)) {
+                        labelNodes.push({ id: nodeId, x: Number(node.x), y: Number(node.y) });
+                    }
+                });
+
+                if (showLabels && labelNodes.length) {
+                    const labels = placeLabels(labelNodes);
+                    labels.forEach(label => {
+                        markup += `<text x="${label.x}" y="${label.y}" font-size="12" fill="#0f172a">${escapeHtml(label.text)}</text>`;
+                    });
                 }
-            });
+                return { markup, renderedNodes, labelNodes };
+            };
 
-            transformGroup.innerHTML = markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
-            const xs = renderedNodes.map(node => Number(node.x)).filter(Number.isFinite);
-            const ys = renderedNodes.map(node => Number(node.y)).filter(Number.isFinite);
-            if (xs.length && ys.length) {
-                criticalPathMapState.minX = Math.min(...xs);
-                criticalPathMapState.minY = Math.min(...ys);
-                criticalPathMapState.width = Math.max(...xs) - criticalPathMapState.minX || 1;
-                criticalPathMapState.height = Math.max(...ys) - criticalPathMapState.minY || 1;
+            const overview = buildMarkup(false);
+            const zoom = buildMarkup(true);
+
+            transformOverview.innerHTML = overview.markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
+            transformZoom.innerHTML = zoom.markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
+
+            const allXs = nodes.map(node => Number(node.x)).filter(Number.isFinite);
+            const allYs = nodes.map(node => Number(node.y)).filter(Number.isFinite);
+            if (allXs.length && allYs.length) {
+                criticalPathMapOverviewState.minX = Math.min(...allXs);
+                criticalPathMapOverviewState.minY = Math.min(...allYs);
+                criticalPathMapOverviewState.width = Math.max(...allXs) - criticalPathMapOverviewState.minX || 1;
+                criticalPathMapOverviewState.height = Math.max(...allYs) - criticalPathMapOverviewState.minY || 1;
             } else {
-                criticalPathMapState.minX = 0;
-                criticalPathMapState.minY = 0;
-                criticalPathMapState.width = 1200;
-                criticalPathMapState.height = 420;
+                criticalPathMapOverviewState.minX = 0;
+                criticalPathMapOverviewState.minY = 0;
+                criticalPathMapOverviewState.width = 1200;
+                criticalPathMapOverviewState.height = 420;
             }
-            fitCriticalPathMapToViewport();
+
+            const zoomNodes = (zoom.labelNodes || [])
+                .map(n => nodeMap.get(String(n.id)))
+                .filter(Boolean);
+            const zoomXs = zoomNodes.map(node => Number(node.x)).filter(Number.isFinite);
+            const zoomYs = zoomNodes.map(node => Number(node.y)).filter(Number.isFinite);
+            if (zoomXs.length && zoomYs.length) {
+                criticalPathMapZoomState.minX = Math.min(...zoomXs);
+                criticalPathMapZoomState.minY = Math.min(...zoomYs);
+                criticalPathMapZoomState.width = Math.max(...zoomXs) - criticalPathMapZoomState.minX || 1;
+                criticalPathMapZoomState.height = Math.max(...zoomYs) - criticalPathMapZoomState.minY || 1;
+            } else {
+                criticalPathMapZoomState.minX = criticalPathMapOverviewState.minX;
+                criticalPathMapZoomState.minY = criticalPathMapOverviewState.minY;
+                criticalPathMapZoomState.width = criticalPathMapOverviewState.width;
+                criticalPathMapZoomState.height = criticalPathMapOverviewState.height;
+            }
+
+            fitCriticalPathMapToViewport(criticalPathMapOverviewState, 'criticalPathViewportOverview', 'criticalPathMapTransformOverview');
+            fitCriticalPathMapToViewport(criticalPathMapZoomState, 'criticalPathViewportZoom', 'criticalPathMapTransformZoom');
+
             summary.innerHTML = `
-                <strong>${escapeHtml(pathData.source || 'Inconnu')} → ${escapeHtml(pathData.target || pathKey || 'Inconnu')}</strong>
+                <strong>${escapeHtml(pathData.source || 'Inconnu')} ??? ${escapeHtml(pathData.target || pathKey || 'Inconnu')}</strong>
                 | <strong>Longueur totale:</strong> ${(((pathData.path_length_m || 0) / 1000).toFixed(2))} km
                 | <strong>Perte de charge totale:</strong> ${(pathData.total_head_loss_m || 0).toFixed(2)} m
-                | <strong>Conduite limitante:</strong> <code>${escapeHtml(pathData.bottleneck_pipe || 'Non identifiée')}</code>
+                | <strong>Conduite limitante:</strong> <code>${escapeHtml(pathData.bottleneck_pipe || 'Non identifi??e')}</code>
             `;
         }
 

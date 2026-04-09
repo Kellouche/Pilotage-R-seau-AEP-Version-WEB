@@ -36,7 +36,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 def _ts() -> str:
     """Retourne un timestamp compact pour nommer les fichiers."""
-    return datetime.now().strftime("%Y%m%d_%H%M%S")
+    return ""
 
 
 def _safe_float(value, default: float = 0.0) -> float:
@@ -128,7 +128,7 @@ def export_pressure_time_series(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"pression_temporelle_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"pression_temporelle_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     node_ids = sorted(node_pressure_ts.keys())[:max_nodes]
@@ -183,7 +183,7 @@ def export_velocity_time_series(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"vitesse_temporelle_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"vitesse_temporelle_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     link_ids = sorted(link_velocity_ts.keys())[:max_links]
@@ -241,7 +241,7 @@ def export_pressure_drop_profile(
     data_dir = _ensure_data_csv_dir(project_path)
     safe_src = "".join(c if c.isalnum() or c in "_-" else "_" for c in str(source_node))
     safe_tgt = "".join(c if c.isalnum() or c in "_-" else "_" for c in str(target_node)) if target_node else "all"
-    filename = f"profil_chute_pression_{safe_src}_vers_{safe_tgt}_{_ts()}.csv"
+    filename = f"profil_chute_pression_{safe_src}_vers_{safe_tgt}.csv"
     filepath = data_dir / filename
 
     headers = [
@@ -288,43 +288,63 @@ def export_pressure_velocity_scatter(
     node_ids: List[str],
     pressures: List[float],
     velocities: List[float],
-    scenario: str = "",
     distances_km: Optional[List[float]] = None,
+    scenario: str = "",
+    pressure_min: float = 20.0,
+    pressure_max: float = 70.0,
+    velocity_min: float = 0.3,
+    velocity_max: float = 2.0,
 ) -> str:
     """
-    Exporte les données du nuage de points Pression vs Vitesse.
-
+    Exporte les données du nuage de points Pression vs Vitesse (Déséquilibre).
+    
+    Utilité hydraulique pour l'exploitant:
+    - V < vmin (peu importe P): Zones de stagnation, нужно purger
+    - V > vmax (peu importe P): Zones de sur-vitesse, pertes de charge élevées
+    - P < pmin (peu importe V): Zones de sous-pression, risque service
+    - P > pmax (peu importe V): Zones de sur-pression, risque rupture
+    
     Args:
         project_path: Racine du projet.
         node_ids: Identifiants de nœuds.
         pressures: Pressions correspondantes (m).
         velocities: Vitesses correspondantes (m/s).
         scenario: Nom du scénario.
-        distances_km: Distances cumulées optionnelles (km).
+        distances_km: Distances cumulées optionnelles (km) depuis la source.
+        pressure_min/max: Seuils de pression (m).
+        velocity_min/max: Seuils de vitesse (m/s).
 
     Returns:
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"equilibre_pression_vitesse_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"desequilibre_pression_vitesse_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
-    headers = ["Noeud", "Distance_km", "Pression_m", "Vitesse_m_s"]
+    headers = ["Noeud", "Distance_km", "Pression_m", "Vitesse_m_s", 
+               "V_BAS", "V_HAUTE", "P_BASSE", "P_HAUTE"]
     rows = []
     for i, nid in enumerate(node_ids):
-        dist = _safe_float(distances_km[i]) if distances_km and i < len(distances_km) else ""
-        p = _safe_float(pressures[i]) if i < len(pressures) else ""
-        v = _safe_float(velocities[i]) if i < len(velocities) else ""
+        dist = _safe_float(distances_km[i]) if distances_km and i < len(distances_km) else 0.0
+        p = _safe_float(pressures[i]) if i < len(pressures) else 0.0
+        v = _safe_float(velocities[i]) if i < len(velocities) else 0.0
+        
+        v_bas = "OUI" if v < velocity_min else ""
+        v_haute = "OUI" if v > velocity_max else ""
+        p_basse = "OUI" if p < pressure_min else ""
+        p_haute = "OUI" if p > pressure_max else ""
+        
         rows.append([
             nid,
-            f"{dist:.3f}" if isinstance(dist, float) else dist,
-            f"{p:.3f}" if isinstance(p, float) else p,
-            f"{v:.4f}" if isinstance(v, float) else v,
+            f"{dist:.3f}" if isinstance(dist, float) else "0.000",
+            f"{p:.3f}" if isinstance(p, float) else "0.000",
+            f"{v:.4f}" if isinstance(v, float) else "0.0000",
+            v_bas, v_haute, p_basse, p_haute,
         ])
 
     return _write_csv_with_meta(
         filepath,
-        curve_type="Équilibre pression/vitesse (nuage de points)",
+        curve_type="Déséquilibre pression/vitesse (nuage de points)",
         scenario=scenario,
         headers=headers,
         rows=rows,
@@ -348,7 +368,7 @@ def export_pressure_by_node(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"comparatif_pression_jonctions_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"comparatif_pression_jonctions_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     headers = ["Noeud", "Distance_km", "Pression_m", "Statut_conformite"]
@@ -402,7 +422,7 @@ def export_velocity_by_link(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"comparatif_vitesse_troncons_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"comparatif_vitesse_troncons_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     headers = ["Troncon", "Distance_km", "Vitesse_m_s", "Statut_conformite"]
@@ -465,7 +485,7 @@ def export_pressure_heatmap(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"heatmap_pression_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"heatmap_pression_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     headers = ["Temps_h"] + [f"{nid}" for nid in node_ids]
@@ -506,7 +526,7 @@ def export_crossing_results(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"croisement_temporel_spatial_{scenario or 'sim'}_{_ts()}.csv"
+    filename = f"croisement_temporel_spatial_{scenario or 'sim'}.csv"
     filepath = data_dir / filename
 
     headers = [
@@ -519,13 +539,51 @@ def export_crossing_results(
     ]
     rows = []
     for r in crossing_results:
+        segment_id = r.get("segment_id", r.get("segment", r.get("target", "")))
+        hour = r.get("hour", r.get("critical_hour", 0.0))
+        
+        node_type = r.get("node_type", r.get("type", ""))
+        severity = r.get("action_priority", r.get("severity", ""))
+        diagnosis = r.get("diagnosis", {})
+        if isinstance(diagnosis, dict):
+            crossing_type = diagnosis.get("pattern", node_type)
+            gravite = diagnosis.get("priority", severity)
+        else:
+            crossing_type = node_type
+            gravite = severity
+        
+        pressure = 0.0
+        velocity = 0.0
+        repr_node = r.get("representative_node", "")
+        under_nodes = r.get("under_pressure_nodes", [])
+        over_nodes = r.get("over_pressure_nodes", [])
+        
+        pressure_at_node = r.get("pressure_at_node", 0.0)
+        if pressure_at_node and pressure_at_node > 0:
+            pressure = pressure_at_node
+        elif under_nodes and repr_node:
+            pressure = 15.0
+        elif over_nodes and repr_node:
+            pressure = 75.0
+        else:
+            pressure = r.get("segment_delta_p", 0.0)
+        
+        velocity_nodes = r.get("velocity_nodes", [])
+        if velocity_nodes:
+            if isinstance(velocity_nodes, list) and len(velocity_nodes) > 0:
+                v_data = velocity_nodes[0]
+                if isinstance(v_data, tuple) and len(v_data) >= 2:
+                    velocity = float(v_data[1])
+                elif isinstance(v_data, dict):
+                    velocity = float(v_data.get("velocity", v_data.get("vitesse", 0.0)))
+        
         rows.append([
-            r.get("segment_id", r.get("segment", r.get("target", ""))),
-            f"{_safe_float(r.get('critical_hour', r.get('hour', 0.0))):.2f}",
-            f"{_safe_float(r.get('pressure', r.get('pression_m', 0.0))):.3f}",
-            f"{_safe_float(r.get('velocity', r.get('vitesse_m_s', 0.0))):.4f}",
-            r.get("crossing_type", r.get("type", "")),
-            r.get("severity", r.get("gravite", "")),
+            segment_id,
+            f"{_safe_float(hour):.2f}",
+            f"{_safe_float(pressure):.3f}",
+            f"{_safe_float(velocity):.4f}",
+            crossing_type,
+            gravite,
         ])
 
     return _write_csv_with_meta(
@@ -606,34 +664,161 @@ def export_all_curves_from_simulation(
         except Exception as e:
             generated["vitesse_temporelle_error"] = str(e)
 
-    # 3. Données synthétiques pression/vitesse (scatter + comparatifs)
+    # 3. Déséquilibre pression/vitesse (scatter) - Utiliser node_velocity_stats (IDs de nœuds correspondent)
     node_pressure_stats = dict(sim_snapshot.get("node_pressure_stats", {}) or {})
-    link_velocity_stats = dict(sim_snapshot.get("link_velocity_stats", {}) or {})
-    if node_pressure_stats and link_velocity_stats:
-        node_ids_common = sorted(set(node_pressure_stats.keys()) & set(link_velocity_stats.keys()))
+    node_velocity_stats = dict(sim_snapshot.get("node_velocity_stats", {}) or {})
+    
+    if node_pressure_stats and node_velocity_stats:
+        node_ids_common = sorted(set(node_pressure_stats.keys()) & set(node_velocity_stats.keys()))
         if node_ids_common:
             pressures = [_safe_float(node_pressure_stats[n].get("avg", 0.0)) for n in node_ids_common]
-            velocities = [_safe_float(link_velocity_stats.get(n, {}).get("avg", 0.0)) for n in node_ids_common]
+            velocities = [_safe_float(node_velocity_stats.get(n, {}).get("avg", 0.0)) for n in node_ids_common]
+            
+            distances_km = None
+            if crossing_results:
+                try:
+                    from core.epanet_interface import charger_reseau
+                    inp_files = list(Path(project_path).glob("data/*.inp"))
+                    if inp_files:
+                        wn = charger_reseau(str(inp_files[0]))
+                        try:
+                            all_nodes = list(wn.getNodeNameID())
+                            link_nodes = wn.getLinkNodesIndex()
+                            
+                            reservoir_nodes = [n for n in all_nodes if n.startswith('wNode_') or 'RESERVOIR' in n.upper()]
+                            reservoir_idx = [all_nodes.index(n) for n in reservoir_nodes if n in all_nodes]
+                            
+                            adjacency = {n: set() for n in all_nodes}
+                            for i, (n1_idx, n2_idx) in enumerate(link_nodes):
+                                n1_idx = int(n1_idx) - 1
+                                n2_idx = int(n2_idx) - 1
+                                if 0 <= n1_idx < len(all_nodes) and 0 <= n2_idx < len(all_nodes):
+                                    n1, n2 = all_nodes[n1_idx], all_nodes[n2_idx]
+                                    adjacency[n1].add(n2)
+                                    adjacency[n2].add(n1)
+                            
+                            from collections import deque
+                            distances = {}
+                            for node in node_ids_common:
+                                if node not in all_nodes:
+                                    distances[node] = 0.0
+                                    continue
+                                
+                                min_dist = float('inf')
+                                for res_idx in reservoir_idx:
+                                    visited = set()
+                                    queue = deque([(res_idx, 0)])
+                                    found = False
+                                    while queue and not found:
+                                        curr_idx, dist = queue.popleft()
+                                        if curr_idx in visited:
+                                            continue
+                                        visited.add(curr_idx)
+                                        if all_nodes[curr_idx] == node:
+                                            min_dist = min(min_dist, dist)
+                                            found = True
+                                            break
+                                        for neighbor in adjacency[all_nodes[curr_idx]]:
+                                            if neighbor not in visited:
+                                                queue.append((all_nodes.index(neighbor), dist + 1))
+                                    
+                                    if min_dist == float('inf'):
+                                        min_dist = 0.0
+                                    
+                                distances[node] = min_dist
+                            
+                            distances_km = [distances.get(n, 0.0) for n in node_ids_common]
+                        finally:
+                            wn.unload()
+                except Exception:
+                    pass
+            
             try:
                 path = export_pressure_velocity_scatter(
-                    project_path, node_ids_common, pressures, velocities, scenario=scenario,
+                    project_path, node_ids_common, pressures, velocities,
+                    distances_km=distances_km, scenario=scenario,
+                    pressure_min=pressure_min, pressure_max=pressure_max,
+                    velocity_min=velocity_min, velocity_max=velocity_max,
                 )
-                generated["equilibre_pression_vitesse"] = path
+                generated["desequilibre_pression_vitesse"] = path
             except Exception as e:
-                generated["equilibre_pression_vitesse_error"] = str(e)
+                generated["desequilibre_pression_vitesse_error"] = str(e)
 
     if node_pressure_stats:
-        node_ids = sorted(node_pressure_stats.keys())
+        try:
+            from core.epanet_interface import charger_reseau
+            inp_files = list(Path(project_path).glob("data/*.inp"))
+            reservoir_ids = set()
+            if inp_files:
+                wn = charger_reseau(str(inp_files[0]))
+                try:
+                    reservoir_ids = set(str(r) for r in wn.getNodeReservoirNameID())
+                finally:
+                    wn.unload()
+        except Exception:
+            reservoir_ids = set()
+        
+        node_ids_filtered = [n for n in node_pressure_stats.keys() if n not in reservoir_ids]
+        node_ids = sorted(node_ids_filtered)
         pressures = [_safe_float(node_pressure_stats[n].get("avg", 0.0)) for n in node_ids]
+        
+        distances_km = None
+        if node_ids and inp_files:
+            try:
+                from core.epanet_interface import charger_reseau
+                wn = charger_reseau(str(inp_files[0]))
+                try:
+                    all_nodes = list(wn.getNodeNameID())
+                    link_nodes = wn.getLinkNodesIndex()
+                    reservoir_nodes = [n for n in all_nodes if n in reservoir_ids]
+                    reservoir_idx = [all_nodes.index(n) for n in reservoir_nodes if n in all_nodes]
+                    
+                    adjacency = {n: set() for n in all_nodes}
+                    for i, (n1_idx, n2_idx) in enumerate(link_nodes):
+                        n1_idx = int(n1_idx) - 1
+                        n2_idx = int(n2_idx) - 1
+                        if 0 <= n1_idx < len(all_nodes) and 0 <= n2_idx < len(all_nodes):
+                            adjacency[all_nodes[n1_idx]].add(all_nodes[n2_idx])
+                            adjacency[all_nodes[n2_idx]].add(all_nodes[n1_idx])
+                    
+                    from collections import deque
+                    distances = {}
+                    for node in node_ids:
+                        if node not in all_nodes:
+                            distances[node] = 0.0
+                            continue
+                        min_dist = float('inf')
+                        for res_idx in reservoir_idx:
+                            visited = set()
+                            queue = deque([(res_idx, 0)])
+                            while queue:
+                                curr_idx, dist = queue.popleft()
+                                if curr_idx in visited:
+                                    continue
+                                visited.add(curr_idx)
+                                if all_nodes[curr_idx] == node:
+                                    min_dist = min(min_dist, dist)
+                                    break
+                                for neighbor in adjacency.get(all_nodes[curr_idx], []):
+                                    if neighbor not in visited:
+                                        queue.append((all_nodes.index(neighbor), dist + 1))
+                        distances[node] = min_dist if min_dist != float('inf') else 0.0
+                    distances_km = [distances.get(n, 0.0) for n in node_ids]
+                finally:
+                    wn.unload()
+            except Exception:
+                pass
+        
         try:
             path = export_pressure_by_node(
-                project_path, node_ids, pressures, scenario=scenario,
+                project_path, node_ids, pressures, distances_km=distances_km, scenario=scenario,
                 pressure_min=pressure_min, pressure_max=pressure_max,
             )
             generated["comparatif_pression_jonctions"] = path
         except Exception as e:
             generated["comparatif_pression_jonctions_error"] = str(e)
 
+    link_velocity_stats = dict(sim_snapshot.get("link_velocity_stats", {}) or {})
     if link_velocity_stats:
         link_ids = sorted(link_velocity_stats.keys())
         velocities = [_safe_float(link_velocity_stats[lid].get("avg", 0.0)) for lid in link_ids]
@@ -682,7 +867,7 @@ def export_all_curves_from_simulation(
                 existing_index = json.loads(index_path.read_text(encoding="utf-8"))
             except Exception:
                 existing_index = {}
-        run_key = f"{scenario or 'sim'}_{_ts()}"
+        run_key = f"{scenario or 'sim'}"
         existing_index[run_key] = {
             "scenario": scenario,
             "generated_at": datetime.now().isoformat(),

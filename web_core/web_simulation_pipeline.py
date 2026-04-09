@@ -71,6 +71,8 @@ _OVERRIDES_MAP = {
     "skip_pdf_reports": "skip_pdf_reports",
     "skipPressureProfiles": "skip_pressure_profiles",
     "skip_pressure_profiles": "skip_pressure_profiles",
+    "generateOutputsOnDemand": "generate_outputs_on_demand",
+    "generate_outputs_on_demand": "generate_outputs_on_demand",
 }
 
 
@@ -179,6 +181,8 @@ def _build_args(project_id, inp_path, scenario, config_overrides):
         args.skip_pdf_reports = True
     if not hasattr(args, "skip_pressure_profiles"):
         args.skip_pressure_profiles = True
+    if not hasattr(args, "generate_outputs_on_demand"):
+        args.generate_outputs_on_demand = True  # Par défaut, générer outputs à la demande
 
     reports_dir = Path(project_dir) / "reports"
     outputs_dir = Path(project_dir) / "outputs"
@@ -221,6 +225,7 @@ def _build_args(project_id, inp_path, scenario, config_overrides):
         "skip_db_write",
         "skip_pdf_reports",
         "skip_pressure_profiles",
+        "generate_outputs_on_demand",
     }
     enum_fields = {
         "mode_pompe": {"speed", "onoff"},
@@ -251,6 +256,10 @@ def _build_args(project_id, inp_path, scenario, config_overrides):
                 setattr(args, key, text)
             continue
         setattr(args, key, value)
+    
+    # Force skip_courbes when generate_outputs_on_demand is True (MUST be after config overrides)
+    if getattr(args, "generate_outputs_on_demand", True):
+        args.skip_courbes = True
 
     return args
 
@@ -304,11 +313,117 @@ def _build_node_velocity_stats(wn, velocity_ts):
     return stats_map
 
 
-def _safe_epanet_snapshot(inp_path):
+def _safe_epanet_snapshot(inp_path, existing_sim_result=None):
+    """Get EPANET simulation snapshot for web payload.
+    
+    If existing_sim_result is provided (from execute_simulation), reuse it instead of
+    running a second EPANET simulation.
+    """
+    import time
+    from pathlib import Path
+    t0 = time.time()
+    
+    # If we already have simulation results from execute_simulation, use final_analysis
+    if existing_sim_result is not None:
+        print(f"[DEBUG] _safe_epanet_snapshot: reusing existing simulation results")
+        print(f"[DEBUG] _safe_epanet_snapshot: available keys = {list(existing_sim_result.keys())}")
+        
+        # Get final_analysis which contains the best round data
+        final_analysis = existing_sim_result.get("final_analysis", {}) or {}
+        # Try to reuse time series from final_analysis; otherwise fall back to crossing_analysis
+        node_pressure_ts = final_analysis.get("node_pressure_ts", {}) or {}
+        link_velocity_ts = final_analysis.get("link_velocity_ts", {}) or {}
+        time_hours = final_analysis.get("time_hours", []) or []
+
+        if not node_pressure_ts:
+            crossing = existing_sim_result.get("crossing_analysis", {}) or {}
+            pressure_data = crossing.get("pressure_data", {}) if crossing.get("pressure_data_loaded") else {}
+            node_pressure_ts = pressure_data.get("pressures", {}) or {}
+            if not time_hours:
+                time_hours = pressure_data.get("time_hours", []) or []
+
+        node_velocity_ts = {}
+        if not link_velocity_ts:
+            crossing = existing_sim_result.get("crossing_analysis", {}) or {}
+            velocity_data = crossing.get("velocity_data", {}) if crossing.get("velocity_data_loaded") else {}
+            node_velocity_ts = velocity_data.get("velocities", {}) or {}
+            if not time_hours:
+                time_hours = velocity_data.get("time_hours", []) or []
+
+        if not node_pressure_ts and not link_velocity_ts and not node_velocity_ts:
+            print(f"[DEBUG] _safe_epanet_snapshot: no reusable time series, falling back to EPANET run")
+        else:
+            node_pressure = {}
+            for node_id, series in node_pressure_ts.items():
+                if series:
+                    node_pressure[node_id] = series[-1]
+
+            link_velocity = {}
+            for link_id, series in link_velocity_ts.items():
+                if series:
+                    link_velocity[link_id] = series[-1]
+
+            node_velocity = {}
+            for node_id, series in node_velocity_ts.items():
+                if series:
+                    node_velocity[node_id] = series[-1]
+
+            if not time_hours:
+                time_hours = list(range(24))
+
+            node_pressure_stats = {
+                node_id: _compute_stats(series)
+                for node_id, series in node_pressure_ts.items() if series
+            }
+            link_velocity_stats = {
+                link_id: _compute_stats(series)
+                for link_id, series in link_velocity_ts.items() if series
+            }
+            node_velocity_stats = {
+                node_id: _compute_stats(series)
+                for node_id, series in node_velocity_ts.items() if series
+            }
+
+            return {
+                "network": Path(inp_path).name,
+                "pressures": list(node_pressure.values()),
+                "velocities": list(link_velocity.values()) or list(node_velocity.values()),
+                "pressure_node_ids": list(node_pressure.keys()),
+                "velocity_link_ids": list(link_velocity.keys()),
+                "time_hours": time_hours,
+                "warnings": final_analysis.get("warnings", []),
+                "node_pressure_stats": node_pressure_stats,
+                "link_velocity_stats": link_velocity_stats,
+                "node_velocity_stats": node_velocity_stats,
+                "node_pressure_ts": node_pressure_ts,
+                "link_velocity_ts": link_velocity_ts,
+                "report_path": existing_sim_result.get("report_path", ""),
+            }
+    
+    # Fallback: run EPANET simulation if no existing results
     try:
+        print(f"[DEBUG] _safe_epanet_snapshot: loading network at {time.time()-t0:.2f}s")
         wn = charger_reseau(inp_path)
         try:
-            sim = lancer_simulation(wn)
+            # Generate EPANET report
+            inp_path_obj = Path(inp_path)
+            if inp_path_obj.parent.name.lower() == "data":
+                project_root = inp_path_obj.parent.parent
+                output_dir = project_root / "outputs" / "logs"
+            else:
+                output_dir = inp_path_obj.parent / "outputs" / "logs"
+            output_dir.mkdir(parents=True, exist_ok=True)
+            report_path = str(output_dir / "epanet_simulation.rpt")
+            print(f"[DEBUG] EPANET report path: {report_path}")
+            
+            print(f"[DEBUG] _safe_epanet_snapshot: starting simulation at {time.time()-t0:.2f}s")
+            sim = lancer_simulation(wn, report_output_path=report_path)
+            print(f"[DEBUG] _safe_epanet_snapshot: simulation done at {time.time()-t0:.2f}s")
+            
+            if sim.get("report_path"):
+                print(f"[DEBUG] EPANET report generated: {sim.get('report_path')}")
+            else:
+                print("[DEBUG] EPANET report NOT generated")
 
             node_pressure = (sim.get("node", {}) or {}).get("pressure", {}) or {}
             node_pressure_ts = (sim.get("node", {}) or {}).get("pressure_ts", {}) or {}
@@ -340,6 +455,7 @@ def _safe_epanet_snapshot(inp_path):
                 "node_velocity_stats": node_velocity_stats,
                 "node_pressure_ts": node_pressure_ts,
                 "link_velocity_ts": link_velocity_ts,
+                "report_path": sim.get("report_path", ""),
             }
         finally:
             wn.unload()
@@ -485,7 +601,10 @@ def _to_web_path(raw_path) -> str:
     return f"/{text}"
 
 
-def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None):
+def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None, generate_on_demand=True):
+    import time
+    t0 = time.time()
+    
     now_iso = datetime.now().isoformat()
     config = dict(config_overrides or {}) if config_overrides else {}
     final_analysis = dict(desktop_result.get("final_analysis", {}) or {})
@@ -510,9 +629,15 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     if overall == "NON_OK":
         overall = "ALERTE"
     
-    sim_snapshot = _safe_epanet_snapshot(inp_path)
+    print(f"[DEBUG] _build_web_payload: calling _safe_epanet_snapshot at {time.time()-t0:.2f}s")
+    sim_snapshot = _safe_epanet_snapshot(inp_path, existing_sim_result=desktop_result)
+    print(f"[DEBUG] _build_web_payload: snapshot done at {time.time()-t0:.2f}s")
+    
+    print(f"[DEBUG] _build_web_payload: calling build_curve_robustness_metrics at {time.time()-t0:.2f}s")
     curve_robustness = build_curve_robustness_metrics(sim_snapshot)
-    # Toujours recalculer le score de confiance pour refléter l'état actuel des données
+    print(f"[DEBUG] _build_web_payload: curve_robustness done at {time.time()-t0:.2f}s")
+    
+    print(f"[DEBUG] _build_web_payload: calling build_decision_confidence at {time.time()-t0:.2f}s")
     decision_confidence = build_decision_confidence(
         readiness=decision_readiness,
         contradiction_summary=decision_contradictions,
@@ -520,6 +645,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         energy_diag=energy_diag,
         curve_robustness=curve_robustness,
     )
+    print(f"[DEBUG] _build_web_payload: decision_confidence done at {time.time()-t0:.2f}s")
     pressure_stats = sim_snapshot.get("node_pressure_stats", {}) or {}
     velocity_stats = sim_snapshot.get("node_velocity_stats", {}) or {}
     pressure_fallback = _compute_stats(sim_snapshot.get("pressures", []))
@@ -710,7 +836,6 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
                 }
             )
 
-    
     crossing_payload = {}
     if crossing:
         # Utiliser directement temporal_spatial_crossing si disponible
@@ -746,19 +871,29 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
                 }
             }
 
+    print(f"[DEBUG] _build_web_payload: crossing processing done at {time.time()-t0:.2f}s")
+
     project_dir = Path("projects") / project_id
     cartes_dir = project_dir / "outputs" / "cartes"
     ensemble_png = cartes_dir / f"branches_critiques_{project_id}_ensemble.png"
-    try:
-        create_critical_profiles_map(
-            project_path=project_dir,
-            output_dir=cartes_dir,
-            top_per_zone=5,
-            scenario_name=str(scenario or "").upper() or None,
-        )
-    except Exception:
-        pass
+    
+    # Skip heavy map generation if generate_on_demand=True
+    if not generate_on_demand:
+        print(f"[DEBUG] _build_web_payload: calling create_critical_profiles_map at {time.time()-t0:.2f}s")
+        try:
+            create_critical_profiles_map(
+                project_path=project_dir,
+                output_dir=cartes_dir,
+                top_per_zone=5,
+                scenario_name=str(scenario or "").upper() or None,
+            )
+        except Exception:
+            pass
+        print(f"[DEBUG] _build_web_payload: create_critical_profiles_map done at {time.time()-t0:.2f}s")
+    else:
+        print(f"[DEBUG] _build_web_payload: skipping create_critical_profiles_map (generate_on_demand=True)")
 
+    print(f"[DEBUG] _build_web_payload: globbing source maps at {time.time()-t0:.2f}s")
     source_map_entries = []
     for source_png in sorted(cartes_dir.glob(f"branches_critiques_{project_id}_source_*.png")):
         source_suffix = source_png.stem.replace(f"branches_critiques_{project_id}_source_", "")
@@ -769,6 +904,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
                 "url": _to_web_path(source_png.as_posix()),
             }
         )
+    print(f"[DEBUG] _build_web_payload: glob done at {time.time()-t0:.2f}s")
     ensemble_web = _to_web_path(ensemble_png.as_posix()) if ensemble_png.exists() else ""
     branches_web = _to_web_path(desktop_result.get("map_branches", ""))
     if not ensemble_web:
@@ -849,6 +985,8 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
             "selected": ((kpis.get("comparatif_futur", {}) or {}).get("selected_variant")),
             "coordinator": desktop_result.get("coordinator", {}),
         },
+        "kpis": kpis,
+        "kpi": kpis,
         "recommendations": recommendations,
         "decision_intelligence": {
             "confidence": decision_confidence,
@@ -902,18 +1040,24 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     generated_curves = _generate_time_series_curves(project_id, sim_snapshot)
     payload["outputs"]["generated_time_series_curves"] = generated_curves
 
-    # Heatmap temporelle-spatiale des pressions
-    try:
-        from web_core.performance_curves_web import generate_pressure_heatmap
-        heatmap_result = generate_pressure_heatmap(sim_snapshot, str(Path("projects") / project_id))
-        payload["outputs"]["pressure_heatmap"] = heatmap_result
-    except Exception as e:
-        payload["outputs"]["pressure_heatmap"] = {"heatmap": "error", "error": str(e)}
+    # Skip heatmap if generate_on_demand=True
+    if not generate_on_demand:
+        print(f"[DEBUG] _build_web_payload: calling generate_pressure_heatmap at {time.time()-t0:.2f}s")
+        try:
+            from web_core.performance_curves_web import generate_pressure_heatmap
+            heatmap_result = generate_pressure_heatmap(sim_snapshot, str(Path("projects") / project_id))
+            payload["outputs"]["pressure_heatmap"] = heatmap_result
+        except Exception as e:
+            payload["outputs"]["pressure_heatmap"] = {"heatmap": "error", "error": str(e)}
+        print(f"[DEBUG] _build_web_payload: heatmap done at {time.time()-t0:.2f}s")
+    else:
+        print(f"[DEBUG] _build_web_payload: skipping heatmap (generate_on_demand=True)")
 
     # ---------------------------------------------------------------------------
     # Export données brutes CSV (data_csv/) — reproductibles sous Excel
     # ---------------------------------------------------------------------------
-    try:
+    # Skip CSV export if generate_on_demand=True
+    if not generate_on_demand:
         from core.csv_curve_exporter import export_all_curves_from_simulation
         _crossing_results = []
         _tsc = (desktop_result.get("crossing_analysis") or {}).get("temporal_spatial_crossing") or {}
@@ -924,24 +1068,66 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         _p_max = float((config_overrides or {}).get("seuil_max", (config_overrides or {}).get("pressureMax", 70.0)) or 70.0)
         _v_min = float((config_overrides or {}).get("velocityMin", 0.3) or 0.3)
         _v_max = float((config_overrides or {}).get("velocityMax", 2.0) or 2.0)
-        _csv_files = export_all_curves_from_simulation(
-            project_path=str(Path("projects") / project_id),
-            sim_snapshot=sim_snapshot,
-            scenario=_scenario_name,
-            pressure_min=_p_min,
-            pressure_max=_p_max,
-            velocity_min=_v_min,
-            velocity_max=_v_max,
-            crossing_results=_crossing_results if _crossing_results else None,
-        )
-        payload["outputs"]["data_csv"] = {
-            "folder": f"projects/{project_id}/data_csv",
-            "files": _csv_files,
-            "count": sum(1 for k in _csv_files if not k.endswith("_error")),
-        }
-    except Exception as _csv_err:
-        payload["outputs"]["data_csv"] = {"error": str(_csv_err)}
+        
+        _extra_profiles = []
+        _courbes_dir = Path("projects") / project_id / "outputs" / "courbes" / "pression_vitesse"
+        if _courbes_dir.exists():
+            _profile_csvs = [
+                _courbes_dir / "profils_chute_pression_ensemble.csv",
+                _courbes_dir / "profils_chute_pression_source_wNode_1.csv",
+                _courbes_dir / "profils_chute_pression_source_wNode_7.csv",
+            ]
+            for _csv_path in _profile_csvs:
+                if _csv_path.exists():
+                    try:
+                        import csv
+                        with _csv_path.open("r", encoding="utf-8") as _f:
+                            _reader = csv.DictReader(_f)
+                            _rows = []
+                            for _row in _reader:
+                                _rows.append({
+                                    "noeud": _row.get("noeud", ""),
+                                    "segment": _row.get("segment", ""),
+                                    "distance_km": float(_row.get("distance_km", 0)),
+                                    "pression_m": float(_row.get("pression_m", 0)),
+                                    "chute_pression_m": float(_row.get("chute_pression_m", 0)),
+                                })
+                            if _rows:
+                                _source = _csv_path.stem.replace("profils_chute_pression_", "").replace("source_", "source_")
+                                _extra_profiles.append({
+                                    "source": _csv_path.stem.split("_")[-1] if "source_" in _csv_path.stem else "ensemble",
+                                    "target": _rows[-1].get("noeud", "") if _rows else "",
+                                    "rows": _rows,
+                                })
+                    except Exception as _profile_err:
+                        print(f"[DEBUG] Erreur lecture profil {_csv_path.name}: {_profile_err}")
+        
+        try:
+            _csv_files = export_all_curves_from_simulation(
+                project_path=str(Path("projects") / project_id),
+                sim_snapshot=sim_snapshot,
+                scenario=_scenario_name,
+                pressure_min=_p_min,
+                pressure_max=_p_max,
+                velocity_min=_v_min,
+                velocity_max=_v_max,
+                crossing_results=_crossing_results if _crossing_results else None,
+                extra_profiles=_extra_profiles if _extra_profiles else None,
+            )
+            payload["outputs"]["data_csv"] = {
+                "folder": f"projects/{project_id}/data_csv",
+                "files": _csv_files,
+                "count": sum(1 for k in _csv_files if not k.endswith("_error")),
+            }
+            print(f"[DEBUG] _build_web_payload: CSV export done at {time.time()-t0:.2f}s")
+        except Exception as _csv_err:
+            payload["outputs"]["data_csv"] = {"error": str(_csv_err)}
 
+    if generate_on_demand:
+        print(f"[DEBUG] _build_web_payload: skipping CSV export (generate_on_demand=True)")
+        payload["outputs"]["data_csv"] = {"skipped": True}
+
+    print(f"[DEBUG] _build_web_payload: ALL DONE at {time.time()-t0:.2f}s")
     return payload
 
 
@@ -955,8 +1141,13 @@ class WebSimulationPipeline:
         from core.high_res_output import set_default_dpi
         set_default_dpi()
         
-        # Mise à jour progression: Exécution EPANET
-        update_progress(35, "Exécution de la simulation EPANET...")
+        config_overrides = config_overrides or {}
+        generate_on_demand = config_overrides.get('generate_outputs_on_demand', True)
+        
+        if generate_on_demand:
+            update_progress(15, "Exécution de la simulation EPANET...")
+        else:
+            update_progress(15, "Exécution de la simulation EPANET et génération des outputs...")
         
         args = _build_args(self.project_id, self.inp_path, scenario, config_overrides)
         if not getattr(args, "skip_db_write", False):
@@ -979,19 +1170,52 @@ class WebSimulationPipeline:
         )
         
         def sim_progress_callback(progress_pct, message):
-            """Callback pour la progression de la simulation EPANET."""
-            # progress_pct est un pourcentage (0-100) venant de execute_simulation
-            # On le map de 35-55% pour la phase EPANET
-            progress = int(35 + (progress_pct / 100.0) * 20)  # 35-55%
-            update_progress(progress, f"Simulation EPANET: {message}")
+            """Callback pour la progression de la simulation."""
+            # Filter out heavy output generation messages from core simulation
+            filtered_messages = [
+                "Génération des courbes de performance",
+                "Génération de la carte du réseau",
+                "Analyse des chemins hydrauliques",
+                "Génération du rapport d'audit",
+                "Écriture des fichiers de sortie",
+                "Extraction des séries temporelles",
+                "Analyse des nœuds",
+                "Analyse des liens",
+            ]
+            if any(msg in message for msg in filtered_messages):
+                return  # Skip these messages
+            
+            # Filter out iteration messages that come during crossing analysis (not the main rounds)
+            # The main iterations are 20-45%, crossing analysis uses similar messages
+            if ("Round" in message or "Itération" in message or "Iteration" in message) and progress_pct > 45:
+                return
+            
+            # Mapping 0-100 from core simulation to 0-100 for web (no 35+ offset, just pass through)
+            # Core progress: 5-20 (network load), 20-45 (rounds), 45-100 (indicators + outputs)
+            # We map this to 0-100 by removing the 35+ offset that was incorrectly applied
+            if progress_pct <= 20:
+                progress = int(progress_pct * 1.0)  # 0-20%
+            elif progress_pct <= 45:
+                progress = int(20 + ((progress_pct - 20) / 25) * 30)  # 20-50%
+            else:
+                progress = int(50 + ((progress_pct - 45) / 55) * 50)  # 50-100%
+            
+            # Clamp to 0-100
+            progress = max(0, min(100, progress))
+            update_progress(progress, message)
         
         desktop_result = execute_simulation(args, progress_cb=sim_progress_callback)
         
         # Mise à jour progression: Post-traitement
         update_progress(55, "Post-traitement des résultats...")
         
+        import time
+        t0 = time.time()
+        
         config_for_payload = dict(config_overrides or {}) if config_overrides else {}
-        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, config_for_payload)
+        print(f"[DEBUG] _build_web_payload starts at {time.time()-t0:.2f}s")
+        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, config_for_payload, generate_on_demand)
+        print(f"[DEBUG] _build_web_payload done at {time.time()-t0:.2f}s")
 
         self.project_path.mkdir(parents=True, exist_ok=True)
         
@@ -1006,27 +1230,30 @@ class WebSimulationPipeline:
         
         # Ajouter critical_paths_analysis à sim_snapshot pour high_res_output
         sim_snapshot["critical_paths_analysis"] = desktop_result.get("critical_paths_analysis", {})
+        print(f"[DEBUG] post-process setup done at {time.time()-t0:.2f}s")
         
-        # Mise à jour progression: Graphiques haute résolution
-        if is_high_res_enabled(config_overrides):
-            update_progress(60, "Génération des graphiques haute résolution...")
-            try:
-                high_res_results = generate_high_res_outputs(
-                    project_id=self.project_id,
-                    sim_snapshot=sim_snapshot,
-                    base_output_dir=base_output_dir,
-                    config_overrides=config_with_inp,
-                )
-                payload["outputs"]["high_res_output"] = high_res_results
-            except Exception as e:
-                pass
-        else:
-            update_progress(60, "Graphiques haute résolution désactivés.")
-        # Mise à jour progression: Rapports et graphiques
-        if getattr(args, "skip_pdf_reports", False):
-            update_progress(70, "Rapports et graphiques désactivés.")
-        else:
-            update_progress(70, "Génération des rapports et profils graphiques...")
+        # Générer les outputs uniquement si pas en mode "on-demand"
+        if not generate_on_demand:
+            # Mise à jour progression: Graphiques haute résolution
+            if is_high_res_enabled(config_overrides):
+                update_progress(60, "Génération des graphiques haute résolution...")
+                try:
+                    high_res_results = generate_high_res_outputs(
+                        project_id=self.project_id,
+                        sim_snapshot=sim_snapshot,
+                        base_output_dir=base_output_dir,
+                        config_overrides=config_with_inp,
+                    )
+                    payload["outputs"]["high_res_output"] = high_res_results
+                except Exception as e:
+                    pass
+            else:
+                update_progress(60, "Graphiques haute résolution désactivés.")
+            # Mise à jour progression: Rapports et graphiques
+            if getattr(args, "skip_pdf_reports", False):
+                update_progress(70, "Rapports et graphiques désactivés.")
+            else:
+                update_progress(70, "Génération des rapports et profils graphiques...")
             
             # Générer les profils de chute de pression critiques
             try:
@@ -1039,90 +1266,99 @@ class WebSimulationPipeline:
             except Exception as e:
                 pass
 
-        # Mise à jour progression: Cartes de pression
-        update_progress(80, "Génération des cartes de pression...")
+        # Générer les outputs uniquement si pas en mode "on-demand"
+        if not generate_on_demand:
+            # Mise à jour progression: Cartes de pression
+            update_progress(80, "Génération des cartes de pression...")
 
-        # Sauvegarde de secours au cas où un payload partiel écraserait les résultats complets
-        payload_guard = payload
+            # Sauvegarde de secours au cas où un payload partiel écraserait les résultats complets
+            payload_guard = payload
 
-        # Générer les cartes de profils de chute de pression (UNIQUEMENT carte 1/2 pour l'instant)
-        try:
-            from core.pressure_map_overlay import export_pressure_drop_map
-            
-            output_dir_maps = self.project_path / "outputs" / "cartes"
-            output_dir_maps.mkdir(parents=True, exist_ok=True)
-            
-            courbes_dir = self.project_path / "outputs" / "courbes" / "pression_vitesse"
-            total_sources = 0
-            
-            if courbes_dir.exists():
-                sources_data = {}
-                for csv_file in courbes_dir.glob("profils_chute_pression_source_*.csv"):
-                    source_name = csv_file.stem.replace("profils_chute_pression_source_", "")
-                    terminals, target_choice, profile_points = _load_profile_data(csv_file, source_name)
-                    if terminals:
-                        sources_data[source_name] = {
-                            "terminals": terminals[:10],
-                            "target_choice": target_choice,
-                        }
-                        total_sources += 1
+            # Générer les cartes de profils de chute de pression (UNIQUEMENT carte 1/2 pour l'instant)
+            try:
+                from core.pressure_map_overlay import export_pressure_drop_map
                 
-                for idx, (source_id, source_payload) in enumerate(sources_data.items()):
-                    terminals = source_payload.get("terminals", [])
-                    if not terminals:
-                        continue
-                    
-                    try:
-                        map_path1 = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
-                        export_pressure_drop_map(
-                            inp_path=str(self.inp_path),
-                            source_node=source_id,
-                            target_nodes=terminals,
-                            output_path=str(map_path1),
-                            pressure_min=config_overrides.get('seuil', 20.0) if config_overrides else 20.0,
-                            pressure_max=config_overrides.get('seuil_max', 70.0) if config_overrides else 70.0,
-                            scenario_name=scenario,
-                        )
-                    except Exception as ex:
-                        pass
-                    
-                    card_progress = 80
-                    if total_sources > 1:
-                        card_progress = 80 + int((idx + 1) / total_sources * 10)
-                    update_progress(card_progress, f"Carte profils pour {source_id}")
-                    
-                    update_progress(85, "Finalisation en cours...")
-                    
-        except Exception as e:
-            pass
-
-        # Générer graphique de croisement temporel-spatial (s'il n'y a pas d'erreur critique)
-        try:
-            from core.crossing_visualization import generate_temporal_spatial_crossing_chart
-            
-            crossing_data = desktop_result.get("crossing_analysis", {})
-            ts_crossing = crossing_data.get("temporal_spatial_crossing", {}) if crossing_data else {}
-            
-            if ts_crossing and ts_crossing.get("crossing_results"):
-                output_dir_courbes = self.project_path / "outputs" / "courbes" / "pression_vitesse"
-                output_dir_courbes.mkdir(parents=True, exist_ok=True)
+                output_dir_maps = self.project_path / "outputs" / "cartes"
+                output_dir_maps.mkdir(parents=True, exist_ok=True)
                 
-                crossing_chart_path = output_dir_courbes / "croisement_temporel_spatial.png"
-                result = generate_temporal_spatial_crossing_chart(
-                    ts_crossing,
-                    str(crossing_chart_path)
-                )
-        except Exception as e:
-            pass
+                courbes_dir = self.project_path / "outputs" / "courbes" / "pression_vitesse"
+                total_sources = 0
+                
+                if courbes_dir.exists():
+                    sources_data = {}
+                    for csv_file in courbes_dir.glob("profils_chute_pression_source_*.csv"):
+                        source_name = csv_file.stem.replace("profils_chute_pression_source_", "")
+                        terminals, target_choice, profile_points = _load_profile_data(csv_file, source_name)
+                        if terminals:
+                            sources_data[source_name] = {
+                                "terminals": terminals[:10],
+                                "target_choice": target_choice,
+                            }
+                            total_sources += 1
+                    
+                    for idx, (source_id, source_payload) in enumerate(sources_data.items()):
+                        terminals = source_payload.get("terminals", [])
+                        if not terminals:
+                            continue
+                        
+                        try:
+                            map_path1 = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
+                            export_pressure_drop_map(
+                                inp_path=str(self.inp_path),
+                                source_node=source_id,
+                                target_nodes=terminals,
+                                output_path=str(map_path1),
+                                pressure_min=config_overrides.get('seuil', 20.0) if config_overrides else 20.0,
+                                pressure_max=config_overrides.get('seuil_max', 70.0) if config_overrides else 70.0,
+                                scenario_name=scenario,
+                                add_title=False,
+                            )
+                        except Exception as ex:
+                            pass
+                        
+                        try:
+                            ordered_path = [source_id] + terminals[:15]
+                            map_path2 = output_dir_maps / f"carte_comparatif_pression_distance_{source_id}.png"
+                            export_pressure_distance_map(
+                                inp_path=str(self.inp_path),
+                                path_nodes=ordered_path,
+                                output_path=str(map_path2),
+                                pressure_min=config_overrides.get('seuil', 20.0) if config_overrides else 20.0,
+                                pressure_max=config_overrides.get('seuil_max', 70.0) if config_overrides else 70.0,
+                                scenario_name=scenario,
+                                add_title=False,
+                            )
+                        except Exception as ex:
+                            pass
+                        
+                        card_progress = 80
+                        if total_sources > 1:
+                            card_progress = 80 + int((idx + 1) / total_sources * 10)
+                        update_progress(card_progress, f"Carte profils pour {source_id}")
+                        
+                        update_progress(85, "Finalisation en cours...")
+                        
+            except Exception as e:
+                pass
 
-        # Restauration de secours si le payload a été écrasé par erreur
-        if (
-            not (isinstance(payload, dict) and payload.get("summary") and payload.get("project_info"))
-            and isinstance(payload_guard, dict)
-            and payload_guard.get("summary")
-            and payload_guard.get("project_info")
-        ):
-            payload = payload_guard
+            # Générer graphique de croisement temporel-spatial (s'il n'y a pas d'erreur critique)
+            try:
+                from core.crossing_visualization import generate_temporal_spatial_crossing_chart
+                
+                crossing_data = desktop_result.get("crossing_analysis", {})
+                ts_crossing = crossing_data.get("temporal_spatial_crossing", {}) if crossing_data else {}
+                
+                if ts_crossing and ts_crossing.get("crossing_results"):
+                    output_dir_courbes = self.project_path / "outputs" / "courbes" / "pression_vitesse"
+                    output_dir_courbes.mkdir(parents=True, exist_ok=True)
+                    
+                    crossing_chart_path = output_dir_courbes / "croisement_temporel_spatial.png"
+                    result = generate_temporal_spatial_crossing_chart(
+                        ts_crossing,
+                        str(crossing_chart_path)
+                    )
+            except Exception as e:
+                pass
 
         # Mise à jour progression: Finalisation
         update_progress(90, "Finalisation des résultats...")

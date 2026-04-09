@@ -126,7 +126,6 @@ def generate_temporal_spatial_crossing_chart(
         
         ax.set_xlabel('Hour (h)', fontsize=12, fontweight='bold')
         ax.set_ylabel('Pressure Drop ΔP (m)', fontsize=12, fontweight='bold')
-        ax.set_title(title, fontsize=14, fontweight='bold', pad=20)
         ax.grid(True, alpha=0.3, linestyle='--', zorder=0)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
@@ -230,7 +229,6 @@ def generate_crossing_heatmap(
         
         ax.set_xlabel('Hour', fontsize=12, fontweight='bold')
         ax.set_ylabel('Segment', fontsize=12, fontweight='bold')
-        ax.set_title(title, fontsize=14, fontweight='bold', pad=20)
         
         # Colorbar
         cbar = plt.colorbar(im, ax=ax, label='Pressure Drop ΔP (m)')

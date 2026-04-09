@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 HydroPilot Web Dashboard
 Interface web pour l'analyse hydraulique des réseaux AEP
@@ -73,6 +73,13 @@ os.makedirs('static/css', exist_ok=True)
 os.makedirs('static/js', exist_ok=True)
 os.makedirs('templates', exist_ok=True)
 
+# Servir les fichiers statiques des projets (uniquement pour les paths avec /)
+@app.route('/projects/<project_id>/<path:filename>')
+def serve_project_file(project_id, filename):
+    """Servir les fichiers depuis le dossier projects/"""
+    from flask import send_from_directory
+    return send_from_directory(f'projects/{project_id}', filename)
+
 # ---------------------------------------------------------------------------
 # Enregistrement des routes depuis les modules web_core
 # ---------------------------------------------------------------------------
@@ -124,4 +131,4 @@ def get_critical_paths_list(project_id):
 if __name__ == '__main__':
     logger.warning("Demarrage de HydroPilot Web Dashboard")
     logger.warning("Acces : http://localhost:5000")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=5000  )

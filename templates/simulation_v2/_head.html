@@ -258,8 +258,8 @@
         
         .figure-grid { 
             display: grid; 
-            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); 
-            gap: 24px; 
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px; 
             margin-top: 20px; 
         }
         .figure-item { 
@@ -310,6 +310,14 @@
             background: linear-gradient(to bottom, #ffffff, #f8f9fa);
             border-top: 2px solid var(--hp-border);
             text-align: center;
+        }
+        .figure-utility {
+            padding: 0 16px 14px 16px;
+            font-size: 0.8rem;
+            color: #6b7280;
+            text-align: center;
+            background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+            border-top: 1px dashed var(--hp-border);
         }
         .category-section {
             margin-bottom: 32px;

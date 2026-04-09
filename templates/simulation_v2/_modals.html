@@ -118,3 +118,147 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal pour le rapport EPANET -->
+    <div class="modal fade" id="epanetReportModal" tabindex="-1" aria-labelledby="epanetReportModalLabel" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" style="max-width: 90vw;">
+                <div class="modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 1rem 1.5rem;">
+                    <h5 class="modal-title" id="epanetReportModalLabel" style="font-size: 1.2rem;">
+                        <i class="fas fa-water me-2"></i>
+                        <span id="epanetReportTitle">Rapport de Simulation EPANET</span>
+                    </h5>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check form-switch mb-0 d-flex align-items-center">
+                            <input class="form-check-input" type="checkbox" id="epanetLangToggle" style="width: 2.6rem; height: 1.35rem; border: 1px solid #e2e8f0; background-color: #0f172a;">
+                            <label class="form-check-label ms-2" for="epanetLangToggle" style="font-weight: 600; color: #e2e8f0;">FR / EN</label>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body" style="padding: 1.5rem;">
+                    <div id="epanetReportContent" style="font-family: Consolas, 'Courier New', monospace; font-size: 1.2rem; line-height: 1.65; white-space: pre-wrap; word-wrap: break-word; max-height: 70vh; overflow: auto; background: #1e293b; color: #e2e8f0; border-radius: 8px; padding: 20px;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-lg" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>
+                        <span id="epanetCloseBtn">Fermer</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let reportCurrentLang = 'fr';
+        let reportOriginalContent = '';
+        
+        const epanetTranslations = {
+            'en': {},
+            'fr': {
+                'Hydraulic and Water Quality': 'Hydraulique et Qualité de l’eau',
+                'Analysis for Pipe Networks': 'Analyse des réseaux de conduites',
+                'Hydraulic Status:': 'Statut hydraulique :',
+                'Hydraulic Status': 'Statut hydraulique',
+                'Analysis begun': 'Analyse démarrée',
+                'Balancing the network:': 'Équilibrage du réseau :',
+                'Balancing the network': 'Équilibrage du réseau',
+                'Trial': 'Essai',
+                'relative flow change': 'variation relative du débit',
+                'maximum  flow change': 'variation maximale du débit',
+                'maximum flow change': 'variation maximale du débit',
+                'maximum  head error': 'erreur maximale de charge',
+                'maximum head error': 'erreur maximale de charge',
+                'Balanced after': 'Équilibré après',
+                'trials': 'essais',
+                'WARNING: Negative pressures at': 'AVERTISSEMENT : Pressions négatives à',
+                'Negative pressures at': 'Pressions négatives à',
+                'hrs.': 'h',
+                'Flow': 'Débit',
+                'Velocity': 'Vitesse',
+                'Headloss': 'Perte de charge',
+                'Status': 'Statut',
+                'Link': 'Conduite',
+                'Node': 'Nœud',
+                'Demand': 'Demande',
+                'Pressure': 'Pression',
+                'Quality': 'Qualité',
+                'Time': 'Temps',
+                'Hours': 'Heures',
+                'Minimum': 'Minimum',
+                'Maximum': 'Maximum',
+                'Average': 'Moyenne',
+                'Index': 'Indice',
+                'Simulation': 'Simulation',
+                'Report': 'Rapport',
+                'Network': 'Réseau',
+                'Pipe': 'Conduite',
+                'Pump': 'Pompe',
+                'Tank': 'Réservoir',
+                'Reservoir': 'Réservoir',
+                'Junction': 'Jonction',
+                'Results': 'Résultats',
+                'WARNING': 'AVERTISSEMENT',
+                'ERROR': 'ERREUR',
+                'System': 'Système',
+                'Nodes': 'Nœuds',
+                'Links': 'Conduites',
+                'Elapsed': 'Écoulé',
+                'Quality Analysis': 'Analyse de la qualité',
+                'Water Quality': 'Qualité de l’eau',
+                'Source': 'Source',
+                'Input': 'Entrée',
+                'Output': 'Sortie',
+                'Node Results': 'Résultats par nœud',
+                'Link Results': 'Résultats par conduite',
+            }
+        };
+        
+        function translateEpanetContent(content, lang) {
+            if (lang === 'en') return content;
+            
+            let translated = content;
+            const dict = epanetTranslations[lang] || {};
+            
+            // Sort keys by length (longest first) to avoid partial replacements
+            const sortedKeys = Object.keys(dict).sort((a, b) => b.length - a.length);
+            
+            for (const key of sortedKeys) {
+                // Case-insensitive global replace
+                const regex = new RegExp(key, 'gi');
+                translated = translated.replace(regex, dict[key]);
+            }
+            
+            return translated;
+        }
+        
+        function setReportLang(lang) {
+            reportCurrentLang = lang;
+            const titleEl = document.getElementById('epanetReportTitle');
+            const closeBtnEl = document.getElementById('epanetCloseBtn');
+            const contentEl = document.getElementById('epanetReportContent');
+            const toggleEl = document.getElementById('epanetLangToggle');
+            
+            if (titleEl) {
+                titleEl.textContent = lang === 'fr' ? 'Rapport de Simulation EPANET' : 'EPANET Simulation Report';
+            }
+            if (closeBtnEl) {
+                closeBtnEl.textContent = lang === 'fr' ? 'Fermer' : 'Close';
+            }
+            if (toggleEl) {
+                toggleEl.checked = lang === 'en';
+            }
+            if (contentEl) {
+                const baseContent = reportOriginalContent || contentEl.textContent || '';
+                contentEl.textContent = translateEpanetContent(baseContent, lang);
+            }
+        }
+        const langToggle = document.getElementById('epanetLangToggle');
+        if (langToggle) {
+            langToggle.addEventListener('change', (event) => {
+                setReportLang(event.target.checked ? 'en' : 'fr');
+            });
+        }
+        // Initialize
+        setReportLang('fr');
+    </script>

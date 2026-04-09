@@ -295,23 +295,45 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
     return True
 
 
-def _try_plot_scatter(path: Path, title: str, x: List[float], y: List[float], xlabel: str, ylabel: str, labels: List[str] = None) -> bool:
+def _try_plot_scatter(
+    path: Path, 
+    title: str, 
+    x: List[float], 
+    y: List[float], 
+    xlabel: str, 
+    ylabel: str, 
+    labels: List[str] = None,
+    pressure_min: float = None,
+    pressure_max: float = None,
+    velocity_min: float = None,
+    velocity_max: float = None,
+) -> bool:
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+        import matplotlib.patches as mpatches
         from core.plot_layout import create_flexible_figure
         from core.branding import add_branding_header
     except Exception:
         return False
 
-    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
+    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(10, 8), dpi=100)
     fig = axes_dict["fig"]
     ax = axes_dict["map"]
     ax_head = axes_dict.get("header")
     ax_foot = axes_dict.get("footer")
 
-    ax.scatter(x, y, s=60, alpha=0.75, color='#1d4ed8', edgecolors='white', linewidth=1)
+    colors = []
+    for px, vy in zip(x, y):
+        if (pressure_min is not None and px < pressure_min) or (pressure_max is not None and px > pressure_max):
+            colors.append('#dc2626')
+        elif (velocity_min is not None and vy < velocity_min) or (velocity_max is not None and vy > velocity_max):
+            colors.append('#f59e0b')
+        else:
+            colors.append('#1d4ed8')
+    
+    ax.scatter(x, y, s=60, alpha=0.75, c=colors, edgecolors='white', linewidth=1)
     
     if labels and len(labels) == len(x):
         for i, (xi, yi, label) in enumerate(zip(x, y, labels)):
@@ -325,17 +347,45 @@ def _try_plot_scatter(path: Path, title: str, x: List[float], y: List[float], xl
                            bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85),
                            arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
     
+    if pressure_min is not None:
+        ax.axvline(x=pressure_min, color='#dc2626', linestyle='--', linewidth=1.5, alpha=0.7, label=f'Pmin ({pressure_min}m)')
+    if pressure_max is not None:
+        ax.axvline(x=pressure_max, color='#dc2626', linestyle='--', linewidth=1.5, alpha=0.7, label=f'Pmax ({pressure_max}m)')
+    if velocity_min is not None:
+        ax.axhline(y=velocity_min, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7, label=f'Vmin ({velocity_min}m/s)')
+    if velocity_max is not None:
+        ax.axhline(y=velocity_max, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7, label=f'Vmax ({velocity_max}m/s)')
+    
     ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
     ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
     ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
     
-    # Header & Title
+    # Legend matched to actual categories present (with counts)
+    blue_count = sum(1 for c in colors if c == '#1d4ed8')
+    red_count = sum(1 for c in colors if c == '#dc2626')
+    orange_count = sum(1 for c in colors if c == '#f59e0b')
+    legend_elements = []
+    if blue_count:
+        legend_elements.append(
+            mpatches.Patch(facecolor='#1d4ed8', alpha=0.75, label=f'Compliant (n={blue_count})')
+        )
+    if red_count:
+        legend_elements.append(
+            mpatches.Patch(facecolor='#dc2626', alpha=0.75, label=f'Pressure non-compliant (n={red_count})')
+        )
+    if orange_count:
+        legend_elements.append(
+            mpatches.Patch(facecolor='#f59e0b', alpha=0.75, label=f'Velocity non-compliant (n={orange_count})')
+        )
+    if legend_elements:
+        ax.legend(handles=legend_elements, loc='upper right', fontsize=8, framealpha=0.95)
+    
+    display_title = "PRESSURE/VELOCITY IMBALANCE" if "desequilibre" in title.lower() else title.upper()
     if ax_head:
-        ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
+        ax_head.text(0.5, 0.5, display_title, ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
     else:
         ax.set_title(title)
 
-    # Footer & Branding
     if ax_foot:
         add_branding_header(fig, ax=ax_foot)
     else:
@@ -354,6 +404,8 @@ def export_pressure_velocity_curves(
     scenario_name: str | None = None,
     seuil_min: float | None = None,
     seuil_max: float | None = None,
+    seuil_vitesse_min: float | None = None,
+    seuil_vitesse_max: float | None = None,
     output_dir: str | None = None,
     comparison_scope: str | None = None,
     time_step_s: int | float | None = None,
@@ -387,20 +439,29 @@ def export_pressure_velocity_curves(
     node_labels = real_node_ids[:len(x)] if real_node_ids else [f"Node_{i}" for i in x]
     distances_km = [i * 0.5 for i in x]
 
-    overview_png = out_dir / "equilibre_zones_pression_vitesse.png"
+    overview_png = out_dir / "desequilibre_pression_vitesse.png"
     compare_pressure_png = out_dir / "comparatif_pressions_jonctions.png"
     compare_velocity_png = out_dir / "comparatif_vitesses_troncons.png"
     pressure_profile_png = out_dir / "profils_chute_pression.png"
     top_nodes_png = out_dir / "top_noeuds_critiques.png"
 
+    p_min = seuil_min if seuil_min is not None else 20.0
+    p_max = seuil_max if seuil_max is not None else 70.0
+    v_min = seuil_vitesse_min if seuil_vitesse_min is not None else 0.3
+    v_max = seuil_vitesse_max if seuil_vitesse_max is not None else 2.0
+    
     overview_ok = _try_plot_scatter(
         overview_png,
-        "Pressure vs Velocity",
+        "desequilibre_pression_vitesse",
         pressures,
         velocities,
         "Pressure (m)",
         "Velocity (m/s)",
         node_labels,
+        pressure_min=p_min,
+        pressure_max=p_max,
+        velocity_min=v_min,
+        velocity_max=v_max,
     )
     compare_p_ok = _try_plot_line(compare_pressure_png, "Pressure by node", distances_km, pressures, "Pressure (m)", "Distance (km)", node_labels)
     compare_v_ok = _try_plot_line(compare_velocity_png, "Velocity by link", distances_km, velocities, "Velocity (m/s)", "Distance (km)", segment_labels)
@@ -451,7 +512,7 @@ def export_pressure_velocity_curves(
         "top_critiques_csv": top_critiques_csv,
         "profile_csv": profile_csv,
         "profile_summary_csv": profile_summary_csv,
-        "files_count": files_count,
+        "files_count": str(files_count),
     }
 
 

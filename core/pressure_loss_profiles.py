@@ -459,6 +459,8 @@ def plot_pressure_loss_profiles(
     ax_pdc.tick_params(axis='y', labelcolor='#1e40af')
     ax_pdc.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
 
+    # Récupérer les handles et labels de la légende
+    handles_pdc, labels_pdc = ax_pdc.get_legend_handles_labels()
 
 
     # Configuration de l'axe secondaire (Pression)
