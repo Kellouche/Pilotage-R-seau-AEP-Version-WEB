@@ -65,9 +65,7 @@ def analyze_project(inp_path: str, mode: str = "standard") -> Dict[str, Any]:
             from core.epanet_interface import charger_reseau
             en = charger_reseau(inp_path_abs)
 
-            # Exécuter la simulation complète
-            en.open()
-            en.solveH()
+            # Exécuter la simulation complète (pas besoin d'open/solve explicites, the getters do it behind the scenes)
 
             # Récupérer les résultats de simulation
             pressures = en.getNodePressure()

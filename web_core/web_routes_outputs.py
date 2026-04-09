@@ -9,7 +9,9 @@ import zipfile
 from pathlib import Path
 
 from flask import jsonify, render_template, send_file, send_from_directory
+import threading
 
+output_generation_lock = threading.Lock()
 
 def register_outputs_routes(app):
     """Enregistre les routes d'accès aux outputs."""
@@ -403,44 +405,45 @@ def register_outputs_routes(app):
     def generate_map(project_id):
         """Générer la carte du réseau à la demande."""
         try:
-            from core.network_map import export_non_conformity_map
-            from core.epanet_interface import charger_reseau
-            
-            project_path = Path('projects') / project_id
-            inp_path = list(project_path.glob('data/*.inp'))[0]
-            
-            results_path = project_path / 'results.json'
-            if not results_path.exists():
-                return jsonify({'success': False, 'error': 'Résultats de simulation non trouvés'}), 404
-            
-            import json
-            with open(results_path, 'r', encoding='utf-8') as f:
-                results = json.load(f)
-            
-            # Try desktop_result.final_analysis first, then simulation.final_analysis
-            desktop_result = results.get('desktop_result', {})
-            final_analysis = desktop_result.get('final_analysis', {})
-            if not final_analysis:
-                sim_data = results.get('simulation', {})
-                final_analysis = sim_data.get('final_analysis', {})
-            
-            node_non_conformity = final_analysis.get('node_non_conformity', [])
-            
-            output_path = project_path / 'outputs' / 'cartes' / 'carte_reseau.png'
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            
-            map_path = export_non_conformity_map(
-                inp_path=str(inp_path),
-                node_non_conformity=node_non_conformity,
-                output_path=str(output_path),
-                title="Carte de non-conformité pression",
-                export_profile="MINIMAL",
-            )
-            
-            return jsonify({
-                'success': True,
-                'map_url': f'/outputs/{project_id}/cartes/carte_reseau.png',
-            })
+            with output_generation_lock:
+                from core.network_map import export_non_conformity_map
+                from core.epanet_interface import charger_reseau
+                
+                project_path = Path('projects') / project_id
+                inp_path = list(project_path.glob('data/*.inp'))[0]
+                
+                results_path = project_path / 'results.json'
+                if not results_path.exists():
+                    return jsonify({'success': False, 'error': 'Résultats de simulation non trouvés'}), 404
+                
+                import json
+                with open(results_path, 'r', encoding='utf-8') as f:
+                    results = json.load(f)
+                
+                # Try desktop_result.final_analysis first, then simulation.final_analysis
+                desktop_result = results.get('desktop_result', {})
+                final_analysis = desktop_result.get('final_analysis', {})
+                if not final_analysis:
+                    sim_data = results.get('simulation', {})
+                    final_analysis = sim_data.get('final_analysis', {})
+                
+                node_non_conformity = final_analysis.get('node_non_conformity', [])
+                
+                output_path = project_path / 'outputs' / 'cartes' / 'carte_reseau.png'
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                
+                map_path = export_non_conformity_map(
+                    inp_path=str(inp_path),
+                    node_non_conformity=node_non_conformity,
+                    output_path=str(output_path),
+                    title="Carte de non-conformité pression",
+                    export_profile="MINIMAL",
+                )
+                
+                return jsonify({
+                    'success': True,
+                    'map_url': f'/outputs/{project_id}/cartes/carte_reseau.png',
+                })
             
         except Exception as e:
             import traceback
@@ -450,43 +453,44 @@ def register_outputs_routes(app):
     def generate_curves(project_id):
         """Générer les courbes de performance à la demande."""
         try:
-            from core.performance_curves import export_pressure_velocity_curves
-            
-            project_path = Path('projects') / project_id
-            inp_path = list(project_path.glob('data/*.inp'))[0]
-            
-            results_path = project_path / 'results.json'
-            if not results_path.exists():
-                return jsonify({'success': False, 'error': 'Résultats de simulation non trouvés'}), 404
-            
-            import json
-            with open(results_path, 'r', encoding='utf-8') as f:
-                results = json.load(f)
-            
-            sim_data = results.get('simulation', {})
-            config = results.get('config', {})
-            
-            output_dir = project_path / 'outputs' / 'courbes' / 'pression_vitesse'
-            output_dir.mkdir(parents=True, exist_ok=True)
-            
-            curves_summary = export_pressure_velocity_curves(
-                inp_path=str(inp_path),
-                pump_id=config.get('pump_id'),
-                mode_pompe=config.get('mode_pompe', 'speed'),
-                consigne=config.get('consigne', 1.0),
-                scenario_name=config.get('scenario', 'normal'),
-                seuil_min=config.get('seuil', 15.0),
-                seuil_max=config.get('seuil_max', 50.0),
-                seuil_vitesse_min=config.get('seuil_vitesse_min', 0.3),
-                seuil_vitesse_max=config.get('seuil_vitesse_max', 2.0),
-                output_dir=str(output_dir),
-                time_step_s=config.get('time_step_s', 0),
-            )
-            
-            return jsonify({
-                'success': True,
-                'curves_dir': f'/outputs/{project_id}/courbes/pression_vitesse',
-            })
+            with output_generation_lock:
+                from core.performance_curves import export_pressure_velocity_curves
+                
+                project_path = Path('projects') / project_id
+                inp_path = list(project_path.glob('data/*.inp'))[0]
+                
+                results_path = project_path / 'results.json'
+                if not results_path.exists():
+                    return jsonify({'success': False, 'error': 'Résultats de simulation non trouvés'}), 404
+                
+                import json
+                with open(results_path, 'r', encoding='utf-8') as f:
+                    results = json.load(f)
+                
+                sim_data = results.get('simulation', {})
+                config = results.get('config', {})
+                
+                output_dir = project_path / 'outputs' / 'courbes' / 'pression_vitesse'
+                output_dir.mkdir(parents=True, exist_ok=True)
+                
+                curves_summary = export_pressure_velocity_curves(
+                    inp_path=str(inp_path),
+                    pump_id=config.get('pump_id'),
+                    mode_pompe=config.get('mode_pompe', 'speed'),
+                    consigne=config.get('consigne', 1.0),
+                    scenario_name=config.get('scenario', 'normal'),
+                    seuil_min=config.get('seuil', 15.0),
+                    seuil_max=config.get('seuil_max', 50.0),
+                    seuil_vitesse_min=config.get('seuil_vitesse_min', 0.3),
+                    seuil_vitesse_max=config.get('seuil_vitesse_max', 2.0),
+                    output_dir=str(output_dir),
+                    time_step_s=config.get('time_step_s', 0),
+                )
+                
+                return jsonify({
+                    'success': True,
+                    'curves_dir': f'/outputs/{project_id}/courbes/pression_vitesse',
+                })
             
         except Exception as e:
             import traceback
