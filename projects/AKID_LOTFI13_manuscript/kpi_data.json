@@ -1,0 +1,73 @@
+{
+  "kpis": {
+    "non_conformity_pressure": {
+      "name": "Non-Conformity Pressure Rate",
+      "description": "Percentage of simulation time where pressure exceeds thresholds",
+      "unit": "%",
+      "value": 57.43034055727554,
+      "nodes_total": 646,
+      "nodes_non_conform": 371,
+      "worst_node": "BD1339",
+      "worst_pressure": -3.94,
+      "pressure_min": -3.94,
+      "pressure_max": 33.18
+    },
+    "non_conformity_velocity": {
+      "name": "Non-Conformity Velocity Rate",
+      "description": "Percentage of links with velocity outside acceptable range",
+      "unit": "%",
+      "value": 76.47058823529412,
+      "links_non_conform": 494
+    },
+    "pressure_statistics": {
+      "name": "Pressure Statistics",
+      "mean": 20.27270041309274,
+      "median": 20.654587745666504,
+      "stdev": 6.974480774168636,
+      "min": 0.0,
+      "max": 34.27486801147461,
+      "count": 646
+    },
+    "velocity_statistics": {
+      "name": "Velocity Statistics (Critical Nodes)",
+      "mean": 0.788,
+      "median": 0.74,
+      "stdev": 0.32461258961003553,
+      "min": 0.41,
+      "max": 1.34
+    },
+    "critical_pressure_statistics": {
+      "name": "Pressure at Critical Nodes",
+      "mean": 35.739,
+      "median": 37.485,
+      "stdev": 6.322899211947353,
+      "min": 27.18,
+      "max": 42.98
+    },
+    "network_status": {
+      "name": "Overall Network Status",
+      "overall_status": "CRITIQUE",
+      "pressure_status": "CRITIQUE",
+      "velocity_status": "CRITIQUE",
+      "critical_issues": 371,
+      "warnings": 494
+    },
+    "decision_confidence": {
+      "name": "Decision Confidence Score",
+      "description": "Multi-agent decision confidence based on data quality",
+      "value": 34.0,
+      "level": "low"
+    }
+  },
+  "computation_timestamp": "2026-04-05T22:21:30.960487",
+  "data_sources": [
+    "projects/AKID_LOTFI13-Base/results.json",
+    "projects/AKID_LOTFI13-Base/reports/rapports/decision_report_2026-03-31.txt",
+    "projects/AKID_LOTFI13-Base/outputs/courbes/pression_vitesse/*.csv"
+  ],
+  "software_versions": {
+    "python": "3.10+",
+    "epanet": "2.0+",
+    "hydroilot": "1.0.0"
+  }
+}

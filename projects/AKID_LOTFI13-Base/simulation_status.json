@@ -7,7 +7,7 @@
       "name": "AKID_LOTFI13-Base",
       "inp_path": "projects\\AKID_LOTFI13-Base\\data\\AKID LOTFI13-Base.inp",
       "mode": "web_aligned_desktop",
-      "timestamp": "2026-04-09T23:40:47.549205",
+      "timestamp": "2026-04-10T00:22:41.957913",
       "scenario": "NORMAL",
       "inp_mtime": 1775770443.734748
     },
@@ -34133,7 +34133,7 @@
           }
         ]
       },
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-09T23-40-47.json",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
       "critical_paths_analysis": null
     },
     "visualizations": {
@@ -34245,12 +34245,12 @@
         "branches": "N/A"
       },
       "curves_dir": "N/A",
-      "decision_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_report_2026-04-09.txt",
-      "tech_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\technique_2026-04-09.log",
-      "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-09.log",
-      "synthesis_report": "projects\\AKID_LOTFI13-Base\\outputs\\reports\\synthesis_2026-04-09.txt",
-      "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-09.txt",
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-09T23-40-47.json",
+      "decision_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_report_2026-04-10.txt",
+      "tech_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\technique_2026-04-10.log",
+      "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-10.log",
+      "synthesis_report": "projects\\AKID_LOTFI13-Base\\outputs\\reports\\synthesis_2026-04-10.txt",
+      "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-10.txt",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
       "generated_time_series_curves": {
         "pressure_time_series": "projects\\AKID_LOTFI13-Base\\outputs\\courbes\\pression_vitesse\\pressure_time_series.png",
         "velocity_time_series": "projects\\AKID_LOTFI13-Base\\outputs\\courbes\\pression_vitesse\\velocity_time_series.png",
@@ -34268,17 +34268,17 @@
       "consigne": "N/A (pilotage pompe non applicable)",
       "critical_hour": "H+9.00 h",
       "procedure": false,
-      "decision_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_report_2026-04-09.txt",
-      "tech_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\technique_2026-04-09.log",
-      "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-09.log",
-      "synthesis_report": "projects\\AKID_LOTFI13-Base\\outputs\\reports\\synthesis_2026-04-09.txt",
+      "decision_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_report_2026-04-10.txt",
+      "tech_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\technique_2026-04-10.log",
+      "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-10.log",
+      "synthesis_report": "projects\\AKID_LOTFI13-Base\\outputs\\reports\\synthesis_2026-04-10.txt",
       "map_current": "projects\\AKID_LOTFI13-Base\\outputs\\cartes\\non_conformites.png",
       "map_future": "projects\\AKID_LOTFI13-Base\\outputs\\cartes\\recommandations.png",
       "map_branches": "N/A",
       "future_inp": "projects\\AKID_LOTFI13-Base\\data\\AKID LOTFI13-Base_future_pilotage.inp",
       "curves_dir": "N/A",
       "zone_balance_nodes_csv": "N/A",
-      "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-09.txt",
+      "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-10.txt",
       "decision_data_readiness": {
         "status": "indicatif_uniquement",
         "required_inputs": [
@@ -34870,7 +34870,7 @@
           }
         ]
       },
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-09T23-40-47.json",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
       "pumping_context": {
         "mode": "gravitaire",
         "has_pump_in_model": false,
@@ -270341,7 +270341,7 @@
               "severity": 1189,
               "pressure_instruction": "Sous-pression critique sur BD1339 (-3.9m) | → Réseau sans pompe pilotable: traiter par organes de régulation (PRV/PSV)",
               "energy_instruction": "Vitesse élevée sur 6 tronçon(s) | → Risque d'usure/coup de bélier - lisser les transitions | → Réseau gravitaire: optimiser sectorisation et vannes de régulation | Vitesse faible sur 488 tronçon(s) | → Risque de stagnation - planifier rinçage | → Réseau gravitaire: vérifier pente et purge automatique",
-              "maintenance_instruction": "Vérifier vannes/clapets sur secteur BD2407, BD1308 ; Recherche de futes sur zone en sous-pression ; Planifier rinçage sectoriel sur tronçons à faible vitesse ; Vérifier état canalisations sur tronçons à vitesse élevée",
+              "maintenance_instruction": "Vérifier vannes/clapets sur secteur BD2479, BD2478 ; Recherche de futes sur zone en sous-pression ; Planifier rinçage sectoriel sur tronçons à faible vitesse ; Vérifier état canalisations sur tronçons à vitesse élevée",
               "priority_nodes": {
                 "under_pressure": [
                   "BD1339",

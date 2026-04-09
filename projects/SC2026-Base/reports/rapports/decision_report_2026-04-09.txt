@@ -1,0 +1,261 @@
+========================================================================
+Simulation Multi-Agents
+Programme: HydroPilot Multi-Agents AEP
+Auteur: Dr Kellouche Abdelhakim
+Usage: Exploitation terrain et aide à la décision en conduite
+Date: 2026-04-09
+Heure: 23:01:18
+Nom du réseau: SC2026-Base
+Scénario: NORMAL
+========================================================================
+Paramètres appliqués:
+- Profil: DOMESTIQUE
+- Mode pompe: speed
+- Pression min/max: 20.0 / 70.0 m
+- Vitesse min/max: 0.3 / 2.0 m/s
+- Pas de temps: 3600 s (1.00 h)
+- Max tours: 5
+- Seuils récurrence P/E/V: 30.0 / 30.0 / 30.0
+- Comparatif: all
+- Courbes: ignorées
+- Audit hydraulique: effectué
+
+[2026-04-09 23:01:18] Décision exploitant
+Réseau: projects\SC2026-Base\data\SC2026-Base.inp
+Itération retenue: 1
+Verdict final: ALERTE
+Verdict global: ALERTE
+Consigne retenue: N/A (pilotage pompe non applicable)
+Nœud focus: wNode_7 (9.08 m)
+Heure critique: H+10.00 h
+Couverture simulation: 25 pas (valides=25, invalides=0, non conformes=13)
+Procédure déclenchée: NON
+Critère de déclenchement: taux global=52.0% (seuil P>=3000%, E>=3000%)
+Statut qualification donnees: indicatif_uniquement
+Contexte hydraulique: gravitaire (pompage_modele_inp=NON, pompage_documente_hors_modele=NON)
+Disponibilité données pompage: debit_entrant=MANQUANT, courbe_pompe=MANQUANT/N.A.
+Données pompage manquantes: Aucune
+Bornes métier débit entrant (m3/h): min=0.0, max=1000000.0
+Traçabilité débit entrant validé: points_valides=0, points_utilises=0, points_rejetes_hors_bornes=0
+Chroniques et profils pris en compte:
+- Série temporelle de pression (au moins 3 points): MANQUANT (0 point(s))
+- Série temporelle de débit entrant: MANQUANT (0 point(s))
+- Profil horaire de demande: OK (patterns INP: OUI)
+Données minimales manquantes:
+- Série temporelle de pression (>= 3 points)
+- Série temporelle de débit entrant
+Confiance décision multi-agents: score=34.0/100, niveau=low
+Contradictions détectées: 0 (conflit_global=NON)
+Liste < min: 1_11 (11.23 m), 1_13 (12.13 m), 1_258 (9.00 m), 1_951 (9.95 m), 2_258 (6.48 m), 2_3214 (4.91 m), 2_32514 (6.33 m), 2_7412 (4.84 m), 2_951 (8.07 m), 2_963 (8.05 m), 2_9631 (9.09 m), 3_512 (6.94 m), 3_8524 (10.61 m), 3259 (10.65 m), GD03PP (7.60 m), GD1049 (8.36 m), GD1052 (7.33 m), GD1053 (7.81 m), GD1054 (8.54 m), GD1055 (9.64 m), GD1056 (8.83 m), GD1057 (9.06 m), GD1058 (10.00 m), GD1059 (9.86 m), GD1060 (9.80 m), GD1061 (9.73 m), GD1063 (7.60 m), GD1064 (7.89 m), GD1065 (7.86 m), GD1066 (8.65 m), GD1067 (8.16 m), GD1068 (8.12 m), GD1069 (8.99 m), GD1070 (8.21 m), GD1071 (7.37 m), GD1072 (8.13 m), GD1073 (8.24 m), GD1074 (8.63 m), GD1075 (8.22 m), GD1076 (6.94 m), GD1077 (7.16 m), GD1078 (7.82 m), GD1079 (6.88 m), GD1080 (6.71 m), GD1081 (6.16 m), GD1082 (6.11 m), GD1083 (4.93 m), GD1084 (4.99 m), GD1085 (6.12 m), GD1086 (4.98 m), GD1089 (7.99 m), GD1091 (8.63 m), GD1092 (8.04 m), GD1093 (9.27 m), GD1094 (9.36 m), GD1095 (9.53 m), GD1096 (4.97 m), GD1097 (3.17 m), GD1098 (5.97 m), GD1099 (6.98 m), GD1100 (5.91 m), GD1101 (6.36 m), GD1125 (11.01 m), GD1126 (8.23 m), GD1140 (8.88 m), GD1143 (10.38 m), GD1145 (11.86 m), GD1146 (11.14 m), GD1147 (11.78 m), GD1148 (8.54 m), GD1149 (8.95 m), GD1150 (9.16 m), GD1151 (9.52 m), GD1152 (9.04 m), GD1153 (13.16 m), GD1154 (13.00 m), GD1155 (12.37 m), GD1156 (14.06 m), GD1157 (13.56 m), GD1158 (12.73 m), GD1198 (14.09 m), GD1199 (6.69 m), GD1200 (8.24 m), GD1201 (9.20 m), GD1202 (9.51 m), GD1203 (8.10 m), GD1204 (8.24 m), GD1205 (7.10 m), GD1206 (7.12 m), GD1208 (6.81 m), GD1209 (11.47 m), GD1210 (8.58 m), GD1211 (8.56 m), GD1214 (8.69 m), GD1215 (8.72 m), GD1216 (8.28 m), GD1217 (6.81 m), GD1218 (7.38 m), GD1219 (9.07 m), GD1220 (7.27 m), GD1222 (6.35 m), GD1338 (11.48 m), GD2417 (10.29 m), GD2860 (9.80 m), GD2861 (12.15 m), GD2862 (13.95 m), GD2863 (13.77 m), GD2864 (13.41 m), GD2865 (12.68 m), GD2866 (11.62 m), GD2868 (11.47 m), GD2870 (11.28 m), GD2871 (9.74 m), GD2872 (9.57 m), GD2875 (7.87 m), GD2876 (8.25 m), GD2877 (7.35 m), GD2879 (10.40 m), GD2880 (9.72 m), GD3475 (8.96 m), GD3488 (6.19 m), GD3489 (5.47 m), GD3491 (8.79 m), GD3493 (5.50 m), GD3494 (4.88 m), GD3495 (5.44 m), GD3497 (7.31 m), GD3498 (11.43 m), GD3500 (6.93 m), GD3501 (11.05 m), GD3502 (11.13 m), GD3503 (13.05 m), GD3504 (13.72 m), GD3506 (13.33 m), GD3507 (6.81 m), GD3511 (12.87 m), GD3512 (9.44 m), GD3513 (7.51 m), GD3519 (11.01 m), GD3521 (10.75 m), GD3522 (11.16 m), GD3532 (7.89 m), GD3533 (7.99 m), GD3543 (15.37 m), GD3545 (14.72 m), GD3546 (15.93 m), GD3547 (16.77 m), GD3550 (12.74 m), GD3551 (16.75 m), GD3553 (12.43 m), GD3557 (13.18 m), GD3561 (13.27 m), GD3562 (16.32 m), GD3563 (17.33 m), GD3564 (15.93 m), GD3565 (15.60 m), GD3566 (14.11 m), GD3567 (16.58 m), GD3568 (17.06 m), GD3569 (14.22 m), GD3570 (15.19 m), GD3571 (15.69 m), GD3572 (13.93 m), GD3573 (13.28 m), GD3574 (14.12 m), GD3575 (14.06 m), GD3576 (13.27 m), GD3577 (14.27 m), GD3578 (18.20 m), GD3594 (11.33 m), GD3595 (14.21 m), GD3597 (13.43 m), GD3599 (17.04 m), GD3600 (17.02 m), GD3601 (14.66 m), GD3602 (15.30 m), GD3603 (14.82 m), GD3604 (11.07 m), GD3605 (11.55 m), GD3606 (12.64 m), GD3607 (10.20 m), GD3608 (11.90 m), GD3609 (10.87 m), GD3610 (10.49 m), GD3611 (9.98 m), GD3612 (10.28 m), GD3613 (10.44 m), GD3614 (13.19 m), GD3615 (12.01 m), GD3616 (14.08 m), GD3617 (12.60 m), GD3618 (11.01 m), GD3619 (10.27 m), GD3620 (10.48 m), GD3621 (10.23 m), GD3622 (10.77 m), GD3623 (9.78 m), GD3624 (9.31 m), GD3625 (8.94 m), GD3626 (10.03 m), GD3627 (9.02 m), GD3628 (9.66 m), GD3629 (8.91 m), GD3630 (8.89 m), GD3631 (8.69 m), GD3632 (8.76 m), GD3633 (9.54 m), GD3634 (8.84 m), GD3635 (8.88 m), GD3636 (10.62 m), GD3637 (10.62 m), GD3638 (10.58 m), GD3639 (10.06 m), GD3640 (8.81 m), GD3642 (8.82 m), GD3643 (8.99 m), GD3644 (9.21 m), GD3645 (8.57 m), GD3646 (8.02 m), GD3649 (8.00 m), GD3650 (8.08 m), GD3651 (12.68 m), GD3652 (7.96 m), GD3653 (12.78 m), GD3654 (7.98 m), GD3655 (7.98 m), GD3656 (7.98 m), GD3657 (10.29 m), GD3658 (7.94 m), GD3659 (11.73 m), GD3660 (7.94 m), GD3661 (13.43 m), GD3664 (8.63 m), GD3665 (10.35 m), GD3666 (11.37 m), GD3667 (12.45 m), GD3668 (11.49 m), GD3669 (13.48 m), GD3670 (16.41 m), GD3671 (15.24 m), GD3672 (12.73 m), GD3673 (12.50 m), GD3674 (13.44 m), GD3675 (14.27 m), GD3676 (16.42 m), GD3677 (19.08 m), GD3678 (18.48 m), GD3679 (17.45 m), GD3680 (15.28 m), GD3681 (16.17 m), GD3682 (17.64 m), GD3683 (11.13 m), GD3684 (12.27 m), GD3686 (9.66 m), GD3687 (7.92 m), GD3688 (8.09 m), GD3689 (8.75 m), GD3690 (7.96 m), GD3691 (7.82 m), GD3692 (7.90 m), GD3693 (7.88 m), GD3694 (7.89 m), GD3696 (7.66 m), GD3697 (11.74 m), GD3698 (11.68 m), GD3699 (10.41 m), GD3700 (7.92 m), GD3701 (11.54 m), GD4300 (8.48 m), GD4301 (9.51 m), GD4302 (8.73 m), GD4303 (9.48 m), GD4304 (12.21 m), GD4305 (12.42 m), GD4306 (10.01 m), GD4308 (9.07 m), GD4309 (9.05 m), GD4328 (7.33 m), GD4329 (11.31 m), GD4331 (11.03 m), GD4334 (8.82 m), GD4335 (8.81 m), GD4336 (5.17 m), GD4337 (5.72 m), GD4339 (5.94 m), GD4340 (5.51 m), GD4508 (12.87 m), GD4509 (15.51 m), GD4514 (8.27 m), GD4515 (8.00 m), GD4516 (7.91 m), GD4517 (8.10 m), GD4520 (8.17 m), GD4521 (9.41 m), GD4534 (9.00 m), GD4850 (14.99 m), GD4851 (15.34 m), GD4853 (15.43 m), GD4854 (17.20 m), GD4855 (8.84 m), GD4856 (8.83 m), GD4857 (6.90 m), GD4858 (8.21 m), GD4859 (12.46 m), GD4860 (12.87 m), GD4861 (8.37 m), GD4862 (8.78 m), GD5043 (9.85 m), GD5044 (9.62 m), GD5052 (11.91 m), GD5055 (12.62 m), GD5056 (12.92 m), GD5058 (11.10 m), GD5063 (8.22 m), GD5064 (8.12 m), GD5065 (7.87 m), GD5066 (7.98 m), GD5067 (8.68 m), GD5106 (4.79 m), GD5222 (4.80 m), GD5224 (17.92 m), GD5228 (16.45 m), GD5232 (7.87 m), GD5233 (7.75 m), GD5235 (10.12 m), GD5236 (12.79 m), GD5246 (9.74 m), GD5248 (10.37 m), GD5268 (10.06 m), GD5269 (14.29 m), GD5270 (8.91 m), GD5749 (7.68 m), GD5750 (8.06 m), GD5751 (7.89 m), GD5863 (11.18 m), GD5864 (11.66 m), GD5877 (10.25 m), GD6093 (9.34 m), GD6094 (9.32 m), GD6257 (5.42 m), GD6258 (5.42 m), GD6505 (13.41 m), GD6510 (13.12 m), GD6511 (12.91 m), GD6512 (8.14 m), wNode_1 (5.32 m), wNode_2 (4.49 m), wNode_6 (10.25 m), wNode_7 (10.71 m)
+Liste > max: Aucun
+Carte actuelle: non_conformites.png
+Carte future: recommandations.png
+INP futur simulé: SC2026-Base_future_pilotage.inp
+Suivi noeuds zone balance: N/A
+Journal audit décision: decision_audit_2026-04-09T23-01-18.json
+
+Indicateurs non-conformité pression:
+- Max: 52.0%, nombre d'occurrences: 13
+- Min: 0.0%, nombre d'occurrences: 0
+- Moyen: 32.2%
+
+Indicateurs non-conformité vitesse:
+- Max: 100.0%, nombre d'occurrences: 25
+- Min: 0.0%, nombre d'occurrences: 0
+- Moyen: 71.6%
+
+Aide données minimales (définitions et fichiers à préparer):
+- Série temporelle de pression (>= 3 points): Mesures de pression horodatées sur un ou plusieurs nœuds pour caler/qualifier la décision.
+  -> À préparer: projects/<projet>/inputs/daily/pressure_timeseries.csv
+- Série temporelle de débit entrant: Mesures de débit d'alimentation (entrée réservoir/station) horodatées.
+  -> À préparer: projects/<projet>/inputs/daily/inlet_flow_timeseries.csv
+Gabarits prêts: config/scenario_template.json et config/rules_minimum_decision.json
+
+Actions classées par horizon:
+- Immédiat 0-24h: 6 action(s)
+  - Sous-pression sur GD1097: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.
+  - Stagnation instantanée sur 3_512: lancer une purge ciblée et vérifier les organes de secteur.
+  - Sous-pression sur GD1097: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+  - Sous-pression sur wNode_2: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+  - Sous-pression sur GD5106: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+- Court terme 1-7j: 11 action(s)
+  - Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.
+  - wNode_2: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  - wNode_1: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  - GD6512: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  - GD6511: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+- Structurel >7j: 4 action(s)
+  - Couloir de GD1097: déficit 16.83 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  - Couloir de wNode_2: déficit 15.51 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  - Couloir de GD5106: déficit 15.21 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  - Couloir de GD5222: déficit 15.20 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+
+Actions traçables (preuve -> action -> impact):
+- Agent: Agent Pression
+  Action: Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.
+  Horizon: court_terme_1_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+- Agent: Agent Hydraulicien
+  Action: Couloir de GD1097: déficit 16.83 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  Horizon: structurel_plus_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des branches critiques issue du croisement temporel-spatial. | Segment prioritaire identifié: N/A.
+  Impact attendu: Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.
+- Agent: Agent Hydraulicien
+  Action: Couloir de wNode_2: déficit 15.51 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  Horizon: structurel_plus_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des branches critiques issue du croisement temporel-spatial. | Segment prioritaire identifié: N/A.
+  Impact attendu: Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.
+- Agent: Agent Hydraulicien
+  Action: Couloir de GD5106: déficit 15.21 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  Horizon: structurel_plus_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des branches critiques issue du croisement temporel-spatial. | Segment prioritaire identifié: N/A.
+  Impact attendu: Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.
+- Agent: Agent Hydraulicien
+  Action: Couloir de GD5222: déficit 15.20 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+  Horizon: structurel_plus_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des branches critiques issue du croisement temporel-spatial. | Segment prioritaire identifié: N/A.
+  Impact attendu: Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.
+- Agent: Agent Pression
+  Action: wNode_2: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  Horizon: court_terme_1_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+- Agent: Agent Pression
+  Action: wNode_1: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  Horizon: court_terme_1_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+- Agent: Agent Pression
+  Action: GD6512: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  Horizon: court_terme_1_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+- Agent: Agent Pression
+  Action: GD6511: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+  Horizon: court_terme_1_7j
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+- Agent: Agent Pression
+  Action: Sous-pression sur GD1097: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.
+  Horizon: immediat_0_24h
+  Seuil: seuils pression/vitesse + récurrence
+  Preuves: Analyse des non-conformités de pression au pas critique. | Nœuds persistants sous/sur pression identifiés.
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+
+Comparatif actuel vs futur (simulation INP futur):
+Nombre de simulations futures testées: 1
+Variante retenue: Variante 1 - Pilotage Hydraulique
+Pression non-conformité (%):
+- Max: actuel 52.0 | futur 36.0 | gain +16.0 pts
+- Min: actuel 0.0 | futur 0.0 | gain +0.0 pts
+- Moyen: actuel 32.2 | futur 10.7 | gain +21.4 pts
+Vitesse non-conformité (%):
+- Max: actuel 100.0 | futur 100.0 | gain +0.0 pts
+- Min: actuel 0.0 | futur 0.0 | gain +0.0 pts
+- Moyen: actuel 71.6 | futur 73.1 | gain -1.5 pts
+Statut amélioration: OUI
+
+Actions appliquées dans l'INP futur:
+- Exploitation sectorisée: multiplicateur global de demande réglé à 0.92 (écrêtage pointe).
+- GD1041: programmation horaire vanne virtuelle (OUVERT en pointe 08:00, FERMÉ hors pointe dès 14:00).
+- GD1042: programmation horaire vanne virtuelle (OUVERT en pointe 08:00, FERMÉ hors pointe dès 14:00).
+
+Constat des agents sur les variantes:
+- Coordinateur: 1 propositions reçues de 1 agent(s), 1 variante(s) construite(s).
+- Coordinateur: 1 propositions reçues, 1 variante(s) construite(s).
+
+--- Variante 1 - Pilotage Hydraulique (gain: 3.7, compat: 1.0) ---
+  [hydraulique] flow_rebalance: Demande réduite à 92% (modération légère)
+
+- Agent Pression/Énergie: Variante 1 - Pilotage Hydraulique apporte une amélioration globale (pression améliorée (+21.4 pts), vitesse dégradée (-1.5 pts)).
+
+Décision du coordinateur: [indicatif_uniquement] Priorité immédiate: traiter sous-pression GD1097, wNode_2, GD5106. En exploitation: appliquer consigne graduelle, vérifier organes terrain et intervenir sur les plages critiques.
+
+Plages horaires pointe de soutirage (sous-pression):
+- Pointe 1: H+8.00 -> H+14.00 (durée 6 h 00 mn), nœuds affectés: GD6512, GD5751, GD5750, GD5749, GD5233, écart max: 16.83 m sous le seuil min 20.0 m
+- Pointe 2: H+18.00 -> H+23.00 (durée 5 h 00 mn), nœuds affectés: GD5106, GD6512, GD5751, GD5750, GD5749, écart max: 9.96 m sous le seuil min 20.0 m
+
+Échange multi-agents (salle d'exploitation):
+- Coordinateur: Lecture inventaire reseau: noeuds=423 (jonctions=421, reservoirs=2, baches=0), liens=462 (conduites=462, vannes=0, pilotage=0).
+- Agent Pression: À H+10.00, je constate 4 nœud(s) en sous-pression et 0 nœud(s) en surpression au pas critique.
+- Agent Énergie: Je peux maintenir la consigne actuelle, avec adaptation horaire selon les pointes de soutirage.
+- Agent Pression: Côté vitesse, wNode_2 est sensible (H+0.00 -> H+24.00). On doit traiter simultanément pression et vitesse pour éviter l’usure/stagnation.
+- Agent Hydraulicien: Analyse de croisement: heure la plus critique H10.0 avec 349 nœud(s) en sous-pression, 0 en surpression, 237 problème(s) vitesse.
+- Agent Énergie: Consigne pour plage H0-H24: Vitesse faible sur 260 tronçon(s) | → Risque de stagnation - planifier rinçage | → Réseau gravitaire: vérifier pente et purge automatique
+- Coordinateur: Qualification des donnees: statut indicatif_uniquement. Donnees manquantes: pressure_timeseries_min_3_points, inlet_flow_timeseries.
+- Coordinateur: [indicatif_uniquement] Priorité immédiate: traiter sous-pression GD1097, wNode_2, GD5106. En exploitation: appliquer consigne graduelle, vérifier organes terrain et intervenir sur les plages critiques.
+
+Thèses techniques des agents (preuve -> action -> impact):
+- Agent Pression
+  Constat: Écart de pression observé: sous=4, sur=0, récurrence=52.0%.
+  Preuves:
+  - Analyse des non-conformités de pression au pas critique.
+  - Nœuds persistants sous/sur pression identifiés.
+  Proposition: Traiter en priorité les couloirs critiques avec réglage hydraulique et organes de régulation (PRV/PSV/booster selon le déficit ou l'excès).
+  Impact attendu: Réduction des écarts de pression et stabilisation du service.
+  Priorité: Haute
+- Agent Énergie
+  Constat: Stratégie énergétique stable; anomalies vitesse détectées (basse=100, haute=0).
+  Preuves:
+  - Lecture des plages horaires de vitesse hors-seuil.
+  - Évaluation de la stabilité de la consigne de pompage.
+  Proposition: Appliquer un pilotage adaptatif horaire (rampe + seuil de reprise) pour limiter sur-vitesse, stagnation et usure des équipements.
+  Impact attendu: Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation.
+  Priorité: Haute
+- Agent Hydraulicien
+  Constat: Croisement temporel-spatial: 0 segment(s) critique(s), 25 heure(s) sensible(s), chute max 0.00 m.
+  Preuves:
+  - Analyse des branches critiques issue du croisement temporel-spatial.
+  - Segment prioritaire identifié: N/A.
+  Proposition: Prioriser les interventions de sectorisation et de régulation hydraulique sur les couloirs à plus forte chute de pression.
+  Impact attendu: Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.
+  Priorité: Moyenne
+- Coordinateur
+  Constat: Statut de décision: indicatif_uniquement. Conflit pression/énergie présent sur certaines plages critiques.
+  Preuves:
+  - Confrontation des thèses Pression et Énergie.
+  - Validation des priorités par les indicateurs agrégés.
+  Proposition: [indicatif_uniquement] Priorité immédiate: traiter sous-pression GD1097, wNode_2, GD5106. En exploitation: appliquer consigne graduelle, vérifier organes terrain et intervenir sur les plages critiques.
+  Impact attendu: Plan d'action défendable techniquement et exploitable sur le terrain.
+  Priorité: Haute
+
+Lecture des graphes par les agents:
+- Aucune remarque graphique disponible.
+
+Plan conjoint - recommandations techniques:
+- Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.
+- Couloir de GD1097: déficit 16.83 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+- Couloir de wNode_2: déficit 15.51 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+- Couloir de GD5106: déficit 15.21 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+- Couloir de GD5222: déficit 15.20 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.
+- wNode_2: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+- wNode_1: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+- GD6512: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+- GD6511: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.
+- Exploitation sectorisée: multiplicateur global de demande réglé à 0.92 (écrêtage pointe).
+- GD1041: programmation horaire vanne virtuelle (OUVERT en pointe 08:00, FERMÉ hors pointe dès 14:00).
+- GD1042: programmation horaire vanne virtuelle (OUVERT en pointe 08:00, FERMÉ hors pointe dès 14:00).
+
+Plan conjoint - consignes exploitation:
+- Sous-pression sur GD1097: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.
+- Lancer un contrôle fuite prioritaire sur le secteur et réduire temporairement les usages non critiques.
+- Reconfigurer ponctuellement la sectorisation (basculement/isolement) pour soutenir la zone basse.
+- Stagnation instantanée sur 3_512: lancer une purge ciblée et vérifier les organes de secteur.
+- Sous-pression sur GD1097: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+- Sous-pression sur wNode_2: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+- Sous-pression sur GD5106: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+- Sous-pression sur GD5222: lancer recherche de fuite, vérifier vannes/clapets et prioriser l’alimentation du secteur en pointe.
+- wNode_2: planifier un rinçage ciblé (H+0.00 -> H+24.00) sur les plages de basse vitesse.
+- wNode_1: planifier un rinçage ciblé (H+0.00 -> H+24.00) sur les plages de basse vitesse.
+- GD6512: planifier un rinçage ciblé (H+0.00 -> H+24.00) sur les plages de basse vitesse.
+- GD6511: planifier un rinçage ciblé (H+0.00 -> H+24.00) sur les plages de basse vitesse.

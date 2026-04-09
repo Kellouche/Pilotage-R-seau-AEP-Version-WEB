@@ -1251,20 +1251,79 @@
                 const getOrderAndUtility = (name) => {
                     const n = (name || '').toLowerCase();
                     const rules = [
-                        { order: 1, match: () => n.includes('carte reseau'), utility: 'Vue globale du réseau.' },
-                        { order: 7, match: () => n.includes('comparatif pressions'), utility: 'Classement pressions par nœud.' },
-                        { order: 8, match: () => n.includes('comparatif vitesses'), utility: 'Classement vitesses par conduite.' },
-                        { order: 9, match: () => n.includes('top noeuds'), utility: 'Top nœuds sous-pression.' },
-                        { order: 10, match: () => n.includes('desequilibre'), utility: 'Diagnostic pression/vitesse.' },
-                        { order: 12, match: () => n.includes('non conformites'), utility: 'Zones hors seuil.' },
-                        { order: 13, match: () => n.includes('recommandations'), utility: 'Actions suggérées.' },
-                        { order: 14, match: () => n.includes('pressure time'), utility: ' Évolution pression.' },
+                        { order: 1, match: () => n.includes('carte reseau'), utility: 'Vue globale du réseau et points de livraison.' },
+                        { order: 2, match: () => n.includes('profil chute pression'), utility: 'Profil hydraulique le long des chemins critiques.' },
+                        { order: 3, match: () => n.includes('branches critiques'), utility: 'Cartographie des corridors hydrauliques sous tension.' },
+                        { order: 4, match: () => n.includes('croisement temporel spatial'), utility: 'Analyse croisée de la persistance des anomalies.' },
+                        { order: 5, match: () => n.includes('comparatif vitesses'), utility: 'Classement des tronçons par vitesse d\'écoulement.' },
+                        { order: 6, match: () => n.includes('equilibre zones'), utility: 'Bilan de l\'équilibre pression/vitesse par zone.' },
+                        { order: 7, match: () => n.includes('comparatif pressions'), utility: 'Classement des nœuds par niveau de pression.' },
+                        { order: 8, match: () => n.includes('top noeuds'), utility: 'Focus sur les nœuds présentant les pires déficits.' },
+                        { order: 9, match: () => n.includes('desequilibre'), utility: 'Diagnostic global du déséquilibre pression/vitesse.' },
+                        { order: 10, match: () => n.includes('non conformites'), utility: 'Répartition géographique des non-conformités.' },
+                        { order: 11, match: () => n.includes('recommandations'), utility: 'Cartographie des interventions proposées par les agents.' },
+                        { order: 12, match: () => n.includes('pressure time'), utility: 'Évolution temporelle des pressions aux points critiques.' },
+                        { order: 13, match: () => n.includes('velocity time'), utility: 'Évolution temporelle des vitesses dans les conduites clés.' },
+                        { order: 14, match: () => n.includes('bilan energetique') || n.includes('pumping'), utility: 'Analyse de l\'efficacité énergétique et pompage.' },
                     ];
                     for (const r of rules) {
                         if (r.match()) return r;
                     }
                     return { order: 999, utility: 'Visualisation.' };
                 };
+
+                figures = figures.map(fig => {
+                    const info = getOrderAndUtility(fig.name);
+                    return { ...fig, order: info.order, utility: info.utility };
+                }).sort((a, b) => {
+                    if (a.order !== b.order) return a.order - b.order;
+                    return (a.name || '').localeCompare(b.name || '');
+                });
+
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                const header = document.createElement('h6');
+                header.innerHTML = `<i class="fas fa-list-ol me-2"></i>Parcours de Lecture Recommandé <span class="badge bg-primary ms-2">${figures.length}</span>`;
+                section.appendChild(header);
+
+                const orderedGrid = document.createElement('div');
+                orderedGrid.className = 'figure-grid';
+
+                figures.forEach(fig => {
+                    const item = document.createElement('div');
+                    item.className = 'figure-item';
+                    item.style.cursor = 'pointer';
+                    const orderBadge = fig.order < 999 ? `<span class="badge bg-secondary ms-2">#${fig.order}</span>` : '';
+                    const imgSrc = `/outputs/${projectId}/${fig.path}`;
+                    item.innerHTML = `
+                        <div class="figure-canvas">
+                            <img class="figure-img" src="${imgSrc}" alt="${fig.name}" loading="lazy" onerror="console.error('Failed to load image:', '${imgSrc}'); this.style.display='none';">
+                            <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
+                        </div>
+                        <div class="figure-title">${fig.name}${orderBadge}</div>
+                        <div class="figure-utility">Utilité : ${fig.utility}</div>
+                    `;
+                    const img = item.querySelector('.figure-img');
+                    if (img) {
+                        img.addEventListener('load', () => autoCropImageElement(img));
+                        if (img.complete) {
+                            autoCropImageElement(img);
+                        }
+                    }
+                    item.addEventListener('click', () => {
+                        openFigureModal(fig);
+                    });
+                    orderedGrid.appendChild(item);
+                });
+
+                section.appendChild(orderedGrid);
+                grid.appendChild(section);
+            } catch (error) {
+                console.error('Erreur chargement figures:', error);
+                const figuresGrid = document.getElementById('figuresGrid');
+                if (figuresGrid) figuresGrid.innerHTML = `<div class="alert alert-danger">Erreur: ${error.message}</div>`;
+            }
+        }
 
                 figures = figures.map(fig => {
                     const info = getOrderAndUtility(fig.name);
