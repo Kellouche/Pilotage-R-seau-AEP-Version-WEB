@@ -7,16 +7,7 @@
         let cachedDailyInputBounds = null;
         let cachedDailyInputUnits = null;
         let cachedCriticalPaths = null;
-        let criticalPathMapOverviewState = {
-            scale: 1,
-            translateX: 0,
-            translateY: 0,
-            minX: 0,
-            minY: 0,
-            width: 1200,
-            height: 420
-        };
-        let criticalPathMapZoomState = {
+        let criticalPathMapState = {
             scale: 1,
             translateX: 0,
             translateY: 0,
@@ -256,10 +247,7 @@
                         clearInterval(simulationPolling);
                         document.getElementById('simRunningBlock').style.display = 'none';
                         
-                        // Redirect to results page with showReport parameter to display modal
-                        const resultsUrl = `/simulation/${projectId}?showReport=true`;
-                        window.location.href = resultsUrl;
-                        return;
+                        // Afficher l'onglet Résultats et son contenu
                         document.querySelectorAll('#mainTabs .nav-link').forEach(tab => tab.classList.remove('active'));
                         document.getElementById('results-tab').classList.add('active');
                         document.getElementById('configPane').style.display = 'none';
@@ -278,20 +266,18 @@
                         }, 500);
                     } else if (data.status === 'error') {
                         clearInterval(simulationPolling);
-                        const errText = fixMojibake(data.error || 'Erreur inconnue');
-                        document.getElementById('simStatusText').textContent = 'Erreur: ' + errText;
+                        document.getElementById('simStatusText').textContent = 'Erreur: ' + (data.error || 'Erreur inconnue');
                     } else {
                         const progress = data.progress || 0;
                         document.getElementById('simProgressBar').style.width = progress + '%';
                         document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
-                        const statusMessage = fixMojibake(data.message || 'Simulation en cours...');
-                        document.getElementById('simStatusText').textContent = statusMessage;
+                        document.getElementById('simStatusText').textContent = data.message || 'Simulation en cours...';
                         
                         if (data.mode) {
                             const modeClass = data.mode === 'INDICATIF' ? 'indicatif' : 'decisionnel';
                             const modeText = data.mode === 'INDICATIF' ? 'INDICATIF (non décisionnel)' : 'DÉCISIONNEL';
-                            const profileName = fixMojibake(document.getElementById('demandProfile').selectedOptions[0].text || 'Non spécifié');
-                            const scenarioName = fixMojibake(document.getElementById('scenario').selectedOptions[0].text || 'Non spécifié');
+                            const profileName = document.getElementById('demandProfile').selectedOptions[0].text || 'Non spécifié';
+                            const scenarioName = document.getElementById('scenario').selectedOptions[0].text || 'Non spécifié';
                             
                             document.getElementById('simulationModeIndicator').innerHTML = 
                                 `<div class="mode-badge ${modeClass}">Simulation lancée en mode ${modeText}</div>
@@ -311,83 +297,9 @@
 
         let resultsLoadAttempts = 0;
         const MAX_RESULTS_LOAD_ATTEMPTS = 6;
-        let outputsGenerated = {}; // Track which outputs have been generated
-
-        // Check if outputs (cartes, courbes) exist and generate if needed
-        async function ensureOutputsGenerated() {
-            try {
-                // Check if files exist using the correct path format: /outputs/PROJECT_ID/cartes/carte_reseau.png
-                const checkMap = await fetch(`/outputs/${projectId}/cartes/carte_reseau.png`);
-                const hasMaps = checkMap.ok;
-                
-                // Check if curves exist
-                const checkCurves = await fetch(`/outputs/${projectId}/courbes/pression_vitesse/desequilibre_pression_vitesse.png`);
-                const hasCurves = checkCurves.ok;
-                
-                console.log('[DEBUG] ensureOutputsGenerated - hasMaps:', hasMaps, 'hasCurves:', hasCurves);
-                
-                if (!hasMaps || !hasCurves) {
-                    // Show generation message
-                    document.getElementById('loadingResultsBlock').innerHTML = 
-                        '<div class="text-center"><div class="spinner-border text-primary mb-3" role="status"></div>' +
-                        '<p>Génération des cartes et courbes en cours...</p></div>';
-                    document.getElementById('loadingResultsBlock').style.display = 'block';
-                    
-                    // Generate outputs in background
-                    if (!hasMaps) {
-                        console.log('[DEBUG] Generating map...');
-                        fetch(`/generate_map/${projectId}`).catch(e => console.warn('Map generation failed:', e));
-                    }
-                    if (!hasCurves) {
-                        console.log('[DEBUG] Generating curves...');
-                        fetch(`/generate_curves/${projectId}`).catch(e => console.warn('Curves generation failed:', e));
-                    }
-                    
-                    // Wait for generation to complete
-                    await new Promise(r => setTimeout(r, 3000));
-                    return true;
-                }
-            } catch (e) {
-                console.warn('Could not check/generate outputs:', e);
-            }
-            return false;
-        }
-
-        async function openEpanetReportModal(silent = false) {
-            try {
-                const reportResponse = await fetch(`/projects/${projectId}/outputs/logs/epanet_simulation.rpt`);
-                if (!reportResponse.ok) {
-                    if (!silent) {
-                        alert('Rapport EPANET introuvable. Lancez une simulation pour le générer.');
-                    }
-                    return;
-                }
-                const reportContent = await reportResponse.text();
-                const reportContentEl = document.getElementById('epanetReportContent');
-                if (reportContentEl) {
-                    reportContentEl.textContent = reportContent;
-                    if (typeof reportOriginalContent !== 'undefined') {
-                        reportOriginalContent = reportContent;
-                    }
-                    if (typeof setReportLang === 'function') {
-                        setReportLang(reportCurrentLang || 'fr');
-                    }
-                    const modalEl = document.getElementById('epanetReportModal');
-                    if (modalEl) {
-                        const modal = new bootstrap.Modal(modalEl);
-                        modal.show();
-                    }
-                }
-            } catch (e) {
-                if (!silent) {
-                    alert('Erreur lors du chargement du rapport EPANET.');
-                }
-            }
-        }
 
         async function loadResults(options = {}) {
             const retry = options.retry !== false;
-            console.log('[DEBUG] loadResults called, retry:', retry);
             try {
                 // Afficher le loader pendant le chargement
                 document.getElementById('noResultsBlock').style.display = 'none';
@@ -395,18 +307,7 @@
                 document.getElementById('loadingResultsBlock').style.display = 'block';
                 
                 const response = await fetch(`/get_project_results/${projectId}`);
-                console.log('[DEBUG] loadResults response status:', response.status);
-                if (response.status === 202) {
-                    document.getElementById('loadingResultsBlock').style.display = 'none';
-                    document.getElementById('noResultsBlock').style.display = 'block';
-                    if (retry && resultsLoadAttempts < MAX_RESULTS_LOAD_ATTEMPTS) {
-                        resultsLoadAttempts += 1;
-                        setTimeout(() => loadResults({ retry: true }), 800 * resultsLoadAttempts);
-                    }
-                    return;
-                }
                 if (!response.ok) {
-                    console.error('[DEBUG] loadResults: response not ok, status:', response.status);
                     if (response.status === 404) {
                         document.getElementById('loadingResultsBlock').style.display = 'none';
                         document.getElementById('noResultsBlock').style.display = 'block';
@@ -419,14 +320,12 @@
                     throw new Error('Erreur HTTP: ' + response.status);
                 }
                 const results = await response.json();
-                console.log('[DEBUG] loadResults: got results, keys:', Object.keys(results));
 
                 if (results.error) {
-                    const errorText = fixMojibake(results.error);
-                    console.error('Erreur chargement résultats:', errorText);
+                    console.error('Erreur chargement résultats:', results.error);
                     document.getElementById('loadingResultsBlock').style.display = 'none';
                     document.getElementById('noResultsBlock').style.display = 'block';
-                    alert('Erreur lors du chargement des résultats: ' + errorText);
+                    alert('Erreur lors du chargement des résultats: ' + results.error);
                     return;
                 }
 
@@ -446,17 +345,6 @@
                     return;
                 }
                 resultsLoadAttempts = 0;
-
-                // Check if outputs need to be generated (first visit)
-                const outputsGeneratedNow = await ensureOutputsGenerated();
-                
-                // If outputs were just generated, reload results to get updated paths
-                if (outputsGeneratedNow) {
-                    const resultsReloaded = await fetch(`/get_project_results/${projectId}`);
-                    if (resultsReloaded.ok) {
-                        Object.assign(results, await resultsReloaded.json());
-                    }
-                }
 
                 document.getElementById('loadingResultsBlock').style.display = 'none';
                 document.getElementById('noResultsBlock').style.display = 'none';
@@ -539,26 +427,12 @@
                     summary.links_non_conform || '-';
                 
                 displayAgentActions(results);
+                loadKPIDetails(results);
                 renderKpiDashboard(results);
                 loadParamsUsed(results);
                 loadCriticalPaths(results);
                 loadFigures();
                 loadReports();
-
-                // Show EPANET report modal only AFTER a new simulation completes, not on page load
-                // Use URL parameter to detect if we just completed a simulation
-                const urlParams = new URLSearchParams(window.location.search);
-                const showReport = urlParams.get('showReport');
-                
-                console.log('[DEBUG] loadResults - showReport URL param:', showReport);
-                
-                if (showReport === 'true') {
-                    const newUrl = window.location.pathname + window.location.hash;
-                    window.history.replaceState({}, document.title, newUrl);
-                    await openEpanetReportModal(true);
-                } else {
-                    console.log('[DEBUG] No new simulation completed, skipping modal');
-                }
 
                 // Ne pas forcer le basculement automatique vers l'onglet Résultats
                 // L'utilisateur peut naviguer manuellement entre les onglets
@@ -1031,7 +905,7 @@
             const timeStepS = parseFloat(params.time_step_s || 0);
             const timeStepLabel = timeStepS > 0 ?
                  `${timeStepS.toFixed(0)} s (${(timeStepS / 3600).toFixed(2)} h)`
-                : 'INP (pas de temps du modèle)';
+                : 'Pas de temps par défaut';
 
             const lines = [
                 ['Profil', params.profile ?? 'N/A'],
@@ -1042,8 +916,6 @@
                 ['Pas de temps', timeStepLabel],
                 ['Max tours', params.max_rounds ?? 'N/A'],
                 ['Seuils récurrence P/E/V', `${params.seuil_recurrence_pression ?? 'N/A'} / ${params.seuil_recurrence_energie ?? 'N/A'} / ${params.seuil_recurrence_vitesse ?? 'N/A'}`],
-                ['Comparatif', params.comparatif_scope ?? 'N/A'],
-                ['Courbes', params.skip_courbes ? 'ignorées' : 'générées'],
                 ['Audit hydraulique', params.skip_audit_hydraulique ? 'ignoré' : 'effectué'],
             ];
 
@@ -1059,332 +931,96 @@
 
         async function loadFigures() {
             try {
-                const grid = document.getElementById('figuresGrid');
-                grid.innerHTML = '';
-                
-                // First, add the critical paths map (at the top)
-                try {
-                    console.log('Loading critical paths map...');
-                    // Use cached network data if available, otherwise fetch
-                    let networkData = null;
-                    if (typeof cachedNetworkData !== 'undefined' && cachedNetworkData !== null) {
-                        networkData = cachedNetworkData;
-                    } else {
-                        const networkResp = await fetch(`/network_data/${projectId}`);
-                        networkData = await networkResp.json();
-                        // Cache for future use
-                        cachedNetworkData = networkData;
-                    }
-                    // Check if we have valid network data
-                    if (!networkData || !networkData.success || !networkData.nodes || networkData.nodes.length === 0) {
-                        throw new Error('Invalid network data received');
-                    }
-                    // Extract raw coordinates
-                    const rawNodes = networkData.nodes.map(n => ({
-                        id: n.id,
-                        x: parseFloat(n.x),
-                        y: parseFloat(n.y)
-                    }));
-                    // Compute bounding box
-                    const xs = rawNodes.map(n => n.x);
-                    const ys = rawNodes.map(n => n.y);
-                    const minX = Math.min(...xs);
-                    const maxX = Math.max(...xs);
-                    const minY = Math.min(...ys);
-                    const maxY = Math.max(...ys);
-                    const rangeX = maxX - minX;
-                    const rangeY = maxY - minY;
-                    // Canvas dimensions
-                    const width = 1200;
-                    const height = 500;
-                    const padding = 50;
-                    let scaleX = 1, scaleY = 1;
-                    if (rangeX > 0) scaleX = (width - 2 * padding) / rangeX;
-                    if (rangeY > 0) scaleY = (height - 2 * padding) / rangeY;
-                    const scale = Math.min(scaleX, scaleY);
-                    // Compute display coordinates
-                    const nodesById = {};
-                    rawNodes.forEach(n => {
-                        const dispX = padding + (n.x - minX) * scale;
-                        const dispY = padding + (n.y - minY) * scale;
-                        nodesById[n.id] = {x: dispX, y: dispY};
-                    });
-                    // Fetch critical paths data
-                    const pathsResp = await fetch(`/get_critical_paths_data/${projectId}`);
-                    const pathsData = await pathsResp.json();
-                    if (!pathsData.success) {
-                        throw new Error('Failed to fetch critical paths data: ' + (pathsData.error || ''));
-                    }
-                    const paths = pathsData.paths || [];
-
-                    console.log('Critical paths found:', paths.length);
-
-                    if (paths.length > 0) {
-                        // Create a new section for critical paths map
-                        const section = document.createElement('div');
-                        section.className = 'category-section';
-                        section.style.marginBottom = '20px';
-                        
-                        const categoryHeader = document.createElement('h6');
-                        categoryHeader.innerHTML = `<i class="fas fa-route me-2"></i>Cartes des Chemins Critiques <span class="badge bg-primary ms-2">${paths.length}</span>`;
-                        section.appendChild(categoryHeader);
-
-                        // Create container for the map (with legend)
-                        const mapContainer = document.createElement('div');
-                        mapContainer.style.position = 'relative';
-                        mapContainer.style.border = '2px solid #0d6efd';  // More visible border
-                        mapContainer.style.borderRadius = '8px';
-                        mapContainer.style.background = '#f8fafc';
-                        mapContainer.style.marginBottom = '1rem';
-                        mapContainer.style.minHeight = '500px';  // Ensure minimum height
-
-                        // Create SVG canvas
-                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                        svg.setAttribute('width', width.toString());
-                        svg.setAttribute('height', height.toString());
-                        svg.setAttribute('style', 'display: block; background: white;');
-                        mapContainer.appendChild(svg);
-
-                        // Draw background network links (light gray)
-                        if (networkData.links && networkData.links.length > 0) {
-                            networkData.links.forEach(link => {
-                                const fromNode = nodesById[link.from];
-                                const toNode = nodesById[link.to];
-                                if (fromNode && toNode) {
-                                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                                    line.setAttribute('x1', fromNode.x);
-                                    line.setAttribute('y1', fromNode.y);
-                                    line.setAttribute('x2', toNode.x);
-                                    line.setAttribute('y2', toNode.y);
-                                    line.setAttribute('stroke', '#e2e8f0');
-                                    line.setAttribute('stroke-width', '1');
-                                    svg.appendChild(line);
-                                }
-                            });
-                        }
-
-                        // Draw each critical path with color based on source count
-                        paths.forEach(p => {
-                            // Build polyline points from nodes
-                            let points = '';
-                            p.nodes.forEach((node, idx) => {
-                                const coord = nodesById[node.id];
-                                if (coord) {
-                                    points += `${coord.x},${coord.y} `;
-                                }
-                            });
-                            if (points.trim() === '') return;
-
-                            const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-                            polyline.setAttribute('points', points.trim());
-                            polyline.setAttribute('fill', 'none');
-                            // Color mapping: 1 source -> red, 2 -> orange, 3+ -> green
-                            let color = '#ff0000'; // red
-                            if (p.source_count === 2) {
-                                color = '#ffa500'; // orange
-                            } else if (p.source_count >= 3) {
-                                color = '#008000'; // green
-                            }
-                            polyline.setAttribute('stroke', color);
-                            polyline.setAttribute('stroke-width', '4');  // Thicker lines
-                            polyline.setAttribute('stroke-linecap', 'round');
-                            polyline.setAttribute('stroke-linejoin', 'round');
-                            // Add tooltip
-                            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                            title.textContent = `Chemin de ${p.nodes[0]} vers ${p.nodes[p.nodes.length-1]} (sources: ${p.source_count})`;
-                            polyline.appendChild(title);
-                            svg.appendChild(polyline);
-                        });
-
-                        // Add legend
-                        const legend = document.createElement('div');
-                        legend.innerHTML = `
-                            <div style="position: absolute; bottom: 20px; left: 20px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                                <div style="font-weight: bold; margin-bottom: 5px;">Légende:</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#ff0000;margin-right:5px; border-radius: 2px;"></span> 1 source (vulnérable)</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#ffa500;margin-right:5px; border-radius: 2px;"></span> 2 sources</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#008000;margin-right:5px; border-radius: 2px;"></span> 3+ sources (résilient)</div>
-                            </div>
-                        `;
-                        mapContainer.appendChild(legend);
-                        section.appendChild(mapContainer);
-                        grid.appendChild(section);
-                        console.log('Critical paths map added to grid');
-                    }
-                } catch (mapError) {
-                    console.error('Erreur chargement carte des chemins critiques:', mapError);
-                    // Silently fail, just don't add the map
-                }
-                
-                // Now load the original figures
                 const response = await fetch(`/get_outputs_list/${projectId}`);
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch outputs list: ${response.status}`);
-                }
                 const data = await response.json();
                 
-                console.log('get_outputs_list response:', data);
-                
-                // Support both old format (data.figures) and new format (data.cartes, data.courbes)
                 let figures = [];
                 if (data.figures && Array.isArray(data.figures)) {
                     figures = data.figures;
                 } else if (data.cartes || data.courbes) {
-                    // New format: combine cartes and courbes
                     figures = [...(data.cartes || []), ...(data.courbes || [])];
-                } else if (data.error) {
-                    throw new Error(`Server error: ${data.error}`);
                 }
                 
-                console.log('Figures found:', figures.length);
-                console.log('Cartes:', (data.cartes || []).map(f => f.path));
-                console.log('Courbes:', (data.courbes || []).map(f => f.path));
-
-                // Limiter à 1 seul graphe pour test
-                // figures = figures.slice(0, 1);
-
+                const grid = document.getElementById('figuresGrid');
+                if (!grid) return;
+                grid.innerHTML = '';
+                
                 if (figures.length === 0) {
-                    grid.innerHTML = '<div class="alert alert-warning">Aucune figure disponible</div>';
+                    grid.innerHTML = '<div class="alert alert-warning w-100">Aucune figure disponible pour cette simulation.</div>';
                     return;
                 }
 
-                const getOrderAndUtility = (name) => {
-                    const n = (name || '').toLowerCase();
-                    const rules = [
-                        { order: 1, match: () => n.includes('carte reseau'), utility: 'Vue globale du réseau et points de livraison.' },
-                        { order: 2, match: () => n.includes('profil chute pression'), utility: 'Profil hydraulique le long des chemins critiques.' },
-                        { order: 3, match: () => n.includes('branches critiques'), utility: 'Cartographie des corridors hydrauliques sous tension.' },
-                        { order: 4, match: () => n.includes('croisement temporel spatial'), utility: 'Analyse croisée de la persistance des anomalies.' },
-                        { order: 5, match: () => n.includes('comparatif vitesses'), utility: 'Classement des tronçons par vitesse d\'écoulement.' },
-                        { order: 6, match: () => n.includes('equilibre zones'), utility: 'Bilan de l\'équilibre pression/vitesse par zone.' },
-                        { order: 7, match: () => n.includes('comparatif pressions'), utility: 'Classement des nœuds par niveau de pression.' },
-                        { order: 8, match: () => n.includes('top noeuds'), utility: 'Focus sur les nœuds présentant les pires déficits.' },
-                        { order: 9, match: () => n.includes('desequilibre'), utility: 'Diagnostic global du déséquilibre pression/vitesse.' },
-                        { order: 10, match: () => n.includes('non conformites'), utility: 'Répartition géographique des non-conformités.' },
-                        { order: 11, match: () => n.includes('recommandations'), utility: 'Cartographie des interventions proposées par les agents.' },
-                        { order: 12, match: () => n.includes('pressure time'), utility: 'Évolution temporelle des pressions aux points critiques.' },
-                        { order: 13, match: () => n.includes('velocity time'), utility: 'Évolution temporelle des vitesses dans les conduites clés.' },
-                        { order: 14, match: () => n.includes('bilan energetique') || n.includes('pumping'), utility: 'Analyse de l\'efficacité énergétique et pompage.' },
-                    ];
-                    for (const r of rules) {
-                        if (r.match()) return r;
-                    }
-                    return { order: 999, utility: 'Visualisation.' };
-                };
+                const rules = [
+                    { pattern: 'Graphe_01', title: 'Graphe 01: Carte du Réseau de Distribution' },
+                    { pattern: 'Graphe_02', title: 'Graphe 02: Profil de Chute de Pression par Source' },
+                    { pattern: 'Graphe_03', title: 'Graphe 03: Analyse d’Impact des Branches Critiques' },
+                    { pattern: 'Graphe_04', title: 'Graphe 04: Croisement Temporel-Spatial des Anomalies' },
+                    { pattern: 'Graphe_05', title: 'Graphe 05: Comparatif des Vitesses Globales' },
+                    { pattern: 'Graphe_06', title: 'Graphe 06: Équilibre des Zones Hydrauliques' },
+                    { pattern: 'Graphe_07', title: 'Graphe 07: Comparatif des Pressions de Service' },
+                    { pattern: 'Graphe_08', title: 'Graphe 08: Topologie des Nœuds Critiques' },
+                    { pattern: 'Graphe_09', title: 'Graphe 09: Diagnostic des Déséquilibres de Flux' },
+                    { pattern: 'Graphe_10', title: 'Graphe 10: Cartographie des Non-Conformités' },
+                    { pattern: 'Graphe_11', title: 'Graphe 11: Recommandations et Actions Correctives' },
+                    { pattern: 'Graphe_12', title: 'Graphe 12: Évolution Temporelle de la Pression' },
+                    { pattern: 'Graphe_13', title: 'Graphe 13: Évolution Temporelle de la Vitesse' },
+                    { pattern: 'Graphe_14', title: 'Graphe 14: Bilan Énergétique et Pompage' },
+                    { pattern: 'heatmap_croisement', title: 'Analyse de Croisement Temporel-Spatial' }
+                ];
 
-                figures = figures.map(fig => {
-                    const info = getOrderAndUtility(fig.name);
-                    return { ...fig, order: info.order, utility: info.utility };
-                }).sort((a, b) => {
-                    if (a.order !== b.order) return a.order - b.order;
-                    return (a.name || '').localeCompare(b.name || '');
+                figures.sort((a, b) => {
+                    const idxA = rules.findIndex(r => a.name.includes(r.pattern));
+                    const idxB = rules.findIndex(r => b.name.includes(r.pattern));
+                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                    if (idxA !== -1) return -1;
+                    if (idxB !== -1) return 1;
+                    return a.name.localeCompare(b.name);
                 });
-
-                const section = document.createElement('div');
-                section.className = 'category-section';
-                const header = document.createElement('h6');
-                header.innerHTML = `<i class="fas fa-list-ol me-2"></i>Parcours de Lecture Recommandé <span class="badge bg-primary ms-2">${figures.length}</span>`;
-                section.appendChild(header);
-
-                const orderedGrid = document.createElement('div');
-                orderedGrid.className = 'figure-grid';
 
                 figures.forEach(fig => {
+                    const rule = rules.find(r => fig.name.includes(r.pattern));
+                    const displayTitle = rule ? rule.title : fig.name.replace(/_/g, ' ').replace('.png', '');
+                    
                     const item = document.createElement('div');
-                    item.className = 'figure-item';
-                    item.style.cursor = 'pointer';
-                    const orderBadge = fig.order < 999 ? `<span class="badge bg-secondary ms-2">#${fig.order}</span>` : '';
-                    const imgSrc = `/outputs/${projectId}/${fig.path}`;
-                    item.innerHTML = `
-                        <div class="figure-canvas">
-                            <img class="figure-img" src="${imgSrc}" alt="${fig.name}" loading="lazy" onerror="console.error('Failed to load image:', '${imgSrc}'); this.style.display='none';">
-                            <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
-                        </div>
-                        <div class="figure-title">${fig.name}${orderBadge}</div>
-                        <div class="figure-utility">Utilité : ${fig.utility}</div>
-                    `;
-                    const img = item.querySelector('.figure-img');
-                    if (img) {
-                        img.addEventListener('load', () => autoCropImageElement(img));
-                        if (img.complete) {
-                            autoCropImageElement(img);
-                        }
+                    if (fig.name.includes('Graphe_01') || fig.name.includes('heatmap')) {
+                        item.className = 'col-12 mb-4';
+                    } else {
+                        item.className = 'col-md-6 col-12 mb-4';
                     }
-                    item.addEventListener('click', () => {
-                        openFigureModal(fig);
-                    });
-                    orderedGrid.appendChild(item);
-                });
 
-                section.appendChild(orderedGrid);
-                grid.appendChild(section);
+                    item.innerHTML = `
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0 text-primary fw-bold text-uppercase" style="font-size: 0.82rem; letter-spacing: 0.5px;">${displayTitle}</h6>
+                                <div class="dropdown">
+                                    <button class="btn btn-link btn-sm text-muted p-0" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                        <li><a class="dropdown-item" href="#" onclick="openFigureInModal('${fig.url}', '${displayTitle}')"><i class="fas fa-expand me-2"></i>Agrandir</a></li>
+                                        <li><a class="dropdown-item" href="${fig.url}" download><i class="fas fa-download me-2"></i>Télécharger</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="#" onclick="openStyleCustomizer('${fig.url}', '${fig.name}')"><i class="fas fa-print me-2"></i>Export Publication</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="card-body p-0 position-relative" style="min-height: 320px; background: #fafafa;">
+                                <img src="${fig.url}?v=${Date.now()}" class="img-fluid w-100 h-100" style="object-fit: contain; cursor: pointer; display: block;" 
+                                     onclick="openFigureInModal('${fig.url}', '${displayTitle}')" 
+                                     alt="${displayTitle}"
+                                     onload="this.nextElementSibling.style.display='none'">
+                                <div class="placeholder-overlay position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(item);
+                });
             } catch (error) {
                 console.error('Erreur chargement figures:', error);
-                const figuresGrid = document.getElementById('figuresGrid');
-                if (figuresGrid) figuresGrid.innerHTML = `<div class="alert alert-danger">Erreur: ${error.message}</div>`;
+                document.getElementById('figuresGrid').innerHTML = `<div class="alert alert-danger w-100">Erreur lors de la récupération des graphiques : ${error.message}</div>`;
             }
-        }
-
-                figures = figures.map(fig => {
-                    const info = getOrderAndUtility(fig.name);
-                    return { ...fig, order: info.order, utility: info.utility };
-                }).sort((a, b) => {
-                    if (a.order !== b.order) return a.order - b.order;
-                    return (a.name || '').localeCompare(b.name || '');
-                });
-
-                const section = document.createElement('div');
-                section.className = 'category-section';
-                const header = document.createElement('h6');
-                header.innerHTML = `<i class="fas fa-list-ol me-2"></i>Parcours de Lecture Recommandé <span class="badge bg-primary ms-2">${figures.length}</span>`;
-                section.appendChild(header);
-
-                const orderedGrid = document.createElement('div');
-                orderedGrid.className = 'figure-grid';
-
-                figures.forEach(fig => {
-                    const item = document.createElement('div');
-                    item.className = 'figure-item';
-                    item.style.cursor = 'pointer';
-                    const orderBadge = fig.order < 999 ? `<span class="badge bg-secondary ms-2">#${fig.order}</span>` : '';
-                    // Use correct path format: /outputs/PROJECT_ID/path/to/file
-                    const imgSrc = `/outputs/${projectId}/${fig.path}`;
-                    item.innerHTML = `
-                        <div class="figure-canvas">
-                            <img class="figure-img" src="${imgSrc}" alt="${fig.name}" loading="lazy" onerror="console.error('Failed to load image:', '${imgSrc}'); this.style.display='none';">
-                            <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
-                        </div>
-                        <div class="figure-title">${fig.name}${orderBadge}</div>
-                        <div class="figure-utility">Utilité : ${fig.utility}</div>
-                    `;
-                    const img = item.querySelector('.figure-img');
-                    if (img) {
-                        img.addEventListener('load', () => autoCropImageElement(img));
-                        if (img.complete) {
-                            autoCropImageElement(img);
-                        }
-                    }
-                    item.addEventListener('click', () => {
-                        openFigureModal(fig);
-                    });
-                    orderedGrid.appendChild(item);
-                });
-
-                section.appendChild(orderedGrid);
-                grid.appendChild(section);
-            } catch (error) {
-                console.error('Erreur chargement figures:', error);
-                console.error('Project ID:', projectId);
-                console.error('Figures data:', figures);
-                const grid = document.getElementById('figuresGrid');
-                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}. Vérifiez la console pour plus de détails.</div>`;
-            }
-        }
-
-        // Fallback function (kept for compatibility)
-        async function loadFiguresOriginal() {
-            // This is now just a wrapper that calls loadFigures (which already includes original figures)
-            await loadFigures();
         }
 
         function autoCropImageElement(img) {
@@ -1458,7 +1094,6 @@
                 reports.forEach(report => {
                     const item = document.createElement('div');
                     item.className = 'report-item';
-                    item.style.cursor = 'pointer';
                     item.innerHTML = `
                         <div>
                             <div class="report-name">${report.name}</div>
@@ -1466,9 +1101,6 @@
                         </div>
                         <span class="report-badge ${report.kind}">${report.kind.toUpperCase()}</span>
                     `;
-                    item.onclick = () => {
-                        window.location.href = report.view_url;
-                    };
                     list.appendChild(item);
                 });
             } catch (error) {
@@ -1476,7 +1108,7 @@
             }
         }
 
-        async function loadCriticalPaths(results) {
+        function loadCriticalPaths(results) {
             const decisionIntel = results.decision_intelligence || {};
             const criticalPathsAnalysis = decisionIntel.critical_paths_analysis;
             const contentDiv = document.getElementById('criticalPathsContent');
@@ -1494,46 +1126,10 @@
                 return;
             }
             
-            // Fetch prioritized list from new endpoint
-            let prioritizedList = [];
-            try {
-                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
-                const listData = await listResp.json();
-                if (listData.success && listData.items) {
-                    prioritizedList = listData.items;
-                }
-            } catch (e) {
-                console.error('Erreur chargement liste prioritaires:', e);
-                // Fallback: use all keys from criticalPathsAnalysis
-                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
-                    id: leaf,
-                    leaf: leaf,
-                    source: data.source,
-                    label: `${data.source || 'Inconnu'} → ${leaf}`,
-                    path: { source: data.source, leaf: leaf, nodes: [], source_count: 1 }
-                }));
-            }
-            
-            // Sort by source_count ascending (more vulnerable first), then by path length ascending
-            prioritizedList.sort((a, b) => {
-                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
-                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
-            });
-            
-            // Create a map from leaf to analysis data for quick lookup
-            const analysisMap = criticalPathsAnalysis;
-            
             let html = '<div class="row">';
-            let pathIndex = 1;
             
-            // Iterate over prioritized list, not over all analysis entries
-            for (const item of prioritizedList) {
-                const leaf = item.leaf;
-                const pathData = analysisMap[leaf];
-                if (!pathData) {
-                    // This path is in the prioritized list but not in the analysis? Skip.
-                    continue;
-                }
+            let pathIndex = 1;
+            for (const [targetNode, pathData] of Object.entries(criticalPathsAnalysis)) {
                 const source = pathData.source || 'Inconnu';
                 const pathLengthKm = ((pathData.path_length_m || 0) / 1000).toFixed(2);
                 const totalHeadLoss = (pathData.total_head_loss_m || 0).toFixed(2);
@@ -1546,7 +1142,7 @@
                 html += '<div class="card border-danger">';
                 html += `<div class="card-header bg-danger text-white">
                             <h6 class="mb-0">
-                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${leaf}
+                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${targetNode}
                             </h6>
                          </div>`;
                 html += '<div class="card-body">';
@@ -2286,18 +1882,8 @@
             return cachedNetworkData;
         }
 
-        function fixMojibake(text) {
-            if (typeof text !== 'string') return text;
-            if (!/[ÃÂâ�]/.test(text)) return text;
-            try {
-                return decodeURIComponent(escape(text));
-            } catch (e) {
-                return text;
-            }
-        }
-
         function escapeHtml(text) {
-            return String(fixMojibake(text ?? ''))
+            return String(text ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -2305,54 +1891,55 @@
                 .replace(/'/g, '&#039;');
         }
 
-        function updateCriticalPathMapTransform(state, transformGroupId) {
-            const transformGroup = document.getElementById(transformGroupId);
-            if (!transformGroup || !state) return;
+        function updateCriticalPathMapTransform() {
+            const transformGroup = document.getElementById('criticalPathMapTransform');
+            if (!transformGroup) return;
             transformGroup.setAttribute(
                 'transform',
-                `translate(${state.translateX} ${state.translateY}) scale(${state.scale})`
+                `translate(${criticalPathMapState.translateX} ${criticalPathMapState.translateY}) scale(${criticalPathMapState.scale})`
             );
         }
 
-        function fitCriticalPathMapToViewport(state, viewportId, transformGroupId) {
-            const viewport = document.getElementById(viewportId);
-            if (!viewport || !state) return;
+        function fitCriticalPathMapToViewport() {
+            const svg = document.getElementById('criticalPathSvg');
+            const viewport = document.getElementById('criticalPathViewport');
+            if (!svg || !viewport) return;
 
             const viewportWidth = Math.max(viewport.clientWidth || 1200, 200);
             const viewportHeight = Math.max(viewport.clientHeight || 420, 200);
             const padding = 24;
-            const boundsWidth = Math.max(state.width || 1, 1);
-            const boundsHeight = Math.max(state.height || 1, 1);
+            const boundsWidth = Math.max(criticalPathMapState.width || 1, 1);
+            const boundsHeight = Math.max(criticalPathMapState.height || 1, 1);
             const scaleX = (viewportWidth - 2 * padding) / boundsWidth;
             const scaleY = (viewportHeight - 2 * padding) / boundsHeight;
-            state.scale = Math.max(0.2, Math.min(scaleX, scaleY, 3));
-            state.translateX = ((viewportWidth - boundsWidth * state.scale) / 2) - (state.minX * state.scale);
-            state.translateY = ((viewportHeight - boundsHeight * state.scale) / 2) - (state.minY * state.scale);
-            updateCriticalPathMapTransform(state, transformGroupId);
+            criticalPathMapState.scale = Math.max(0.2, Math.min(scaleX, scaleY, 3));
+            criticalPathMapState.translateX = ((viewportWidth - boundsWidth * criticalPathMapState.scale) / 2) - (criticalPathMapState.minX * criticalPathMapState.scale);
+            criticalPathMapState.translateY = ((viewportHeight - boundsHeight * criticalPathMapState.scale) / 2) - (criticalPathMapState.minY * criticalPathMapState.scale);
+            updateCriticalPathMapTransform();
         }
 
         function zoomCriticalPathMap(factor) {
-            const viewport = document.getElementById('criticalPathViewportZoom');
+            const viewport = document.getElementById('criticalPathViewport');
             if (!viewport) return;
             const rect = viewport.getBoundingClientRect();
             const centerX = rect.width / 2;
             const centerY = rect.height / 2;
-            const prevScale = criticalPathMapZoomState.scale;
+            const prevScale = criticalPathMapState.scale;
             const nextScale = Math.max(0.2, Math.min(prevScale * factor, 12));
-            const worldX = (centerX - criticalPathMapZoomState.translateX) / prevScale;
-            const worldY = (centerY - criticalPathMapZoomState.translateY) / prevScale;
-            criticalPathMapZoomState.scale = nextScale;
-            criticalPathMapZoomState.translateX = centerX - worldX * nextScale;
-            criticalPathMapZoomState.translateY = centerY - worldY * nextScale;
-            updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
+            const worldX = (centerX - criticalPathMapState.translateX) / prevScale;
+            const worldY = (centerY - criticalPathMapState.translateY) / prevScale;
+            criticalPathMapState.scale = nextScale;
+            criticalPathMapState.translateX = centerX - worldX * nextScale;
+            criticalPathMapState.translateY = centerY - worldY * nextScale;
+            updateCriticalPathMapTransform();
         }
 
         function resetCriticalPathMapView() {
-            fitCriticalPathMapToViewport(criticalPathMapZoomState, 'criticalPathViewportZoom', 'criticalPathMapTransformZoom');
+            fitCriticalPathMapToViewport();
         }
 
         function setupCriticalPathMapInteractions() {
-            const viewport = document.getElementById('criticalPathViewportZoom');
+            const viewport = document.getElementById('criticalPathViewport');
             if (!viewport || viewport.dataset.bound === 'true') return;
 
             viewport.addEventListener('wheel', (event) => {
@@ -2360,39 +1947,39 @@
                 const rect = viewport.getBoundingClientRect();
                 const pointerX = event.clientX - rect.left;
                 const pointerY = event.clientY - rect.top;
-                const prevScale = criticalPathMapZoomState.scale;
+                const prevScale = criticalPathMapState.scale;
                 const factor = event.deltaY < 0 ? 1.12 : (1 / 1.12);
                 const nextScale = Math.max(0.2, Math.min(prevScale * factor, 12));
-                const worldX = (pointerX - criticalPathMapZoomState.translateX) / prevScale;
-                const worldY = (pointerY - criticalPathMapZoomState.translateY) / prevScale;
-                criticalPathMapZoomState.scale = nextScale;
-                criticalPathMapZoomState.translateX = pointerX - worldX * nextScale;
-                criticalPathMapZoomState.translateY = pointerY - worldY * nextScale;
-                updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
+                const worldX = (pointerX - criticalPathMapState.translateX) / prevScale;
+                const worldY = (pointerY - criticalPathMapState.translateY) / prevScale;
+                criticalPathMapState.scale = nextScale;
+                criticalPathMapState.translateX = pointerX - worldX * nextScale;
+                criticalPathMapState.translateY = pointerY - worldY * nextScale;
+                updateCriticalPathMapTransform();
             }, { passive: false });
 
             viewport.addEventListener('pointerdown', (event) => {
-                criticalPathMapZoomState.isDragging = true;
-                criticalPathMapZoomState.dragStartX = event.clientX;
-                criticalPathMapZoomState.dragStartY = event.clientY;
-                criticalPathMapZoomState.dragOriginX = criticalPathMapZoomState.translateX;
-                criticalPathMapZoomState.dragOriginY = criticalPathMapZoomState.translateY;
+                criticalPathMapState.isDragging = true;
+                criticalPathMapState.dragStartX = event.clientX;
+                criticalPathMapState.dragStartY = event.clientY;
+                criticalPathMapState.dragOriginX = criticalPathMapState.translateX;
+                criticalPathMapState.dragOriginY = criticalPathMapState.translateY;
                 viewport.style.cursor = 'grabbing';
                 viewport.setPointerCapture(event.pointerId);
             });
 
             viewport.addEventListener('pointermove', (event) => {
-                if (!criticalPathMapZoomState.isDragging) return;
-                criticalPathMapZoomState.translateX = criticalPathMapZoomState.dragOriginX + (event.clientX - criticalPathMapZoomState.dragStartX);
-                criticalPathMapZoomState.translateY = criticalPathMapZoomState.dragOriginY + (event.clientY - criticalPathMapZoomState.dragStartY);
-                updateCriticalPathMapTransform(criticalPathMapZoomState, 'criticalPathMapTransformZoom');
+                if (!criticalPathMapState.isDragging) return;
+                criticalPathMapState.translateX = criticalPathMapState.dragOriginX + (event.clientX - criticalPathMapState.dragStartX);
+                criticalPathMapState.translateY = criticalPathMapState.dragOriginY + (event.clientY - criticalPathMapState.dragStartY);
+                updateCriticalPathMapTransform();
             });
 
             const stopDrag = (event) => {
-                if (criticalPathMapZoomState.isDragging && event.pointerId !== undefined && viewport.hasPointerCapture(event.pointerId)) {
+                if (criticalPathMapState.isDragging && event.pointerId !== undefined && viewport.hasPointerCapture(event.pointerId)) {
                     viewport.releasePointerCapture(event.pointerId);
                 }
-                criticalPathMapZoomState.isDragging = false;
+                criticalPathMapState.isDragging = false;
                 viewport.style.cursor = 'grab';
             };
 
@@ -2402,9 +1989,8 @@
         }
 
         function printCriticalPathMap() {
-            const svgOverview = document.getElementById('criticalPathSvgOverview');
-            const svgZoom = document.getElementById('criticalPathSvgZoom');
-            if (!svgOverview || !svgZoom) return;
+            const svg = document.getElementById('criticalPathSvg');
+            if (!svg) return;
             const popup = window.open('', '_blank', 'width=1200,height=800');
             if (!popup) return;
             popup.document.write(`
@@ -2414,16 +2000,7 @@
                     </head>
                     <body style="margin:0;padding:20px;font-family:Arial,sans-serif;background:#fff;">
                         <h3 style="margin-bottom:16px;">Carte du chemin critique</h3>
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                            <div>
-                                <div style="font-size:12px;color:#555;margin-bottom:6px;">Vue globale</div>
-                                ${svgOverview.outerHTML}
-                            </div>
-                            <div>
-                                <div style="font-size:12px;color:#555;margin-bottom:6px;">Zoom chemin critique</div>
-                                ${svgZoom.outerHTML}
-                            </div>
-                        </div>
+                        ${svg.outerHTML}
                     </body>
                 </html>
             `);
@@ -2433,7 +2010,7 @@
         }
 
         function downloadCriticalPathMapPng() {
-            const svg = document.getElementById('criticalPathSvgZoom');
+            const svg = document.getElementById('criticalPathSvg');
             if (!svg) return;
             const serializer = new XMLSerializer();
             const svgString = serializer.serializeToString(svg);
@@ -2457,12 +2034,11 @@
             img.src = url;
         }
 
-        
         function renderCriticalPathMap(pathKey, pathData) {
+            const svg = document.getElementById('criticalPathSvg');
             const summary = document.getElementById('criticalPathMapSummary');
-            const transformOverview = document.getElementById('criticalPathMapTransformOverview');
-            const transformZoom = document.getElementById('criticalPathMapTransformZoom');
-            if (!transformOverview || !transformZoom || !cachedNetworkData || !pathData) return;
+            const transformGroup = document.getElementById('criticalPathMapTransform');
+            if (!svg || !transformGroup || !cachedNetworkData || !pathData) return;
 
             const nodes = cachedNetworkData.nodes || [];
             const links = cachedNetworkData.links || [];
@@ -2477,149 +2053,54 @@
             const pathLinkIds = new Set(segments.map(seg => String(seg.pipe_id || '')));
             const bottleneckId = String(pathData.bottleneck_pipe || '');
 
-            const placeLabels = (labelNodes) => {
-                const occupied = [];
-                const labels = [];
-                const fontSize = 12;
-                const charWidth = 6.5;
-                const padding = 2;
-                const offsets = [
-                    [10, -10],
-                    [10, 12],
-                    [-60, -10],
-                    [-60, 12],
-                    [12, 0],
-                    [-70, 0],
-                    [0, -14],
-                    [0, 16],
-                ];
+            let markup = '';
+            const renderedNodes = [];
+            links.forEach(link => {
+                const fromNode = nodeMap.get(String(link.from));
+                const toNode = nodeMap.get(String(link.to));
+                if (!fromNode || !toNode) return;
+                const isOnPath = pathLinkIds.has(String(link.id));
+                const isBottleneck = bottleneckId && String(link.id) === bottleneckId;
+                const stroke = isBottleneck ? '#ffc107' : (isOnPath ? '#dc3545' : '#cbd5e1');
+                const width = isBottleneck ? 8 : (isOnPath ? 5 : 2);
+                const opacity = isOnPath || isBottleneck ? 0.95 : 0.7;
+                markup += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"></line>`;
+                renderedNodes.push(fromNode, toNode);
+            });
 
-                const intersects = (a, b) => (
-                    a.x < b.x + b.w &&
-                    a.x + a.w > b.x &&
-                    a.y < b.y + b.h &&
-                    a.y + a.h > b.y
-                );
-
-                labelNodes.forEach(node => {
-                    const text = String(node.id || '');
-                    if (!text) return;
-                    const width = Math.max(20, text.length * charWidth);
-                    const height = fontSize + padding;
-                    let placed = false;
-
-                    const tryPlace = (x, y) => {
-                        const rect = { x, y: y - height, w: width, h: height };
-                        const collision = occupied.some(o => intersects(rect, o));
-                        if (!collision) {
-                            occupied.push(rect);
-                            labels.push({ x, y, text });
-                            placed = true;
-                        }
-                    };
-
-                    offsets.forEach(([dx, dy]) => {
-                        if (placed) return;
-                        tryPlace(node.x + dx, node.y + dy);
-                    });
-
-                    if (!placed) {
-                        for (let r = 20; r <= 120 && !placed; r += 10) {
-                            for (let a = 0; a < 360 && !placed; a += 45) {
-                                const rad = (a * Math.PI) / 180;
-                                tryPlace(node.x + r * Math.cos(rad), node.y + r * Math.sin(rad));
-                            }
-                        }
-                    }
-                });
-
-                return labels;
-            };
-
-            const buildMarkup = (showLabels) => {
-                let markup = '';
-                const renderedNodes = [];
-                const labelNodes = [];
-                links.forEach(link => {
-                    const fromNode = nodeMap.get(String(link.from));
-                    const toNode = nodeMap.get(String(link.to));
-                    if (!fromNode || !toNode) return;
-                    const isOnPath = pathLinkIds.has(String(link.id));
-                    const isBottleneck = bottleneckId && String(link.id) === bottleneckId;
-                    const stroke = isBottleneck ? '#ffc107' : (isOnPath ? '#dc3545' : '#cbd5e1');
-                    const width = isBottleneck ? 8 : (isOnPath ? 5 : 2);
-                    const opacity = isOnPath || isBottleneck ? 0.95 : 0.7;
-                    markup += `<line x1="${fromNode.x}" y1="${fromNode.y}" x2="${toNode.x}" y2="${toNode.y}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"></line>`;
-                    renderedNodes.push(fromNode, toNode);
-                });
-
-                nodes.forEach(node => {
-                    const nodeId = String(node.id);
-                    const isOnPath = pathNodeIds.includes(nodeId);
-                    const isSource = nodeId === String(pathData.source || '');
-                    const isTarget = nodeId === String(pathData.target || pathKey || '');
-                    const fill = isSource ? '#0d6efd' : (isTarget ? '#dc3545' : (isOnPath ? '#f97316' : '#64748b'));
-                    const radius = isSource || isTarget ? 8 : (isOnPath ? 6 : 3.5);
-                    markup += `<circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"></circle>`;
-                    if (showLabels && (isOnPath || isSource || isTarget)) {
-                        labelNodes.push({ id: nodeId, x: Number(node.x), y: Number(node.y) });
-                    }
-                });
-
-                if (showLabels && labelNodes.length) {
-                    const labels = placeLabels(labelNodes);
-                    labels.forEach(label => {
-                        markup += `<text x="${label.x}" y="${label.y}" font-size="12" fill="#0f172a">${escapeHtml(label.text)}</text>`;
-                    });
+            nodes.forEach(node => {
+                const nodeId = String(node.id);
+                const isOnPath = pathNodeIds.includes(nodeId);
+                const isSource = nodeId === String(pathData.source || '');
+                const isTarget = nodeId === String(pathData.target || pathKey || '');
+                const fill = isSource ? '#0d6efd' : (isTarget ? '#dc3545' : (isOnPath ? '#f97316' : '#64748b'));
+                const radius = isSource || isTarget ? 8 : (isOnPath ? 6 : 3.5);
+                markup += `<circle cx="${node.x}" cy="${node.y}" r="${radius}" fill="${fill}" stroke="#ffffff" stroke-width="1.5"></circle>`;
+                if (isOnPath || isSource || isTarget) {
+                    markup += `<text x="${node.x + 8}" y="${node.y - 8}" font-size="12" fill="#0f172a">${escapeHtml(nodeId)}</text>`;
                 }
-                return { markup, renderedNodes, labelNodes };
-            };
+            });
 
-            const overview = buildMarkup(false);
-            const zoom = buildMarkup(true);
-
-            transformOverview.innerHTML = overview.markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
-            transformZoom.innerHTML = zoom.markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
-
-            const allXs = nodes.map(node => Number(node.x)).filter(Number.isFinite);
-            const allYs = nodes.map(node => Number(node.y)).filter(Number.isFinite);
-            if (allXs.length && allYs.length) {
-                criticalPathMapOverviewState.minX = Math.min(...allXs);
-                criticalPathMapOverviewState.minY = Math.min(...allYs);
-                criticalPathMapOverviewState.width = Math.max(...allXs) - criticalPathMapOverviewState.minX || 1;
-                criticalPathMapOverviewState.height = Math.max(...allYs) - criticalPathMapOverviewState.minY || 1;
+            transformGroup.innerHTML = markup || '<text x="20" y="40" font-size="16">Carte indisponible</text>';
+            const xs = renderedNodes.map(node => Number(node.x)).filter(Number.isFinite);
+            const ys = renderedNodes.map(node => Number(node.y)).filter(Number.isFinite);
+            if (xs.length && ys.length) {
+                criticalPathMapState.minX = Math.min(...xs);
+                criticalPathMapState.minY = Math.min(...ys);
+                criticalPathMapState.width = Math.max(...xs) - criticalPathMapState.minX || 1;
+                criticalPathMapState.height = Math.max(...ys) - criticalPathMapState.minY || 1;
             } else {
-                criticalPathMapOverviewState.minX = 0;
-                criticalPathMapOverviewState.minY = 0;
-                criticalPathMapOverviewState.width = 1200;
-                criticalPathMapOverviewState.height = 420;
+                criticalPathMapState.minX = 0;
+                criticalPathMapState.minY = 0;
+                criticalPathMapState.width = 1200;
+                criticalPathMapState.height = 420;
             }
-
-            const zoomNodes = (zoom.labelNodes || [])
-                .map(n => nodeMap.get(String(n.id)))
-                .filter(Boolean);
-            const zoomXs = zoomNodes.map(node => Number(node.x)).filter(Number.isFinite);
-            const zoomYs = zoomNodes.map(node => Number(node.y)).filter(Number.isFinite);
-            if (zoomXs.length && zoomYs.length) {
-                criticalPathMapZoomState.minX = Math.min(...zoomXs);
-                criticalPathMapZoomState.minY = Math.min(...zoomYs);
-                criticalPathMapZoomState.width = Math.max(...zoomXs) - criticalPathMapZoomState.minX || 1;
-                criticalPathMapZoomState.height = Math.max(...zoomYs) - criticalPathMapZoomState.minY || 1;
-            } else {
-                criticalPathMapZoomState.minX = criticalPathMapOverviewState.minX;
-                criticalPathMapZoomState.minY = criticalPathMapOverviewState.minY;
-                criticalPathMapZoomState.width = criticalPathMapOverviewState.width;
-                criticalPathMapZoomState.height = criticalPathMapOverviewState.height;
-            }
-
-            fitCriticalPathMapToViewport(criticalPathMapOverviewState, 'criticalPathViewportOverview', 'criticalPathMapTransformOverview');
-            fitCriticalPathMapToViewport(criticalPathMapZoomState, 'criticalPathViewportZoom', 'criticalPathMapTransformZoom');
-
+            fitCriticalPathMapToViewport();
             summary.innerHTML = `
-                <strong>${escapeHtml(pathData.source || 'Inconnu')} ??? ${escapeHtml(pathData.target || pathKey || 'Inconnu')}</strong>
+                <strong>${escapeHtml(pathData.source || 'Inconnu')} → ${escapeHtml(pathData.target || pathKey || 'Inconnu')}</strong>
                 | <strong>Longueur totale:</strong> ${(((pathData.path_length_m || 0) / 1000).toFixed(2))} km
                 | <strong>Perte de charge totale:</strong> ${(pathData.total_head_loss_m || 0).toFixed(2)} m
-                | <strong>Conduite limitante:</strong> <code>${escapeHtml(pathData.bottleneck_pipe || 'Non identifi??e')}</code>
+                | <strong>Conduite limitante:</strong> <code>${escapeHtml(pathData.bottleneck_pipe || 'Non identifiée')}</code>
             `;
         }
 
@@ -2642,51 +2123,21 @@
             setupCriticalPathMapInteractions();
             cachedCriticalPaths = criticalPathsAnalysis;
             selector.innerHTML = '';
-            
-            // Fetch prioritized list from new endpoint
-            let prioritizedList = [];
-            try {
-                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
-                const listData = await listResp.json();
-                if (listData.success && listData.items) {
-                    prioritizedList = listData.items;
-                }
-            } catch (e) {
-                console.error('Erreur chargement liste prioritaires:', e);
-                // Fallback to using analysis keys
-                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
-                    id: leaf,
-                    label: `${data.source || 'Inconnu'} → ${leaf} | ${((data.total_head_loss_m || 0)).toFixed(2)} m`,
-                    path: { source: data.source, leaf, nodes: [] }
-                }));
-            }
-            
-            // Sort by source_count ascending (more vulnerable first), then by path length ascending
-            prioritizedList.sort((a, b) => {
-                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
-                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
-            });
-            
-            // Populate selector with prioritized list
-            prioritizedList.forEach((item, index) => {
+            Object.entries(criticalPathsAnalysis).forEach(([targetNode, pathData], index) => {
                 const option = document.createElement('option');
-                option.value = item.id; // leaf node
-                option.textContent = item.label;
+                option.value = targetNode;
+                option.textContent = `${pathData.source || 'Inconnu'} → ${targetNode} | ${((pathData.total_head_loss_m || 0)).toFixed(2)} m`;
                 if (index === 0) option.selected = true;
                 selector.appendChild(option);
             });
 
             selector.onchange = () => {
                 const selected = selector.value;
-                if (cachedCriticalPaths[selected]) {
-                    renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
-                }
+                renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
             };
 
             const firstKey = selector.value || Object.keys(criticalPathsAnalysis)[0];
-            if (cachedCriticalPaths[firstKey]) {
-                renderCriticalPathMap(firstKey, cachedCriticalPaths[firstKey]);
-            }
+            renderCriticalPathMap(firstKey, criticalPathsAnalysis[firstKey]);
             block.style.display = 'block';
         }
 
@@ -3329,141 +2780,109 @@
 
         // Charger les profils de demande et scénarios au démarrage
         async function loadProfilesAndScenarios() {
+            console.log("Chargement des profils et scénarios pour project:", projectId);
             try {
                 // Charger les profils de demande
-                const profilesResponse = await fetch(`/get_simulation_profiles?project_id=${projectId}`);
+                const url = `/get_simulation_profiles?project_id=${encodeURIComponent(projectId)}`;
+                console.log("Appel API profils:", url);
+                const profilesResponse = await fetch(url);
+                if (!profilesResponse.ok) throw new Error(`HTTP ${profilesResponse.status}`);
+                
                 const profilesData = await profilesResponse.json();
+                console.log("Profils reçus:", profilesData);
                 
                 if (profilesData && profilesData.profiles) {
                     const profileSelect = document.getElementById('demandProfile');
-                    profileSelect.innerHTML = '';
-                    
-                    // Grouper par catégorie - Général (domestique, industriel, tertiaire) + Fichier INP (extrait)
-                    const categories = {
-                        'general': [],
-                        'extrait': []
-                    };
-                    
-                    for (const [id, profile] of Object.entries(profilesData.profiles)) {
-                        // Regrouper domestique, industriel, tertiaire, reference dans 'general'
-                        if (['domestique', 'industriel', 'tertiaire', 'reference'].includes(profile.category)) {
-                            categories['general'].push({id, ...profile});
-                        } else if (profile.category === 'extrait') {
-                            categories['extrait'].push({id, ...profile});
-                        } else {
-                            categories['general'].push({id, ...profile});
-                        }
-                    }
-                    
-                    // Ajouter les options par catégorie
-                    const categoryLabels = {
-                        'general': '📊 Général',
-                        'extrait': '📄 Fichier INP'
-                    };
-                    
-                    for (const [cat, profiles] of Object.entries(categories)) {
-                        if (profiles.length > 0) {
-                            const optgroup = document.createElement('optgroup');
-                            optgroup.label = categoryLabels[cat];
-                            
-                            profiles.forEach(profile => {
-                                const option = document.createElement('option');
-                                option.value = profile.id;
-                                option.textContent = profile.label;
-                                option.dataset.description = profile.description;
-                                option.dataset.category = profile.category;
-                                optgroup.appendChild(option);
-                            });
-                            
-                            profileSelect.appendChild(optgroup);
-                        }
-                    }
-                    
-                    // Sélectionner le profil Domestique par défaut, sinon le premier
-                    if (profileSelect.options.length > 0) {
-                        // Chercher d'abord le profil domestique
-                        let defaultSelected = false;
-                        for (let i = 0; i < profileSelect.options.length; i++) {
-                            const opt = profileSelect.options[i];
-                            if (opt.value && opt.value.toLowerCase().includes('domestique')) {
-                                profileSelect.selectedIndex = i;
-                                defaultSelected = true;
-                                break;
+                    if (profileSelect) {
+                        profileSelect.innerHTML = '';
+                        
+                        // Grouper par catégorie
+                        const categories = { 'general': [], 'extrait': [] };
+                        for (const [id, profile] of Object.entries(profilesData.profiles)) {
+                            if (profile.category === 'extrait') {
+                                categories['extrait'].push({id, ...profile});
+                            } else {
+                                categories['general'].push({id, ...profile});
                             }
                         }
-                        // Si pas trouvé, sélectionner le premier
-                        if (!defaultSelected) {
-                            profileSelect.selectedIndex = 0;
+                        
+                        const categoryLabels = { 'general': '📊 Général', 'extrait': '📄 Fichier INP' };
+                        for (const [cat, profiles] of Object.entries(categories)) {
+                            if (profiles.length > 0) {
+                                const optgroup = document.createElement('optgroup');
+                                optgroup.label = categoryLabels[cat];
+                                profiles.forEach(profile => {
+                                    const option = document.createElement('option');
+                                    option.value = profile.id;
+                                    option.textContent = profile.label || profile.id;
+                                    option.dataset.description = profile.description || '';
+                                    optgroup.appendChild(option);
+                                });
+                                profileSelect.appendChild(optgroup);
+                            }
                         }
+                        
+                        // Sélection par défaut
+                        let defaultIdx = 0;
+                        for (let i = 0; i < profileSelect.options.length; i++) {
+                            if (profileSelect.options[i].value.toLowerCase().includes('domestique')) {
+                                defaultIdx = i; break;
+                            }
+                        }
+                        profileSelect.selectedIndex = defaultIdx;
                         updateProfileDescription();
                     }
                 }
                 
                 // Charger les scénarios
+                console.log("Appel API scénarios...");
                 const scenariosResponse = await fetch('/get_simulation_scenarios');
+                if (!scenariosResponse.ok) throw new Error(`HTTP ${scenariosResponse.status}`);
+                
                 const scenariosData = await scenariosResponse.json();
+                console.log("Scénarios reçus:", scenariosData);
                 
                 if (scenariosData && scenariosData.scenarios) {
                     const scenarioSelect = document.getElementById('scenario');
-                    scenarioSelect.innerHTML = '';
-                    
-                    // Grouper par catégorie
-                    const categories = {
-                        'reference': [],
-                        'routine': [],
-                        'extreme': [],
-                        'urgence': [],
-                        'saisonnier': [],
-                        'planification': [],
-                        'inconnu': []
-                    };
-                    
-                    for (const [id, scenario] of Object.entries(scenariosData.scenarios)) {
-                        categories[scenario.category].push({id, ...scenario});
-                    }
-                    
-                    // Ajouter les options par catégorie
-                    const categoryLabels = {
-                        'reference': '📊 Référence',
-                        'routine': '🔄 Routine',
-                        'extreme': '⚡ Extrême',
-                        'urgence': '🚨 Urgence',
-                        'saisonnier': '🌦️ Saisonnier',
-                        'planification': '📝 Planification',
-                        'inconnu': '❓ Autres'
-                    };
-                    
-                    for (const [cat, scenarios] of Object.entries(categories)) {
-                        if (scenarios.length > 0) {
-                            const optgroup = document.createElement('optgroup');
-                            optgroup.label = categoryLabels[cat];
-                            
-                            scenarios.forEach(scenario => {
-                                const option = document.createElement('option');
-                                option.value = scenario.id;
-                                option.textContent = scenario.label;
-                                option.dataset.description = scenario.description;
-                                option.dataset.factor = scenario.demand_factor;
-                                option.dataset.category = scenario.category;
-                                optgroup.appendChild(option);
-                            });
-                            
-                            scenarioSelect.appendChild(optgroup);
+                    if (scenarioSelect) {
+                        scenarioSelect.innerHTML = '';
+                        const categories = { 'reference': [], 'routine': [], 'extreme': [], 'urgence': [], 'saisonnier': [], 'planification': [], 'inconnu': [] };
+                        for (const [id, scenario] of Object.entries(scenariosData.scenarios)) {
+                            const cat = scenario.category || 'inconnu';
+                            if (categories[cat]) categories[cat].push({id, ...scenario});
                         }
+                        
+                        const categoryLabels = { 'reference': '📊 Référence', 'routine': '🔄 Routine', 'extreme': '⚡ Extrême', 'urgence': '🚨 Urgence', 'saisonnier': '🌦️ Saisonnier', 'planification': '📝 Planification', 'inconnu': '❓ Autres' };
+                        for (const [cat, scenarios] of Object.entries(categories)) {
+                            if (scenarios.length > 0) {
+                                const optgroup = document.createElement('optgroup');
+                                optgroup.label = categoryLabels[cat];
+                                scenarios.forEach(scenario => {
+                                    const option = document.createElement('option');
+                                    option.value = scenario.id;
+                                    option.textContent = scenario.label || scenario.id;
+                                    option.dataset.description = scenario.description || '';
+                                    option.dataset.factor = scenario.demand_factor || 1.0;
+                                    optgroup.appendChild(option);
+                                });
+                                scenarioSelect.appendChild(optgroup);
+                            }
+                        }
+                        
+                        const normalOpt = Array.from(scenarioSelect.options).find(opt => opt.value === 'NORMAL');
+                        if (normalOpt) scenarioSelect.value = 'NORMAL';
+                        else if (scenarioSelect.options.length > 0) scenarioSelect.selectedIndex = 0;
+                        updateScenarioDescription();
                     }
-                    
-                    // Sélectionner NORMAL par défaut
-                    const normalOption = Array.from(scenarioSelect.options).find(opt => opt.value === 'NORMAL');
-                    if (normalOption) {
-                        scenarioSelect.value = 'NORMAL';
-                    } else if (scenarioSelect.options.length > 0) {
-                        scenarioSelect.selectedIndex = 0;
-                    }
-                    updateScenarioDescription();
                 }
-                
             } catch (error) {
                 console.error('Erreur chargement profils/scénarios:', error);
+                const errDiv = document.getElementById('manualDailyStatus');
+                if (errDiv) {
+                    errDiv.style.display = 'block';
+                    errDiv.className = 'alert alert-danger';
+                    errDiv.textContent = 'Erreur lors de la récupération des options de simulation: ' + error.message;
+                }
             }
         }
         
@@ -3495,11 +2914,20 @@
         }
         
         // Événements de changement
-        document.getElementById('demandProfile').addEventListener('change', updateProfileDescription);
-        document.getElementById('scenario').addEventListener('change', updateScenarioDescription);
+        const profileSelectEl = document.getElementById('demandProfile');
+        const scenarioSelectEl = document.getElementById('scenario');
+        
+        if (profileSelectEl) {
+            profileSelectEl.addEventListener('change', updateProfileDescription);
+        }
+        if (scenarioSelectEl) {
+            scenarioSelectEl.addEventListener('change', updateScenarioDescription);
+        }
         
         // Charger au démarrage
-        loadProfilesAndScenarios();
+        if (profileSelectEl) {
+            loadProfilesAndScenarios();
+        }
 
         const resultsTabEl = document.getElementById('results-tab');
         if (resultsTabEl) {
