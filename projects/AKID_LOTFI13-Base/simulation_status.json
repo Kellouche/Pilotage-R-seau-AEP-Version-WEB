@@ -7,7 +7,7 @@
       "name": "AKID_LOTFI13-Base",
       "inp_path": "projects\\AKID_LOTFI13-Base\\data\\AKID LOTFI13-Base.inp",
       "mode": "web_aligned_desktop",
-      "timestamp": "2026-04-10T00:22:41.957913",
+      "timestamp": "2026-04-10T15:40:48.605002",
       "scenario": "NORMAL",
       "inp_mtime": 1775770443.734748
     },
@@ -21,9 +21,9 @@
       "seuil_max": 70.0,
       "seuil_vitesse_min": 0.3,
       "seuil_vitesse_max": 2.0,
-      "seuil_recurrence_pression": 30.0,
-      "seuil_recurrence_energie": 30.0,
-      "seuil_recurrence_vitesse": 30.0,
+      "seuil_recurrence_pression": 0.3,
+      "seuil_recurrence_energie": 0.3,
+      "seuil_recurrence_vitesse": 0.3,
       "comparatif_scope": "all",
       "skip_courbes": true,
       "skip_audit_hydraulique": false,
@@ -33153,12 +33153,12 @@
     },
     "agents": {
       "pressure": {
-        "status": "OK",
+        "status": "ALERTE",
         "critical_nodes": 371,
         "analysis": "[indicatif_uniquement] Priorité immédiate: traiter sous-pression BD1339, BD2174, BD2481. En exploitation: appliquer consigne graduelle, vérifier organes terrain et intervenir sur les plages critiques."
       },
       "energy": {
-        "status": "OK",
+        "status": "ALERTE",
         "analysis": "Pilotage stable"
       },
       "hydraulic": {
@@ -33170,27 +33170,46 @@
       "variants": [
         {
           "key": "pilotage",
-          "label": "Variante 1 - Pilotage Hydraulique",
-          "score": 114.2401372212693,
+          "label": "Variante 1 - Investissement Hydraulique",
+          "score": 134.97838765008578,
           "pressure_kpi": {
-            "max_node": "BD6475",
+            "max_node": "PPBD12",
             "max_rate": 100.0,
             "min_node": "BD6469",
             "min_rate": 0.0,
-            "mean_rate": 42.67581475128645
+            "mean_rate": 53.04974271012007
           },
           "velocity_kpi": {
             "max_node": "BD6475",
             "max_rate": 100.0,
             "min_node": "BD2447",
             "min_rate": 0.0,
-            "mean_rate": 82.53859348198971
+            "mean_rate": 82.51114922813036
+          }
+        },
+        {
+          "key": "renforcement",
+          "label": "Variante 2 - Renforcement Pression",
+          "score": 125.6377358490566,
+          "pressure_kpi": {
+            "max_node": "BD6475",
+            "max_rate": 100.0,
+            "min_node": "BD6469",
+            "min_rate": 0.0,
+            "mean_rate": 48.76843910806175
+          },
+          "velocity_kpi": {
+            "max_node": "BD6475",
+            "max_rate": 100.0,
+            "min_node": "BD2447",
+            "min_rate": 0.0,
+            "mean_rate": 80.28816466552315
           }
         }
       ],
-      "selected": "Variante 1 - Pilotage Hydraulique",
+      "selected": "Variante 2 - Renforcement Pression",
       "coordinator": {
-        "proposals_count": 2,
+        "proposals_count": 4,
         "proposals": [
           {
             "agent": "hydraulique",
@@ -33209,6 +33228,29 @@
           },
           {
             "agent": "hydraulique",
+            "category": "diameter_up",
+            "target_elements": [
+              "BD6475",
+              "BD3209",
+              "BD2727",
+              "BD2481",
+              "BD2480",
+              "BD2479",
+              "BD2478",
+              "BD2477"
+            ],
+            "params": {
+              "upsize_factor": 1.25,
+              "pipe_count": 8
+            },
+            "expected_effect": "Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)",
+            "expected_pressure_gain": 30.0,
+            "expected_velocity_gain": 6.0,
+            "cost_level": 2,
+            "priority": 2
+          },
+          {
+            "agent": "hydraulique",
             "category": "roughness_rehab",
             "target_elements": [
               "__all_pipes__"
@@ -33221,9 +33263,28 @@
             "expected_velocity_gain": 0.2,
             "cost_level": 2,
             "priority": 3
+          },
+          {
+            "agent": "pression",
+            "category": "booster_add",
+            "target_elements": [
+              "BD6475",
+              "BD3209",
+              "BD2727",
+              "BD2481",
+              "BD2480"
+            ],
+            "params": {
+              "booster_count": 3
+            },
+            "expected_effect": "Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante",
+            "expected_pressure_gain": 25.0,
+            "expected_velocity_gain": 0.0,
+            "cost_level": 3,
+            "priority": 1
           }
         ],
-        "report": "Coordinateur: 2 propositions reçues, 1 variante(s) construite(s).\n\n--- Variante 1 - Pilotage Hydraulique (gain: 14.0, compat: 1.0) ---\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n"
+        "report": "Coordinateur: 4 propositions reçues, 2 variante(s) construite(s).\n\n--- Variante 1 - Investissement Hydraulique (gain: 47.0, compat: 1.0) ---\n  [hydraulique] diameter_up: Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n\n--- Variante 2 - Renforcement Pression (gain: 25.0, compat: 1.0) ---\n  [pression] booster_add: Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante\n"
       }
     },
     "kpis": {
@@ -33241,15 +33302,15 @@
         "worst_pressure_node": "BD1339",
         "worst_pressure_m": -3.9427120685577393,
         "pressure_recurrence_ratio_pct": 100.0,
-        "persistent_under_nodes_count": 0,
+        "persistent_under_nodes_count": 327,
         "persistent_over_nodes_count": 0
       },
       "vitesse_risque": {
         "velocity_non_ok_nodes_count": 494,
         "velocity_steps_non_ok": 25,
-        "persistent_low_velocity_nodes_count": 0,
-        "persistent_high_velocity_nodes_count": 0,
-        "procedure_declenchee": false
+        "persistent_low_velocity_nodes_count": 473,
+        "persistent_high_velocity_nodes_count": 3,
+        "procedure_declenchee": true
       },
       "comparatif_futur": {
         "pressure": {
@@ -33265,11 +33326,11 @@
             "max_rate": 100.0,
             "min_node": "BD6469",
             "min_rate": 0.0,
-            "mean_rate": 42.67581475128645
+            "mean_rate": 48.76843910806175
           },
           "gain_max_pct": 0.0,
           "gain_min_pct": 0.0,
-          "gain_mean_pct": 6.984562607204111
+          "gain_mean_pct": 0.8919382504288151
         },
         "velocity": {
           "current": {
@@ -33284,25 +33345,26 @@
             "max_rate": 100.0,
             "min_node": "BD2447",
             "min_rate": 0.0,
-            "mean_rate": 82.53859348198971
+            "mean_rate": 80.28816466552315
           },
           "gain_max_pct": 0.0,
           "gain_min_pct": 0.0,
-          "gain_mean_pct": -2.2367066895368737
+          "gain_mean_pct": 0.01372212692967878
         },
         "has_gain": true,
         "future_actions": [
-          "Exploitation sectorisée: multiplicateur global de demande réglé à 0.82 (écrêtage pointe).",
-          "BD100: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00).",
-          "BD101: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
+          "BD627: diamètre augmenté 34.6 -> 34.6 (renforcement sous-pression).",
+          "Variante investissement: renforcement global appliqué sur 657 conduites (diamètre majoré, rugosité majorée quand disponible).",
+          "BD627: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
         ],
         "agent_assessment": [
-          "Coordinateur: 2 propositions reçues de 1 agent(s), 1 variante(s) construite(s).",
-          "Coordinateur: 2 propositions reçues, 1 variante(s) construite(s).\n\n--- Variante 1 - Pilotage Hydraulique (gain: 14.0, compat: 1.0) ---\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n",
-          "Agent Pression/Énergie: Variante 1 - Pilotage Hydraulique apporte une amélioration globale (pression améliorée (+7.0 pts), vitesse dégradée (-2.2 pts))."
+          "Coordinateur: 4 propositions reçues de 2 agent(s), 2 variante(s) construite(s).",
+          "Coordinateur: 4 propositions reçues, 2 variante(s) construite(s).\n\n--- Variante 1 - Investissement Hydraulique (gain: 47.0, compat: 1.0) ---\n  [hydraulique] diameter_up: Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n\n--- Variante 2 - Renforcement Pression (gain: 25.0, compat: 1.0) ---\n  [pression] booster_add: Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante\n",
+          "Agent Pression/Énergie: Variante 1 - Investissement Hydraulique n'améliore pas globalement le système (pression dégradée (-3.4 pts), vitesse dégradée (-2.2 pts)) ; passage à la variante suivante.",
+          "Agent Pression/Énergie: Variante 2 - Renforcement Pression apporte une amélioration globale (pression améliorée (+0.9 pts), vitesse stable (0.0 pt))."
         ],
-        "selected_variant": "Variante 1 - Pilotage Hydraulique",
-        "optimization_iterations": 1
+        "selected_variant": "Variante 2 - Renforcement Pression",
+        "optimization_iterations": 2
       }
     },
     "kpi": {
@@ -33320,15 +33382,15 @@
         "worst_pressure_node": "BD1339",
         "worst_pressure_m": -3.9427120685577393,
         "pressure_recurrence_ratio_pct": 100.0,
-        "persistent_under_nodes_count": 0,
+        "persistent_under_nodes_count": 327,
         "persistent_over_nodes_count": 0
       },
       "vitesse_risque": {
         "velocity_non_ok_nodes_count": 494,
         "velocity_steps_non_ok": 25,
-        "persistent_low_velocity_nodes_count": 0,
-        "persistent_high_velocity_nodes_count": 0,
-        "procedure_declenchee": false
+        "persistent_low_velocity_nodes_count": 473,
+        "persistent_high_velocity_nodes_count": 3,
+        "procedure_declenchee": true
       },
       "comparatif_futur": {
         "pressure": {
@@ -33344,11 +33406,11 @@
             "max_rate": 100.0,
             "min_node": "BD6469",
             "min_rate": 0.0,
-            "mean_rate": 42.67581475128645
+            "mean_rate": 48.76843910806175
           },
           "gain_max_pct": 0.0,
           "gain_min_pct": 0.0,
-          "gain_mean_pct": 6.984562607204111
+          "gain_mean_pct": 0.8919382504288151
         },
         "velocity": {
           "current": {
@@ -33363,33 +33425,70 @@
             "max_rate": 100.0,
             "min_node": "BD2447",
             "min_rate": 0.0,
-            "mean_rate": 82.53859348198971
+            "mean_rate": 80.28816466552315
           },
           "gain_max_pct": 0.0,
           "gain_min_pct": 0.0,
-          "gain_mean_pct": -2.2367066895368737
+          "gain_mean_pct": 0.01372212692967878
         },
         "has_gain": true,
         "future_actions": [
-          "Exploitation sectorisée: multiplicateur global de demande réglé à 0.82 (écrêtage pointe).",
-          "BD100: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00).",
-          "BD101: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
+          "BD627: diamètre augmenté 34.6 -> 34.6 (renforcement sous-pression).",
+          "Variante investissement: renforcement global appliqué sur 657 conduites (diamètre majoré, rugosité majorée quand disponible).",
+          "BD627: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
         ],
         "agent_assessment": [
-          "Coordinateur: 2 propositions reçues de 1 agent(s), 1 variante(s) construite(s).",
-          "Coordinateur: 2 propositions reçues, 1 variante(s) construite(s).\n\n--- Variante 1 - Pilotage Hydraulique (gain: 14.0, compat: 1.0) ---\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n",
-          "Agent Pression/Énergie: Variante 1 - Pilotage Hydraulique apporte une amélioration globale (pression améliorée (+7.0 pts), vitesse dégradée (-2.2 pts))."
+          "Coordinateur: 4 propositions reçues de 2 agent(s), 2 variante(s) construite(s).",
+          "Coordinateur: 4 propositions reçues, 2 variante(s) construite(s).\n\n--- Variante 1 - Investissement Hydraulique (gain: 47.0, compat: 1.0) ---\n  [hydraulique] diameter_up: Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n\n--- Variante 2 - Renforcement Pression (gain: 25.0, compat: 1.0) ---\n  [pression] booster_add: Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante\n",
+          "Agent Pression/Énergie: Variante 1 - Investissement Hydraulique n'améliore pas globalement le système (pression dégradée (-3.4 pts), vitesse dégradée (-2.2 pts)) ; passage à la variante suivante.",
+          "Agent Pression/Énergie: Variante 2 - Renforcement Pression apporte une amélioration globale (pression améliorée (+0.9 pts), vitesse stable (0.0 pt))."
         ],
-        "selected_variant": "Variante 1 - Pilotage Hydraulique",
-        "optimization_iterations": 1
+        "selected_variant": "Variante 2 - Renforcement Pression",
+        "optimization_iterations": 2
       }
     },
     "recommendations": [
       {
         "type": "multi_agents",
+        "priority": "high",
+        "title": "Action traçable",
+        "description": "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+        "actions": [
+          "Réduction des écarts de pression et stabilisation du service."
+        ],
+        "traceability": {
+          "agent": "Agent Pression",
+          "horizon": "immediat_0_24h",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "high",
+        "title": "Action traçable",
+        "description": "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+        "actions": [
+          "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+        ],
+        "traceability": {
+          "agent": "Agent Énergie",
+          "horizon": "immediat_0_24h",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
         "priority": "medium",
         "title": "Action traçable",
-        "description": "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+        "description": "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
         "actions": [
           "Réduction des écarts de pression et stabilisation du service."
         ],
@@ -33400,6 +33499,96 @@
           "evidence": [
             "Analyse des non-conformités de pression au pas critique.",
             "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "medium",
+        "title": "Action traçable",
+        "description": "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+        "actions": [
+          "Réduction des écarts de pression et stabilisation du service."
+        ],
+        "traceability": {
+          "agent": "Agent Pression",
+          "horizon": "court_terme_1_7j",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "medium",
+        "title": "Action traçable",
+        "description": "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+        "actions": [
+          "Réduction des écarts de pression et stabilisation du service."
+        ],
+        "traceability": {
+          "agent": "Agent Pression",
+          "horizon": "court_terme_1_7j",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "medium",
+        "title": "Action traçable",
+        "description": "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+        "actions": [
+          "Réduction des écarts de pression et stabilisation du service."
+        ],
+        "traceability": {
+          "agent": "Agent Pression",
+          "horizon": "court_terme_1_7j",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "high",
+        "title": "Action traçable",
+        "description": "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+        "actions": [
+          "Réduction des écarts de pression et stabilisation du service."
+        ],
+        "traceability": {
+          "agent": "Agent Pression",
+          "horizon": "immediat_0_24h",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ]
+        }
+      },
+      {
+        "type": "multi_agents",
+        "priority": "medium",
+        "title": "Action traçable",
+        "description": "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
+        "actions": [
+          "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+        ],
+        "traceability": {
+          "agent": "Agent Énergie",
+          "horizon": "court_terme_1_7j",
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
           ]
         }
       },
@@ -33438,137 +33627,11 @@
             "Segment prioritaire identifié: N/A."
           ]
         }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "Couloir de BD2481: déficit 23.08 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.",
-        "actions": [
-          "Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe."
-        ],
-        "traceability": {
-          "agent": "Agent Hydraulicien",
-          "horizon": "structurel_plus_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des branches critiques issue du croisement temporel-spatial.",
-            "Segment prioritaire identifié: N/A."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "Couloir de BD1337: déficit 23.06 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.",
-        "actions": [
-          "Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe."
-        ],
-        "traceability": {
-          "agent": "Agent Hydraulicien",
-          "horizon": "structurel_plus_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des branches critiques issue du croisement temporel-spatial.",
-            "Segment prioritaire identifié: N/A."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "BD6475: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
-        "actions": [
-          "Réduction des écarts de pression et stabilisation du service."
-        ],
-        "traceability": {
-          "agent": "Agent Pression",
-          "horizon": "court_terme_1_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des non-conformités de pression au pas critique.",
-            "Nœuds persistants sous/sur pression identifiés."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "BD6469: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
-        "actions": [
-          "Réduction des écarts de pression et stabilisation du service."
-        ],
-        "traceability": {
-          "agent": "Agent Pression",
-          "horizon": "court_terme_1_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des non-conformités de pression au pas critique.",
-            "Nœuds persistants sous/sur pression identifiés."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "BD6404: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
-        "actions": [
-          "Réduction des écarts de pression et stabilisation du service."
-        ],
-        "traceability": {
-          "agent": "Agent Pression",
-          "horizon": "court_terme_1_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des non-conformités de pression au pas critique.",
-            "Nœuds persistants sous/sur pression identifiés."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "medium",
-        "title": "Action traçable",
-        "description": "BD6121: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
-        "actions": [
-          "Réduction des écarts de pression et stabilisation du service."
-        ],
-        "traceability": {
-          "agent": "Agent Pression",
-          "horizon": "court_terme_1_7j",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des non-conformités de pression au pas critique.",
-            "Nœuds persistants sous/sur pression identifiés."
-          ]
-        }
-      },
-      {
-        "type": "multi_agents",
-        "priority": "high",
-        "title": "Action traçable",
-        "description": "Sous-pression sur BD1339: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.",
-        "actions": [
-          "Réduction des écarts de pression et stabilisation du service."
-        ],
-        "traceability": {
-          "agent": "Agent Pression",
-          "horizon": "immediat_0_24h",
-          "trigger_threshold": "seuils pression/vitesse + récurrence",
-          "evidence": [
-            "Analyse des non-conformités de pression au pas critique.",
-            "Nœuds persistants sous/sur pression identifiés."
-          ]
-        }
       }
     ],
     "decision_intelligence": {
       "confidence": {
-        "score": 34.0,
+        "score": 22.0,
         "level": "low",
         "status_data": "indicatif_uniquement",
         "missing_inputs_count": [
@@ -33598,7 +33661,31 @@
       "traceable_actions": [
         {
           "type": "multi_agents",
-          "action": "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+          "action": "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Énergie",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
           "horizon": "court_terme_1_7j",
           "agent_source": "Agent Pression",
           "evidence": [
@@ -33607,6 +33694,66 @@
           ],
           "trigger_threshold": "seuils pression/vitesse + récurrence",
           "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Énergie",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
         },
         {
           "type": "multi_agents",
@@ -33865,6 +34012,42 @@
         "immediat_0_24h": [
           {
             "type": "multi_agents",
+            "action": "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Énergie",
+            "evidence": [
+              "Lecture des plages horaires de vitesse hors-seuil.",
+              "Évaluation de la stabilité de la consigne de pompage."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
             "action": "Sous-pression sur BD1339: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.",
             "horizon": "immediat_0_24h",
             "agent_source": "Agent Pression",
@@ -33939,7 +34122,7 @@
         "court_terme_1_7j": [
           {
             "type": "multi_agents",
-            "action": "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+            "action": "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
             "horizon": "court_terme_1_7j",
             "agent_source": "Agent Pression",
             "evidence": [
@@ -33948,6 +34131,54 @@
             ],
             "trigger_threshold": "seuils pression/vitesse + récurrence",
             "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Énergie",
+            "evidence": [
+              "Lecture des plages horaires de vitesse hors-seuil.",
+              "Évaluation de la stabilité de la consigne de pompage."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
           },
           {
             "type": "multi_agents",
@@ -34133,7 +34364,7 @@
           }
         ]
       },
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T15-40-48.json",
       "critical_paths_analysis": null
     },
     "visualizations": {
@@ -34250,7 +34481,7 @@
       "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-10.log",
       "synthesis_report": "projects\\AKID_LOTFI13-Base\\outputs\\reports\\synthesis_2026-04-10.txt",
       "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-10.txt",
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T15-40-48.json",
       "generated_time_series_curves": {
         "pressure_time_series": "projects\\AKID_LOTFI13-Base\\outputs\\courbes\\pression_vitesse\\pressure_time_series.png",
         "velocity_time_series": "projects\\AKID_LOTFI13-Base\\outputs\\courbes\\pression_vitesse\\velocity_time_series.png",
@@ -34267,7 +34498,7 @@
       "verdict": "ALERTE",
       "consigne": "N/A (pilotage pompe non applicable)",
       "critical_hour": "H+9.00 h",
-      "procedure": false,
+      "procedure": true,
       "decision_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_report_2026-04-10.txt",
       "tech_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\technique_2026-04-10.log",
       "exploit_log": "projects\\AKID_LOTFI13-Base\\reports\\logs\\exploitation_2026-04-10.log",
@@ -34275,7 +34506,7 @@
       "map_current": "projects\\AKID_LOTFI13-Base\\outputs\\cartes\\non_conformites.png",
       "map_future": "projects\\AKID_LOTFI13-Base\\outputs\\cartes\\recommandations.png",
       "map_branches": "N/A",
-      "future_inp": "projects\\AKID_LOTFI13-Base\\data\\AKID LOTFI13-Base_future_pilotage.inp",
+      "future_inp": "projects\\AKID_LOTFI13-Base\\data\\AKID LOTFI13-Base_future_renforcement.inp",
       "curves_dir": "N/A",
       "zone_balance_nodes_csv": "N/A",
       "audit_report": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\audit_hydraulique_2026-04-10.txt",
@@ -34317,7 +34548,7 @@
         "notes": []
       },
       "decision_confidence": {
-        "score": 34.0,
+        "score": 22.0,
         "level": "low",
         "status_data": "indicatif_uniquement",
         "missing_inputs_count": [
@@ -34335,7 +34566,31 @@
       "traceable_actions": [
         {
           "type": "multi_agents",
-          "action": "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+          "action": "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Énergie",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
           "horizon": "court_terme_1_7j",
           "agent_source": "Agent Pression",
           "evidence": [
@@ -34344,6 +34599,66 @@
           ],
           "trigger_threshold": "seuils pression/vitesse + récurrence",
           "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+          "horizon": "immediat_0_24h",
+          "agent_source": "Agent Pression",
+          "evidence": [
+            "Analyse des non-conformités de pression au pas critique.",
+            "Nœuds persistants sous/sur pression identifiés."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+        },
+        {
+          "type": "multi_agents",
+          "action": "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
+          "horizon": "court_terme_1_7j",
+          "agent_source": "Agent Énergie",
+          "evidence": [
+            "Lecture des plages horaires de vitesse hors-seuil.",
+            "Évaluation de la stabilité de la consigne de pompage."
+          ],
+          "trigger_threshold": "seuils pression/vitesse + récurrence",
+          "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
         },
         {
           "type": "multi_agents",
@@ -34602,6 +34917,42 @@
         "immediat_0_24h": [
           {
             "type": "multi_agents",
+            "action": "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Énergie",
+            "evidence": [
+              "Lecture des plages horaires de vitesse hors-seuil.",
+              "Évaluation de la stabilité de la consigne de pompage."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+            "horizon": "immediat_0_24h",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
             "action": "Sous-pression sur BD1339: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.",
             "horizon": "immediat_0_24h",
             "agent_source": "Agent Pression",
@@ -34676,7 +35027,7 @@
         "court_terme_1_7j": [
           {
             "type": "multi_agents",
-            "action": "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+            "action": "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
             "horizon": "court_terme_1_7j",
             "agent_source": "Agent Pression",
             "evidence": [
@@ -34685,6 +35036,54 @@
             ],
             "trigger_threshold": "seuils pression/vitesse + récurrence",
             "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Pression",
+            "evidence": [
+              "Analyse des non-conformités de pression au pas critique.",
+              "Nœuds persistants sous/sur pression identifiés."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Réduction des écarts de pression et stabilisation du service."
+          },
+          {
+            "type": "multi_agents",
+            "action": "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
+            "horizon": "court_terme_1_7j",
+            "agent_source": "Agent Énergie",
+            "evidence": [
+              "Lecture des plages horaires de vitesse hors-seuil.",
+              "Évaluation de la stabilité de la consigne de pompage."
+            ],
+            "trigger_threshold": "seuils pression/vitesse + récurrence",
+            "expected_impact": "Moins de chocs hydrauliques, baisse des risques d'usure et de stagnation."
           },
           {
             "type": "multi_agents",
@@ -34870,7 +35269,7 @@
           }
         ]
       },
-      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T00-22-41.json",
+      "decision_audit_log": "projects\\AKID_LOTFI13-Base\\reports\\rapports\\decision_audit_2026-04-10T15-40-48.json",
       "pumping_context": {
         "mode": "gravitaire",
         "has_pump_in_model": false,
@@ -34977,15 +35376,15 @@
           "worst_pressure_node": "BD1339",
           "worst_pressure_m": -3.9427120685577393,
           "pressure_recurrence_ratio_pct": 100.0,
-          "persistent_under_nodes_count": 0,
+          "persistent_under_nodes_count": 327,
           "persistent_over_nodes_count": 0
         },
         "vitesse_risque": {
           "velocity_non_ok_nodes_count": 494,
           "velocity_steps_non_ok": 25,
-          "persistent_low_velocity_nodes_count": 0,
-          "persistent_high_velocity_nodes_count": 0,
-          "procedure_declenchee": false
+          "persistent_low_velocity_nodes_count": 473,
+          "persistent_high_velocity_nodes_count": 3,
+          "procedure_declenchee": true
         },
         "comparatif_futur": {
           "pressure": {
@@ -35001,11 +35400,11 @@
               "max_rate": 100.0,
               "min_node": "BD6469",
               "min_rate": 0.0,
-              "mean_rate": 42.67581475128645
+              "mean_rate": 48.76843910806175
             },
             "gain_max_pct": 0.0,
             "gain_min_pct": 0.0,
-            "gain_mean_pct": 6.984562607204111
+            "gain_mean_pct": 0.8919382504288151
           },
           "velocity": {
             "current": {
@@ -35020,25 +35419,26 @@
               "max_rate": 100.0,
               "min_node": "BD2447",
               "min_rate": 0.0,
-              "mean_rate": 82.53859348198971
+              "mean_rate": 80.28816466552315
             },
             "gain_max_pct": 0.0,
             "gain_min_pct": 0.0,
-            "gain_mean_pct": -2.2367066895368737
+            "gain_mean_pct": 0.01372212692967878
           },
           "has_gain": true,
           "future_actions": [
-            "Exploitation sectorisée: multiplicateur global de demande réglé à 0.82 (écrêtage pointe).",
-            "BD100: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00).",
-            "BD101: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
+            "BD627: diamètre augmenté 34.6 -> 34.6 (renforcement sous-pression).",
+            "Variante investissement: renforcement global appliqué sur 657 conduites (diamètre majoré, rugosité majorée quand disponible).",
+            "BD627: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
           ],
           "agent_assessment": [
-            "Coordinateur: 2 propositions reçues de 1 agent(s), 1 variante(s) construite(s).",
-            "Coordinateur: 2 propositions reçues, 1 variante(s) construite(s).\n\n--- Variante 1 - Pilotage Hydraulique (gain: 14.0, compat: 1.0) ---\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n",
-            "Agent Pression/Énergie: Variante 1 - Pilotage Hydraulique apporte une amélioration globale (pression améliorée (+7.0 pts), vitesse dégradée (-2.2 pts))."
+            "Coordinateur: 4 propositions reçues de 2 agent(s), 2 variante(s) construite(s).",
+            "Coordinateur: 4 propositions reçues, 2 variante(s) construite(s).\n\n--- Variante 1 - Investissement Hydraulique (gain: 47.0, compat: 1.0) ---\n  [hydraulique] diameter_up: Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n\n--- Variante 2 - Renforcement Pression (gain: 25.0, compat: 1.0) ---\n  [pression] booster_add: Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante\n",
+            "Agent Pression/Énergie: Variante 1 - Investissement Hydraulique n'améliore pas globalement le système (pression dégradée (-3.4 pts), vitesse dégradée (-2.2 pts)) ; passage à la variante suivante.",
+            "Agent Pression/Énergie: Variante 2 - Renforcement Pression apporte une amélioration globale (pression améliorée (+0.9 pts), vitesse stable (0.0 pt))."
           ],
-          "selected_variant": "Variante 1 - Pilotage Hydraulique",
-          "optimization_iterations": 1
+          "selected_variant": "Variante 2 - Renforcement Pression",
+          "optimization_iterations": 2
         }
       },
       "params_used": {
@@ -35051,9 +35451,9 @@
         "seuil_max": 70.0,
         "seuil_vitesse_min": 0.3,
         "seuil_vitesse_max": 2.0,
-        "seuil_recurrence_pression": 30.0,
-        "seuil_recurrence_energie": 30.0,
-        "seuil_recurrence_vitesse": 30.0,
+        "seuil_recurrence_pression": 0.3,
+        "seuil_recurrence_energie": 0.3,
+        "seuil_recurrence_vitesse": 0.3,
         "comparatif_scope": "all",
         "skip_courbes": true,
         "skip_audit_hydraulique": false,
@@ -47705,20 +48105,3235 @@
         ]
       },
       "pressure_diag": {
-        "recurrence": false,
+        "recurrence": true,
         "recurrence_ratio": 1.0,
-        "persistent_under_nodes": [],
+        "persistent_under_nodes": [
+          [
+            "BD6475",
+            1.0
+          ],
+          [
+            "BD3209",
+            1.0
+          ],
+          [
+            "BD2727",
+            1.0
+          ],
+          [
+            "BD2481",
+            1.0
+          ],
+          [
+            "BD2480",
+            1.0
+          ],
+          [
+            "BD2479",
+            1.0
+          ],
+          [
+            "BD2478",
+            1.0
+          ],
+          [
+            "BD2477",
+            1.0
+          ],
+          [
+            "BD2460",
+            1.0
+          ],
+          [
+            "BD2449",
+            1.0
+          ],
+          [
+            "BD2447",
+            1.0
+          ],
+          [
+            "BD2445",
+            1.0
+          ],
+          [
+            "BD2444",
+            1.0
+          ],
+          [
+            "BD2443",
+            1.0
+          ],
+          [
+            "BD2442",
+            1.0
+          ],
+          [
+            "BD2439",
+            1.0
+          ],
+          [
+            "BD2438",
+            1.0
+          ],
+          [
+            "BD2437",
+            1.0
+          ],
+          [
+            "BD2436",
+            1.0
+          ],
+          [
+            "BD2435",
+            1.0
+          ],
+          [
+            "BD2431",
+            1.0
+          ],
+          [
+            "BD2430",
+            1.0
+          ],
+          [
+            "BD2429",
+            1.0
+          ],
+          [
+            "BD2428",
+            1.0
+          ],
+          [
+            "BD2427",
+            1.0
+          ],
+          [
+            "BD2426",
+            1.0
+          ],
+          [
+            "BD2425",
+            1.0
+          ],
+          [
+            "BD2420",
+            1.0
+          ],
+          [
+            "BD2419",
+            1.0
+          ],
+          [
+            "BD2409",
+            1.0
+          ],
+          [
+            "BD2408",
+            1.0
+          ],
+          [
+            "BD2407",
+            1.0
+          ],
+          [
+            "BD2406",
+            1.0
+          ],
+          [
+            "BD2345",
+            1.0
+          ],
+          [
+            "BD2289",
+            1.0
+          ],
+          [
+            "BD2287",
+            1.0
+          ],
+          [
+            "BD2282",
+            1.0
+          ],
+          [
+            "BD2280",
+            1.0
+          ],
+          [
+            "BD2279",
+            1.0
+          ],
+          [
+            "BD2277",
+            1.0
+          ],
+          [
+            "BD2276",
+            1.0
+          ],
+          [
+            "BD2261",
+            1.0
+          ],
+          [
+            "BD2259",
+            1.0
+          ],
+          [
+            "BD2258",
+            1.0
+          ],
+          [
+            "BD2257",
+            1.0
+          ],
+          [
+            "BD2254",
+            1.0
+          ],
+          [
+            "BD2253",
+            1.0
+          ],
+          [
+            "BD2248",
+            1.0
+          ],
+          [
+            "BD2240",
+            1.0
+          ],
+          [
+            "BD2224",
+            1.0
+          ],
+          [
+            "BD2214",
+            1.0
+          ],
+          [
+            "BD2213",
+            1.0
+          ],
+          [
+            "BD2212",
+            1.0
+          ],
+          [
+            "BD2211",
+            1.0
+          ],
+          [
+            "BD2203",
+            1.0
+          ],
+          [
+            "BD2192",
+            1.0
+          ],
+          [
+            "BD2190",
+            1.0
+          ],
+          [
+            "BD2186",
+            1.0
+          ],
+          [
+            "BD2185",
+            1.0
+          ],
+          [
+            "BD2184",
+            1.0
+          ],
+          [
+            "BD2182",
+            1.0
+          ],
+          [
+            "BD2181",
+            1.0
+          ],
+          [
+            "BD2180",
+            1.0
+          ],
+          [
+            "BD2179",
+            1.0
+          ],
+          [
+            "BD2178",
+            1.0
+          ],
+          [
+            "BD2177",
+            1.0
+          ],
+          [
+            "BD2176",
+            1.0
+          ],
+          [
+            "BD2175",
+            1.0
+          ],
+          [
+            "BD2174",
+            1.0
+          ],
+          [
+            "BD2173",
+            1.0
+          ],
+          [
+            "BD2168",
+            1.0
+          ],
+          [
+            "BD2167",
+            1.0
+          ],
+          [
+            "BD2157",
+            1.0
+          ],
+          [
+            "BD2146",
+            1.0
+          ],
+          [
+            "BD2136",
+            1.0
+          ],
+          [
+            "BD2125",
+            1.0
+          ],
+          [
+            "BD2114",
+            1.0
+          ],
+          [
+            "BD2077",
+            1.0
+          ],
+          [
+            "BD2076",
+            1.0
+          ],
+          [
+            "BD2075",
+            1.0
+          ],
+          [
+            "BD2074",
+            1.0
+          ],
+          [
+            "BD2073",
+            1.0
+          ],
+          [
+            "BD2069",
+            1.0
+          ],
+          [
+            "BD2068",
+            1.0
+          ],
+          [
+            "BD2067",
+            1.0
+          ],
+          [
+            "BD2066",
+            1.0
+          ],
+          [
+            "BD2065",
+            1.0
+          ],
+          [
+            "BD2064",
+            1.0
+          ],
+          [
+            "BD2063",
+            1.0
+          ],
+          [
+            "BD2062",
+            1.0
+          ],
+          [
+            "BD2061",
+            1.0
+          ],
+          [
+            "BD2060",
+            1.0
+          ],
+          [
+            "BD2058",
+            1.0
+          ],
+          [
+            "BD2057",
+            1.0
+          ],
+          [
+            "BD2056",
+            1.0
+          ],
+          [
+            "BD2055",
+            1.0
+          ],
+          [
+            "BD2054",
+            1.0
+          ],
+          [
+            "BD2053",
+            1.0
+          ],
+          [
+            "BD2051",
+            1.0
+          ],
+          [
+            "BD2050",
+            1.0
+          ],
+          [
+            "BD2049",
+            1.0
+          ],
+          [
+            "BD2047",
+            1.0
+          ],
+          [
+            "BD2046",
+            1.0
+          ],
+          [
+            "BD2045",
+            1.0
+          ],
+          [
+            "BD2044",
+            1.0
+          ],
+          [
+            "BD2043",
+            1.0
+          ],
+          [
+            "BD2042",
+            1.0
+          ],
+          [
+            "BD2041",
+            1.0
+          ],
+          [
+            "BD2040",
+            1.0
+          ],
+          [
+            "BD2030",
+            1.0
+          ],
+          [
+            "BD2029",
+            1.0
+          ],
+          [
+            "BD2028",
+            1.0
+          ],
+          [
+            "BD2027",
+            1.0
+          ],
+          [
+            "BD2025",
+            1.0
+          ],
+          [
+            "BD2024",
+            1.0
+          ],
+          [
+            "BD2023",
+            1.0
+          ],
+          [
+            "BD2022",
+            1.0
+          ],
+          [
+            "BD2021",
+            1.0
+          ],
+          [
+            "BD2020",
+            1.0
+          ],
+          [
+            "BD2019",
+            1.0
+          ],
+          [
+            "BD1882",
+            1.0
+          ],
+          [
+            "BD1850",
+            1.0
+          ],
+          [
+            "BD1847",
+            1.0
+          ],
+          [
+            "BD1833",
+            1.0
+          ],
+          [
+            "BD1832",
+            1.0
+          ],
+          [
+            "BD1831",
+            1.0
+          ],
+          [
+            "BD1830",
+            1.0
+          ],
+          [
+            "BD1829",
+            1.0
+          ],
+          [
+            "BD1828",
+            1.0
+          ],
+          [
+            "BD1827",
+            1.0
+          ],
+          [
+            "BD1826",
+            1.0
+          ],
+          [
+            "BD1825",
+            1.0
+          ],
+          [
+            "BD1824",
+            1.0
+          ],
+          [
+            "BD1822",
+            1.0
+          ],
+          [
+            "BD1821",
+            1.0
+          ],
+          [
+            "BD1820",
+            1.0
+          ],
+          [
+            "BD1819",
+            1.0
+          ],
+          [
+            "BD1818",
+            1.0
+          ],
+          [
+            "BD1817",
+            1.0
+          ],
+          [
+            "BD1816",
+            1.0
+          ],
+          [
+            "BD1815",
+            1.0
+          ],
+          [
+            "BD1814",
+            1.0
+          ],
+          [
+            "BD1813",
+            1.0
+          ],
+          [
+            "BD1808",
+            1.0
+          ],
+          [
+            "BD1807",
+            1.0
+          ],
+          [
+            "BD1806",
+            1.0
+          ],
+          [
+            "BD1805",
+            1.0
+          ],
+          [
+            "BD1628",
+            1.0
+          ],
+          [
+            "BD1627",
+            1.0
+          ],
+          [
+            "BD1626",
+            1.0
+          ],
+          [
+            "BD1625",
+            1.0
+          ],
+          [
+            "BD1623",
+            1.0
+          ],
+          [
+            "BD1622",
+            1.0
+          ],
+          [
+            "BD1621",
+            1.0
+          ],
+          [
+            "BD1620",
+            1.0
+          ],
+          [
+            "BD1619",
+            1.0
+          ],
+          [
+            "BD1594",
+            1.0
+          ],
+          [
+            "BD1551",
+            1.0
+          ],
+          [
+            "BD1416",
+            1.0
+          ],
+          [
+            "BD1415",
+            1.0
+          ],
+          [
+            "BD1414",
+            1.0
+          ],
+          [
+            "BD1413",
+            1.0
+          ],
+          [
+            "BD1411",
+            1.0
+          ],
+          [
+            "BD1410",
+            1.0
+          ],
+          [
+            "BD1409",
+            1.0
+          ],
+          [
+            "BD1408",
+            1.0
+          ],
+          [
+            "BD1407",
+            1.0
+          ],
+          [
+            "BD1406",
+            1.0
+          ],
+          [
+            "BD1381",
+            1.0
+          ],
+          [
+            "BD1380",
+            1.0
+          ],
+          [
+            "BD1378",
+            1.0
+          ],
+          [
+            "BD1377",
+            1.0
+          ],
+          [
+            "BD1376",
+            1.0
+          ],
+          [
+            "BD1375",
+            1.0
+          ],
+          [
+            "BD1374",
+            1.0
+          ],
+          [
+            "BD1373",
+            1.0
+          ],
+          [
+            "BD1372",
+            1.0
+          ],
+          [
+            "BD1371",
+            1.0
+          ],
+          [
+            "BD1370",
+            1.0
+          ],
+          [
+            "BD1369",
+            1.0
+          ],
+          [
+            "BD1367",
+            1.0
+          ],
+          [
+            "BD1366",
+            1.0
+          ],
+          [
+            "BD1365",
+            1.0
+          ],
+          [
+            "BD1364",
+            1.0
+          ],
+          [
+            "BD1363",
+            1.0
+          ],
+          [
+            "BD1362",
+            1.0
+          ],
+          [
+            "BD1361",
+            1.0
+          ],
+          [
+            "BD1360",
+            1.0
+          ],
+          [
+            "BD1359",
+            1.0
+          ],
+          [
+            "BD1358",
+            1.0
+          ],
+          [
+            "BD1357",
+            1.0
+          ],
+          [
+            "BD1356",
+            1.0
+          ],
+          [
+            "BD1355",
+            1.0
+          ],
+          [
+            "BD1354",
+            1.0
+          ],
+          [
+            "BD1353",
+            1.0
+          ],
+          [
+            "BD1352",
+            1.0
+          ],
+          [
+            "BD1351",
+            1.0
+          ],
+          [
+            "BD1350",
+            1.0
+          ],
+          [
+            "BD1349",
+            1.0
+          ],
+          [
+            "BD1348",
+            1.0
+          ],
+          [
+            "BD1346",
+            1.0
+          ],
+          [
+            "BD1345",
+            1.0
+          ],
+          [
+            "BD1344",
+            1.0
+          ],
+          [
+            "BD1343",
+            1.0
+          ],
+          [
+            "BD1342",
+            1.0
+          ],
+          [
+            "BD1341",
+            1.0
+          ],
+          [
+            "BD1340",
+            1.0
+          ],
+          [
+            "BD1339",
+            1.0
+          ],
+          [
+            "BD1338",
+            1.0
+          ],
+          [
+            "BD1337",
+            1.0
+          ],
+          [
+            "BD1335",
+            1.0
+          ],
+          [
+            "BD1334",
+            1.0
+          ],
+          [
+            "BD1333",
+            1.0
+          ],
+          [
+            "BD1332",
+            1.0
+          ],
+          [
+            "BD1331",
+            1.0
+          ],
+          [
+            "BD1330",
+            1.0
+          ],
+          [
+            "BD1329",
+            1.0
+          ],
+          [
+            "BD1328",
+            1.0
+          ],
+          [
+            "BD1327",
+            1.0
+          ],
+          [
+            "BD1326",
+            1.0
+          ],
+          [
+            "BD1320",
+            1.0
+          ],
+          [
+            "BD1307",
+            1.0
+          ],
+          [
+            "BD1269",
+            1.0
+          ],
+          [
+            "BD2191",
+            0.96
+          ],
+          [
+            "BD1393",
+            0.96
+          ],
+          [
+            "BD1630",
+            0.88
+          ],
+          [
+            "BD2188",
+            0.84
+          ],
+          [
+            "BD1394",
+            0.84
+          ],
+          [
+            "BD1841",
+            0.76
+          ],
+          [
+            "BD1404",
+            0.76
+          ],
+          [
+            "PPBD12",
+            0.72
+          ],
+          [
+            "BD2433",
+            0.72
+          ],
+          [
+            "BD2272",
+            0.72
+          ],
+          [
+            "BD2271",
+            0.72
+          ],
+          [
+            "BD2270",
+            0.72
+          ],
+          [
+            "BD2250",
+            0.72
+          ],
+          [
+            "BD2249",
+            0.72
+          ],
+          [
+            "BD2215",
+            0.72
+          ],
+          [
+            "BD2210",
+            0.72
+          ],
+          [
+            "BD2206",
+            0.72
+          ],
+          [
+            "BD2202",
+            0.72
+          ],
+          [
+            "BD2189",
+            0.72
+          ],
+          [
+            "BD2187",
+            0.72
+          ],
+          [
+            "BD2092",
+            0.72
+          ],
+          [
+            "BD2080",
+            0.72
+          ],
+          [
+            "BD2078",
+            0.72
+          ],
+          [
+            "BD1877",
+            0.72
+          ],
+          [
+            "BD1856",
+            0.72
+          ],
+          [
+            "BD1855",
+            0.72
+          ],
+          [
+            "BD1853",
+            0.72
+          ],
+          [
+            "BD1848",
+            0.72
+          ],
+          [
+            "BD1618",
+            0.72
+          ],
+          [
+            "BD1617",
+            0.72
+          ],
+          [
+            "BD1616",
+            0.72
+          ],
+          [
+            "BD1615",
+            0.72
+          ],
+          [
+            "BD1614",
+            0.72
+          ],
+          [
+            "BD1610",
+            0.72
+          ],
+          [
+            "BD1609",
+            0.72
+          ],
+          [
+            "BD1599",
+            0.72
+          ],
+          [
+            "BD1598",
+            0.72
+          ],
+          [
+            "BD1597",
+            0.72
+          ],
+          [
+            "BD1596",
+            0.72
+          ],
+          [
+            "BD1595",
+            0.72
+          ],
+          [
+            "BD1593",
+            0.72
+          ],
+          [
+            "BD1592",
+            0.72
+          ],
+          [
+            "BD1554",
+            0.72
+          ],
+          [
+            "BD1405",
+            0.72
+          ],
+          [
+            "BD1395",
+            0.72
+          ],
+          [
+            "BD1383",
+            0.72
+          ],
+          [
+            "BD1382",
+            0.72
+          ],
+          [
+            "BD1281",
+            0.72
+          ],
+          [
+            "BD2239",
+            0.64
+          ],
+          [
+            "BD2217",
+            0.64
+          ],
+          [
+            "BD2204",
+            0.64
+          ],
+          [
+            "BD2079",
+            0.64
+          ],
+          [
+            "BD2018",
+            0.64
+          ],
+          [
+            "BD1611",
+            0.64
+          ],
+          [
+            "BD1608",
+            0.64
+          ],
+          [
+            "BD1570",
+            0.64
+          ],
+          [
+            "BD1403",
+            0.64
+          ],
+          [
+            "BD1400",
+            0.64
+          ],
+          [
+            "BD1399",
+            0.64
+          ],
+          [
+            "BD1397",
+            0.64
+          ],
+          [
+            "BD1396",
+            0.64
+          ],
+          [
+            "BD1392",
+            0.64
+          ],
+          [
+            "BD1389",
+            0.64
+          ],
+          [
+            "BD1384",
+            0.64
+          ],
+          [
+            "1_5",
+            0.64
+          ],
+          [
+            "BD2450",
+            0.56
+          ],
+          [
+            "BD2448",
+            0.56
+          ],
+          [
+            "BD2434",
+            0.56
+          ],
+          [
+            "BD2273",
+            0.56
+          ],
+          [
+            "BD2269",
+            0.56
+          ],
+          [
+            "BD2209",
+            0.56
+          ],
+          [
+            "BD2103",
+            0.56
+          ],
+          [
+            "BD2072",
+            0.56
+          ],
+          [
+            "BD1854",
+            0.56
+          ],
+          [
+            "BD1612",
+            0.56
+          ],
+          [
+            "BD1607",
+            0.56
+          ],
+          [
+            "BD1588",
+            0.56
+          ],
+          [
+            "BD1587",
+            0.56
+          ],
+          [
+            "BD1402",
+            0.56
+          ],
+          [
+            "BD1398",
+            0.56
+          ],
+          [
+            "BD1391",
+            0.56
+          ],
+          [
+            "BD1803",
+            0.52
+          ],
+          [
+            "BD1878",
+            0.48
+          ],
+          [
+            "BD1558",
+            0.48
+          ],
+          [
+            "BD1589",
+            0.4
+          ],
+          [
+            "BD1565",
+            0.4
+          ],
+          [
+            "BD1560",
+            0.4
+          ],
+          [
+            "BD1388",
+            0.4
+          ],
+          [
+            "BD2412",
+            0.32
+          ],
+          [
+            "BD2207",
+            0.32
+          ],
+          [
+            "BD1858",
+            0.32
+          ],
+          [
+            "BD1857",
+            0.32
+          ],
+          [
+            "BD1846",
+            0.32
+          ],
+          [
+            "BD1804",
+            0.32
+          ],
+          [
+            "BD1606",
+            0.32
+          ],
+          [
+            "BD1605",
+            0.32
+          ],
+          [
+            "BD1604",
+            0.32
+          ],
+          [
+            "BD1603",
+            0.32
+          ],
+          [
+            "BD1601",
+            0.32
+          ],
+          [
+            "BD1600",
+            0.32
+          ],
+          [
+            "BD1555",
+            0.32
+          ],
+          [
+            "BD1387",
+            0.32
+          ],
+          [
+            "BD1386",
+            0.32
+          ],
+          [
+            "BD1385",
+            0.32
+          ]
+        ],
         "persistent_over_nodes": []
       },
       "energy_diag": {
-        "recurrence": false,
-        "stuck_consigne": false,
+        "recurrence": true,
+        "stuck_consigne": true,
         "oscillation": false,
         "capacity_warning": false,
-        "low_velocity_recurrence": false,
-        "high_velocity_recurrence": false,
-        "persistent_low_velocity_nodes": [],
-        "persistent_high_velocity_nodes": []
+        "low_velocity_recurrence": true,
+        "high_velocity_recurrence": true,
+        "persistent_low_velocity_nodes": [
+          [
+            "BD6475",
+            1.0
+          ],
+          [
+            "BD6469",
+            1.0
+          ],
+          [
+            "BD6404",
+            1.0
+          ],
+          [
+            "BD6121",
+            1.0
+          ],
+          [
+            "BD3209",
+            1.0
+          ],
+          [
+            "BD3043",
+            1.0
+          ],
+          [
+            "BD2727",
+            1.0
+          ],
+          [
+            "BD2481",
+            1.0
+          ],
+          [
+            "BD2480",
+            1.0
+          ],
+          [
+            "BD2479",
+            1.0
+          ],
+          [
+            "BD2478",
+            1.0
+          ],
+          [
+            "BD2460",
+            1.0
+          ],
+          [
+            "BD2459",
+            1.0
+          ],
+          [
+            "BD2456",
+            1.0
+          ],
+          [
+            "BD2455",
+            1.0
+          ],
+          [
+            "BD2450",
+            1.0
+          ],
+          [
+            "BD2449",
+            1.0
+          ],
+          [
+            "BD2448",
+            1.0
+          ],
+          [
+            "BD2445",
+            1.0
+          ],
+          [
+            "BD2444",
+            1.0
+          ],
+          [
+            "BD2443",
+            1.0
+          ],
+          [
+            "BD2442",
+            1.0
+          ],
+          [
+            "BD2439",
+            1.0
+          ],
+          [
+            "BD2438",
+            1.0
+          ],
+          [
+            "BD2435",
+            1.0
+          ],
+          [
+            "BD2433",
+            1.0
+          ],
+          [
+            "BD2431",
+            1.0
+          ],
+          [
+            "BD2430",
+            1.0
+          ],
+          [
+            "BD2428",
+            1.0
+          ],
+          [
+            "BD2427",
+            1.0
+          ],
+          [
+            "BD2426",
+            1.0
+          ],
+          [
+            "BD2425",
+            1.0
+          ],
+          [
+            "BD2423",
+            1.0
+          ],
+          [
+            "BD2422",
+            1.0
+          ],
+          [
+            "BD2421",
+            1.0
+          ],
+          [
+            "BD2420",
+            1.0
+          ],
+          [
+            "BD2419",
+            1.0
+          ],
+          [
+            "BD2412",
+            1.0
+          ],
+          [
+            "BD2411",
+            1.0
+          ],
+          [
+            "BD2409",
+            1.0
+          ],
+          [
+            "BD2408",
+            1.0
+          ],
+          [
+            "BD2407",
+            1.0
+          ],
+          [
+            "BD2406",
+            1.0
+          ],
+          [
+            "BD2405",
+            1.0
+          ],
+          [
+            "BD2404",
+            1.0
+          ],
+          [
+            "BD2402",
+            1.0
+          ],
+          [
+            "BD2399",
+            1.0
+          ],
+          [
+            "BD2398",
+            1.0
+          ],
+          [
+            "BD2396",
+            1.0
+          ],
+          [
+            "BD2389",
+            1.0
+          ],
+          [
+            "BD2368",
+            1.0
+          ],
+          [
+            "BD2345",
+            1.0
+          ],
+          [
+            "BD2344",
+            1.0
+          ],
+          [
+            "BD2330",
+            1.0
+          ],
+          [
+            "BD2321",
+            1.0
+          ],
+          [
+            "BD2295",
+            1.0
+          ],
+          [
+            "BD2290",
+            1.0
+          ],
+          [
+            "BD2287",
+            1.0
+          ],
+          [
+            "BD2280",
+            1.0
+          ],
+          [
+            "BD2278",
+            1.0
+          ],
+          [
+            "BD2277",
+            1.0
+          ],
+          [
+            "BD2276",
+            1.0
+          ],
+          [
+            "BD2272",
+            1.0
+          ],
+          [
+            "BD2271",
+            1.0
+          ],
+          [
+            "BD2267",
+            1.0
+          ],
+          [
+            "BD2264",
+            1.0
+          ],
+          [
+            "BD2263",
+            1.0
+          ],
+          [
+            "BD2257",
+            1.0
+          ],
+          [
+            "BD2254",
+            1.0
+          ],
+          [
+            "BD2253",
+            1.0
+          ],
+          [
+            "BD2250",
+            1.0
+          ],
+          [
+            "BD2249",
+            1.0
+          ],
+          [
+            "BD2248",
+            1.0
+          ],
+          [
+            "BD2240",
+            1.0
+          ],
+          [
+            "BD2239",
+            1.0
+          ],
+          [
+            "BD2238",
+            1.0
+          ],
+          [
+            "BD2229",
+            1.0
+          ],
+          [
+            "BD2227",
+            1.0
+          ],
+          [
+            "BD2224",
+            1.0
+          ],
+          [
+            "BD2223",
+            1.0
+          ],
+          [
+            "BD2222",
+            1.0
+          ],
+          [
+            "BD2220",
+            1.0
+          ],
+          [
+            "BD2218",
+            1.0
+          ],
+          [
+            "BD2217",
+            1.0
+          ],
+          [
+            "BD2216",
+            1.0
+          ],
+          [
+            "BD2215",
+            1.0
+          ],
+          [
+            "BD2214",
+            1.0
+          ],
+          [
+            "BD2213",
+            1.0
+          ],
+          [
+            "BD2212",
+            1.0
+          ],
+          [
+            "BD2211",
+            1.0
+          ],
+          [
+            "BD2210",
+            1.0
+          ],
+          [
+            "BD2209",
+            1.0
+          ],
+          [
+            "BD2208",
+            1.0
+          ],
+          [
+            "BD2207",
+            1.0
+          ],
+          [
+            "BD2206",
+            1.0
+          ],
+          [
+            "BD2205",
+            1.0
+          ],
+          [
+            "BD2204",
+            1.0
+          ],
+          [
+            "BD2203",
+            1.0
+          ],
+          [
+            "BD2202",
+            1.0
+          ],
+          [
+            "BD2201",
+            1.0
+          ],
+          [
+            "BD2200",
+            1.0
+          ],
+          [
+            "BD2199",
+            1.0
+          ],
+          [
+            "BD2198",
+            1.0
+          ],
+          [
+            "BD2197",
+            1.0
+          ],
+          [
+            "BD2196",
+            1.0
+          ],
+          [
+            "BD2195",
+            1.0
+          ],
+          [
+            "BD2194",
+            1.0
+          ],
+          [
+            "BD2193",
+            1.0
+          ],
+          [
+            "BD2192",
+            1.0
+          ],
+          [
+            "BD2191",
+            1.0
+          ],
+          [
+            "BD2190",
+            1.0
+          ],
+          [
+            "BD2189",
+            1.0
+          ],
+          [
+            "BD2188",
+            1.0
+          ],
+          [
+            "BD2187",
+            1.0
+          ],
+          [
+            "BD2186",
+            1.0
+          ],
+          [
+            "BD2185",
+            1.0
+          ],
+          [
+            "BD2184",
+            1.0
+          ],
+          [
+            "BD2183",
+            1.0
+          ],
+          [
+            "BD2182",
+            1.0
+          ],
+          [
+            "BD2181",
+            1.0
+          ],
+          [
+            "BD2180",
+            1.0
+          ],
+          [
+            "BD2179",
+            1.0
+          ],
+          [
+            "BD2178",
+            1.0
+          ],
+          [
+            "BD2177",
+            1.0
+          ],
+          [
+            "BD2176",
+            1.0
+          ],
+          [
+            "BD2175",
+            1.0
+          ],
+          [
+            "BD2174",
+            1.0
+          ],
+          [
+            "BD2173",
+            1.0
+          ],
+          [
+            "BD2172",
+            1.0
+          ],
+          [
+            "BD2168",
+            1.0
+          ],
+          [
+            "BD2167",
+            1.0
+          ],
+          [
+            "BD2157",
+            1.0
+          ],
+          [
+            "BD2146",
+            1.0
+          ],
+          [
+            "BD2136",
+            1.0
+          ],
+          [
+            "BD2125",
+            1.0
+          ],
+          [
+            "BD2114",
+            1.0
+          ],
+          [
+            "BD2103",
+            1.0
+          ],
+          [
+            "BD2092",
+            1.0
+          ],
+          [
+            "BD2082",
+            1.0
+          ],
+          [
+            "BD2081",
+            1.0
+          ],
+          [
+            "BD2080",
+            1.0
+          ],
+          [
+            "BD2077",
+            1.0
+          ],
+          [
+            "BD2076",
+            1.0
+          ],
+          [
+            "BD2070",
+            1.0
+          ],
+          [
+            "BD2069",
+            1.0
+          ],
+          [
+            "BD2068",
+            1.0
+          ],
+          [
+            "BD2067",
+            1.0
+          ],
+          [
+            "BD2065",
+            1.0
+          ],
+          [
+            "BD2063",
+            1.0
+          ],
+          [
+            "BD2062",
+            1.0
+          ],
+          [
+            "BD2059",
+            1.0
+          ],
+          [
+            "BD2057",
+            1.0
+          ],
+          [
+            "BD2056",
+            1.0
+          ],
+          [
+            "BD2049",
+            1.0
+          ],
+          [
+            "BD2047",
+            1.0
+          ],
+          [
+            "BD2044",
+            1.0
+          ],
+          [
+            "BD2041",
+            1.0
+          ],
+          [
+            "BD2035",
+            1.0
+          ],
+          [
+            "BD2033",
+            1.0
+          ],
+          [
+            "BD2030",
+            1.0
+          ],
+          [
+            "BD2029",
+            1.0
+          ],
+          [
+            "BD2028",
+            1.0
+          ],
+          [
+            "BD2027",
+            1.0
+          ],
+          [
+            "BD2025",
+            1.0
+          ],
+          [
+            "BD2024",
+            1.0
+          ],
+          [
+            "BD2023",
+            1.0
+          ],
+          [
+            "BD2021",
+            1.0
+          ],
+          [
+            "BD2020",
+            1.0
+          ],
+          [
+            "BD2019",
+            1.0
+          ],
+          [
+            "BD2018",
+            1.0
+          ],
+          [
+            "BD2016",
+            1.0
+          ],
+          [
+            "BD2014",
+            1.0
+          ],
+          [
+            "BD2011",
+            1.0
+          ],
+          [
+            "BD2006",
+            1.0
+          ],
+          [
+            "BD2005",
+            1.0
+          ],
+          [
+            "BD1988",
+            1.0
+          ],
+          [
+            "BD1977",
+            1.0
+          ],
+          [
+            "BD1955",
+            1.0
+          ],
+          [
+            "BD1944",
+            1.0
+          ],
+          [
+            "BD1923",
+            1.0
+          ],
+          [
+            "BD1889",
+            1.0
+          ],
+          [
+            "BD1888",
+            1.0
+          ],
+          [
+            "BD1887",
+            1.0
+          ],
+          [
+            "BD1886",
+            1.0
+          ],
+          [
+            "BD1885",
+            1.0
+          ],
+          [
+            "BD1884",
+            1.0
+          ],
+          [
+            "BD1883",
+            1.0
+          ],
+          [
+            "BD1882",
+            1.0
+          ],
+          [
+            "BD1878",
+            1.0
+          ],
+          [
+            "BD1877",
+            1.0
+          ],
+          [
+            "BD1876",
+            1.0
+          ],
+          [
+            "BD1868",
+            1.0
+          ],
+          [
+            "BD1867",
+            1.0
+          ],
+          [
+            "BD1861",
+            1.0
+          ],
+          [
+            "BD1860",
+            1.0
+          ],
+          [
+            "BD1859",
+            1.0
+          ],
+          [
+            "BD1856",
+            1.0
+          ],
+          [
+            "BD1851",
+            1.0
+          ],
+          [
+            "BD1850",
+            1.0
+          ],
+          [
+            "BD1842",
+            1.0
+          ],
+          [
+            "BD1841",
+            1.0
+          ],
+          [
+            "BD1840",
+            1.0
+          ],
+          [
+            "BD1839",
+            1.0
+          ],
+          [
+            "BD1833",
+            1.0
+          ],
+          [
+            "BD1832",
+            1.0
+          ],
+          [
+            "BD1831",
+            1.0
+          ],
+          [
+            "BD1830",
+            1.0
+          ],
+          [
+            "BD1829",
+            1.0
+          ],
+          [
+            "BD1828",
+            1.0
+          ],
+          [
+            "BD1827",
+            1.0
+          ],
+          [
+            "BD1826",
+            1.0
+          ],
+          [
+            "BD1825",
+            1.0
+          ],
+          [
+            "BD1824",
+            1.0
+          ],
+          [
+            "BD1822",
+            1.0
+          ],
+          [
+            "BD1821",
+            1.0
+          ],
+          [
+            "BD1820",
+            1.0
+          ],
+          [
+            "BD1817",
+            1.0
+          ],
+          [
+            "BD1816",
+            1.0
+          ],
+          [
+            "BD1815",
+            1.0
+          ],
+          [
+            "BD1814",
+            1.0
+          ],
+          [
+            "BD1813",
+            1.0
+          ],
+          [
+            "BD1812",
+            1.0
+          ],
+          [
+            "BD1811",
+            1.0
+          ],
+          [
+            "BD1810",
+            1.0
+          ],
+          [
+            "BD1808",
+            1.0
+          ],
+          [
+            "BD1807",
+            1.0
+          ],
+          [
+            "BD1806",
+            1.0
+          ],
+          [
+            "BD1805",
+            1.0
+          ],
+          [
+            "BD1804",
+            1.0
+          ],
+          [
+            "BD1803",
+            1.0
+          ],
+          [
+            "BD1801",
+            1.0
+          ],
+          [
+            "BD1800",
+            1.0
+          ],
+          [
+            "BD1799",
+            1.0
+          ],
+          [
+            "BD1798",
+            1.0
+          ],
+          [
+            "BD1797",
+            1.0
+          ],
+          [
+            "BD1796",
+            1.0
+          ],
+          [
+            "BD1795",
+            1.0
+          ],
+          [
+            "BD1794",
+            1.0
+          ],
+          [
+            "BD1793",
+            1.0
+          ],
+          [
+            "BD1791",
+            1.0
+          ],
+          [
+            "BD1790",
+            1.0
+          ],
+          [
+            "BD1789",
+            1.0
+          ],
+          [
+            "BD1788",
+            1.0
+          ],
+          [
+            "BD1787",
+            1.0
+          ],
+          [
+            "BD1786",
+            1.0
+          ],
+          [
+            "BD1785",
+            1.0
+          ],
+          [
+            "BD1784",
+            1.0
+          ],
+          [
+            "BD1783",
+            1.0
+          ],
+          [
+            "BD1782",
+            1.0
+          ],
+          [
+            "BD1780",
+            1.0
+          ],
+          [
+            "BD1779",
+            1.0
+          ],
+          [
+            "BD1778",
+            1.0
+          ],
+          [
+            "BD1776",
+            1.0
+          ],
+          [
+            "BD1770",
+            1.0
+          ],
+          [
+            "BD1768",
+            1.0
+          ],
+          [
+            "BD1761",
+            1.0
+          ],
+          [
+            "BD1750",
+            1.0
+          ],
+          [
+            "BD1739",
+            1.0
+          ],
+          [
+            "BD1705",
+            1.0
+          ],
+          [
+            "BD1694",
+            1.0
+          ],
+          [
+            "BD1683",
+            1.0
+          ],
+          [
+            "BD1678",
+            1.0
+          ],
+          [
+            "BD1677",
+            1.0
+          ],
+          [
+            "BD1676",
+            1.0
+          ],
+          [
+            "BD1675",
+            1.0
+          ],
+          [
+            "BD1669",
+            1.0
+          ],
+          [
+            "BD1668",
+            1.0
+          ],
+          [
+            "BD1667",
+            1.0
+          ],
+          [
+            "BD1660",
+            1.0
+          ],
+          [
+            "BD1656",
+            1.0
+          ],
+          [
+            "BD1655",
+            1.0
+          ],
+          [
+            "BD1654",
+            1.0
+          ],
+          [
+            "BD1653",
+            1.0
+          ],
+          [
+            "BD1652",
+            1.0
+          ],
+          [
+            "BD1651",
+            1.0
+          ],
+          [
+            "BD1647",
+            1.0
+          ],
+          [
+            "BD1645",
+            1.0
+          ],
+          [
+            "BD1644",
+            1.0
+          ],
+          [
+            "BD1643",
+            1.0
+          ],
+          [
+            "BD1635",
+            1.0
+          ],
+          [
+            "BD1630",
+            1.0
+          ],
+          [
+            "BD1628",
+            1.0
+          ],
+          [
+            "BD1627",
+            1.0
+          ],
+          [
+            "BD1626",
+            1.0
+          ],
+          [
+            "BD1625",
+            1.0
+          ],
+          [
+            "BD1624",
+            1.0
+          ],
+          [
+            "BD1622",
+            1.0
+          ],
+          [
+            "BD1621",
+            1.0
+          ],
+          [
+            "BD1620",
+            1.0
+          ],
+          [
+            "BD1619",
+            1.0
+          ],
+          [
+            "BD1618",
+            1.0
+          ],
+          [
+            "BD1617",
+            1.0
+          ],
+          [
+            "BD1616",
+            1.0
+          ],
+          [
+            "BD1615",
+            1.0
+          ],
+          [
+            "BD1614",
+            1.0
+          ],
+          [
+            "BD1613",
+            1.0
+          ],
+          [
+            "BD1611",
+            1.0
+          ],
+          [
+            "BD1610",
+            1.0
+          ],
+          [
+            "BD1609",
+            1.0
+          ],
+          [
+            "BD1608",
+            1.0
+          ],
+          [
+            "BD1607",
+            1.0
+          ],
+          [
+            "BD1606",
+            1.0
+          ],
+          [
+            "BD1605",
+            1.0
+          ],
+          [
+            "BD1604",
+            1.0
+          ],
+          [
+            "BD1603",
+            1.0
+          ],
+          [
+            "BD1601",
+            1.0
+          ],
+          [
+            "BD1600",
+            1.0
+          ],
+          [
+            "BD1599",
+            1.0
+          ],
+          [
+            "BD1598",
+            1.0
+          ],
+          [
+            "BD1597",
+            1.0
+          ],
+          [
+            "BD1596",
+            1.0
+          ],
+          [
+            "BD1590",
+            1.0
+          ],
+          [
+            "BD1589",
+            1.0
+          ],
+          [
+            "BD1588",
+            1.0
+          ],
+          [
+            "BD1586",
+            1.0
+          ],
+          [
+            "BD1585",
+            1.0
+          ],
+          [
+            "BD1584",
+            1.0
+          ],
+          [
+            "BD1583",
+            1.0
+          ],
+          [
+            "BD1582",
+            1.0
+          ],
+          [
+            "BD1581",
+            1.0
+          ],
+          [
+            "BD1579",
+            1.0
+          ],
+          [
+            "BD1574",
+            1.0
+          ],
+          [
+            "BD1573",
+            1.0
+          ],
+          [
+            "BD1572",
+            1.0
+          ],
+          [
+            "BD1571",
+            1.0
+          ],
+          [
+            "BD1570",
+            1.0
+          ],
+          [
+            "BD1568",
+            1.0
+          ],
+          [
+            "BD1564",
+            1.0
+          ],
+          [
+            "BD1563",
+            1.0
+          ],
+          [
+            "BD1562",
+            1.0
+          ],
+          [
+            "BD1561",
+            1.0
+          ],
+          [
+            "BD1558",
+            1.0
+          ],
+          [
+            "BD1556",
+            1.0
+          ],
+          [
+            "BD1555",
+            1.0
+          ],
+          [
+            "BD1554",
+            1.0
+          ],
+          [
+            "BD1553",
+            1.0
+          ],
+          [
+            "BD1552",
+            1.0
+          ],
+          [
+            "BD1551",
+            1.0
+          ],
+          [
+            "BD1416",
+            1.0
+          ],
+          [
+            "BD1415",
+            1.0
+          ],
+          [
+            "BD1414",
+            1.0
+          ],
+          [
+            "BD1413",
+            1.0
+          ],
+          [
+            "BD1411",
+            1.0
+          ],
+          [
+            "BD1410",
+            1.0
+          ],
+          [
+            "BD1409",
+            1.0
+          ],
+          [
+            "BD1408",
+            1.0
+          ],
+          [
+            "BD1407",
+            1.0
+          ],
+          [
+            "BD1406",
+            1.0
+          ],
+          [
+            "BD1404",
+            1.0
+          ],
+          [
+            "BD1403",
+            1.0
+          ],
+          [
+            "BD1402",
+            1.0
+          ],
+          [
+            "BD1400",
+            1.0
+          ],
+          [
+            "BD1396",
+            1.0
+          ],
+          [
+            "BD1395",
+            1.0
+          ],
+          [
+            "BD1394",
+            1.0
+          ],
+          [
+            "BD1393",
+            1.0
+          ],
+          [
+            "BD1392",
+            1.0
+          ],
+          [
+            "BD1391",
+            1.0
+          ],
+          [
+            "BD1389",
+            1.0
+          ],
+          [
+            "BD1388",
+            1.0
+          ],
+          [
+            "BD1387",
+            1.0
+          ],
+          [
+            "BD1386",
+            1.0
+          ],
+          [
+            "BD1385",
+            1.0
+          ],
+          [
+            "BD1384",
+            1.0
+          ],
+          [
+            "BD1383",
+            1.0
+          ],
+          [
+            "BD1382",
+            1.0
+          ],
+          [
+            "BD1381",
+            1.0
+          ],
+          [
+            "BD1380",
+            1.0
+          ],
+          [
+            "BD1378",
+            1.0
+          ],
+          [
+            "BD1377",
+            1.0
+          ],
+          [
+            "BD1376",
+            1.0
+          ],
+          [
+            "BD1375",
+            1.0
+          ],
+          [
+            "BD1374",
+            1.0
+          ],
+          [
+            "BD1373",
+            1.0
+          ],
+          [
+            "BD1372",
+            1.0
+          ],
+          [
+            "BD1371",
+            1.0
+          ],
+          [
+            "BD1370",
+            1.0
+          ],
+          [
+            "BD1369",
+            1.0
+          ],
+          [
+            "BD1367",
+            1.0
+          ],
+          [
+            "BD1366",
+            1.0
+          ],
+          [
+            "BD1365",
+            1.0
+          ],
+          [
+            "BD1364",
+            1.0
+          ],
+          [
+            "BD1363",
+            1.0
+          ],
+          [
+            "BD1362",
+            1.0
+          ],
+          [
+            "BD1361",
+            1.0
+          ],
+          [
+            "BD1360",
+            1.0
+          ],
+          [
+            "BD1359",
+            1.0
+          ],
+          [
+            "BD1358",
+            1.0
+          ],
+          [
+            "BD1357",
+            1.0
+          ],
+          [
+            "BD1356",
+            1.0
+          ],
+          [
+            "BD1355",
+            1.0
+          ],
+          [
+            "BD1354",
+            1.0
+          ],
+          [
+            "BD1353",
+            1.0
+          ],
+          [
+            "BD1352",
+            1.0
+          ],
+          [
+            "BD1351",
+            1.0
+          ],
+          [
+            "BD1350",
+            1.0
+          ],
+          [
+            "BD1348",
+            1.0
+          ],
+          [
+            "BD1346",
+            1.0
+          ],
+          [
+            "BD1345",
+            1.0
+          ],
+          [
+            "BD1344",
+            1.0
+          ],
+          [
+            "BD1343",
+            1.0
+          ],
+          [
+            "BD1342",
+            1.0
+          ],
+          [
+            "BD1341",
+            1.0
+          ],
+          [
+            "BD1340",
+            1.0
+          ],
+          [
+            "BD1339",
+            1.0
+          ],
+          [
+            "BD1338",
+            1.0
+          ],
+          [
+            "BD1337",
+            1.0
+          ],
+          [
+            "BD1335",
+            1.0
+          ],
+          [
+            "BD1331",
+            1.0
+          ],
+          [
+            "BD1330",
+            1.0
+          ],
+          [
+            "BD1329",
+            1.0
+          ],
+          [
+            "BD1328",
+            1.0
+          ],
+          [
+            "BD1327",
+            1.0
+          ],
+          [
+            "BD1326",
+            1.0
+          ],
+          [
+            "BD1324",
+            1.0
+          ],
+          [
+            "BD1320",
+            1.0
+          ],
+          [
+            "BD1319",
+            1.0
+          ],
+          [
+            "BD1315",
+            1.0
+          ],
+          [
+            "BD1313",
+            1.0
+          ],
+          [
+            "BD1310",
+            1.0
+          ],
+          [
+            "BD1308",
+            1.0
+          ],
+          [
+            "BD1306",
+            1.0
+          ],
+          [
+            "BD1295",
+            1.0
+          ],
+          [
+            "BD1294",
+            1.0
+          ],
+          [
+            "BD1293",
+            1.0
+          ],
+          [
+            "BD1292",
+            1.0
+          ],
+          [
+            "BD1288",
+            1.0
+          ],
+          [
+            "BD1287",
+            1.0
+          ],
+          [
+            "BD1281",
+            1.0
+          ],
+          [
+            "BD1278",
+            1.0
+          ],
+          [
+            "BD1277",
+            1.0
+          ],
+          [
+            "BD1267",
+            1.0
+          ],
+          [
+            "BD1260",
+            1.0
+          ],
+          [
+            "BD1259",
+            1.0
+          ],
+          [
+            "BD1256",
+            1.0
+          ],
+          [
+            "BD1252",
+            1.0
+          ],
+          [
+            "BD1251",
+            1.0
+          ],
+          [
+            "BD1250",
+            1.0
+          ],
+          [
+            "BD1249",
+            1.0
+          ],
+          [
+            "BD1248",
+            1.0
+          ],
+          [
+            "1_12",
+            1.0
+          ],
+          [
+            "BD3023",
+            0.96
+          ],
+          [
+            "BD2258",
+            0.96
+          ],
+          [
+            "BD2043",
+            0.96
+          ],
+          [
+            "BD1578",
+            0.96
+          ],
+          [
+            "BD1399",
+            0.96
+          ],
+          [
+            "BD1398",
+            0.92
+          ],
+          [
+            "BD2482",
+            0.88
+          ],
+          [
+            "BD2353",
+            0.88
+          ],
+          [
+            "BD2075",
+            0.88
+          ],
+          [
+            "BD2061",
+            0.88
+          ],
+          [
+            "BD1890",
+            0.88
+          ],
+          [
+            "BD1880",
+            0.88
+          ],
+          [
+            "BD1577",
+            0.88
+          ],
+          [
+            "BD1316",
+            0.88
+          ],
+          [
+            "BD1397",
+            0.8
+          ],
+          [
+            "BD2292",
+            0.68
+          ],
+          [
+            "BD1933",
+            0.68
+          ],
+          [
+            "BD1587",
+            0.68
+          ],
+          [
+            "BD1334",
+            0.68
+          ],
+          [
+            "BD2266",
+            0.6
+          ],
+          [
+            "BD1576",
+            0.52
+          ],
+          [
+            "BD2477",
+            0.44
+          ],
+          [
+            "BD2288",
+            0.44
+          ],
+          [
+            "BD2261",
+            0.44
+          ],
+          [
+            "BD2079",
+            0.44
+          ],
+          [
+            "BD1901",
+            0.44
+          ],
+          [
+            "BD1305",
+            0.44
+          ],
+          [
+            "PPBD12",
+            0.36
+          ],
+          [
+            "BD2054",
+            0.36
+          ],
+          [
+            "BD1648",
+            0.36
+          ],
+          [
+            "BD1612",
+            0.36
+          ],
+          [
+            "BD1575",
+            0.36
+          ]
+        ],
+        "persistent_high_velocity_nodes": [
+          [
+            "BD6389",
+            0.48
+          ],
+          [
+            "BD3022",
+            0.48
+          ],
+          [
+            "BD2805",
+            0.48
+          ]
+        ]
       },
       "crossing_analysis": {
         "project": "projects\\AKID_LOTFI13-Base",
@@ -270341,7 +273956,7 @@
               "severity": 1189,
               "pressure_instruction": "Sous-pression critique sur BD1339 (-3.9m) | → Réseau sans pompe pilotable: traiter par organes de régulation (PRV/PSV)",
               "energy_instruction": "Vitesse élevée sur 6 tronçon(s) | → Risque d'usure/coup de bélier - lisser les transitions | → Réseau gravitaire: optimiser sectorisation et vannes de régulation | Vitesse faible sur 488 tronçon(s) | → Risque de stagnation - planifier rinçage | → Réseau gravitaire: vérifier pente et purge automatique",
-              "maintenance_instruction": "Vérifier vannes/clapets sur secteur BD2479, BD2478 ; Recherche de futes sur zone en sous-pression ; Planifier rinçage sectoriel sur tronçons à faible vitesse ; Vérifier état canalisations sur tronçons à vitesse élevée",
+              "maintenance_instruction": "Vérifier vannes/clapets sur secteur BD2063, BD1384 ; Recherche de futes sur zone en sous-pression ; Planifier rinçage sectoriel sur tronçons à faible vitesse ; Vérifier état canalisations sur tronçons à vitesse élevée",
               "priority_nodes": {
                 "under_pressure": [
                   "BD1339",
@@ -270366,8 +273981,12 @@
             "text": "À H+9.00, je constate 4 nœud(s) en sous-pression et 0 nœud(s) en surpression au pas critique."
           },
           {
+            "speaker": "Agent Pression",
+            "text": "Le phénomène est persistant en sous-pression, priorité sur BD6475 (100.0% des pas)."
+          },
+          {
             "speaker": "Agent Énergie",
-            "text": "Je peux maintenir la consigne actuelle, avec adaptation horaire selon les pointes de soutirage."
+            "text": "le pilotage garde le même réglage alors que le réseau reste en défaut; il faut ajuster automatiquement selon l'heure et la pression."
           },
           {
             "speaker": "Agent Pression",
@@ -270467,7 +274086,7 @@
           },
           {
             "agent": "Agent Énergie",
-            "constat": "Stratégie énergétique stable; anomalies vitesse détectées (basse=100, haute=0).",
+            "constat": "Stratégie énergétique figée; anomalies vitesse détectées (basse=100, haute=0).",
             "preuves": [
               "Lecture des plages horaires de vitesse hors-seuil.",
               "Évaluation de la stabilité de la consigne de pompage."
@@ -270511,8 +274130,12 @@
           "text": "À H+9.00, je constate 4 nœud(s) en sous-pression et 0 nœud(s) en surpression au pas critique."
         },
         {
+          "speaker": "Agent Pression",
+          "text": "Le phénomène est persistant en sous-pression, priorité sur BD6475 (100.0% des pas)."
+        },
+        {
           "speaker": "Agent Énergie",
-          "text": "Je peux maintenir la consigne actuelle, avec adaptation horaire selon les pointes de soutirage."
+          "text": "le pilotage garde le même réglage alors que le réseau reste en défaut; il faut ajuster automatiquement selon l'heure et la pression."
         },
         {
           "speaker": "Agent Pression",
@@ -270549,7 +274172,7 @@
         },
         {
           "agent": "Agent Énergie",
-          "constat": "Stratégie énergétique stable; anomalies vitesse détectées (basse=100, haute=0).",
+          "constat": "Stratégie énergétique figée; anomalies vitesse détectées (basse=100, haute=0).",
           "preuves": [
             "Lecture des plages horaires de vitesse hors-seuil.",
             "Évaluation de la stabilité de la consigne de pompage."
@@ -270583,7 +274206,14 @@
       ],
       "agent_graph_notes": [],
       "agent_actions_technique": [
-        "Agents Pression/Énergie: pas de persistance majeure détectée; maintenir l'architecture actuelle et poursuivre la maintenance préventive.",
+        "Agent Pression: sous-pression récurrente sur BD6475; vérifier le dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle).",
+        "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de la courbe H-Q ou étudier une pompe de reprise en tête de zone.",
+        "Agent Pression: prévoir clapet anti-retour et instrumentation (pression amont/aval) sur l'axe sous-pression pour sécuriser l'exploitation.",
+        "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs.",
+        "Agent Pression: stagnation récurrente (vitesse faible) autour de BD6475; prévoir purge sectorielle et optimisation de la sectorisation pour augmenter le renouvellement.",
+        "Agent Énergie: programmer des séquences courtes de débit fort (rinçage du secteur) en heures creuses, sans dépasser les seuils de surpression.",
+        "Agent Pression: vitesses élevées récurrentes vers BD6389; vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle).",
+        "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) pour réduire usure et surconsommation.",
         "Couloir de BD1339: déficit 23.94 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.",
         "Couloir de BD2174: déficit 23.35 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.",
         "Couloir de BD2481: déficit 23.08 m, étudier renforcement hydraulique (diamètre/pertes singulières) et ajout renforcement/ouvrage de régulation local.",
@@ -270592,9 +274222,9 @@
         "BD6469: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
         "BD6404: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
         "BD6121: risque de stagnation, prévoir purge sectorielle et optimisation de la sectorisation.",
-        "Exploitation sectorisée: multiplicateur global de demande réglé à 0.82 (écrêtage pointe).",
-        "BD100: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00).",
-        "BD101: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
+        "BD627: diamètre augmenté 34.6 -> 34.6 (renforcement sous-pression).",
+        "Variante investissement: renforcement global appliqué sur 657 conduites (diamètre majoré, rugosité majorée quand disponible).",
+        "BD627: programmation horaire vanne virtuelle (OUVERT en pointe 06:00, FERMÉ hors pointe dès 10:00)."
       ],
       "agent_actions_exploitation": [
         "Sous-pression sur BD1339: maintenir une consigne favorable (vitesse 0.75) et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée.",
@@ -270614,26 +274244,45 @@
       "future_variants": [
         {
           "key": "pilotage",
-          "label": "Variante 1 - Pilotage Hydraulique",
-          "score": 114.2401372212693,
+          "label": "Variante 1 - Investissement Hydraulique",
+          "score": 134.97838765008578,
           "pressure_kpi": {
-            "max_node": "BD6475",
+            "max_node": "PPBD12",
             "max_rate": 100.0,
             "min_node": "BD6469",
             "min_rate": 0.0,
-            "mean_rate": 42.67581475128645
+            "mean_rate": 53.04974271012007
           },
           "velocity_kpi": {
             "max_node": "BD6475",
             "max_rate": 100.0,
             "min_node": "BD2447",
             "min_rate": 0.0,
-            "mean_rate": 82.53859348198971
+            "mean_rate": 82.51114922813036
+          }
+        },
+        {
+          "key": "renforcement",
+          "label": "Variante 2 - Renforcement Pression",
+          "score": 125.6377358490566,
+          "pressure_kpi": {
+            "max_node": "BD6475",
+            "max_rate": 100.0,
+            "min_node": "BD6469",
+            "min_rate": 0.0,
+            "mean_rate": 48.76843910806175
+          },
+          "velocity_kpi": {
+            "max_node": "BD6475",
+            "max_rate": 100.0,
+            "min_node": "BD2447",
+            "min_rate": 0.0,
+            "mean_rate": 80.28816466552315
           }
         }
       ],
       "coordinator": {
-        "proposals_count": 2,
+        "proposals_count": 4,
         "proposals": [
           {
             "agent": "hydraulique",
@@ -270652,6 +274301,29 @@
           },
           {
             "agent": "hydraulique",
+            "category": "diameter_up",
+            "target_elements": [
+              "BD6475",
+              "BD3209",
+              "BD2727",
+              "BD2481",
+              "BD2480",
+              "BD2479",
+              "BD2478",
+              "BD2477"
+            ],
+            "params": {
+              "upsize_factor": 1.25,
+              "pipe_count": 8
+            },
+            "expected_effect": "Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)",
+            "expected_pressure_gain": 30.0,
+            "expected_velocity_gain": 6.0,
+            "cost_level": 2,
+            "priority": 2
+          },
+          {
+            "agent": "hydraulique",
             "category": "roughness_rehab",
             "target_elements": [
               "__all_pipes__"
@@ -270664,9 +274336,28 @@
             "expected_velocity_gain": 0.2,
             "cost_level": 2,
             "priority": 3
+          },
+          {
+            "agent": "pression",
+            "category": "booster_add",
+            "target_elements": [
+              "BD6475",
+              "BD3209",
+              "BD2727",
+              "BD2481",
+              "BD2480"
+            ],
+            "params": {
+              "booster_count": 3
+            },
+            "expected_effect": "Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante",
+            "expected_pressure_gain": 25.0,
+            "expected_velocity_gain": 0.0,
+            "cost_level": 3,
+            "priority": 1
           }
         ],
-        "report": "Coordinateur: 2 propositions reçues, 1 variante(s) construite(s).\n\n--- Variante 1 - Pilotage Hydraulique (gain: 14.0, compat: 1.0) ---\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n"
+        "report": "Coordinateur: 4 propositions reçues, 2 variante(s) construite(s).\n\n--- Variante 1 - Investissement Hydraulique (gain: 47.0, compat: 1.0) ---\n  [hydraulique] diameter_up: Diamètre augmenté x1.25 sur 8 conduites critiques (BD6475, BD3209, BD2727...)\n  [hydraulique] flow_rebalance: Demande réduite à 82% (sévérité élevée 50%)\n  [hydraulique] roughness_rehab: Rugosité améliorée x1.05 sur toutes les conduites (réhabilitation)\n\n--- Variante 2 - Renforcement Pression (gain: 25.0, compat: 1.0) ---\n  [pression] booster_add: Ajout surpresseur(s) sur 5 nœuds critiques (BD6475, BD3209, BD2727...) — réseau sans pompe existante\n"
       }
     },
     "workflow_auto": {

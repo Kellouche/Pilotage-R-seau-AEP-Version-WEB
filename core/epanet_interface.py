@@ -324,7 +324,8 @@ def _generate_simulation_report(wn, data, output_path: str) -> str:
         lines.append("Hydraulic Status:")
         lines.append("-" * 70)
 
-        total_time_steps = len(getattr(data, "Time", []) or [])
+        time_data = getattr(data, "Time", None)
+        total_time_steps = len(time_data) if time_data is not None else 0
         for t_idx in range(total_time_steps):
             time_h = float(data.Time[t_idx]) / 3600.0 if total_time_steps else 0.0
             lines.append(f"   {int(time_h):02d}:00:00: Balancing the network:")

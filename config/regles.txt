@@ -1,0 +1,27 @@
+Voici une reformulation synthétique des bonnes pratiques que tu as listées, présentées sous forme de règles claires et opérationnelles :
+
+### 📑 Bonnes pratiques pour la gestion des modules
+1. **Entête obligatoire**  
+   Chaque module doit comporter un en-tête standardisé comprenant :  
+   - Auteur  
+   - Application  
+   - Date de création  
+   - Date de dernière modification  
+   - Bref descriptif du module  
+
+2. **Mise à jour systématique**  
+   Lors de toute modification du module, la **date de dernière modification** doit être actualisée afin de garantir la traçabilité des évolutions.
+
+3. **Langue de rédaction**  
+   La langue par défaut est le **français**. L’usage d’une autre langue n’est autorisé que sur demande explicite.
+
+4. La longueur d’un module Python ne doit pas excéder 500 lignes.
+   Au-delà, le code doit être découpé en sous-modules ou packages
+   afin de garantir lisibilité, maintenabilité et testabilité.
+   
+Exemple 
+Auteur            : Dr Kellouche Abdelhakim
+Application       : Hydropilot
+Date de création  : JJ/MM/AAAA
+Date de modification : JJ/MM/AAAA
+Descriptif        : [Bref résumé du rôle ou de la fonction du module]

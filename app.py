@@ -128,7 +128,8 @@ def get_critical_paths_list(project_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+
 if __name__ == '__main__':
     logger.warning("Demarrage de HydroPilot Web Dashboard")
     logger.warning("Acces : http://localhost:5000")
-    app.run(debug=False, host='0.0.0.0', port=5000  )
+    app.run(debug=False, host='0.0.0.0', port=5000)
