@@ -1,4 +1,4 @@
-"""
+﻿"""
 HydroPilot Analysis Engine
 Module unifié d'analyse hydraulique simplifié
 """
@@ -62,10 +62,12 @@ def analyze_project(inp_path: str, mode: str = "standard") -> Dict[str, Any]:
         inp_relative = Path(inp_path_abs).name
 
         try:
-            from core.epanet_interface import charger_reseau
-            en = charger_reseau(inp_path_abs)
+            import epyt
+            en = epyt.epanet(inp_relative)
 
-            # Exécuter la simulation complète (pas besoin d'open/solve explicites, the getters do it behind the scenes)
+            # Exécuter la simulation complète
+            en.open()
+            en.solveH()
 
             # Récupérer les résultats de simulation
             pressures = en.getNodePressure()

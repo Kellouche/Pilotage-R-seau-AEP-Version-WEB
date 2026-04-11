@@ -905,7 +905,7 @@
             const timeStepS = parseFloat(params.time_step_s || 0);
             const timeStepLabel = timeStepS > 0 ?
                  `${timeStepS.toFixed(0)} s (${(timeStepS / 3600).toFixed(2)} h)`
-                : 'Pas de temps par défaut';
+                : 'INP (pas de temps du modèle)';
 
             const lines = [
                 ['Profil', params.profile ?? 'N/A'],
@@ -916,6 +916,8 @@
                 ['Pas de temps', timeStepLabel],
                 ['Max tours', params.max_rounds ?? 'N/A'],
                 ['Seuils récurrence P/E/V', `${params.seuil_recurrence_pression ?? 'N/A'} / ${params.seuil_recurrence_energie ?? 'N/A'} / ${params.seuil_recurrence_vitesse ?? 'N/A'}`],
+                ['Comparatif', params.comparatif_scope ?? 'N/A'],
+                ['Courbes', params.skip_courbes ? 'ignorées' : 'générées'],
                 ['Audit hydraulique', params.skip_audit_hydraulique ? 'ignoré' : 'effectué'],
             ];
 
@@ -931,96 +933,262 @@
 
         async function loadFigures() {
             try {
+                const grid = document.getElementById('figuresGrid');
+                grid.innerHTML = '';
+                
+                // First, add the critical paths map (at the top)
+                try {
+                    console.log('Loading critical paths map...');
+                    // Use cached network data if available, otherwise fetch
+                    let networkData = null;
+                    if (typeof cachedNetworkData !== 'undefined' && cachedNetworkData !== null) {
+                        networkData = cachedNetworkData;
+                    } else {
+                        const networkResp = await fetch(`/network_data/${projectId}`);
+                        networkData = await networkResp.json();
+                        // Cache for future use
+                        cachedNetworkData = networkData;
+                    }
+                    // Check if we have valid network data
+                    if (!networkData || !networkData.success || !networkData.nodes || networkData.nodes.length === 0) {
+                        throw new Error('Invalid network data received');
+                    }
+                    // Extract raw coordinates
+                    const rawNodes = networkData.nodes.map(n => ({
+                        id: n.id,
+                        x: parseFloat(n.x),
+                        y: parseFloat(n.y)
+                    }));
+                    // Compute bounding box
+                    const xs = rawNodes.map(n => n.x);
+                    const ys = rawNodes.map(n => n.y);
+                    const minX = Math.min(...xs);
+                    const maxX = Math.max(...xs);
+                    const minY = Math.min(...ys);
+                    const maxY = Math.max(...ys);
+                    const rangeX = maxX - minX;
+                    const rangeY = maxY - minY;
+                    // Canvas dimensions
+                    const width = 1200;
+                    const height = 500;
+                    const padding = 50;
+                    let scaleX = 1, scaleY = 1;
+                    if (rangeX > 0) scaleX = (width - 2 * padding) / rangeX;
+                    if (rangeY > 0) scaleY = (height - 2 * padding) / rangeY;
+                    const scale = Math.min(scaleX, scaleY);
+                    // Compute display coordinates
+                    const nodesById = {};
+                    rawNodes.forEach(n => {
+                        const dispX = padding + (n.x - minX) * scale;
+                        const dispY = padding + (n.y - minY) * scale;
+                        nodesById[n.id] = {x: dispX, y: dispY};
+                    });
+                    // Fetch critical paths data
+                    const pathsResp = await fetch(`/get_critical_paths_data/${projectId}`);
+                    const pathsData = await pathsResp.json();
+                    if (!pathsData.success) {
+                        throw new Error('Failed to fetch critical paths data: ' + (pathsData.error || ''));
+                    }
+                    const paths = pathsData.paths || [];
+
+                    console.log('Critical paths found:', paths.length);
+
+                    if (paths.length > 0) {
+                        // Create a new section for critical paths map
+                        const section = document.createElement('div');
+                        section.className = 'category-section';
+                        section.style.marginBottom = '20px';
+                        
+                        const categoryHeader = document.createElement('h6');
+                        categoryHeader.innerHTML = `<i class="fas fa-route me-2"></i>Cartes des Chemins Critiques <span class="badge bg-primary ms-2">${paths.length}</span>`;
+                        section.appendChild(categoryHeader);
+
+                        // Create container for the map (with legend)
+                        const mapContainer = document.createElement('div');
+                        mapContainer.style.position = 'relative';
+                        mapContainer.style.border = '2px solid #0d6efd';  // More visible border
+                        mapContainer.style.borderRadius = '8px';
+                        mapContainer.style.background = '#f8fafc';
+                        mapContainer.style.marginBottom = '1rem';
+                        mapContainer.style.minHeight = '500px';  // Ensure minimum height
+
+                        // Create SVG canvas
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        svg.setAttribute('width', width.toString());
+                        svg.setAttribute('height', height.toString());
+                        svg.setAttribute('style', 'display: block; background: white;');
+                        mapContainer.appendChild(svg);
+
+                        // Draw background network links (light gray)
+                        if (networkData.links && networkData.links.length > 0) {
+                            networkData.links.forEach(link => {
+                                const fromNode = nodesById[link.from];
+                                const toNode = nodesById[link.to];
+                                if (fromNode && toNode) {
+                                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                                    line.setAttribute('x1', fromNode.x);
+                                    line.setAttribute('y1', fromNode.y);
+                                    line.setAttribute('x2', toNode.x);
+                                    line.setAttribute('y2', toNode.y);
+                                    line.setAttribute('stroke', '#e2e8f0');
+                                    line.setAttribute('stroke-width', '1');
+                                    svg.appendChild(line);
+                                }
+                            });
+                        }
+
+                        // Draw each critical path with color based on source count
+                        paths.forEach(p => {
+                            // Build polyline points from nodes
+                            let points = '';
+                            p.nodes.forEach((node, idx) => {
+                                const coord = nodesById[node.id];
+                                if (coord) {
+                                    points += `${coord.x},${coord.y} `;
+                                }
+                            });
+                            if (points.trim() === '') return;
+
+                            const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                            polyline.setAttribute('points', points.trim());
+                            polyline.setAttribute('fill', 'none');
+                            // Color mapping: 1 source -> red, 2 -> orange, 3+ -> green
+                            let color = '#ff0000'; // red
+                            if (p.source_count === 2) {
+                                color = '#ffa500'; // orange
+                            } else if (p.source_count >= 3) {
+                                color = '#008000'; // green
+                            }
+                            polyline.setAttribute('stroke', color);
+                            polyline.setAttribute('stroke-width', '4');  // Thicker lines
+                            polyline.setAttribute('stroke-linecap', 'round');
+                            polyline.setAttribute('stroke-linejoin', 'round');
+                            // Add tooltip
+                            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+                            title.textContent = `Chemin de ${p.nodes[0]} vers ${p.nodes[p.nodes.length-1]} (sources: ${p.source_count})`;
+                            polyline.appendChild(title);
+                            svg.appendChild(polyline);
+                        });
+
+                        // Add legend
+                        const legend = document.createElement('div');
+                        legend.innerHTML = `
+                            <div style="position: absolute; bottom: 20px; left: 20px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                <div style="font-weight: bold; margin-bottom: 5px;">Légende:</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#ff0000;margin-right:5px; border-radius: 2px;"></span> 1 source (vulnérable)</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#ffa500;margin-right:5px; border-radius: 2px;"></span> 2 sources</div>
+                                <div><span style="display:inline-block;width:12px;height:12px;background:#008000;margin-right:5px; border-radius: 2px;"></span> 3+ sources (résilient)</div>
+                            </div>
+                        `;
+                        mapContainer.appendChild(legend);
+                        section.appendChild(mapContainer);
+                        grid.appendChild(section);
+                        console.log('Critical paths map added to grid');
+                    }
+                } catch (mapError) {
+                    console.error('Erreur chargement carte des chemins critiques:', mapError);
+                    // Silently fail, just don't add the map
+                }
+                
+                // Now load the original figures
                 const response = await fetch(`/get_outputs_list/${projectId}`);
                 const data = await response.json();
                 
+                console.log('get_outputs_list response:', data);
+                
+                // Support both old format (data.figures) and new format (data.cartes, data.courbes)
                 let figures = [];
                 if (data.figures && Array.isArray(data.figures)) {
                     figures = data.figures;
                 } else if (data.cartes || data.courbes) {
+                    // New format: combine cartes and courbes
                     figures = [...(data.cartes || []), ...(data.courbes || [])];
                 }
                 
-                const grid = document.getElementById('figuresGrid');
-                if (!grid) return;
-                grid.innerHTML = '';
-                
+                console.log('Figures found:', figures.length, figures.map(f => f.name));
+
                 if (figures.length === 0) {
-                    grid.innerHTML = '<div class="alert alert-warning w-100">Aucune figure disponible pour cette simulation.</div>';
+                    grid.innerHTML = '<div class="alert alert-warning">Aucune figure disponible</div>';
                     return;
                 }
 
-                const rules = [
-                    { pattern: 'Graphe_01', title: 'Graphe 01: Carte du Réseau de Distribution' },
-                    { pattern: 'Graphe_02', title: 'Graphe 02: Profil de Chute de Pression par Source' },
-                    { pattern: 'Graphe_03', title: 'Graphe 03: Analyse d’Impact des Branches Critiques' },
-                    { pattern: 'Graphe_04', title: 'Graphe 04: Croisement Temporel-Spatial des Anomalies' },
-                    { pattern: 'Graphe_05', title: 'Graphe 05: Comparatif des Vitesses Globales' },
-                    { pattern: 'Graphe_06', title: 'Graphe 06: Équilibre des Zones Hydrauliques' },
-                    { pattern: 'Graphe_07', title: 'Graphe 07: Comparatif des Pressions de Service' },
-                    { pattern: 'Graphe_08', title: 'Graphe 08: Topologie des Nœuds Critiques' },
-                    { pattern: 'Graphe_09', title: 'Graphe 09: Diagnostic des Déséquilibres de Flux' },
-                    { pattern: 'Graphe_10', title: 'Graphe 10: Cartographie des Non-Conformités' },
-                    { pattern: 'Graphe_11', title: 'Graphe 11: Recommandations et Actions Correctives' },
-                    { pattern: 'Graphe_12', title: 'Graphe 12: Évolution Temporelle de la Pression' },
-                    { pattern: 'Graphe_13', title: 'Graphe 13: Évolution Temporelle de la Vitesse' },
-                    { pattern: 'Graphe_14', title: 'Graphe 14: Bilan Énergétique et Pompage' },
-                    { pattern: 'heatmap_croisement', title: 'Analyse de Croisement Temporel-Spatial' }
-                ];
-
-                figures.sort((a, b) => {
-                    const idxA = rules.findIndex(r => a.name.includes(r.pattern));
-                    const idxB = rules.findIndex(r => b.name.includes(r.pattern));
-                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                    if (idxA !== -1) return -1;
-                    if (idxB !== -1) return 1;
-                    return a.name.localeCompare(b.name);
-                });
+                const categories = {
+                    'Cartes Réseau': [],
+                    'Branches Critiques': [],
+                    'Courbes Pression/Vitesse': [],
+                    'Autres': []
+                };
 
                 figures.forEach(fig => {
-                    const rule = rules.find(r => fig.name.includes(r.pattern));
-                    const displayTitle = rule ? rule.title : fig.name.replace(/_/g, ' ').replace('.png', '');
-                    
-                    const item = document.createElement('div');
-                    if (fig.name.includes('Graphe_01') || fig.name.includes('heatmap')) {
-                        item.className = 'col-12 mb-4';
+                    const name = fig.name.toLowerCase();
+                    if (name.includes('schema') || name.includes('non_conformites') || name.includes('recommandations')) {
+                        categories['Cartes Réseau'].push(fig);
+                    } else if (name.includes('branches_critiques') || name.includes('critical')) {
+                        categories['Branches Critiques'].push(fig);
+                    } else if (name.includes('pression') || name.includes('vitesse') || name.includes('pressure') || name.includes('velocity') || name.includes('equilibre') || name.includes('profil')) {
+                        categories['Courbes Pression/Vitesse'].push(fig);
                     } else {
-                        item.className = 'col-md-6 col-12 mb-4';
+                        categories['Autres'].push(fig);
                     }
+                });
 
-                    item.innerHTML = `
-                        <div class="card h-100 shadow-sm border-0">
-                            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                                <h6 class="mb-0 text-primary fw-bold text-uppercase" style="font-size: 0.82rem; letter-spacing: 0.5px;">${displayTitle}</h6>
-                                <div class="dropdown">
-                                    <button class="btn btn-link btn-sm text-muted p-0" type="button" data-bs-toggle="dropdown">
-                                        <i class="fas fa-ellipsis-v"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                                        <li><a class="dropdown-item" href="#" onclick="openFigureInModal('${fig.url}', '${displayTitle}')"><i class="fas fa-expand me-2"></i>Agrandir</a></li>
-                                        <li><a class="dropdown-item" href="${fig.url}" download><i class="fas fa-download me-2"></i>Télécharger</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item" href="#" onclick="openStyleCustomizer('${fig.url}', '${fig.name}')"><i class="fas fa-print me-2"></i>Export Publication</a></li>
-                                    </ul>
-                                </div>
+                Object.entries(categories).forEach(([category, items]) => {
+                    if (items.length === 0) return;
+                    
+                    const section = document.createElement('div');
+                    section.className = 'category-section';
+                    
+                    const categoryHeader = document.createElement('h6');
+                    const icons = {
+                        'Cartes Réseau': 'fa-map',
+                        'Branches Critiques': 'fa-project-diagram',
+                        'Courbes Pression/Vitesse': 'fa-chart-line',
+                        'Autres': 'fa-folder'
+                    };
+                    categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category} <span class="badge bg-primary ms-2">${items.length}</span>`;
+                    section.appendChild(categoryHeader);
+                    
+                    const categoryGrid = document.createElement('div');
+                    categoryGrid.className = 'figure-grid';
+                    
+                    items.forEach(fig => {
+                        const item = document.createElement('div');
+                        item.className = 'figure-item';
+                        item.style.cursor = 'pointer';
+                        item.innerHTML = `
+                            <div class="figure-canvas">
+                                <img class="figure-img" src="/outputs/${projectId}/${fig.path}" alt="${fig.name}" loading="lazy">
+                                <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
                             </div>
-                            <div class="card-body p-0 position-relative" style="min-height: 320px; background: #fafafa;">
-                                <img src="${fig.url}?v=${Date.now()}" class="img-fluid w-100 h-100" style="object-fit: contain; cursor: pointer; display: block;" 
-                                     onclick="openFigureInModal('${fig.url}', '${displayTitle}')" 
-                                     alt="${displayTitle}"
-                                     onload="this.nextElementSibling.style.display='none'">
-                                <div class="placeholder-overlay position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light">
-                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    grid.appendChild(item);
+                            <div class="figure-title">${fig.name}</div>
+                        `;
+                        const img = item.querySelector('.figure-img');
+                        if (img) {
+                            img.addEventListener('load', () => autoCropImageElement(img));
+                            if (img.complete) {
+                                autoCropImageElement(img);
+                            }
+                        }
+                        item.addEventListener('click', () => {
+                            openFigureModal(fig);
+                        });
+                        categoryGrid.appendChild(item);
+                    });
+                    
+                    section.appendChild(categoryGrid);
+                    grid.appendChild(section);
                 });
             } catch (error) {
                 console.error('Erreur chargement figures:', error);
-                document.getElementById('figuresGrid').innerHTML = `<div class="alert alert-danger w-100">Erreur lors de la récupération des graphiques : ${error.message}</div>`;
+                const grid = document.getElementById('figuresGrid');
+                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}</div>`;
             }
+        }
+
+        // Fallback function (kept for compatibility)
+        async function loadFiguresOriginal() {
+            // This is now just a wrapper that calls loadFigures (which already includes original figures)
+            await loadFigures();
         }
 
         function autoCropImageElement(img) {
@@ -1108,7 +1276,7 @@
             }
         }
 
-        function loadCriticalPaths(results) {
+        async function loadCriticalPaths(results) {
             const decisionIntel = results.decision_intelligence || {};
             const criticalPathsAnalysis = decisionIntel.critical_paths_analysis;
             const contentDiv = document.getElementById('criticalPathsContent');
@@ -1126,10 +1294,46 @@
                 return;
             }
             
-            let html = '<div class="row">';
+            // Fetch prioritized list from new endpoint
+            let prioritizedList = [];
+            try {
+                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
+                const listData = await listResp.json();
+                if (listData.success && listData.items) {
+                    prioritizedList = listData.items;
+                }
+            } catch (e) {
+                console.error('Erreur chargement liste prioritaires:', e);
+                // Fallback: use all keys from criticalPathsAnalysis
+                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
+                    id: leaf,
+                    leaf: leaf,
+                    source: data.source,
+                    label: `${data.source || 'Inconnu'} → ${leaf}`,
+                    path: { source: data.source, leaf: leaf, nodes: [], source_count: 1 }
+                }));
+            }
             
+            // Sort by source_count ascending (more vulnerable first), then by path length ascending
+            prioritizedList.sort((a, b) => {
+                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
+                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
+            });
+            
+            // Create a map from leaf to analysis data for quick lookup
+            const analysisMap = criticalPathsAnalysis;
+            
+            let html = '<div class="row">';
             let pathIndex = 1;
-            for (const [targetNode, pathData] of Object.entries(criticalPathsAnalysis)) {
+            
+            // Iterate over prioritized list, not over all analysis entries
+            for (const item of prioritizedList) {
+                const leaf = item.leaf;
+                const pathData = analysisMap[leaf];
+                if (!pathData) {
+                    // This path is in the prioritized list but not in the analysis? Skip.
+                    continue;
+                }
                 const source = pathData.source || 'Inconnu';
                 const pathLengthKm = ((pathData.path_length_m || 0) / 1000).toFixed(2);
                 const totalHeadLoss = (pathData.total_head_loss_m || 0).toFixed(2);
@@ -1142,7 +1346,7 @@
                 html += '<div class="card border-danger">';
                 html += `<div class="card-header bg-danger text-white">
                             <h6 class="mb-0">
-                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${targetNode}
+                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${leaf}
                             </h6>
                          </div>`;
                 html += '<div class="card-body">';
@@ -2123,21 +2327,51 @@
             setupCriticalPathMapInteractions();
             cachedCriticalPaths = criticalPathsAnalysis;
             selector.innerHTML = '';
-            Object.entries(criticalPathsAnalysis).forEach(([targetNode, pathData], index) => {
+            
+            // Fetch prioritized list from new endpoint
+            let prioritizedList = [];
+            try {
+                const listResp = await fetch(`/get_critical_paths_list/${projectId}`);
+                const listData = await listResp.json();
+                if (listData.success && listData.items) {
+                    prioritizedList = listData.items;
+                }
+            } catch (e) {
+                console.error('Erreur chargement liste prioritaires:', e);
+                // Fallback to using analysis keys
+                prioritizedList = Object.entries(criticalPathsAnalysis).map(([leaf, data]) => ({
+                    id: leaf,
+                    label: `${data.source || 'Inconnu'} → ${leaf} | ${((data.total_head_loss_m || 0)).toFixed(2)} m`,
+                    path: { source: data.source, leaf, nodes: [] }
+                }));
+            }
+            
+            // Sort by source_count ascending (more vulnerable first), then by path length ascending
+            prioritizedList.sort((a, b) => {
+                if (a.path.source_count !== b.path.source_count) return a.path.source_count - b.path.source_count;
+                return (a.path.nodes ? a.path.nodes.length : 0) - (b.path.nodes ? b.path.nodes.length : 0);
+            });
+            
+            // Populate selector with prioritized list
+            prioritizedList.forEach((item, index) => {
                 const option = document.createElement('option');
-                option.value = targetNode;
-                option.textContent = `${pathData.source || 'Inconnu'} → ${targetNode} | ${((pathData.total_head_loss_m || 0)).toFixed(2)} m`;
+                option.value = item.id; // leaf node
+                option.textContent = item.label;
                 if (index === 0) option.selected = true;
                 selector.appendChild(option);
             });
 
             selector.onchange = () => {
                 const selected = selector.value;
-                renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
+                if (cachedCriticalPaths[selected]) {
+                    renderCriticalPathMap(selected, cachedCriticalPaths[selected]);
+                }
             };
 
             const firstKey = selector.value || Object.keys(criticalPathsAnalysis)[0];
-            renderCriticalPathMap(firstKey, criticalPathsAnalysis[firstKey]);
+            if (cachedCriticalPaths[firstKey]) {
+                renderCriticalPathMap(firstKey, cachedCriticalPaths[firstKey]);
+            }
             block.style.display = 'block';
         }
 
@@ -2780,109 +3014,141 @@
 
         // Charger les profils de demande et scénarios au démarrage
         async function loadProfilesAndScenarios() {
-            console.log("Chargement des profils et scénarios pour project:", projectId);
             try {
                 // Charger les profils de demande
-                const url = `/get_simulation_profiles?project_id=${encodeURIComponent(projectId)}`;
-                console.log("Appel API profils:", url);
-                const profilesResponse = await fetch(url);
-                if (!profilesResponse.ok) throw new Error(`HTTP ${profilesResponse.status}`);
-                
+                const profilesResponse = await fetch(`/get_simulation_profiles?project_id=${projectId}`);
                 const profilesData = await profilesResponse.json();
-                console.log("Profils reçus:", profilesData);
                 
                 if (profilesData && profilesData.profiles) {
                     const profileSelect = document.getElementById('demandProfile');
-                    if (profileSelect) {
-                        profileSelect.innerHTML = '';
-                        
-                        // Grouper par catégorie
-                        const categories = { 'general': [], 'extrait': [] };
-                        for (const [id, profile] of Object.entries(profilesData.profiles)) {
-                            if (profile.category === 'extrait') {
-                                categories['extrait'].push({id, ...profile});
-                            } else {
-                                categories['general'].push({id, ...profile});
-                            }
+                    profileSelect.innerHTML = '';
+                    
+                    // Grouper par catégorie - Général (domestique, industriel, tertiaire) + Fichier INP (extrait)
+                    const categories = {
+                        'general': [],
+                        'extrait': []
+                    };
+                    
+                    for (const [id, profile] of Object.entries(profilesData.profiles)) {
+                        // Regrouper domestique, industriel, tertiaire, reference dans 'general'
+                        if (['domestique', 'industriel', 'tertiaire', 'reference'].includes(profile.category)) {
+                            categories['general'].push({id, ...profile});
+                        } else if (profile.category === 'extrait') {
+                            categories['extrait'].push({id, ...profile});
+                        } else {
+                            categories['general'].push({id, ...profile});
                         }
-                        
-                        const categoryLabels = { 'general': '📊 Général', 'extrait': '📄 Fichier INP' };
-                        for (const [cat, profiles] of Object.entries(categories)) {
-                            if (profiles.length > 0) {
-                                const optgroup = document.createElement('optgroup');
-                                optgroup.label = categoryLabels[cat];
-                                profiles.forEach(profile => {
-                                    const option = document.createElement('option');
-                                    option.value = profile.id;
-                                    option.textContent = profile.label || profile.id;
-                                    option.dataset.description = profile.description || '';
-                                    optgroup.appendChild(option);
-                                });
-                                profileSelect.appendChild(optgroup);
-                            }
+                    }
+                    
+                    // Ajouter les options par catégorie
+                    const categoryLabels = {
+                        'general': '📊 Général',
+                        'extrait': '📄 Fichier INP'
+                    };
+                    
+                    for (const [cat, profiles] of Object.entries(categories)) {
+                        if (profiles.length > 0) {
+                            const optgroup = document.createElement('optgroup');
+                            optgroup.label = categoryLabels[cat];
+                            
+                            profiles.forEach(profile => {
+                                const option = document.createElement('option');
+                                option.value = profile.id;
+                                option.textContent = profile.label;
+                                option.dataset.description = profile.description;
+                                option.dataset.category = profile.category;
+                                optgroup.appendChild(option);
+                            });
+                            
+                            profileSelect.appendChild(optgroup);
                         }
-                        
-                        // Sélection par défaut
-                        let defaultIdx = 0;
+                    }
+                    
+                    // Sélectionner le profil Domestique par défaut, sinon le premier
+                    if (profileSelect.options.length > 0) {
+                        // Chercher d'abord le profil domestique
+                        let defaultSelected = false;
                         for (let i = 0; i < profileSelect.options.length; i++) {
-                            if (profileSelect.options[i].value.toLowerCase().includes('domestique')) {
-                                defaultIdx = i; break;
+                            const opt = profileSelect.options[i];
+                            if (opt.value && opt.value.toLowerCase().includes('domestique')) {
+                                profileSelect.selectedIndex = i;
+                                defaultSelected = true;
+                                break;
                             }
                         }
-                        profileSelect.selectedIndex = defaultIdx;
+                        // Si pas trouvé, sélectionner le premier
+                        if (!defaultSelected) {
+                            profileSelect.selectedIndex = 0;
+                        }
                         updateProfileDescription();
                     }
                 }
                 
                 // Charger les scénarios
-                console.log("Appel API scénarios...");
                 const scenariosResponse = await fetch('/get_simulation_scenarios');
-                if (!scenariosResponse.ok) throw new Error(`HTTP ${scenariosResponse.status}`);
-                
                 const scenariosData = await scenariosResponse.json();
-                console.log("Scénarios reçus:", scenariosData);
                 
                 if (scenariosData && scenariosData.scenarios) {
                     const scenarioSelect = document.getElementById('scenario');
-                    if (scenarioSelect) {
-                        scenarioSelect.innerHTML = '';
-                        const categories = { 'reference': [], 'routine': [], 'extreme': [], 'urgence': [], 'saisonnier': [], 'planification': [], 'inconnu': [] };
-                        for (const [id, scenario] of Object.entries(scenariosData.scenarios)) {
-                            const cat = scenario.category || 'inconnu';
-                            if (categories[cat]) categories[cat].push({id, ...scenario});
-                        }
-                        
-                        const categoryLabels = { 'reference': '📊 Référence', 'routine': '🔄 Routine', 'extreme': '⚡ Extrême', 'urgence': '🚨 Urgence', 'saisonnier': '🌦️ Saisonnier', 'planification': '📝 Planification', 'inconnu': '❓ Autres' };
-                        for (const [cat, scenarios] of Object.entries(categories)) {
-                            if (scenarios.length > 0) {
-                                const optgroup = document.createElement('optgroup');
-                                optgroup.label = categoryLabels[cat];
-                                scenarios.forEach(scenario => {
-                                    const option = document.createElement('option');
-                                    option.value = scenario.id;
-                                    option.textContent = scenario.label || scenario.id;
-                                    option.dataset.description = scenario.description || '';
-                                    option.dataset.factor = scenario.demand_factor || 1.0;
-                                    optgroup.appendChild(option);
-                                });
-                                scenarioSelect.appendChild(optgroup);
-                            }
-                        }
-                        
-                        const normalOpt = Array.from(scenarioSelect.options).find(opt => opt.value === 'NORMAL');
-                        if (normalOpt) scenarioSelect.value = 'NORMAL';
-                        else if (scenarioSelect.options.length > 0) scenarioSelect.selectedIndex = 0;
-                        updateScenarioDescription();
+                    scenarioSelect.innerHTML = '';
+                    
+                    // Grouper par catégorie
+                    const categories = {
+                        'reference': [],
+                        'routine': [],
+                        'extreme': [],
+                        'urgence': [],
+                        'saisonnier': [],
+                        'planification': [],
+                        'inconnu': []
+                    };
+                    
+                    for (const [id, scenario] of Object.entries(scenariosData.scenarios)) {
+                        categories[scenario.category].push({id, ...scenario});
                     }
+                    
+                    // Ajouter les options par catégorie
+                    const categoryLabels = {
+                        'reference': '📊 Référence',
+                        'routine': '🔄 Routine',
+                        'extreme': '⚡ Extrême',
+                        'urgence': '🚨 Urgence',
+                        'saisonnier': '🌦️ Saisonnier',
+                        'planification': '📝 Planification',
+                        'inconnu': '❓ Autres'
+                    };
+                    
+                    for (const [cat, scenarios] of Object.entries(categories)) {
+                        if (scenarios.length > 0) {
+                            const optgroup = document.createElement('optgroup');
+                            optgroup.label = categoryLabels[cat];
+                            
+                            scenarios.forEach(scenario => {
+                                const option = document.createElement('option');
+                                option.value = scenario.id;
+                                option.textContent = scenario.label;
+                                option.dataset.description = scenario.description;
+                                option.dataset.factor = scenario.demand_factor;
+                                option.dataset.category = scenario.category;
+                                optgroup.appendChild(option);
+                            });
+                            
+                            scenarioSelect.appendChild(optgroup);
+                        }
+                    }
+                    
+                    // Sélectionner NORMAL par défaut
+                    const normalOption = Array.from(scenarioSelect.options).find(opt => opt.value === 'NORMAL');
+                    if (normalOption) {
+                        scenarioSelect.value = 'NORMAL';
+                    } else if (scenarioSelect.options.length > 0) {
+                        scenarioSelect.selectedIndex = 0;
+                    }
+                    updateScenarioDescription();
                 }
+                
             } catch (error) {
                 console.error('Erreur chargement profils/scénarios:', error);
-                const errDiv = document.getElementById('manualDailyStatus');
-                if (errDiv) {
-                    errDiv.style.display = 'block';
-                    errDiv.className = 'alert alert-danger';
-                    errDiv.textContent = 'Erreur lors de la récupération des options de simulation: ' + error.message;
-                }
             }
         }
         
@@ -2914,20 +3180,11 @@
         }
         
         // Événements de changement
-        const profileSelectEl = document.getElementById('demandProfile');
-        const scenarioSelectEl = document.getElementById('scenario');
-        
-        if (profileSelectEl) {
-            profileSelectEl.addEventListener('change', updateProfileDescription);
-        }
-        if (scenarioSelectEl) {
-            scenarioSelectEl.addEventListener('change', updateScenarioDescription);
-        }
+        document.getElementById('demandProfile').addEventListener('change', updateProfileDescription);
+        document.getElementById('scenario').addEventListener('change', updateScenarioDescription);
         
         // Charger au démarrage
-        if (profileSelectEl) {
-            loadProfilesAndScenarios();
-        }
+        loadProfilesAndScenarios();
 
         const resultsTabEl = document.getElementById('results-tab');
         if (resultsTabEl) {

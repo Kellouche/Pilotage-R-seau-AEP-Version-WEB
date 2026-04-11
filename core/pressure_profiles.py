@@ -66,18 +66,6 @@ def extract_pressure_profiles(
         
         time_hours = results["time"]["hours"]
         pressure_ts = results["node"]["pressure_ts"]
-        head_ts = results.get("node", {}).get("head_ts", {}) or {}
-
-        # Préparer les élévations pour reconstruire la charge si nécessaire
-        try:
-            all_nodes = [str(x) for x in wn.getNodeNameID()]
-            elevations = [float(x) for x in wn.getNodeElevations()]
-            elev_by_node = {
-                all_nodes[i]: elevations[i]
-                for i in range(min(len(all_nodes), len(elevations)))
-            }
-        except Exception:
-            elev_by_node = {}
         
         # Vérifier que les jonctions existent
         available_nodes = set(pressure_ts.keys())
@@ -90,18 +78,7 @@ def extract_pressure_profiles(
         for node_id in junction_ids:
             if node_id in pressure_ts:
                 pressures = pressure_ts[node_id]
-                # Calculer la charge hydraulique (Head)
-                heads = []
-                if head_ts and node_id in head_ts and head_ts.get(node_id):
-                    try:
-                        heads = [float(v) for v in head_ts.get(node_id, [])]
-                    except Exception:
-                        heads = []
-                if not heads:
-                    elev = float(elev_by_node.get(node_id, 0.0))
-                    heads = [float(p) + elev for p in pressures]
-
-                # Calculer les statistiques de conformité (pression)
+                # Calculer les statistiques de conformité
                 non_conform_min = sum(1 for p in pressures if p < pressure_min)
                 non_conform_max = sum(1 for p in pressures if p > pressure_max)
                 total_steps = len(pressures)
@@ -111,10 +88,6 @@ def extract_pressure_profiles(
                     "min_pressure": min(pressures) if pressures else 0.0,
                     "max_pressure": max(pressures) if pressures else 0.0,
                     "mean_pressure": float(np.mean(pressures)) if pressures else 0.0,
-                    "heads": heads,
-                    "min_head": min(heads) if heads else 0.0,
-                    "max_head": max(heads) if heads else 0.0,
-                    "mean_head": float(np.mean(heads)) if heads else 0.0,
                     "non_conform_min_count": non_conform_min,
                     "non_conform_max_count": non_conform_max,
                     "conformity_rate": 100.0 * (total_steps - non_conform_min - non_conform_max) / total_steps if total_steps > 0 else 0.0,

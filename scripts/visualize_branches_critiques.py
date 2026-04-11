@@ -241,7 +241,6 @@ def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str]):
         results = lancer_simulation(wn)
         hours = results.get("time", {}).get("hours", [])
         pressure_ts = results.get("node", {}).get("pressure_ts", {})
-        head_ts = results.get("node", {}).get("head_ts", {})
         flow_ts = results.get("link", {}).get("flowrate_ts", {})
         topo_adj, link_meta = _build_topology_with_lengths(wn)
         all_nodes = [str(x) for x in wn.getNodeNameID()]
@@ -374,12 +373,10 @@ def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str]):
             pn = float(pressure_ts.get(node, [float("nan")])[worst_i])
             if not _valid_p(pn):
                 continue
+            # Correction logique: aucune pression négative physique.
             if pn < 0.0:
                 pn = 0.0
             hn = float(pn) + float(elev_by_node.get(str(node), 0.0))
-            if node in head_ts and worst_i < len(head_ts[node]):
-                hn = float(head_ts[node][worst_i])
-                pn = hn - float(elev_by_node.get(str(node), 0.0))
             path_rows.append(
                 {
                     "source": src,

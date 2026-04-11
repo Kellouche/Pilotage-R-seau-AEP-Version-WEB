@@ -182,12 +182,6 @@ def register_project_routes(app):
             with open(results_file, 'r', encoding='utf-8') as f:
                 results = json.load(f)
 
-            if isinstance(results, dict) and not results.get('summary'):
-                return jsonify({
-                    'status': 'pending',
-                    'reason': 'results_incomplete'
-                }), 202
-
             return jsonify(results)
 
         except Exception as e:

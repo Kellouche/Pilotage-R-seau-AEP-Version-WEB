@@ -134,12 +134,41 @@ def export_crossing_results(project_path, crossing_results, scenario="") -> str:
     headers = ["Segment", "Heure_critique_h", "Pression_m", "Vitesse_m_s", "Type_croisement", "Gravite"]
     rows = []
     for r in crossing_results:
-        p_node, v = _safe_float(r.get("pressure_at_node", 0.0)), 0.0
-        v_nodes = r.get("velocity_nodes", [])
-        if v_nodes and isinstance(v_nodes, list):
-            v_data = v_nodes[0]
-            if isinstance(v_data, tuple): v = float(v_data[1])
-            elif isinstance(v_data, dict): v = float(v_data.get("velocity", 0.0))
-        d = r.get("diagnosis", {})
-        rows.append([r.get("segment_id", ""), f"{_safe_float(r.get('hour', 0.0)):.2f}", f"{p_node:.3f}", f"{v:.4f}", d.get("pattern", r.get("node_type", "")), d.get("priority", r.get("action_priority", ""))])
+        hour = _safe_float(r.get("hour", 0.0))
+        segment_id = r.get("segment_id", "")
+        
+        pressure_val = _safe_float(r.get("segment_delta_p", r.get("pressure_at_node", 0.0)))
+        
+        velocity_val = _safe_float(r.get("avg_velocity", r.get("velocity", 0.0)))
+        if velocity_val == 0.0:
+            v_nodes = r.get("velocity_nodes", [])
+            if v_nodes and isinstance(v_nodes, list):
+                v_data = v_nodes[0]
+                if isinstance(v_data, tuple): 
+                    velocity_val = float(v_data[1]) if len(v_data) > 1 else 0.0
+                elif isinstance(v_data, dict): 
+                    velocity_val = float(v_data.get("velocity", 0.0))
+        
+        node_type = r.get("node_type", "")
+        priority = r.get("action_priority", r.get("priority", ""))
+        
+        if not node_type:
+            node_type = "SOUS_PRESSION" if pressure_val > 20 else "CONFORME"
+        
+        if not priority:
+            if pressure_val > 25:
+                priority = "CRITIQUE"
+            elif pressure_val > 15:
+                priority = "MOYENNE"
+            else:
+                priority = "FAIBLE"
+        
+        rows.append([
+            segment_id, 
+            f"{hour:.2f}", 
+            f"{pressure_val:.3f}" if pressure_val > 0 else "0.000", 
+            f"{velocity_val:.4f}" if velocity_val > 0 else "0.0000", 
+            node_type, 
+            priority
+        ])
     return _write_csv_with_meta(path, "Croisement temporel-spatial pression/vitesse", scenario, headers, rows, {"Nb_croisements": len(rows)})

@@ -25,7 +25,7 @@ def find_critical_paths(project_id):
         project_id: Identifiant du projet.
 
     Returns:
-        list: Liste de dicts chemin critique, triés par score décroissant.
+        list: Liste de dicts chemin critique (max 5), triés par score décroissant.
     """
     project_path = f'projects/{project_id}'
     results_file = f'{project_path}/results.json'
@@ -44,7 +44,8 @@ def find_critical_paths(project_id):
     if not nodes:
         return []
 
-    paths = []
+    # Grouper par conduite goulot (pipe_id)
+    bottlenecks = {}
     for leaf, data in critical_analysis.items():
         source = data.get('source', 'Unknown')
         total_head_loss = data.get('total_head_loss_m', 0)
@@ -58,50 +59,73 @@ def find_critical_paths(project_id):
                 max_score = score
                 worst_seg = seg
 
-        pipe_id = worst_seg.get('pipe_id', 'Unknown') if worst_seg else 'Unknown'
+        if not worst_seg or max_score <= 0:
+            continue
 
-        node_path = []
-        link_path = []
-        if source in adj and leaf in adj:
-            visited = {source: None}
-            queue = deque([source])
-            found = False
-            while queue:
-                cur = queue.popleft()
-                if cur == leaf:
-                    found = True
-                    break
-                for neigh, link_id in adj[cur]:
-                    if neigh not in visited:
-                        visited[neigh] = (cur, link_id)
-                        queue.append(neigh)
-            if found:
-                node_path = []
-                link_path = []
-                cur = leaf
-                while cur is not None:
-                    node_path.append(cur)
-                    prev = visited[cur]
-                    if prev is None:
+        pipe_id = worst_seg.get('pipe_id', 'Unknown')
+
+        # Garder seulement le pire chemin par conduite goulot
+        if pipe_id not in bottlenecks or total_head_loss > bottlenecks[pipe_id]['total_head_loss']:
+            node_path = []
+            link_path = []
+            if source in adj and leaf in adj:
+                visited = {source: None}
+                queue = deque([source])
+                found = False
+                while queue:
+                    cur = queue.popleft()
+                    if cur == leaf:
+                        found = True
                         break
-                    prev_node, link_id = prev
-                    link_path.append(link_id)
-                    cur = prev_node
-                node_path.reverse()
-                link_path.reverse()
+                    for neigh, link_id in adj[cur]:
+                        if neigh not in visited:
+                            visited[neigh] = (cur, link_id)
+                            queue.append(neigh)
+                if found:
+                    node_path = []
+                    link_path = []
+                    cur = leaf
+                    while cur is not None:
+                        node_path.append(cur)
+                        prev = visited[cur]
+                        if prev is None:
+                            break
+                        prev_node, link_id = prev
+                        link_path.append(link_id)
+                        cur = prev_node
+                    node_path.reverse()
+                    link_path.reverse()
 
-        paths.append({
-            'source': source,
-            'leaf': leaf,
-            'nodes': node_path,
-            'links': link_path,
-            'source_count': 1,
-            'bottleneck_score': max_score,
-            'bottleneck_pipe': pipe_id,
-            'total_head_loss': total_head_loss
-        })
+            bottlenecks[pipe_id] = {
+                'source': source,
+                'leaf': leaf,
+                'nodes': node_path,
+                'links': link_path,
+                'source_count': 1,
+                'bottleneck_score': max_score,
+                'bottleneck_pipe': pipe_id,
+                'total_head_loss': total_head_loss
+            }
 
-    # Conserver l'ordre d'analyse (même ordre que critical_nodes)
+    # Convertir en liste et trier par score décroissant
+    paths = list(bottlenecks.values())
+    paths.sort(key=lambda p: p.get('bottleneck_score', 0), reverse=True)
+
+    # Grouper par source et garder max 5 par source (déjà triés par score)
+    paths_by_source = defaultdict(list)
+    for p in paths:
+        src = p.get('source', 'Unknown')
+        if len(paths_by_source[src]) < 5:
+            paths_by_source[src].append(p)
+    
+    # Conserver le tri global par score décroissant
+    final_paths = []
+    for p in paths:
+        src = p.get('source', 'Unknown')
+        if p in paths_by_source[src]:
+            final_paths.append(p)
+    
+    paths = final_paths
 
     # Déterminer le nombre de sources pour chaque chemin
     if paths:

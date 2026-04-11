@@ -1,0 +1,13 @@
+{
+  "generated_at": "2026-03-30 11:38:50",
+  "network_file": "projects\\Test\\data\\Test.inp",
+  "counts": {
+    "nodes": 646,
+    "junctions": 644,
+    "links": 657,
+    "pumps": 0,
+    "valves": 0,
+    "reservoirs": 2,
+    "tanks": 0
+  }
+}

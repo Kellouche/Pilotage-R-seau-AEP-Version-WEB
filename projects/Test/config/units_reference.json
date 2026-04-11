@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-03-30 11:38:49",
+  "reference_source": "inp",
+  "reference_inp": "projects\\Test\\data\\Test.inp",
+  "epanet": {
+    "flow": "CMH",
+    "pressure": "METERS"
+  },
+  "working": {
+    "flow_input": "l/s",
+    "flow_internal": "m3/h",
+    "pressure_input": "m",
+    "pressure_internal": "m"
+  },
+  "user_modified": true,
+  "modified_at": "2026-03-31 15:37:04"
+}

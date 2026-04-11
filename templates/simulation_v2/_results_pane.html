@@ -96,7 +96,12 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <ul class="nav nav-pills" id="resultsSubTabs" role="tablist">
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="kpi-board-subtab" data-bs-toggle="tab" data-bs-target="#kpiBoardSubPane" type="button" role="tab">
+                                    <button class="nav-link active" id="kpi-subtab" data-bs-toggle="tab" data-bs-target="#kpiSubPane" type="button" role="tab">
+                                        <i class="fas fa-tachometer-alt me-1"></i>KPI / Indicateurs
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="kpi-board-subtab" data-bs-toggle="tab" data-bs-target="#kpiBoardSubPane" type="button" role="tab">
                                         <i class="fas fa-layer-group me-1"></i>Tableau KPI
                                     </button>
                                 </li>
@@ -132,7 +137,12 @@
                         </div>
 
                         <div class="tab-content" id="resultsSubTabContent">
-                            <div class="tab-pane fade show active" id="kpiBoardSubPane" role="tabpanel">
+                            <div class="tab-pane fade show active" id="kpiSubPane" role="tabpanel">
+                                <h5>Détails des Indicateurs</h5>
+                                <div id="kpiDetailsContent"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="kpiBoardSubPane" role="tabpanel">
                                 <div class="kpi-dashboard">
                                     <div class="kpi-dashboard-header">
                                         <div>
@@ -341,13 +351,7 @@
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-filter="all">Tous</button>
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-filter="audit">Audit</button>
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-filter="decision">Décision</button>
-                                    <button type="button" class="btn btn-outline-primary btn-sm" data-filter="epanet">EPANET</button>
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-filter="autre">Autre</button>
-                                </div>
-                                <div class="mb-3">
-                                    <button type="button" class="btn btn-outline-dark btn-sm" onclick="openEpanetReportModal()">
-                                        <i class="fas fa-water me-1"></i>Afficher simulation EPANET
-                                    </button>
                                 </div>
                                 <div class="report-list" id="reportsList"></div>
                             </div>
@@ -381,26 +385,15 @@
                                                 <i class="fas fa-download me-1"></i>PNG
                                             </button>
                                         </div>
-                                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
-                                            <div>
-                                                <div class="small text-muted mb-1"><strong>Vue globale</strong> (chemin sans étiquettes)</div>
-                                                <div id="criticalPathViewportOverview" style="width: 100%; min-height: 320px; overflow: hidden; background: #f8fafc; border: 1px solid #dee2e6; border-radius: 8px; cursor: default;">
-                                                    <svg id="criticalPathSvgOverview" viewBox="0 0 1200 420" style="width: 100%; height: 420px; display: block;">
-                                                        <g id="criticalPathMapTransformOverview"></g>
-                                                    </svg>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div class="small text-muted mb-1"><strong>Zoom chemin critique</strong> (étiquettes sans chevauchement)</div>
-                                                <div id="criticalPathViewportZoom" style="width: 100%; min-height: 320px; overflow: hidden; background: #f8fafc; border: 1px solid #dee2e6; border-radius: 8px; cursor: grab;">
-                                                    <svg id="criticalPathSvgZoom" viewBox="0 0 1200 420" style="width: 100%; height: 420px; display: block;">
-                                                        <g id="criticalPathMapTransformZoom"></g>
-                                                    </svg>
-                                                </div>
-                                            </div>
+                                        <div id="criticalPathViewport" style="width: 100%; min-height: 320px; overflow: hidden; background: #f8fafc; border: 1px solid #dee2e6; border-radius: 8px; cursor: grab;">
+                                            <svg id="criticalPathSvg" viewBox="0 0 1200 420" style="width: 100%; height: 420px; display: block;">
+                                                <g id="criticalPathMapTransform"></g>
+                                            </svg>
                                         </div>
                                         <div class="mt-2 small text-muted">
-                                            Gris: réseau de fond | Rouge: chemin critique | Jaune: conduite limitante
+                                            Gris: réseau de fond |
+                                            Rouge: chemin critique |
+                                            Jaune: conduite limitante
                                         </div>
                                     </div>
                                 </div>

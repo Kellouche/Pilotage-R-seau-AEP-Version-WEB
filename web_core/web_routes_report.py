@@ -310,21 +310,16 @@ def register_report_routes(app):
     def view_text_report(project_id, filename):
         """Ouvrir un rapport texte en lecture seule avec retour vers la page rapport."""
         project_root = Path('projects') / project_id
-        
-        # Check both reports/rapports and outputs/logs directories
         reports_dir = (project_root / 'reports' / 'rapports').resolve()
-        logs_dir = (project_root / 'outputs' / 'logs').resolve()
-        
-        # Handle both .txt and .rpt files
-        if not (filename.lower().endswith('.txt') or filename.lower().endswith('.rpt')):
+        if not reports_dir.exists():
+            return 'Dossier de rapports introuvable', 404
+
+        if not filename.lower().endswith('.txt'):
             return 'Type de fichier non supporté', 400
 
-        # Try reports/rapports first
         target = (reports_dir / filename).resolve()
-        if not target.exists() or not target.is_file():
-            # Try outputs/logs
-            target = (logs_dir / filename).resolve()
-        
+        if reports_dir not in target.parents and target != reports_dir:
+            return 'Accès refusé', 403
         if not target.exists() or not target.is_file():
             return 'Fichier non trouvé', 404
 
@@ -333,22 +328,11 @@ def register_report_routes(app):
             report_kind = 'audit'
         elif 'decision' in lower_name:
             report_kind = 'decision'
-        elif 'epanet' in lower_name or 'simulation' in lower_name:
-            report_kind = 'epanet'
         else:
             report_kind = 'autre'
 
         with target.open('r', encoding='utf-8', errors='replace') as f:
             content = f.read()
-
-        # Use modal template for EPANET reports
-        if report_kind == 'epanet':
-            return render_template(
-                'epanet_report_modal.html',
-                project_id=project_id,
-                filename=target.name,
-                content=content,
-            )
 
         return render_template(
             'report_text_viewer.html',
@@ -363,38 +347,26 @@ def register_report_routes(app):
         """Retourne la liste des rapports texte (audit/décision) d'un projet."""
         project_path = Path('projects') / project_id
         reports_dir = project_path / 'reports' / 'rapports'
-        logs_dir = project_path / 'outputs' / 'logs'
-        
-        files = []
-        
-        # Get files from reports/rapports
-        if logs_dir.exists() and logs_dir.is_dir():
-            for rpt_file in sorted(logs_dir.glob('*.rpt'), key=lambda p: p.stat().st_mtime, reverse=True):
-                files.append({
-                    'name': rpt_file.name,
-                    'kind': 'epanet',
-                    'mtime': datetime.fromtimestamp(rpt_file.stat().st_mtime).strftime('%d/%m/%Y %H:%M'),
-                    'view_url': url_for('view_text_report', project_id=project_id, filename=rpt_file.name),
-                })
-        
-        # Get files from reports/rapports
-        if reports_dir.exists() and reports_dir.is_dir():
-            for txt_file in sorted(reports_dir.glob('*.txt'), key=lambda p: p.stat().st_mtime, reverse=True):
-                lower_name = txt_file.name.lower()
-                if 'audit' in lower_name:
-                    kind = 'audit'
-                elif 'decision' in lower_name:
-                    kind = 'decision'
-                else:
-                    kind = 'autre'
+        if not reports_dir.exists() or not reports_dir.is_dir():
+            return jsonify([])
 
-                files.append(
-                    {
-                        'name': txt_file.name,
-                        'kind': kind,
-                        'mtime': datetime.fromtimestamp(txt_file.stat().st_mtime).strftime('%d/%m/%Y %H:%M'),
-                        'view_url': url_for('view_text_report', project_id=project_id, filename=txt_file.name),
-                    }
-                )
+        files = []
+        for txt_file in sorted(reports_dir.glob('*.txt'), key=lambda p: p.stat().st_mtime, reverse=True):
+            lower_name = txt_file.name.lower()
+            if 'audit' in lower_name:
+                kind = 'audit'
+            elif 'decision' in lower_name:
+                kind = 'decision'
+            else:
+                kind = 'autre'
+
+            files.append(
+                {
+                    'name': txt_file.name,
+                    'kind': kind,
+                    'mtime': datetime.fromtimestamp(txt_file.stat().st_mtime).strftime('%d/%m/%Y %H:%M'),
+                    'view_url': url_for('view_text_report', project_id=project_id, filename=txt_file.name),
+                }
+            )
 
         return jsonify(files)

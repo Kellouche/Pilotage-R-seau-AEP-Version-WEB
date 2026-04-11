@@ -80,7 +80,6 @@ def _find_real_path(inp_path, source_node, target_node):
     Returns:
         Liste ordonnée des nœuds formant le chemin (incluant source et target)
     """
-    elev_by_node = {}
     wn = charger_reseau(inp_path)
     try:
         # Construire la topologie avec longueurs
@@ -116,7 +115,6 @@ def export_pressure_drop_map(
     scenario_name: Optional[str] = None,
     add_title: bool = True,
     add_branding: bool = True,
-    export_profile: str = "STANDARD",
 ) -> str:
     """
     Génère une carte réseau avec profils de chute de pression superposés.
@@ -158,81 +156,17 @@ def export_pressure_drop_map(
     # Tracer le réseau de base (gris clair)
     _plot_base_network(ax, geometry)
     
-    # Créer la colormap pour le gradient (pression ou charge)
+    # Créer la colormap pour le gradient de pression
     cmap = create_pressure_gradient_colormap()
-    head_values = [
-        float(p.get("mean_head"))
-        for p in (data.get("profiles", {}) or {}).values()
-        if p.get("mean_head") is not None
-    ]
-    using_head = bool(head_values)
-    if using_head:
-        head_min = min(head_values)
-        head_max = max(head_values)
-        if head_min == head_max:
-            head_max = head_min + 1.0
-        norm = Normalize(vmin=head_min, vmax=head_max)
-    else:
-        norm = Normalize(vmin=pressure_min, vmax=pressure_max)
+    norm = Normalize(vmin=pressure_min, vmax=pressure_max)
     
     # Tracer les chemins depuis la source vers chaque terminal
     source_coords = geometry['node_coords'].get(source_node)
     if not source_coords:
         raise ValueError(f"Nœud source {source_node} introuvable dans la géométrie")
     
-    source_profile = data["profiles"].get(source_node, {}) or {}
-    source_pressure = source_profile.get("mean_pressure", pressure_max)
-    source_head = source_profile.get("mean_head", source_pressure)
+    source_pressure = data['profiles'].get(source_node, {}).get('mean_pressure', pressure_max)
     
-    # Prepare annotation placement with simple collision avoidance
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    placed_bboxes = []
-    offset_candidates = [(12, 12), (14, -10), (-60, 12), (-60, -10), (12, 0), (-70, 0), (0, -14), (0, 16)]
-
-    def _place_annotation(xy, text, bbox_style, edge_color, fontsize=8, arrow_color=None):
-        nonlocal placed_bboxes
-        for dx, dy in offset_candidates:
-            ann = ax.annotate(
-                text,
-                xy=xy,
-                xytext=(dx, dy),
-                textcoords='offset points',
-                fontsize=fontsize,
-                fontweight='bold',
-                color='#1f2937',
-                bbox=bbox_style,
-                arrowprops=dict(
-                    arrowstyle='->',
-                    color=arrow_color or edge_color,
-                    lw=1.3,
-                ),
-                zorder=10,
-            )
-            bb = ann.get_window_extent(renderer=renderer).expanded(1.02, 1.08)
-            if not any(bb.overlaps(prev) for prev in placed_bboxes):
-                placed_bboxes.append(bb)
-                return
-            ann.remove()
-        # Fallback: place anyway with the last offset
-        ann = ax.annotate(
-            text,
-            xy=xy,
-            xytext=offset_candidates[-1],
-            textcoords='offset points',
-            fontsize=fontsize,
-            fontweight='bold',
-            color='#1f2937',
-            bbox=bbox_style,
-            arrowprops=dict(
-                arrowstyle='->',
-                color=arrow_color or edge_color,
-                lw=1.3,
-            ),
-            zorder=10,
-        )
-        placed_bboxes.append(ann.get_window_extent(renderer=renderer))
-
     for target_id in target_nodes:
         if target_id not in geometry['node_coords']:
             continue
@@ -240,11 +174,9 @@ def export_pressure_drop_map(
         target_coords = geometry['node_coords'][target_id]
         target_data = data['profiles'].get(target_id, {})
         target_pressure = target_data.get('mean_pressure', pressure_min)
-        target_head = target_data.get("mean_head", target_pressure)
         
-        # Calculer la perte de charge (ΔH)
-        head_drop_raw = source_head - target_head
-        head_drop = max(0.0, head_drop_raw)
+        # Calculer la chute de pression
+        pressure_drop = source_pressure - target_pressure
         
         # Trouver le chemin réel suivant la topologie
         path_nodes = _find_real_path(inp_path, source_node, target_id)
@@ -255,8 +187,8 @@ def export_pressure_drop_map(
         
         # Tracer le chemin avec gradient de couleur
         # Utiliser la pression moyenne pour la couleur
-        avg_value = (source_head + target_head) / 2 if using_head else (source_pressure + target_pressure) / 2
-        color = cmap(norm(avg_value))
+        avg_pressure = (source_pressure + target_pressure) / 2
+        color = cmap(norm(avg_pressure))
         
         # Extraire x et y pour le tracé
         x_coords = [coord[0] for coord in path_coords]
@@ -289,12 +221,12 @@ def export_pressure_drop_map(
         
         # Annotation sur le nœud terminal
         conformity = target_data.get('conformity_rate', 0)
-        annotation_lines = [f"{target_id}"]
-        if head_drop == head_drop:
-            annotation_lines.append(f"ΔH: {head_drop:.1f}m")
-        if conformity == conformity:
-            annotation_lines.append(f"Conf P: {conformity:.0f}%")
-        annotation_text = "\n".join(annotation_lines)
+        annotation_text = (
+            f"{target_id}\n"
+            f"P: {target_pressure:.1f}m\n"
+            f"ΔP: {pressure_drop:.1f}m\n"
+            f"Conf: {conformity:.0f}%"
+        )
         
         # Couleur de l'annotation selon conformité
         if target_pressure < pressure_min:
@@ -307,18 +239,27 @@ def export_pressure_drop_map(
             bbox_color = '#d1fae5'
             edge_color = '#10b981'
         
-        _place_annotation(
-            target_coords,
+        ax.annotate(
             annotation_text,
-            bbox_style=dict(
+            xy=target_coords,
+            xytext=(10, 10),
+            textcoords='offset points',
+            fontsize=9,
+            fontweight='bold',
+            color='#1f2937',
+            bbox=dict(
                 boxstyle='round,pad=0.5',
                 facecolor=bbox_color,
                 edgecolor=edge_color,
                 linewidth=2,
                 alpha=0.95,
             ),
-            edge_color=edge_color,
-            fontsize=8,
+            arrowprops=dict(
+                arrowstyle='->',
+                color=edge_color,
+                lw=1.5,
+            ),
+            zorder=10,
         )
     
     # Marquer le nœud source
@@ -334,29 +275,32 @@ def export_pressure_drop_map(
         label=f'Source: {source_node}',
     )
     
-    source_lines = [f"{source_node}"]
-    if using_head and source_head == source_head and source_head > 0:
-        source_lines.append(f"H: {source_head:.1f}m")
-    elif source_pressure == source_pressure and source_pressure > 0:
-        source_lines.append(f"P: {source_pressure:.1f}m")
-    _place_annotation(
-        source_coords,
-        "\n".join(source_lines),
-        bbox_style=dict(
+    ax.annotate(
+        f"{source_node}\nP: {source_pressure:.1f}m",
+        xy=source_coords,
+        xytext=(-15, -25),
+        textcoords='offset points',
+        fontsize=10,
+        fontweight='bold',
+        color='#1e40af',
+        bbox=dict(
             boxstyle='round,pad=0.5',
             facecolor='#dbeafe',
             edgecolor='#2563eb',
             linewidth=2,
             alpha=0.95,
         ),
-        edge_color='#2563eb',
-        fontsize=9,
-        arrow_color='#2563eb',
+        arrowprops=dict(
+            arrowstyle='->',
+            color='#2563eb',
+            lw=1.5,
+        ),
+        zorder=10,
     )
     
     # Gestion du Header
     if ax_head:
-        ax_head.text(0.5, 0.5, f"{title.upper()}" if title else "PROFILS DE PERTE DE CHARGE", 
+        ax_head.text(0.5, 0.5, f"{title.upper()}" if title else "PRESSURE DROP PROFILES", 
                      ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
     elif "header" not in axes_dict and export_profile == "STANDARD":
         ax.set_title(title or "Pressure Drop Profiles")
@@ -373,33 +317,39 @@ def export_pressure_drop_map(
         cbar = add_slim_colorbar(
             ax,
             sm,
-            'Charge moyenne (m)' if using_head else 'Pression moyenne (m)',
-            width="1.8%",
-            pad=-0.02,
+            'Pression moyenne (m)',
+            width="2.5%",
+            pad=0.2,
             ticksize=8,
         )
-        if not using_head:
-            cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
-            cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
+        cbar = add_slim_colorbar(
+            ax,
+            sm,
+            'Pression moyenne (m)',
+            width="2.0%",
+            pad=0.35,
+            ticksize=8,
+        )
+        cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
+        cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     else:
         cbar = add_slim_colorbar(
             ax,
             sm,
-            'Charge moyenne (m)' if using_head else 'Pression moyenne (m)',
-            width="1.8%",
-            pad=-0.02,
+            'Pression moyenne (m)',
+            width="2.0%",
+            pad=0.35,
             ticksize=8,
         )
-        if not using_head:
-            cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
-            cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
+        cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
+        cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     
     # Titre
     if add_title:
         if title:
             ax.set_title(title, fontsize=14, fontweight='bold', pad=15)
         else:
-            title_text = f"Profils de perte de charge: {source_node} → Terminals"
+            title_text = f"Pressure Drop Profiles: {source_node} → Terminals"
             if scenario_name:
                 title_text += f" | {scenario_name}"
             ax.set_title(title_text, fontsize=14, fontweight='bold', pad=15)
@@ -457,7 +407,6 @@ def export_pressure_distance_map(
     add_title: bool = True,
     add_branding: bool = True,
     profile_points: Optional[List[Dict[str, Any]]] = None,
-    export_profile: str = "STANDARD",
 ) -> str:
     """
     Génère une carte réseau avec comparatif pression/distance superposé.
@@ -498,33 +447,14 @@ def export_pressure_distance_map(
     # === CARTE RÉSEAU ===
     _plot_base_network(ax_map, geometry)
     
-    # Créer la colormap (pression ou charge)
+    # Créer la colormap
     cmap = create_pressure_gradient_colormap()
-    head_values = [
-        float(p.get("mean_head"))
-        for p in (data.get("profiles", {}) or {}).values()
-        if p.get("mean_head") is not None
-    ]
-    using_head = bool(head_values)
-    if using_head:
-        head_min = min(head_values)
-        head_max = max(head_values)
-        if head_min == head_max:
-            head_max = head_min + 1.0
-        norm = Normalize(vmin=head_min, vmax=head_max)
-    else:
-        norm = Normalize(vmin=pressure_min, vmax=pressure_max)
+    norm = Normalize(vmin=pressure_min, vmax=pressure_max)
     
     # Trouver le chemin réel en suivant la topologie du réseau
     wn = charger_reseau(inp_path)
     try:
         topo_adj, _ = _build_topology_with_lengths(wn)
-        all_nodes = [str(x) for x in wn.getNodeNameID()]
-        elevations = [float(x) for x in wn.getNodeElevations()]
-        elev_by_node = {
-            all_nodes[i]: elevations[i]
-            for i in range(min(len(all_nodes), len(elevations)))
-        }
     finally:
         wn.unload()
     
@@ -551,19 +481,12 @@ def export_pressure_distance_map(
             if node_id not in geometry['node_coords']:
                 continue
             
-            # Inclure le réservoir source comme premier point (charge réelle si disponible)
+            # Inclure le réservoir source comme premier point (pression = 0, distance = 0)
             if node_id in geometry['reservoirs'] and not real_path_nodes:
                 # Ajouter le point source avec pression = 0
                 coords = geometry['node_coords'][node_id]
                 coords_list.append(coords)
-                if using_head:
-                    src_profile = data['profiles'].get(node_id, {}) or {}
-                    src_head = src_profile.get("mean_head")
-                    if src_head is None:
-                        src_head = float(elev_by_node.get(node_id, 0.0))
-                    pressures_list.append(float(src_head))
-                else:
-                    pressures_list.append(0.0)  # Pression nulle à la source
+                pressures_list.append(0.0)  # Pression nulle à la source (sortie pompe/réservoir)
                 distances.append(0.0)
                 real_path_nodes.append(node_id)
                 continue
@@ -576,14 +499,8 @@ def export_pressure_distance_map(
             coords = geometry['node_coords'][node_id]
             coords_list.append(coords)
             
-            if using_head:
-                value = data['profiles'].get(node_id, {}).get('mean_head')
-                if value is None:
-                    value = data['profiles'].get(node_id, {}).get('mean_pressure', pressure_min)
-                    value = float(value) + float(elev_by_node.get(node_id, 0.0))
-            else:
-                value = data['profiles'].get(node_id, {}).get('mean_pressure', pressure_min)
-            pressures_list.append(value)
+            pressure = data['profiles'].get(node_id, {}).get('mean_pressure', pressure_min)
+            pressures_list.append(pressure)
             
             if len(coords_list) > 1:
                 prev_coords = coords_list[-2]
@@ -597,8 +514,8 @@ def export_pressure_distance_map(
     for i in range(len(coords_list) - 1):
         x1, y1 = coords_list[i]
         x2, y2 = coords_list[i + 1]
-        value = pressures_list[i]
-        color = cmap(norm(value))
+        pressure = pressures_list[i]
+        color = cmap(norm(pressure))
         
         ax_map.plot(
             [x1, x2],
@@ -611,8 +528,8 @@ def export_pressure_distance_map(
         )
     
     # Marquer les nœuds avec numéros
-    for i, (node_id, coords, value) in enumerate(zip(path_nodes, coords_list, pressures_list)):
-        color = cmap(norm(value))
+    for i, (node_id, coords, pressure) in enumerate(zip(path_nodes, coords_list, pressures_list)):
+        color = cmap(norm(pressure))
         
         # Cercle numéroté
         ax_map.scatter(
@@ -676,11 +593,7 @@ def export_pressure_distance_map(
                 continue
             if not math.isfinite(dist_km) or not math.isfinite(press_m):
                 continue
-            if using_head:
-                head_m = float(press_m) + float(elev_by_node.get(node_id, 0.0))
-                cleaned.append((node_id, dist_km, head_m))
-            else:
-                cleaned.append((node_id, dist_km, press_m))
+            cleaned.append((node_id, dist_km, press_m))
 
         if cleaned:
             cleaned.sort(key=lambda x: x[1])
@@ -706,7 +619,7 @@ def export_pressure_distance_map(
         markerfacecolor='#3b82f6',
         markeredgecolor='white',
         markeredgewidth=2,
-        label='Charge' if using_head else 'Pression',
+        label='Pression',
     )
     
     # Annoter seulement les points importants: premier, dernier et points avec fluctuation significative
@@ -739,25 +652,24 @@ def export_pressure_distance_map(
                 ),
             )
     
-    # Lignes de seuil (uniquement pour pression)
-    if not using_head:
-        ax_graph.axhline(
-            y=pressure_min,
-            color='#dc2626',
-            linestyle='--',
-            linewidth=2,
-            label=f'Seuil min ({pressure_min}m)',
-            alpha=0.8,
-        )
-        
-        ax_graph.axhline(
-            y=pressure_max,
-            color='#f59e0b',
-            linestyle='--',
-            linewidth=2,
-            label=f'Seuil max ({pressure_max}m)',
-            alpha=0.8,
-        )
+    # Lignes de seuil
+    ax_graph.axhline(
+        y=pressure_min,
+        color='#dc2626',
+        linestyle='--',
+        linewidth=2,
+        label=f'Seuil min ({pressure_min}m)',
+        alpha=0.8,
+    )
+    
+    ax_graph.axhline(
+        y=pressure_max,
+        color='#f59e0b',
+        linestyle='--',
+        linewidth=2,
+        label=f'Seuil max ({pressure_max}m)',
+        alpha=0.8,
+    )
     
     # Ligne de référence: élévation du réservoir source
     try:
@@ -790,20 +702,19 @@ def export_pressure_distance_map(
     except Exception:
         pass
     
-    # Zone conforme (pression uniquement)
-    if not using_head:
-        ax_graph.axhspan(
-            pressure_min,
-            pressure_max,
-            alpha=0.1,
-            color='#10b981',
-            label='Compliance zone',
-        )
+    # Zone conforme
+    ax_graph.axhspan(
+        pressure_min,
+        pressure_max,
+        alpha=0.1,
+        color='#10b981',
+        label='Compliance zone',
+    )
     
     # Graph configuration
-    ax_graph.set_title('Charge vs Distance' if using_head else 'Pressure vs Distance', fontsize=11, fontweight='bold', pad=6)
+    ax_graph.set_title('Pressure vs Distance', fontsize=11, fontweight='bold', pad=6)
     ax_graph.set_xlabel('Distance from source (km)', fontsize=10)
-    ax_graph.set_ylabel('Charge (m)' if using_head else 'Pressure (m)', fontsize=10)
+    ax_graph.set_ylabel('Pressure (m)', fontsize=10)
     ax_graph.grid(True, alpha=0.3, linestyle='--')
     tighten_axes(ax_graph, x_pad=0.0, y_pad=0.02)
     ax_graph.set_anchor('C')
@@ -818,10 +729,10 @@ def export_pressure_distance_map(
     
     # Gestion du Header
     if ax_head:
-        ax_head.text(0.5, 0.5, title.upper() if title else ("ANALYSE CHARGE/DISTANCE" if using_head else "PRESSURE/DISTANCE ANALYSIS"), 
+        ax_head.text(0.5, 0.5, title.upper() if title else "PRESSURE/DISTANCE ANALYSIS", 
                      ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
     elif "header" not in axes_dict and export_profile == "STANDARD":
-        fig.suptitle(title or ("Charge/Distance Analysis" if using_head else "Pressure/Distance Analysis"), fontsize=14, fontweight='bold', y=0.98)
+        fig.suptitle(title or "Pressure/Distance Analysis", fontsize=14, fontweight='bold', y=0.98)
 
     # Gestion du Footer & Branding
     if ax_foot:
@@ -896,21 +807,11 @@ def export_critical_path_biaxial(
     # Utiliser les résultats cached si disponibles, sinon charger le réseau
     wn = None
     sim_results = cached_sim_results or {}
-    elev_by_node = {}
     
     if not sim_results:
         try:
             wn = charger_reseau(inp_path)
             sim_results = lancer_simulation(wn)
-            try:
-                all_nodes = [str(x) for x in wn.getNodeNameID()]
-                elevations = [float(x) for x in wn.getNodeElevations()]
-                elev_by_node = {
-                    all_nodes[i]: elevations[i]
-                    for i in range(min(len(all_nodes), len(elevations)))
-                }
-            except Exception:
-                elev_by_node = {}
         except Exception as e:
             pass
         
@@ -932,15 +833,6 @@ def export_critical_path_biaxial(
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
                     topo_adj, link_meta = _build_topology_with_lengths(wn_topo)
-                try:
-                    all_nodes = [str(x) for x in wn_topo.getNodeNameID()]
-                    elevations = [float(x) for x in wn_topo.getNodeElevations()]
-                    elev_by_node = {
-                        all_nodes[i]: elevations[i]
-                        for i in range(min(len(all_nodes), len(elevations)))
-                    }
-                except Exception:
-                    elev_by_node = {}
                 wn_topo.unload()
             except Exception as e:
                 topo_adj, link_meta = {}, {}
@@ -955,27 +847,18 @@ def export_critical_path_biaxial(
                 pass
             wn = None
     else:
-            try:
-                from core.network_map import _build_network_geometry
-                from core.performance_curves import _build_topology_with_lengths
-                wn_tmp = charger_reseau(inp_path)
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore")
-                    geometry = _build_network_geometry(inp_path)
-                    topo_adj, link_meta = _build_topology_with_lengths(wn_tmp)
-                try:
-                    all_nodes = [str(x) for x in wn_tmp.getNodeNameID()]
-                    elevations = [float(x) for x in wn_tmp.getNodeElevations()]
-                    elev_by_node = {
-                        all_nodes[i]: elevations[i]
-                        for i in range(min(len(all_nodes), len(elevations)))
-                    }
-                except Exception:
-                    elev_by_node = {}
-                wn_tmp.unload()
-            except Exception as e:
-                geometry = {"node_coords": {}, "reservoirs": set(), "segments": [], "junctions": set()}
-                topo_adj, link_meta = {}, {}
+        try:
+            from core.network_map import _build_network_geometry
+            from core.performance_curves import _build_topology_with_lengths
+            wn_tmp = charger_reseau(inp_path)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                geometry = _build_network_geometry(inp_path)
+                topo_adj, link_meta = _build_topology_with_lengths(wn_tmp)
+            wn_tmp.unload()
+        except Exception as e:
+            geometry = {"node_coords": {}, "reservoirs": set(), "segments": [], "junctions": set()}
+            topo_adj, link_meta = {}, {}
     
     # Sélection du profil
     export_profile = "MINIMAL" if clean_mode else "STANDARD"
@@ -1004,8 +887,6 @@ def export_critical_path_biaxial(
     real_path_nodes = []
     
     pressure_ts = sim_results.get('node', {}).get('pressure_ts', {})
-    head_ts = sim_results.get('node', {}).get('head_ts', {}) or {}
-    using_head = bool(head_ts)
     velocity_ts = sim_results.get('link', {}).get('velocity_ts', {})
     link_ids = list(velocity_ts.keys()) if velocity_ts else []
     
@@ -1014,9 +895,8 @@ def export_critical_path_biaxial(
     worst_time_idx = 0
     all_pressures = []
     for node in path_nodes:
-        series = head_ts.get(node) if using_head else pressure_ts.get(node)
-        if series:
-            all_pressures.extend(series)
+        if node in pressure_ts and pressure_ts[node]:
+            all_pressures.extend(pressure_ts[node])
     if all_pressures:
         worst_time_idx = min(range(len(all_pressures)), key=lambda i: all_pressures[i])
     
@@ -1036,13 +916,7 @@ def export_critical_path_biaxial(
             if node_id in geometry['reservoirs'] and not real_path_nodes:
                 coords = geometry['node_coords'][node_id]
                 coords_list.append(coords)
-                if using_head:
-                    if node_id in head_ts and worst_time_idx < len(head_ts[node_id]):
-                        pressures_list.append(float(head_ts[node_id][worst_time_idx]))
-                    else:
-                        pressures_list.append(float(elev_by_node.get(node_id, 0.0)))
-                else:
-                    pressures_list.append(0.0)
+                pressures_list.append(0.0)
                 velocities_list.append(0.0)
                 distances.append(0.0)
                 real_path_nodes.append(node_id)
@@ -1055,19 +929,10 @@ def export_critical_path_biaxial(
             coords = geometry['node_coords'][node_id]
             coords_list.append(coords)
             
-            value = 0.0
-            if using_head:
-                if node_id in head_ts and worst_time_idx < len(head_ts[node_id]):
-                    value = float(head_ts[node_id][worst_time_idx])
-                else:
-                    p_val = 0.0
-                    if node_id in pressure_ts and worst_time_idx < len(pressure_ts[node_id]):
-                        p_val = float(pressure_ts[node_id][worst_time_idx])
-                    value = p_val + float(elev_by_node.get(node_id, 0.0))
-            else:
-                if node_id in pressure_ts and worst_time_idx < len(pressure_ts[node_id]):
-                    value = float(pressure_ts[node_id][worst_time_idx])
-            pressures_list.append(value)
+            pressure = 0.0
+            if node_id in pressure_ts and worst_time_idx < len(pressure_ts[node_id]):
+                pressure = float(pressure_ts[node_id][worst_time_idx])
+            pressures_list.append(pressure)
             
             velocity = 0.0
             for lid in link_ids:
@@ -1162,38 +1027,37 @@ def export_critical_path_biaxial(
         markerfacecolor='#3b82f6',
         markeredgecolor='white',
         markeredgewidth=2,
-        label='Charge (m)' if using_head else 'Pressure (m)',
+        label='Pressure (m)',
     )
     
-    if not using_head:
-        ax_graph.axhline(
-            y=pressure_min,
-            color='#dc2626',
-            linestyle='--',
-            linewidth=2,
-            label=f'Pmin threshold ({pressure_min}m)',
-            alpha=0.8,
-        )
-        
-        ax_graph.axhline(
-            y=pressure_max,
-            color='#f59e0b',
-            linestyle='--',
-            linewidth=2,
-            label=f'Pmax threshold ({pressure_max}m)',
-            alpha=0.8,
-        )
-        
-        ax_graph.axhspan(
-            pressure_min,
-            pressure_max,
-            alpha=0.1,
-            color='#10b981',
-            label='Compliance zone',
-        )
+    ax_graph.axhline(
+        y=pressure_min,
+        color='#dc2626',
+        linestyle='--',
+        linewidth=2,
+        label=f'Pmin threshold ({pressure_min}m)',
+        alpha=0.8,
+    )
+    
+    ax_graph.axhline(
+        y=pressure_max,
+        color='#f59e0b',
+        linestyle='--',
+        linewidth=2,
+        label=f'Pmax threshold ({pressure_max}m)',
+        alpha=0.8,
+    )
+    
+    ax_graph.axhspan(
+        pressure_min,
+        pressure_max,
+        alpha=0.1,
+        color='#10b981',
+        label='Compliance zone',
+    )
     
     ax_graph.set_xlabel('Distance from source (km)', fontsize=10)
-    ax_graph.set_ylabel('Charge (m)' if using_head else 'Pressure (m)', fontsize=10, color='#2563eb')
+    ax_graph.set_ylabel('Pressure (m)', fontsize=10, color='#2563eb')
     ax_graph.tick_params(axis='y', labelcolor='#2563eb')
     ax_graph.grid(True, alpha=0.3, linestyle='--')
     
@@ -1255,13 +1119,13 @@ def export_critical_path_biaxial(
         )
     
     if not clean_mode:
-        ax_graph.set_title('Charge & Velocity Profile' if using_head else 'Pressure & Velocity Profile', fontsize=11, fontweight='bold', pad=6)
+        ax_graph.set_title('Pressure & Velocity Profile', fontsize=11, fontweight='bold', pad=6)
     else:
         ax_graph.set_title('')
     
     # Gestion Header
     if ax_head:
-        ax_head.text(0.5, 0.5, title.upper() if title else ("CRITICAL PATH: CHARGE & VELOCITY" if using_head else "CRITICAL PATH: PRESSURE & VELOCITY"), 
+        ax_head.text(0.5, 0.5, title.upper() if title else "CRITICAL PATH: PRESSURE & VELOCITY", 
                      ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
         
     # Gestion Footer
@@ -1281,3 +1145,7 @@ def export_critical_path_biaxial(
     plt.close(fig)
     
     return str(out)
+
+
+
+
