@@ -594,7 +594,7 @@ def execute_simulation(args, progress_cb=None):
                         str(output_dir / "croisement_temporel_spatial.png")
                     )
                 except Exception as e:
-                    print(f"[WARN] Erreur génération graphique croisement: {e}")
+                    print(f"[ERROR] Erreur génération graphique croisement: {e}")
             
             # Générer cartes avec profils de pression superposés
             # Utiliser les fichiers branches_critiques existants pour extraire les données
@@ -646,7 +646,7 @@ def execute_simulation(args, progress_cb=None):
                             )
                             print(f"[INFO] ✓ Carte profils chute pression: {map_path.name}")
                         except Exception as e:
-                            print(f"[WARN] Erreur carte profils {source_id}: {e}")
+                            print(f"[ERROR] Erreur carte profils {source_id}: {e}")
                         
                         # Carte comparatif pression/distance
                         # Construire le chemin ordonné: source + terminaux
@@ -663,10 +663,10 @@ def execute_simulation(args, progress_cb=None):
                             )
                             print(f"[INFO] ✓ Carte comparatif pression/distance: {map_path.name}")
                         except Exception as e:
-                            print(f"[WARN] Erreur carte comparatif {source_id}: {e}")
+                            print(f"[ERROR] Erreur carte comparatif {source_id}: {e}")
                     
                     except Exception as e:
-                        print(f"[WARN] Erreur traitement {txt_file.name}: {e}")
+                        print(f"[ERROR] Erreur traitement {txt_file.name}: {e}")
                 
                 if not source_files:
                     print("[INFO] Aucun fichier branches_critiques source trouvé, cartes pression non générées")

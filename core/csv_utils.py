@@ -140,14 +140,6 @@ def export_crossing_results(project_path, crossing_results, scenario="") -> str:
         pressure_val = _safe_float(r.get("segment_delta_p", r.get("pressure_at_node", 0.0)))
         
         velocity_val = _safe_float(r.get("avg_velocity", r.get("velocity", 0.0)))
-        if velocity_val == 0.0:
-            v_nodes = r.get("velocity_nodes", [])
-            if v_nodes and isinstance(v_nodes, list):
-                v_data = v_nodes[0]
-                if isinstance(v_data, tuple): 
-                    velocity_val = float(v_data[1]) if len(v_data) > 1 else 0.0
-                elif isinstance(v_data, dict): 
-                    velocity_val = float(v_data.get("velocity", 0.0))
         
         node_type = r.get("node_type", "")
         priority = r.get("action_priority", r.get("priority", ""))

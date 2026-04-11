@@ -387,7 +387,7 @@ def export_pressure_velocity_scatter_with_plot(
             velocity_noncompliant=velocity_noncompliant,
             pressure_thresholds=(pressure_min, pressure_max),
             velocity_threshold=velocity_min,
-            title="Analyse Pression-Vitesse - 646 Noeuds",
+            title="Pressure-Velocity Analysis - 646 Nodes",
             signature="HydroPilot Multi-Agents AEP | Dr Kellouche Abdelhakim",
         )
     except Exception as e:
@@ -565,9 +565,7 @@ def export_crossing_results(
 ) -> str:
     """
     Exporte les résultats d'analyse de croisement temporel-spatial.
-
-    Returns:
-        Chemin absolu du fichier CSV généré.
+    Utilise exactement les mêmes données que le graphique generate_temporal_spatial_crossing_chart.
     """
     data_dir = _ensure_data_csv_dir(project_path)
     filename = f"croisement_temporel_spatial_{scenario or 'sim'}.csv"
@@ -582,14 +580,24 @@ def export_crossing_results(
         "Gravite",
     ]
     rows = []
+    
     for r in crossing_results:
+        segment_id = r.get("segment_id", r.get("segment", r.get("target", "")))
+        hour = _safe_float(r.get("hour", 0.0))
+        
+        # Use segment_delta_p as pressure (same as chart uses)
+        pressure_val = _safe_float(r.get("segment_delta_p", 0.0))
+        
+        # Use avg_velocity or velocity (same as chart uses)
+        velocity_val = _safe_float(r.get("avg_velocity", r.get("velocity", 0.0)))
+        
         rows.append([
-            r.get("segment_id", r.get("segment", r.get("target", ""))),
-            f"{_safe_float(r.get('critical_hour', r.get('hour', 0.0))):.2f}",
-            f"{_safe_float(r.get('pressure', r.get('pression_m', 0.0))):.3f}",
-            f"{_safe_float(r.get('velocity', r.get('vitesse_m_s', 0.0))):.4f}",
-            r.get("crossing_type", r.get("type", "")),
-            r.get("severity", r.get("gravite", "")),
+            segment_id,
+            f"{hour:.2f}",
+            f"{pressure_val:.3f}",
+            f"{velocity_val:.4f}",
+            r.get("node_type", "PRESSURE_ANOMALY"),
+            r.get("action_priority", r.get("gravite", "FAIBLE")),
         ])
 
     return _write_csv_with_meta(
@@ -674,22 +682,32 @@ def export_all_curves_from_simulation(
     node_pressure_stats = dict(sim_snapshot.get("node_pressure_stats", {}) or {})
     link_velocity_stats = dict(sim_snapshot.get("link_velocity_stats", {}) or {})
     node_distances_km = dict(sim_snapshot.get("node_distances_km", {}) or {})
+    node_avg_velocity = dict(sim_snapshot.get("node_avg_velocity", {}) or {})
     
-    if node_pressure_stats and link_velocity_stats:
+    # Utiliser les vitesses moyennes des noeuds (moyenne des troncons connectes)
+    # Utiliser les vitesses moyennes des noeuds (moyenne des troncons connectes)
+    # Fallback vers link_velocity_stats si node_avg_velocity non disponible
+    if node_pressure_stats and node_avg_velocity:
+        node_ids_common = sorted(set(node_pressure_stats.keys()) & set(node_avg_velocity.keys()))
+    elif node_pressure_stats and link_velocity_stats:
         node_ids_common = sorted(set(node_pressure_stats.keys()) & set(link_velocity_stats.keys()))
-        if node_ids_common:
-            pressures = [_safe_float(node_pressure_stats[n].get("avg", 0.0)) for n in node_ids_common]
-            velocities = [_safe_float(link_velocity_stats.get(n, {}).get("avg", 0.0)) for n in node_ids_common]
-            distances = [node_distances_km.get(n, 0.0) for n in node_ids_common]
-            try:
-                path = export_pressure_velocity_scatter_with_plot(
-                    project_path, node_ids_common, pressures, velocities, distances_km=distances, scenario=scenario,
-                    pressure_min=pressure_min, pressure_max=pressure_max,
-                    velocity_min=velocity_min, velocity_max=velocity_max,
-                )
-                generated["equilibre_pression_vitesse"] = path
-            except Exception as e:
-                generated["equilibre_pression_vitesse_error"] = str(e)
+        node_avg_velocity = {n: link_velocity_stats.get(n, {}).get("avg", 0.0) for n in node_ids_common}
+    else:
+        node_ids_common = []
+    
+    if node_ids_common:
+        pressures = [_safe_float(node_pressure_stats[n].get("avg", 0.0)) for n in node_ids_common]
+        velocities = [max(0.0, _safe_float(node_avg_velocity.get(n, 0.0))) for n in node_ids_common]
+        distances = [node_distances_km.get(n, 0.0) for n in node_ids_common]
+        try:
+            path = export_pressure_velocity_scatter_with_plot(
+                project_path, node_ids_common, pressures, velocities, distances_km=distances, scenario=scenario,
+                pressure_min=pressure_min, pressure_max=pressure_max,
+                velocity_min=velocity_min, velocity_max=velocity_max,
+            )
+            generated["equilibre_pression_vitesse"] = path
+        except Exception as e:
+            generated["equilibre_pression_vitesse_error"] = str(e)
 
     if node_pressure_stats:
         node_ids = sorted(node_pressure_stats.keys())
@@ -716,21 +734,22 @@ def export_all_curves_from_simulation(
                 network_path = sim_snapshot.get('network')
                 if network_path and isinstance(network_path, str):
                     import os
-                    potential_path = os.path.join("projects", sim_snapshot.get('project_id', ''), "data", network_path)
+                    potential_path = os.path.join(str(project_path), "data", network_path)
                     if os.path.exists(potential_path):
                         wn = charger_reseau(potential_path)
                         try:
-                            link_ids_list = list(link_ids)
-                            for idx, lid in enumerate(link_ids_list, start=1):
+                            all_link_ids = wn.getLinkNameID()
+                            link_lengths = {}
+                            for idx, link_id in enumerate(all_link_ids):
                                 try:
-                                    length = float(wn.getLinkLength(idx))
+                                    length = float(wn.getLinkLength(idx + 1))
                                     if length > 0:
-                                        link_lengths[lid] = length / 1000.0
+                                        link_lengths[link_id] = length / 1000.0
                                 except:
                                     pass
                         finally:
                             wn.unload()
-        except:
+        except Exception as e:
             pass
         
         distances = [link_lengths.get(lid, 0.0) for lid in link_ids]
@@ -765,7 +784,9 @@ def export_all_curves_from_simulation(
     # 5. Résultats de croisement temporel-spatial (si fournis)
     if crossing_results:
         try:
-            path = export_crossing_results(project_path, crossing_results, scenario=scenario)
+            path = export_crossing_results(
+                project_path, crossing_results, scenario=scenario,
+            )
             generated["croisement_temporel_spatial"] = path
         except Exception as e:
             generated["croisement_temporel_spatial_error"] = str(e)

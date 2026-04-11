@@ -453,8 +453,8 @@ def plot_pressure_loss_profiles(
         )
 
     # Configuration de l'axe principal (PDC)
-    ax_pdc.set_xlabel('Distance depuis la source (km)', fontsize=LABEL_FONTSIZE)
-    ax_pdc.set_ylabel('Chute de pression cumulée - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
+    ax_pdc.set_xlabel('Distance from source (km)', fontsize=LABEL_FONTSIZE)
+    ax_pdc.set_ylabel('Cumulative pressure drop - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
     ax_pdc.tick_params(axis='both', labelsize=TICK_FONTSIZE)
     ax_pdc.tick_params(axis='y', labelcolor='#1e40af')
     ax_pdc.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
@@ -463,7 +463,7 @@ def plot_pressure_loss_profiles(
 
     # Configuration de l'axe secondaire (Pression)
     if ax_pressure is not None:
-        ax_pressure.set_ylabel('Pression au nœud (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
+        ax_pressure.set_ylabel('Node pressure (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
         ax_pressure.tick_params(axis='y', labelcolor='#6b7280', labelsize=TICK_FONTSIZE)
 
     # Titre
@@ -482,6 +482,7 @@ def plot_pressure_loss_profiles(
 
     if ax_leg:
         ax_leg.axis("off")
+        handles_pdc, labels_pdc = ax_pdc.get_legend_handles_labels()
         ax_leg.legend(
             handles_pdc, labels_pdc,
             loc='center',
@@ -491,7 +492,9 @@ def plot_pressure_loss_profiles(
             edgecolor='#cccccc',
         )
     else:
-        ax_pdc.legend(handles_pdc, labels_pdc, loc='upper right', fontsize=LEGEND_FONTSIZE)
+        handles_pdc, labels_pdc = ax_pdc.get_legend_handles_labels()
+        if handles_pdc:
+            ax_pdc.legend(handles_pdc, labels_pdc, loc='upper right', fontsize=LEGEND_FONTSIZE)
 
     # Branding
     if show_branding:
@@ -605,7 +608,7 @@ def plot_all_sources_comparison(
 
         # Configuration du sous-graphe
         ax.set_xlabel('Distance (km)', fontsize=LABEL_FONTSIZE - 1)
-        ax.set_ylabel('PDC cumulée (m)', fontsize=LABEL_FONTSIZE - 1)
+        ax.set_ylabel('Cumulative PDC (m)', fontsize=LABEL_FONTSIZE - 1)
         ax.set_title(f'Source: {source_id}', fontsize=SUBTITLE_FONTSIZE, fontweight='bold')
         ax.grid(True, alpha=0.3)
         ax.tick_params(labelsize=TICK_FONTSIZE)

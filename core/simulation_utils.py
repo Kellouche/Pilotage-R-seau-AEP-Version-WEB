@@ -15,6 +15,14 @@ from pathlib import Path
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+def _progress(progress_cb, pct, msg):
+    """Appelle le callback de progression si configuré."""
+    if progress_cb:
+        try:
+            progress_cb(int(pct), str(msg))
+        except Exception:
+            pass
+
 def _safe_float(value, default=None):
     """Convertit une chaîne en float de manière robuste."""
     try: return float(str(value).strip().replace(",", "."))
@@ -32,7 +40,17 @@ def _non_conformity_kpis(items: List[Dict[str, Any]]) -> Dict[str, Any]:
 def _future_variant_path(base_path: str, variant_key: str, ext: Optional[str] = None) -> str:
     """Génère le chemin du fichier INP pour une variante future donnée."""
     p = Path(base_path)
-    return str(p.with_name(f"{p.stem}_{variant_key}{ext if ext is not None else p.suffix}"))
+    if variant_key is None:
+        variant_key = "variant"
+    elif isinstance(variant_key, dict):
+        variant_key = variant_key.get("key") or variant_key.get("label") or "variant"
+    elif isinstance(variant_key, (int, float)):
+        variant_key = str(int(variant_key))
+    else:
+        variant_key = str(variant_key)
+    
+    ext_str = ext if ext is not None else p.suffix
+    return str(p.with_name(f"{p.stem}_{variant_key}{ext_str}"))
 
 def _load_document_keyword_flags(project_dir: str | Path) -> Dict[str, Any]:
     """Charge les indicateurs extraits des documents techniques du projet."""

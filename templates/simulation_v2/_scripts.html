@@ -2,6 +2,8 @@
     <script>
         const projectId = "{{ project_id }}";
         let simulationPolling = null;
+        let simulationStartTime = null;
+        let simulationTimerInterval = null;
         let cachedNetworkData = null;
         let cachedSortedNetworkNodes = null;
         let cachedDailyInputBounds = null;
@@ -225,6 +227,10 @@
                     document.querySelector('#simulation-tab').click();
                     document.getElementById('simIdleBlock').style.display = 'none';
                     document.getElementById('simRunningBlock').style.display = 'block';
+                    
+                    simulationStartTime = Date.now();
+                    simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
+                    
                     startPolling();
                 } else {
                     alert('Erreur lors du lancement de la simulation');
@@ -233,6 +239,19 @@
                 console.error('Erreur:', error);
                 alert('Erreur de communication avec le serveur');
             }
+        }
+
+        function updateSimulationTimer() {
+            if (!simulationStartTime) return;
+            const elapsed = Math.floor((Date.now() - simulationStartTime) / 1000);
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+            const timeStr = hours > 0 
+                ? `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+                : `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            const timerEl = document.getElementById('simTimer');
+            if (timerEl) timerEl.textContent = timeStr;
         }
 
         function startPolling() {
@@ -245,6 +264,10 @@
 
                     if (data.status === 'completed') {
                         clearInterval(simulationPolling);
+                        if (simulationTimerInterval) {
+                            clearInterval(simulationTimerInterval);
+                            simulationTimerInterval = null;
+                        }
                         document.getElementById('simRunningBlock').style.display = 'none';
                         
                         // Afficher l'onglet Résultats et son contenu
@@ -266,6 +289,10 @@
                         }, 500);
                     } else if (data.status === 'error') {
                         clearInterval(simulationPolling);
+                        if (simulationTimerInterval) {
+                            clearInterval(simulationTimerInterval);
+                            simulationTimerInterval = null;
+                        }
                         document.getElementById('simStatusText').textContent = 'Erreur: ' + (data.error || 'Erreur inconnue');
                     } else {
                         const progress = data.progress || 0;
@@ -937,158 +964,7 @@
                 grid.innerHTML = '';
                 
                 // First, add the critical paths map (at the top)
-                try {
-                    console.log('Loading critical paths map...');
-                    // Use cached network data if available, otherwise fetch
-                    let networkData = null;
-                    if (typeof cachedNetworkData !== 'undefined' && cachedNetworkData !== null) {
-                        networkData = cachedNetworkData;
-                    } else {
-                        const networkResp = await fetch(`/network_data/${projectId}`);
-                        networkData = await networkResp.json();
-                        // Cache for future use
-                        cachedNetworkData = networkData;
-                    }
-                    // Check if we have valid network data
-                    if (!networkData || !networkData.success || !networkData.nodes || networkData.nodes.length === 0) {
-                        throw new Error('Invalid network data received');
-                    }
-                    // Extract raw coordinates
-                    const rawNodes = networkData.nodes.map(n => ({
-                        id: n.id,
-                        x: parseFloat(n.x),
-                        y: parseFloat(n.y)
-                    }));
-                    // Compute bounding box
-                    const xs = rawNodes.map(n => n.x);
-                    const ys = rawNodes.map(n => n.y);
-                    const minX = Math.min(...xs);
-                    const maxX = Math.max(...xs);
-                    const minY = Math.min(...ys);
-                    const maxY = Math.max(...ys);
-                    const rangeX = maxX - minX;
-                    const rangeY = maxY - minY;
-                    // Canvas dimensions
-                    const width = 1200;
-                    const height = 500;
-                    const padding = 50;
-                    let scaleX = 1, scaleY = 1;
-                    if (rangeX > 0) scaleX = (width - 2 * padding) / rangeX;
-                    if (rangeY > 0) scaleY = (height - 2 * padding) / rangeY;
-                    const scale = Math.min(scaleX, scaleY);
-                    // Compute display coordinates
-                    const nodesById = {};
-                    rawNodes.forEach(n => {
-                        const dispX = padding + (n.x - minX) * scale;
-                        const dispY = padding + (n.y - minY) * scale;
-                        nodesById[n.id] = {x: dispX, y: dispY};
-                    });
-                    // Fetch critical paths data
-                    const pathsResp = await fetch(`/get_critical_paths_data/${projectId}`);
-                    const pathsData = await pathsResp.json();
-                    if (!pathsData.success) {
-                        throw new Error('Failed to fetch critical paths data: ' + (pathsData.error || ''));
-                    }
-                    const paths = pathsData.paths || [];
-
-                    console.log('Critical paths found:', paths.length);
-
-                    if (paths.length > 0) {
-                        // Create a new section for critical paths map
-                        const section = document.createElement('div');
-                        section.className = 'category-section';
-                        section.style.marginBottom = '20px';
-                        
-                        const categoryHeader = document.createElement('h6');
-                        categoryHeader.innerHTML = `<i class="fas fa-route me-2"></i>Cartes des Chemins Critiques <span class="badge bg-primary ms-2">${paths.length}</span>`;
-                        section.appendChild(categoryHeader);
-
-                        // Create container for the map (with legend)
-                        const mapContainer = document.createElement('div');
-                        mapContainer.style.position = 'relative';
-                        mapContainer.style.border = '2px solid #0d6efd';  // More visible border
-                        mapContainer.style.borderRadius = '8px';
-                        mapContainer.style.background = '#f8fafc';
-                        mapContainer.style.marginBottom = '1rem';
-                        mapContainer.style.minHeight = '500px';  // Ensure minimum height
-
-                        // Create SVG canvas
-                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                        svg.setAttribute('width', width.toString());
-                        svg.setAttribute('height', height.toString());
-                        svg.setAttribute('style', 'display: block; background: white;');
-                        mapContainer.appendChild(svg);
-
-                        // Draw background network links (light gray)
-                        if (networkData.links && networkData.links.length > 0) {
-                            networkData.links.forEach(link => {
-                                const fromNode = nodesById[link.from];
-                                const toNode = nodesById[link.to];
-                                if (fromNode && toNode) {
-                                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                                    line.setAttribute('x1', fromNode.x);
-                                    line.setAttribute('y1', fromNode.y);
-                                    line.setAttribute('x2', toNode.x);
-                                    line.setAttribute('y2', toNode.y);
-                                    line.setAttribute('stroke', '#e2e8f0');
-                                    line.setAttribute('stroke-width', '1');
-                                    svg.appendChild(line);
-                                }
-                            });
-                        }
-
-                        // Draw each critical path with color based on source count
-                        paths.forEach(p => {
-                            // Build polyline points from nodes
-                            let points = '';
-                            p.nodes.forEach((node, idx) => {
-                                const coord = nodesById[node.id];
-                                if (coord) {
-                                    points += `${coord.x},${coord.y} `;
-                                }
-                            });
-                            if (points.trim() === '') return;
-
-                            const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-                            polyline.setAttribute('points', points.trim());
-                            polyline.setAttribute('fill', 'none');
-                            // Color mapping: 1 source -> red, 2 -> orange, 3+ -> green
-                            let color = '#ff0000'; // red
-                            if (p.source_count === 2) {
-                                color = '#ffa500'; // orange
-                            } else if (p.source_count >= 3) {
-                                color = '#008000'; // green
-                            }
-                            polyline.setAttribute('stroke', color);
-                            polyline.setAttribute('stroke-width', '4');  // Thicker lines
-                            polyline.setAttribute('stroke-linecap', 'round');
-                            polyline.setAttribute('stroke-linejoin', 'round');
-                            // Add tooltip
-                            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                            title.textContent = `Chemin de ${p.nodes[0]} vers ${p.nodes[p.nodes.length-1]} (sources: ${p.source_count})`;
-                            polyline.appendChild(title);
-                            svg.appendChild(polyline);
-                        });
-
-                        // Add legend
-                        const legend = document.createElement('div');
-                        legend.innerHTML = `
-                            <div style="position: absolute; bottom: 20px; left: 20px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                                <div style="font-weight: bold; margin-bottom: 5px;">Légende:</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#ff0000;margin-right:5px; border-radius: 2px;"></span> 1 source (vulnérable)</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#ffa500;margin-right:5px; border-radius: 2px;"></span> 2 sources</div>
-                                <div><span style="display:inline-block;width:12px;height:12px;background:#008000;margin-right:5px; border-radius: 2px;"></span> 3+ sources (résilient)</div>
-                            </div>
-                        `;
-                        mapContainer.appendChild(legend);
-                        section.appendChild(mapContainer);
-                        grid.appendChild(section);
-                        console.log('Critical paths map added to grid');
-                    }
-                } catch (mapError) {
-                    console.error('Erreur chargement carte des chemins critiques:', mapError);
-                    // Silently fail, just don't add the map
-                }
+                // Skip SVG version - use PNG from figures gallery instead
                 
                 // Now load the original figures
                 const response = await fetch(`/get_outputs_list/${projectId}`);
@@ -1113,55 +989,79 @@
                 }
 
                 const categories = {
-                    'Cartes Réseau': [],
-                    'Branches Critiques': [],
-                    'Courbes Pression/Vitesse': [],
-                    'Autres': []
+                    '1. Vue d\'ensemble du Réseau': [],
+                    '2. Analyse Pression-Vitesse': [],
+                    '3. Chemins Critiques': [],
+                    '4. Profils Temporels': [],
+                    '5. Statistiques': []
                 };
 
                 figures.forEach(fig => {
                     const name = fig.name.toLowerCase();
+                    // Skip branches_critiques files - already shown as SVG map
+                    if (name.includes('branches_critiques')) {
+                        return;
+                    }
                     if (name.includes('schema') || name.includes('non_conformites') || name.includes('recommandations')) {
-                        categories['Cartes Réseau'].push(fig);
-                    } else if (name.includes('branches_critiques') || name.includes('critical')) {
-                        categories['Branches Critiques'].push(fig);
-                    } else if (name.includes('pression') || name.includes('vitesse') || name.includes('pressure') || name.includes('velocity') || name.includes('equilibre') || name.includes('profil')) {
-                        categories['Courbes Pression/Vitesse'].push(fig);
+                        categories['1. Vue d\'ensemble du Réseau'].push(fig);
+                    } else if (name.includes('croisement') || name.includes('temporal') || name.includes('equilibre') || name.includes('scatter')) {
+                        categories['2. Analyse Pression-Vitesse'].push(fig);
+                    } else if (name.includes('branches') || name.includes('critical')) {
+                        categories['3. Chemins Critiques'].push(fig);
+                    } else if (name.includes('time') || name.includes('serie') || name.includes('profil') || name.includes('chute')) {
+                        categories['4. Profils Temporels'].push(fig);
                     } else {
-                        categories['Autres'].push(fig);
+                        categories['5. Statistiques'].push(fig);
                     }
                 });
 
-                Object.entries(categories).forEach(([category, items]) => {
-                    if (items.length === 0) return;
-                    
-                    const section = document.createElement('div');
-                    section.className = 'category-section';
-                    
-                    const categoryHeader = document.createElement('h6');
-                    const icons = {
-                        'Cartes Réseau': 'fa-map',
-                        'Branches Critiques': 'fa-project-diagram',
-                        'Courbes Pression/Vitesse': 'fa-chart-line',
-                        'Autres': 'fa-folder'
-                    };
-                    categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category} <span class="badge bg-primary ms-2">${items.length}</span>`;
-                    section.appendChild(categoryHeader);
-                    
-                    const categoryGrid = document.createElement('div');
-                    categoryGrid.className = 'figure-grid';
-                    
-                    items.forEach(fig => {
-                        const item = document.createElement('div');
-                        item.className = 'figure-item';
-                        item.style.cursor = 'pointer';
-                        item.innerHTML = `
-                            <div class="figure-canvas">
-                                <img class="figure-img" src="/outputs/${projectId}/${fig.path}" alt="${fig.name}" loading="lazy">
-                                <div class="figure-footer">Auteur : Dr KELLOUCHE Abdelhakim · Application : HydroPilot</div>
-                            </div>
-                            <div class="figure-title">${fig.name}</div>
-                        `;
+                const categoryOrder = [
+                    '1. Vue d\'ensemble du Réseau',
+                    '2. Analyse Pression-Vitesse', 
+                    '3. Chemins Critiques',
+                    '4. Profils Temporels',
+                    '5. Statistiques'
+                ];
+
+                const icons = {
+                    '1. Vue d\'ensemble du Réseau': 'fa-network-wired',
+                    '2. Analyse Pression-Vitesse': 'fa-chart-scatter',
+                    '3. Chemins Critiques': 'fa-route',
+                    '4. Profils Temporels': 'fa-wave-square',
+                    '5. Statistiques': 'fa-chart-bar'
+                };
+
+                let figureCounter = 0;
+                
+                categoryOrder.forEach(category => {
+                        const items = categories[category];
+                        if (!items || items.length === 0) return;
+                        
+                        const section = document.createElement('div');
+                        section.className = 'category-section';
+                        
+                        const categoryHeader = document.createElement('h5');
+                        categoryHeader.className = 'mt-4 mb-3';
+                        categoryHeader.style.color = '#1e40af';
+                        categoryHeader.style.fontWeight = '700';
+                        categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category}`;
+                        section.appendChild(categoryHeader);
+                        
+                        const categoryGrid = document.createElement('div');
+                        categoryGrid.className = 'figure-grid';
+                        
+                        items.forEach(fig => {
+                            figureCounter++;
+                            const item = document.createElement('div');
+                            item.className = 'figure-item';
+                            item.style.cursor = 'pointer';
+                            item.innerHTML = `
+                                <div class="figure-canvas">
+                                    <img class="figure-img" src="/outputs/${projectId}/${fig.path}" alt="${fig.name}" loading="lazy">
+                                </div>
+                                <div class="figure-title">Graphe #${figureCounter} - ${fig.name}</div>
+                                <div class="figure-footer">HydroPilot · Dr Kellouche Abdelhakim</div>
+                            `;
                         const img = item.querySelector('.figure-img');
                         if (img) {
                             img.addEventListener('load', () => autoCropImageElement(img));
@@ -1173,7 +1073,7 @@
                             openFigureModal(fig);
                         });
                         categoryGrid.appendChild(item);
-                    });
+                        });
                     
                     section.appendChild(categoryGrid);
                     grid.appendChild(section);
@@ -2399,15 +2299,15 @@
                 if (applyData.success) {
                     document.getElementById('progressMessage').textContent = 'Données appliquées ! Relance de la simulation...';
                     
-                    setTimeout(async () => {
+                    document.getElementById('extractionProgress').style.display = 'none';
+                    document.getElementById('applyExtractBtn').disabled = false;
+                    document.getElementById('useDailyInputs').checked = true;
+                    
+                    // Simulate tab switch and simulation launch without async in setTimeout
+                    setTimeout(() => {
                         const simTab = new bootstrap.Tab(document.getElementById('simulation-tab'));
-                        simTab.show();
-                        document.getElementById('useDailyInputs').checked = true;
-                        
-                        await launchSimulation({ useDocumentDailyInputs: true });
-                        
-                        document.getElementById('extractionProgress').style.display = 'none';
-                        document.getElementById('applyExtractBtn').disabled = false;
+                        if (simTab) simTab.show();
+                        launchSimulation({ useDocumentDailyInputs: true });
                     }, 1000);
                 } else {
                     alert('Erreur application: ' + applyData.error);
@@ -3179,12 +3079,52 @@
             }
         }
         
-        // Événements de changement
-        document.getElementById('demandProfile').addEventListener('change', updateProfileDescription);
-        document.getElementById('scenario').addEventListener('change', updateScenarioDescription);
+        // Fallback function pour charger les profils si loadProfilesAndScenarios échoue
+        function loadDefaults() {
+            try {
+                const profileSelect = document.getElementById('demandProfile');
+                const scenarioSelect = document.getElementById('scenario');
+                if (profileSelect) {
+                    profileSelect.innerHTML = `
+                        <optgroup label="General">
+                            <option value="DOMESTIQUE" selected>Domestique</option>
+                            <option value="DEFAUT">Defaut</option>
+                            <option value="INDUSTRIEL">Industriel</option>
+                            <option value="COMMERCIAL">Commercial</option>
+                        </optgroup>`;
+                }
+                if (scenarioSelect) {
+                    scenarioSelect.innerHTML = `
+                        <optgroup label="Scenarios">
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="JOUR">Jour</option>
+                            <option value="NUIT">Nuit</option>
+                            <option value="POINTE">Pointe</option>
+                            <option value="INCENDIE">Incendie</option>
+                            <option value="ETE">Ete</option>
+                            <option value="HIVER">Hiver</option>
+                        </optgroup>`;
+                }
+            } catch(e) { console.error('Fallback load error:', e); }
+        }
         
-        // Charger au démarrage
-        loadProfilesAndScenarios();
+        // Add event listeners with protection
+        try {
+            const profileEl = document.getElementById('demandProfile');
+            const scenarioEl = document.getElementById('scenario');
+            if (profileEl) profileEl.addEventListener('change', updateProfileDescription || function(){});
+            if (scenarioEl) scenarioEl.addEventListener('change', updateScenarioDescription || function(){});
+        } catch(e) { console.error('Event listener error:', e); }
+        
+        // Charger au demarrage avec fallback
+        if (typeof loadProfilesAndScenarios === 'function') {
+            try { loadProfilesAndScenarios(); } catch(e) { 
+                console.error('Load error:', e); 
+                loadDefaults(); 
+            }
+        } else {
+            loadDefaults();
+        }
 
         const resultsTabEl = document.getElementById('results-tab');
         if (resultsTabEl) {
@@ -3196,7 +3136,7 @@
                 loadResults({ retry: false });
             });
         }
-        checkReadiness();
+checkReadiness();
         initializeProjectUnitsReference();
         seedDailyRows();
     </script>

@@ -115,6 +115,7 @@ def export_pressure_drop_map(
     scenario_name: Optional[str] = None,
     add_title: bool = True,
     add_branding: bool = True,
+    export_profile: str = "STANDARD",
 ) -> str:
     """
     Génère une carte réseau avec profils de chute de pression superposés.

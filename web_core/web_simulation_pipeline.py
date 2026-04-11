@@ -304,6 +304,119 @@ def _build_node_velocity_stats(wn, velocity_ts):
     return stats_map
 
 
+def _compute_node_average_velocity(wn, velocity_ts, last_timestep_idx: int = -1):
+    """
+    Calcule la vitesse MOYENNE de tous les tronçons connectés à chaque nœud.
+    
+    Pour chaque nœud:
+    - Trouver tous les tronçons 连接és
+    - Prendre la vitesse de chaque tronçon au dernier pas de temps
+    - Calculer la moyenne
+    
+    Args:
+        wn: Network EPANET chargé
+        velocity_ts: {link_id: [v_t0, v_t1, ...]} series temporelles
+        last_timestep_idx: Index du pas de temps (-1 = dernier)
+    
+    Returns:
+        {node_id: avg_velocity}
+    """
+    import math
+    
+    node_ids = as_list(wn.getNodeNameID())
+    link_ids = as_list(wn.getLinkNameID())
+    link_nodes_idx = wn.getLinkNodesIndex()
+    
+    # Construire l'adjacence: node -> [link_ids]
+    adjacency = {node_id: [] for node_id in node_ids}
+    for i, link_id in enumerate(link_ids):
+        from_idx = int(link_nodes_idx[i][0]) - 1
+        to_idx = int(link_nodes_idx[i][1]) - 1
+        if from_idx >= 0 and to_idx >= 0 and from_idx < len(node_ids) and to_idx < len(node_ids):
+            n1 = node_ids[from_idx]
+            n2 = node_ids[to_idx]
+            adjacency[n1].append(link_id)
+            adjacency[n2].append(link_id)
+    
+    # Calculer vitesse moyenne par nœud
+    node_avg_velocity = {}
+    for node_id in node_ids:
+        connected_links = adjacency.get(node_id, [])
+        if not connected_links:
+            node_avg_velocity[node_id] = 0.0
+            continue
+        
+        velocities = []
+        for link_id in connected_links:
+            series = velocity_ts.get(link_id, [])
+            if last_timestep_idx < len(series):
+                v = float(series[last_timestep_idx])
+                if math.isfinite(v) and v > 0:
+                    velocities.append(v)
+        
+        if velocities:
+            node_avg_velocity[node_id] = sum(velocities) / len(velocities)
+        else:
+            node_avg_velocity[node_id] = 0.0
+    
+    return node_avg_velocity
+
+
+def _compute_distances_from_sources(wn):
+    """Calcule la distance (km) de chaque nœud par rapport à la source la plus proche."""
+    import heapq
+    
+    node_ids = as_list(wn.getNodeNameID())
+    link_ids = as_list(wn.getLinkNameID())
+    link_nodes_idx = wn.getLinkNodesIndex()
+    
+    reservoir_ids = as_list(wn.getNodeReservoirNameID())
+    tank_ids = as_list(wn.getNodeTankNameID())
+    source_nodes = set(reservoir_ids + tank_ids)
+    
+    if not source_nodes:
+        return {}
+    
+    topo_adj = {nid: [] for nid in node_ids}
+    for i, link_id in enumerate(link_ids):
+        from_idx = int(link_nodes_idx[i][0]) - 1
+        to_idx = int(link_nodes_idx[i][1]) - 1
+        if from_idx < 0 or to_idx < 0 or from_idx >= len(node_ids) or to_idx >= len(node_ids):
+            continue
+        n1, n2 = node_ids[from_idx], node_ids[to_idx]
+        
+        length = 0.0
+        try:
+            length = float(wn.getLinkLength(i + 1))
+            if not math.isfinite(length) or length <= 0:
+                length = 100.0
+        except Exception:
+            length = 100.0
+        
+        topo_adj[n1].append((n2, length))
+        topo_adj[n2].append((n1, length))
+    
+    distances = {nid: float('inf') for nid in node_ids}
+    heap = []
+    
+    for src in source_nodes:
+        if src in distances:
+            distances[src] = 0.0
+            heapq.heappush(heap, (0.0, src))
+    
+    while heap:
+        dist, node = heapq.heappop(heap)
+        if dist > distances[node]:
+            continue
+        for neighbor, link_len in topo_adj.get(node, []):
+            new_dist = dist + link_len
+            if new_dist < distances[neighbor]:
+                distances[neighbor] = new_dist
+                heapq.heappush(heap, (new_dist, neighbor))
+    
+    return {nid: distances.get(nid, 0.0) / 1000.0 for nid in node_ids if math.isfinite(distances.get(nid, float('inf')))}
+
+
 def _safe_epanet_snapshot(inp_path):
     try:
         wn = charger_reseau(inp_path)
@@ -326,6 +439,11 @@ def _safe_epanet_snapshot(inp_path):
                 for link_id, series in link_velocity_ts.items()
             }
             node_velocity_stats = _build_node_velocity_stats(wn, link_velocity_ts)
+            
+            node_distances = _compute_distances_from_sources(wn)
+            
+            # Calculer les vitesses moyennes des noeuds (moyenne des troncons connectes)
+            node_avg_velocity = _compute_node_average_velocity(wn, link_velocity_ts, last_timestep_idx=-1)
 
             return {
                 "network": Path(inp_path).name,
@@ -340,6 +458,8 @@ def _safe_epanet_snapshot(inp_path):
                 "node_velocity_stats": node_velocity_stats,
                 "node_pressure_ts": node_pressure_ts,
                 "link_velocity_ts": link_velocity_ts,
+                "node_distances_km": node_distances,
+                "node_avg_velocity": node_avg_velocity,
             }
         finally:
             wn.unload()
@@ -987,11 +1107,13 @@ class WebSimulationPipeline:
         
         desktop_result = execute_simulation(args, progress_cb=sim_progress_callback)
         
-        # Mise à jour progression: Post-traitement
-        update_progress(55, "Post-traitement des résultats...")
-        
+        # Mise à jour progression: Post-traitement (étapes détaillées)
+        update_progress(55, "Post-traitement: Préparation du payload...")
+
         config_for_payload = dict(config_overrides or {}) if config_overrides else {}
         payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, config_for_payload)
+
+        update_progress(56, "Post-traitement: Export données CSV...")
 
         self.project_path.mkdir(parents=True, exist_ok=True)
         
@@ -1009,7 +1131,7 @@ class WebSimulationPipeline:
         
         # Mise à jour progression: Graphiques haute résolution
         if is_high_res_enabled(config_overrides):
-            update_progress(60, "Génération des graphiques haute résolution...")
+            update_progress(62, "Génération des graphiques haute résolution...")
             try:
                 high_res_results = generate_high_res_outputs(
                     project_id=self.project_id,
@@ -1021,7 +1143,10 @@ class WebSimulationPipeline:
             except Exception as e:
                 pass
         else:
-            update_progress(60, "Graphiques haute résolution désactivés.")
+            update_progress(62, "Graphiques haute résolution désactivés.")
+        
+        update_progress(65, "Génération des rapports PDF...")
+        
         # Mise à jour progression: Rapports et graphiques
         if getattr(args, "skip_pdf_reports", False):
             update_progress(70, "Rapports et graphiques désactivés.")
@@ -1040,7 +1165,7 @@ class WebSimulationPipeline:
                 pass
 
         # Mise à jour progression: Cartes de pression
-        update_progress(80, "Génération des cartes de pression...")
+        update_progress(75, "Génération des cartes de pression...")
 
         # Sauvegarde de secours au cas où un payload partiel écraserait les résultats complets
         payload_guard = payload
@@ -1133,7 +1258,7 @@ class WebSimulationPipeline:
             partial_path = self.project_path / "results_partial.json"
             with partial_path.open("w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
-            print("  [WARNING] Payload incomplet détecté: écriture dans results_partial.json (results.json conservé).")
+            print("  [WARN] Payload incomplet: écriture dans results_partial.json (results.json conservé).")
         else:
             with results_path.open("w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)

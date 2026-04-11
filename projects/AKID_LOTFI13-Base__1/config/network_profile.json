@@ -1,0 +1,13 @@
+{
+  "generated_at": "2026-04-11 08:57:25",
+  "network_file": "projects\\AKID_LOTFI13-Base__1\\data\\AKID LOTFI13-Base (1).inp",
+  "counts": {
+    "nodes": 646,
+    "junctions": 644,
+    "links": 657,
+    "pumps": 0,
+    "valves": 0,
+    "reservoirs": 2,
+    "tanks": 0
+  }
+}

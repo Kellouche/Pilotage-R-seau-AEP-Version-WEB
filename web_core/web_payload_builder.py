@@ -98,7 +98,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     traceable_actions = list(desktop_result.get("traceable_actions", []) or [])
     actions_by_horizon = dict(desktop_result.get("actions_by_horizon", {}) or {})
     pumping_context = dict(desktop_result.get("pumping_context", {}) or {})
-    params_used = dict(desktop_result.get("params_used", {}) or {})
+    params_used = dict(desktop_result.get("params", {}) or {})
     
     overall = str(service.get("verdict_global", desktop_result.get("verdict", "INCONNU"))).upper()
     if overall == "NON_OK": overall = "ALERTE"
@@ -138,8 +138,16 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     for row in (list(final_analysis.get("under", []) or []) + list(final_analysis.get("over", []) or [])):
         if isinstance(row, (list, tuple)) and len(row) >= 2:
             critical_pressure_values[str(row[0])] = float(row[1])
-            
-    total_nodes_p = len(pressure_stats) or 1
+    
+    if pressure_stats:
+        total_nodes_p = len(pressure_stats)
+    elif node_non_conf_raw:
+        all_nodes_in_analysis = set()
+        for item in node_non_conf_raw:
+            all_nodes_in_analysis.add(str(item.get("node", "")))
+        total_nodes_p = len(all_nodes_in_analysis)
+    else:
+        total_nodes_p = 1
     is_pressure_critical = (under_pressure_nodes / total_nodes_p) > 0.10 or under_pressure_nodes > 50
     persistent_under = int(hydraulique.get("persistent_under_nodes_count", 0) or 0)
     critical_issues = max(under_pressure_nodes, persistent_under) if is_pressure_critical else persistent_under
@@ -228,6 +236,8 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
             "overall_status": overall, "pressure_status": pressure_status, "velocity_status": velocity_status,
             "critical_issues": critical_issues, "warnings": len(vel_non_conf) + over_pressure_nodes,
             "nodes_total": total_nodes_p, "nodes_non_conform": under_pressure_nodes,
+            "nodes_pressure_non_conform_total": under_pressure_nodes,
+            "links_non_conform": len(vel_non_conf),
             "worst_node": str(final_analysis.get("min_node", "N/A")),
             "worst_pressure": round(_as_float(final_analysis.get("min_p")), 2)
         },

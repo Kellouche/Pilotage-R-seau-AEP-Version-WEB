@@ -14,27 +14,52 @@ import matplotlib
 matplotlib.use('Agg')
 
 logging.basicConfig(
-    level=logging.WARNING,
-    format='%(levelname)s: %(message)s'
+    level=logging.INFO,
+    format='%(message)s',
+    datefmt='%H:%M:%S'
 )
 logger = logging.getLogger()
-logger.setLevel(logging.WARNING)
+logger.setLevel(logging.INFO)
 
+def log_error(msg):     logger.error(msg)
+def log_warning(msg):   logger.warning(msg)  
+def log_info(msg):      logger.info(msg)
+def log_debug(msg):     logger.debug(msg)
+
+import re
 
 class StreamToLogger:
-    def __init__(self, logger):
-        self.logger = logger
+    def __init__(self, default_level, prefix=""):
+        self.logger = logging.getLogger()
+        self.default_level = default_level
+        self.prefix = prefix
+    
+    def _detect_level(self, message):
+        """Detect and remove log level prefix like [ERROR], [WARN], [INFO], [DEBUG]"""
+        msg = message.decode('utf-8') if isinstance(message, bytes) else str(message)
+        
+        match = re.match(r'^(\[(?:ERROR|WARN|DEBUG|INFO)\])?\s*(.*)$', msg)
+        if match:
+            prefix_match = match.group(1)
+            if prefix_match:
+                level = prefix_match.strip("[]").upper()
+                level_map = {"ERROR": logging.ERROR, "WARN": logging.WARNING, "DEBUG": logging.DEBUG, "INFO": logging.INFO}
+                return level_map.get(level, self.default_level), match.group(2)
+        
+        return self.default_level, msg.strip()
+    
     def write(self, message):
-        if message.strip():
-            self.logger.warning(message)
+        msg = message.decode('utf-8') if isinstance(message, bytes) else str(message)
+        if msg.strip():
+            level, clean_msg = self._detect_level(message)
+            self.logger.log(level, clean_msg)
     def flush(self):
         pass
 
+sys.stdout = StreamToLogger(logging.INFO, "")
+sys.stderr = StreamToLogger(logging.WARNING, "")
 
-sys.stdout = StreamToLogger(logger)
-sys.stderr = StreamToLogger(logger)
-
-logging.getLogger('werkzeug').setLevel(logging.WARNING)
+logging.getLogger('werkzeug').setLevel(logging.ERROR)
 logging.getLogger('werkzeug').disabled = True
 
 from flask import Flask, jsonify
@@ -121,7 +146,21 @@ def get_critical_paths_list(project_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/simulation_results/<project_id>')
+def get_simulation_results(project_id):
+    """Return simulation results for scatter plot."""
+    try:
+        results_file = f'projects/{project_id}/results.json'
+        if not os.path.exists(results_file):
+            return jsonify({'success': False, 'error': 'Results not found'}), 404
+        with open(results_file, 'r', encoding='utf-8') as f:
+            results = json.load(f)
+        return jsonify({'success': True, 'simulation': results.get('simulation', {})})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 if __name__ == '__main__':
-    logger.warning("Demarrage de HydroPilot Web Dashboard")
-    logger.warning("Acces : http://localhost:5000")
+    logger.info("Demarrage de HydroPilot Web Dashboard")
+    logger.info("Acces : http://localhost:5000")
     app.run(debug=True, host='0.0.0.0', port=5000)

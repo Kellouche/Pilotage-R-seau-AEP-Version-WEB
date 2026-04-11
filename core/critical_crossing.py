@@ -344,8 +344,12 @@ def cross_temporal_spatial_analysis(
         delta_p_threshold: Seuil de perte de charge critique
     
     Returns:
-        Dictionnaire avec résultats du croisement temporel-spatial
+        Dictionary with results (same data as used in charts)
     """
+    # Extract velocity time series for computing avg_velocity in results
+    time_hours = pressure_data.get("time_hours", []) if pressure_data else []
+    pressure_dict = pressure_data.get("pressures", {}) if pressure_data else {}
+    velocity_ts = velocity_data.get("velocities", {}) if velocity_data else {}
     # 1. Identifier les heures critiques
     critical_hours = identify_critical_hours(
         pressure_data,
@@ -405,10 +409,22 @@ def cross_temporal_spatial_analysis(
             delta_p_threshold,
         )
         
+        # Calculate pressure and velocity for this segment at critical hour
+        avg_velocity = 0.0
+        if velocity_ts and time_hours and segment.get("source"):
+            hour_idx = next((i for i, t in enumerate(time_hours) if abs(t - hour) < 0.5), None)
+            if hour_idx is not None:
+                vel_values = [velocity_ts[l][hour_idx] for l in list(velocity_ts.keys())[:50] if hour_idx < len(velocity_ts.get(l, []))]
+                if vel_values:
+                    avg_velocity = sum(vel_values) / len(vel_values)
+        
+        # For pressure, use the segment's max_drop (delta_p) as it's already computed from the profile
+        
         crossing_results.append({
             "hour": hour,
             "segment_id": segment["segment_id"],
             "segment_delta_p": delta_p,
+            "avg_velocity": avg_velocity,
             "affected_nodes_count": len(affected_nodes) if affected_nodes else len(segment_nodes),
             "representative_node": segment["source"],
             "node_type": node_type,
@@ -435,19 +451,33 @@ def cross_temporal_spatial_analysis(
                 0.0,
                 delta_p_threshold,
             )
-            crossing_results.append({
-                "hour": hour,
-                "segment_id": "GLOBAL",
-                "segment_delta_p": 0.0,
-                "affected_nodes_count": len(under_nodes) + len(over_nodes),
-                "representative_node": under_nodes[0][0] if under_nodes else (over_nodes[0][0] if over_nodes else "N/A"),
-                "node_type": "under_pressure" if under_nodes else "over_pressure",
-                "under_pressure_nodes": [n[0] for n in under_nodes[:10]],
-                "over_pressure_nodes": [n[0] for n in over_nodes[:10]],
-                "diagnosis": diagnosis,
-                "action_priority": "MEDIUM",
-                "recommended_action": "Analyser la consigne de pompage à cette heure",
-            })
+            # Calculate average pressure for GLOBAL at this hour
+        press_values = []
+        vel_values = []
+        if pressure_dict and time_hours:
+            hour_idx = next((i for i, t in enumerate(time_hours) if abs(t - hour) < 0.5), None)
+            if hour_idx is not None:
+                press_values = [pressure_dict[n][hour_idx] for n in list(pressure_dict.keys())[:100] if hour_idx < len(pressure_dict.get(n, []))]
+                if velocity_ts:
+                    vel_values = [velocity_ts[l][hour_idx] for l in list(velocity_ts.keys())[:100] if hour_idx < len(velocity_ts.get(l, []))]
+        
+        avg_pressure = sum(press_values) / len(press_values) if press_values else 0.0
+        avg_velocity = sum(vel_values) / len(vel_values) if vel_values else 0.0
+        
+        crossing_results.append({
+            "hour": hour,
+            "segment_id": "GLOBAL",
+            "segment_delta_p": avg_pressure,
+            "avg_velocity": avg_velocity,
+            "affected_nodes_count": len(under_nodes) + len(over_nodes),
+            "representative_node": under_nodes[0][0] if under_nodes else (over_nodes[0][0] if over_nodes else "N/A"),
+            "node_type": "under_pressure" if under_nodes else "over_pressure",
+            "under_pressure_nodes": [n[0] for n in under_nodes[:10]],
+            "over_pressure_nodes": [n[0] for n in over_nodes[:10]],
+            "diagnosis": diagnosis,
+            "action_priority": "MEDIUM",
+            "recommended_action": "Analyser la consigne de pompage à cette heure",
+        })
     
     # Trier par priorité
     crossing_results.sort(key=lambda x: (

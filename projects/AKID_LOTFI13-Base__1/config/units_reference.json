@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-04-11 08:57:25",
+  "reference_source": "inp",
+  "reference_inp": "projects\\AKID_LOTFI13-Base__1\\data\\AKID LOTFI13-Base (1).inp",
+  "epanet": {
+    "flow": "CMH",
+    "pressure": "METERS"
+  },
+  "working": {
+    "flow_input": "l/s",
+    "flow_internal": "m3/h",
+    "pressure_input": "m",
+    "pressure_internal": "m"
+  },
+  "user_modified": true,
+  "modified_at": "2026-04-11 08:57:29"
+}

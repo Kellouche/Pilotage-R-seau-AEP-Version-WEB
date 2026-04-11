@@ -35,6 +35,7 @@ def register_network_routes(app):
             stats = get_network_stats(nodes, links)
 
             return jsonify({
+                'success': True,
                 'nodes': nodes,
                 'links': links,
                 'coordinates': coordinates,

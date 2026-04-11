@@ -198,3 +198,20 @@ def _load_business_bounds(project_path: Path) -> Dict[str, Any]:
         p = project_path / "inputs" / "config" / "business_bounds.json"
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else def_b
     except: return def_b
+
+def _save_business_bounds(project_path: Path, bounds: Dict[str, Any]) -> bool:
+    """Sauvegarde les limites de débit métiers pour les injections du projet."""
+    try:
+        p = project_path / "inputs" / "config"
+        p.mkdir(parents=True, exist_ok=True)
+        (p / "business_bounds.json").write_text(json.dumps(bounds, indent=2, ensure_ascii=False), encoding="utf-8")
+        return True
+    except: return False
+
+def _load_latest_document_insights(project_path: Path) -> Dict[str, Any]:
+    """Charge les derniers insights extraits des documents techniques du projet."""
+    default = {"insights": {"keyword_flags": {}, "summary": ""}}
+    try:
+        latest = project_path / "inputs" / "extracted" / "document_insights_latest.json"
+        return json.loads(latest.read_text(encoding="utf-8")) if latest.exists() else default
+    except: return default

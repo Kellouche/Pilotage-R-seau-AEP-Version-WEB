@@ -165,46 +165,76 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
     else: ax.set_title(title)
     if ax_foot: add_branding_header(fig, ax=ax_foot)
     else: add_branding_header(fig, ax)
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white'); plt.close(fig); return True
+    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
+    plt.close(fig)
+    return True
 
-def _try_plot_scatter(path: Path, title: str, x: List[float], y: List[float], xlabel: str, ylabel: str, labels: List[str] = None, pressure_min: float = None, pressure_max: float = None, velocity_min: float = None, velocity_max: float = None) -> bool:
-    """Tente de tracer un graphe de dispersion (crossing) des résultats."""
+
+def plot_spatio_temporal_persistence(
+    path: Path,
+    pressure_compliant: List[float],
+    velocity_compliant: List[float],
+    pressure_noncompliant: List[float],
+    velocity_noncompliant: List[float],
+    annotations: dict = None,
+    pressure_thresholds: tuple = None,
+    velocity_threshold: float = None,
+    title: str = "SPATIO-TEMPORAL PERSISTENCE",
+    signature: str = "HydroPilot Multi-Agents AEP | Dr Kellouche Abdelhakim",
+) -> bool:
+    """Génère un graphique scatter avec deux groupes (compliant vs non-compliant)."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        import matplotlib.patches as mpatches
         from core.plot_layout import create_flexible_figure
         from core.branding import add_branding_header
-    except: return False
-    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(10, 8), dpi=100)
-    fig, ax = axes_dict["fig"], axes_dict["map"]
-    ax_head, ax_foot, colors = axes_dict.get("header"), axes_dict.get("footer"), []
-    for px, vy in zip(x, y):
-        if (pressure_min is not None and px < pressure_min) or (pressure_max is not None and px > pressure_max): colors.append('#dc2626')
-        elif (velocity_min is not None and vy < velocity_min) or (velocity_max is not None and vy > velocity_max): colors.append('#f59e0b')
-        else: colors.append('#1d4ed8')
-    ax.scatter(x, y, s=60, alpha=0.75, c=colors, edgecolors='white', linewidth=1)
-    if labels and len(labels) == len(x):
-        for i, (xi, yi, label) in enumerate(zip(x, y, labels)):
-            if i % max(1, len(x)//10) == 0 or i == len(x)-1:
-                ax.annotate(label, xy=(xi, yi), xytext=(8, 8), textcoords='offset points', fontsize=7, ha='left', bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85), arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
-    for v, c, lb in [(pressure_min, '#dc2626', 'Pmin'), (pressure_max, '#dc2626', 'Pmax')]:
-        if v is not None: ax.axvline(x=v, color=c, linestyle='--', linewidth=1.5, alpha=0.7, label=f'{lb} ({v}m)')
-    for v, c, lb in [(velocity_min, '#f59e0b', 'Vmin'), (velocity_max, '#f59e0b', 'Vmax')]:
-        if v is not None: ax.axhline(y=v, color=c, linestyle='--', linewidth=1.5, alpha=0.7, label=f'{lb} ({v}m/s)')
-    ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
-    ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
-    ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
-    blue_c, red_c, ora_c = colors.count('#1d4ed8'), colors.count('#dc2626'), colors.count('#f59e0b')
-    leg = []
-    if blue_c: leg.append(mpatches.Patch(facecolor='#1d4ed8', alpha=0.75, label=f'Compliant (n={blue_c})'))
-    if red_c: leg.append(mpatches.Patch(facecolor='#dc2626', alpha=0.75, label=f'Pressure non-compliant (n={red_c})'))
-    if ora_c: leg.append(mpatches.Patch(facecolor='#f59e0b', alpha=0.75, label=f'Velocity non-compliant (n={ora_c})'))
-    if leg: ax.legend(handles=leg, loc='upper right', fontsize=8, framealpha=0.95)
-    t = "PRESSURE/VELOCITY IMBALANCE" if "desequilibre" in title.lower() else title.upper()
-    if ax_head: ax_head.text(0.5, 0.5, t, ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
-    else: ax.set_title(title)
-    if ax_foot: add_branding_header(fig, ax=ax_foot)
-    else: add_branding_header(fig, ax)
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white'); plt.close(fig); return True
+    except:
+        return False
+    
+    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
+    fig, ax = axes_dict["fig"]
+    ax_head = axes_dict.get("header")
+    ax_foot = axes_dict.get("footer")
+    
+    n_compliant = len(pressure_compliant)
+    n_noncompliant = len(pressure_noncompliant)
+    
+    ax.scatter(pressure_compliant, velocity_compliant, 
+               color='#1d4ed8', label=f'Compliant (n={n_compliant})', alpha=0.7, s=50, edgecolors='white', linewidth=0.5)
+    ax.scatter(pressure_noncompliant, velocity_noncompliant, 
+               color='#dc2626', label=f'Non-Compliant (n={n_noncompliant})', alpha=0.7, s=50, edgecolors='white', linewidth=0.5)
+    
+    if annotations:
+        for idx, label in annotations.items():
+            if idx < len(pressure_compliant) and idx < len(velocity_compliant):
+                ax.annotate(label, (pressure_compliant[idx], velocity_compliant[idx]),
+                           textcoords="offset points", xytext=(5, 5), fontsize=7,
+                           bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85))
+    
+    if pressure_thresholds:
+        for thr in pressure_thresholds:
+            ax.axvline(x=thr, color='#dc2626', linestyle='--', linewidth=1.5, alpha=0.7)
+    if velocity_threshold is not None:
+        ax.axhline(y=velocity_threshold, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7)
+    
+    ax.set_xlabel("Pressure (m)", fontsize=10, fontweight='medium', labelpad=6)
+    ax.set_ylabel("Velocity (m/s)", fontsize=10, fontweight='medium', labelpad=6)
+    ax.grid(True, alpha=0.25, linestyle=':', linewidth=0.5)
+    ax.legend(loc='upper right', fontsize=8, framealpha=0.95)
+    
+    if ax_head:
+        ax_head.text(0.5, 0.5, title, ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
+    else:
+        ax.set_title(title, fontsize=12, fontweight='bold')
+    
+    if signature and ax_foot:
+        ax_foot.text(0.98, 0.5, signature, ha='right', va='center', fontsize=7, transform=ax_foot.transAxes, style='italic')
+        add_branding_header(fig, ax=ax_foot)
+    elif signature:
+        fig.text(0.98, 0.02, signature, fontsize=7, ha='right', style='italic')
+        add_branding_header(fig)
+    
+    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
+    plt.close(fig)
+    return True
