@@ -1198,10 +1198,12 @@
                         const legend = document.createElement('div');
                         legend.innerHTML = `
                             <div style="position: absolute; top: 10px; right: 20px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 5px; font-size: 12px; border: 1px solid #ccc;">
-                                <div style="font-weight: bold; margin-bottom: 5px;">Légende:</div>
-                                <div><span style="display:inline-block;width:10px;height:10px;background:#1d4ed8;border-radius:50%;margin-right:5px;"></span> Conforme (${compliant})</div>
-                                <div><span style="display:inline-block;width:10px;height:10px;background:#dc2626;border-radius:50%;margin-right:5px;"></span> Pression anormale (${pressureIssue})</div>
-                                <div><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:50%;margin-right:5px;"></span> Vitesse anormale (${velocityIssue})</div>
+                                <div style="font-weight: bold; margin-bottom: 5px;">Legend:</div>
+                                <div><span style="display:inline-block;width:10px;height:10px;background:#1d4ed8;border-radius:50%;margin-right:5px;"></span> Compliant (${compliant})</div>
+                                <div><span style="display:inline-block;width:10px;height:10px;background:#dc2626;border-radius:50%;margin-right:5px;"></span> Pressure issue (${pressureIssue})</div>
+                                <div><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:50%;margin-right:5px;"></span> Velocity issue (${velocityIssue})</div>
+                                <div style="margin-top:5px; border-top:1px solid #ddd; padding-top:5px;"><span style="display:inline-block;width:20px;height:2px;background:#dc2626;margin-right:5px;vertical-align:middle;"></span> P Thresholds</div>
+                                <div><span style="display:inline-block;width:20px;height:2px;background:#f59e0b;margin-right:5px;vertical-align:middle;"></span> V Thresholds</div>
                             </div>
                         `;
                         chartContainer.appendChild(legend);
