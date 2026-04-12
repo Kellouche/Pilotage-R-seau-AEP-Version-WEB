@@ -1080,6 +1080,8 @@ class WebSimulationPipeline:
         from core.high_res_output import set_default_dpi
         set_default_dpi()
         
+        self.config_overrides = config_overrides or {}  # Store for later use
+        
         # Mise à jour progression: Exécution EPANET
         update_progress(35, "Exécution de la simulation EPANET...")
         
@@ -1257,8 +1259,9 @@ class WebSimulationPipeline:
         # Mise à jour progression: Finalisation
         update_progress(90, "Finalisation des résultats...")
         
-        export_csv = self.config_overrides.get("export_csv", True) if self.config_overrides else True
-        generate_png = self.config_overrides.get("generate_png", True) if self.config_overrides else True
+        config = getattr(self, 'config_overrides', {}) or {}
+        export_csv = config.get("export_csv", True)
+        generate_png = config.get("generate_png", True)
         
         if not (isinstance(payload, dict) and payload.get("summary") and payload.get("project_info")):
             partial_path = self.project_path / "results_partial.json"
