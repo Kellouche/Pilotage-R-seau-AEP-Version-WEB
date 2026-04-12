@@ -28,6 +28,11 @@ from core.plot_layout import create_standard_figure, apply_standard_layout, move
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 from core.high_res_output import generate_high_res_outputs, is_high_res_enabled
 from core.pressure_map_overlay import export_pressure_drop_map, export_pressure_distance_map
+from core.results_manager import (
+    write_split_results,
+    RESULTS_CORE_FILE,
+    RESULTS_EXPORT_FILE,
+)
 
 
 # Callback global pour la progression de la simulation
@@ -1252,16 +1257,20 @@ class WebSimulationPipeline:
         # Mise à jour progression: Finalisation
         update_progress(90, "Finalisation des résultats...")
         
-        results_path = self.project_path / "results.json"
+        export_csv = self.config_overrides.get("export_csv", True) if self.config_overrides else True
+        generate_png = self.config_overrides.get("generate_png", True) if self.config_overrides else True
+        
         if not (isinstance(payload, dict) and payload.get("summary") and payload.get("project_info")):
-            # Éviter d'écraser des résultats complets avec un payload partiel
             partial_path = self.project_path / "results_partial.json"
             with partial_path.open("w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
-            print("  [WARN] Payload incomplet: écriture dans results_partial.json (results.json conservé).")
+            print("  [WARN] Payload incomplet: écriture dans results_partial.json.")
         else:
-            with results_path.open("w", encoding="utf-8") as f:
-                json.dump(payload, f, ensure_ascii=False, indent=2)
+            write_split_results(
+                self.project_path,
+                payload,
+                write_export=(export_csv or generate_png)
+            )
         
         update_progress(100, "Simulation terminée avec succès!")
         

@@ -11,6 +11,8 @@ from pathlib import Path
 
 from flask import jsonify, request, Response
 
+from core.results_manager import load_results, RESULTS_CORE_FILE
+
 
 def register_export_routes(app):
     """Enregistre les routes d'export."""
@@ -126,15 +128,15 @@ def register_export_routes(app):
                 return jsonify({'success': False, 'error': 'Chemin requis'}), 400
 
             project_path = Path(f'projects/{project_id}')
-            results_file = project_path / 'results.json'
+            results_file = project_path / RESULTS_CORE_FILE
             trace_file = project_path / 'graphiques_300_dpi' / 'graph_trace.json'
 
             if not results_file.exists():
-                return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
-
-            with open(results_file, 'r', encoding='utf-8') as f:
-                results = json.load(f)
-
+                results_file = project_path / 'results.json'
+                if not results_file.exists():
+                    return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
+            
+            results = load_results(project_path, load_export=True)
             sim = results.get('simulation', {})
             analysis = results.get('analysis', {})
             filename_only = Path(file_path).name
@@ -318,15 +320,11 @@ def register_export_routes(app):
             from pathlib import Path
 
             project_path = f'projects/{project_id}'
-            results_file = Path(project_path) / 'results.json'
+            results_path = Path(project_path)
 
-            if not results_file.exists():
-                return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
+            results = load_results(results_path, load_export=True)
 
-            with open(results_file, 'r', encoding='utf-8') as f:
-                results = json.load(f)
-
-            sim_snapshot = results.get('simulation_snapshot', {})
+            sim_snapshot = results.get('simulation', {})
 
             result = generate_high_res_outputs(
                 project_id=project_id,
@@ -351,13 +349,15 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
     import matplotlib
     matplotlib.use('Agg')
 
-    results_file = Path(project_path) / 'results.json'
+    results_path = Path(project_path)
+    results_file = results_path / RESULTS_CORE_FILE
     if not results_file.exists():
-        return False
+        results_file = results_path / 'results.json'
+        if not results_file.exists():
+            return False
 
     try:
-        with open(results_file, 'r', encoding='utf-8') as f:
-            results = json.load(f)
+        results = load_results(results_path, load_export=True)
     except Exception:
         return False
 
