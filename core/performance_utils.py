@@ -213,10 +213,11 @@ def plot_spatio_temporal_persistence(
                            bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85))
     
     if pressure_thresholds:
-        for thr in pressure_thresholds:
-            ax.axvline(x=thr, color='#dc2626', linestyle='--', linewidth=1.5, alpha=0.7)
+        for i, thr in enumerate(pressure_thresholds):
+            label = f'P Thresholds' if i == 0 else None
+            ax.axvline(x=thr, color='#2563eb', linestyle='--', linewidth=1.5, alpha=0.7, label=label)
     if velocity_threshold is not None:
-        ax.axhline(y=velocity_threshold, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7)
+        ax.axhline(y=velocity_threshold, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7, label='V Thresholds')
     
     ax.set_xlabel("Pressure (m)", fontsize=10, fontweight='medium', labelpad=6)
     ax.set_ylabel("Velocity (m/s)", fontsize=10, fontweight='medium', labelpad=6)

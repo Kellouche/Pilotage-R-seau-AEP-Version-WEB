@@ -142,5 +142,17 @@
       "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
       "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
     }
+  },
+  "NORMAL_20260412_110142": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-12T11:01:42.056583",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
   }
 }
