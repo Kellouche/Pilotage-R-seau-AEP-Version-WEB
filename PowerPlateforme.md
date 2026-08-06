@@ -62,33 +62,7 @@
 
 Il est indispensable de visualiser comment les outils communiquent entre eux. La Power Platform repose sur des fondations solides : **Azure** (le moteur cloud), **Dataverse** (la base de données sécurisée), et les **Connecteurs** (les ponts vers les autres applications).
 
-```mermaid
-graph TD
-    subgraph Core [Fondations de la Plateforme]
-        D[Dataverse]
-        C[Connecteurs]
-    end
-    
-    PBI[Power BI]
-    PA[Power Apps]
-    PAUT[Power Automate]
-    CS[Copilot Studio]
-    PP[Power Pages]
-    
-    D <--> PBI
-    D <--> PA
-    D <--> PAUT
-    D <--> CS
-    D <--> PP
-    
-    C <--> PBI
-    C <--> PA
-    C <--> PAUT
-    C <--> CS
-    C <--> PP
-    
-    style Core fill:#f9f9f9,stroke:#333,stroke-width:2px
-```
+![Schéma de la Power Platform](./power_platform_schema.png)
 
 **Le Schéma de pensée pour choisir son outil :**
 
