@@ -1,4 +1,4 @@
-# 🚀 PROGRAMME DE FORMATION INTENSIF
+# PROGRAMME DE FORMATION INTENSIF
 ## Maîtrise de la Power Platform : De l'Écosystème à l'Automatisation Hybride
 
 ### De la Découverte à l'Autonomie (3 Jours - 18 Heures)
@@ -12,7 +12,7 @@
 
 ---
 
-# 📑 Sommaire
+# Sommaire
 
 1. Fiche Technique de la Formation
 2. **JOUR 1 : L'Écosystème Power Platform & Fondamentaux**
@@ -32,7 +32,7 @@
 
 ---
 
-# 1. 📋 Fiche Technique de la Formation
+# 1. Fiche Technique de la Formation
 
 | **Élément** | **Détail** |
 | :--- | :--- |
@@ -46,7 +46,7 @@
 
 ---
 
-# 🟦 JOUR 1 : L'Écosystème Power Platform & Fondamentaux (6h)
+# JOUR 1 : L'Écosystème Power Platform & Fondamentaux (6h)
 
 *Objectif de la journée : Comprendre l'environnement global, configurer son espace de travail, et identifier le bon outil pour chaque problématique métier.*
 
@@ -62,7 +62,33 @@
 
 Il est indispensable de visualiser comment les outils communiquent entre eux. La Power Platform repose sur des fondations solides : **Azure** (le moteur cloud), **Dataverse** (la base de données sécurisée), et les **Connecteurs** (les ponts vers les autres applications).
 
-> 📸 `[INSÉRER SCHÉMA GÉNÉRAL POWER PLATFORM : Un schéma en étoile avec "Dataverse" et "Connecteurs" au centre, reliés à 5 grandes composantes : Power BI, Power Apps, Power Automate, Copilot Studio, Power Pages.]`
+```mermaid
+graph TD
+    subgraph Core [Fondations de la Plateforme]
+        D[Dataverse]
+        C[Connecteurs]
+    end
+    
+    PBI[Power BI]
+    PA[Power Apps]
+    PAUT[Power Automate]
+    CS[Copilot Studio]
+    PP[Power Pages]
+    
+    D <--> PBI
+    D <--> PA
+    D <--> PAUT
+    D <--> CS
+    D <--> PP
+    
+    C <--> PBI
+    C <--> PA
+    C <--> PAUT
+    C <--> CS
+    C <--> PP
+    
+    style Core fill:#f9f9f9,stroke:#333,stroke-width:2px
+```
 
 **Le Schéma de pensée pour choisir son outil :**
 
@@ -70,27 +96,27 @@ Il est indispensable de visualiser comment les outils communiquent entre eux. La
 [ PROBLÈME MÉTIER IDENTIFIÉ ]
               |
               v
-    [ Besoin d'analyser des données complexes ? ] ---> OUI ---> 📊 Power BI
+    [ Besoin d'analyser des données complexes ? ] ---> OUI ---> Power BI
               |
              NON
               |
               v
-    [ Besoin d'une interface web/mobile pour la saisie ? ] ---> OUI ---> 📱 Power Apps
+    [ Besoin d'une interface web/mobile pour la saisie ? ] ---> OUI ---> Power Apps
               |
              NON
               |
               v
-    [ Besoin d'automatiser une tâche sans interface ? ] ---> OUI ---> ⚙️ Power Automate
+    [ Besoin d'automatiser une tâche sans interface ? ] ---> OUI ---> Power Automate
               |
              NON
               |
               v
-    [ Besoin d'un agent virtuel (chatbot) intelligent ? ] ---> OUI ---> 🤖 Copilot Studio
+    [ Besoin d'un agent virtuel (chatbot) intelligent ? ] ---> OUI ---> Copilot Studio
               |
              NON
               |
               v
-    [ Besoin d'un site web sécurisé pour des clients externes ? ] ---> OUI ---> 🌐 Power Pages
+    [ Besoin d'un site web sécurisé pour des clients externes ? ] ---> OUI ---> Power Pages
 ```
 
 ## 1.3 Deep Dive : Détail de chaque outil et Mécanique (2h)
@@ -136,29 +162,29 @@ Il est indispensable de visualiser comment les outils communiquent entre eux. La
 
 ---
 
-# 🟩 JOUR 2 : Ateliers Pratiques Guidés (6h)
+# JOUR 2 : Ateliers Pratiques Guidés (6h)
 
 *Objectif de la journée : "Mettre les mains dans le cambouis". Réalisation de 3 cas pratiques progressifs avec accompagnement pas-à-pas.*
 
 ## 2.1 Atelier 1 : Automatisation Cloud pure (Génération de Rapport) - 1h30
 
-**📝 Contexte :**
+**Contexte :**
 Vous gérez une boutique en ligne. Chaque matin, vous recevez un e-mail normé ayant pour objet "Ventes du jour". Vous devez extraire le chiffre d'affaires (CA) du corps de cet e-mail et l'inscrire automatiquement dans un tableau Excel en ligne (OneDrive/SharePoint) pour l'historique.
 
-**💡 Étapes de la solution :**
+**Étapes de la solution :**
 1. **Déclencheur :** *Lors de l'arrivée d'un nouvel e-mail (V3)* -> Filtrer l'objet sur "Ventes du jour".
 2. **Nettoyage :** Utiliser l'action *HTML to Text* sur le "Corps" de l'e-mail.
 3. **Extraction :** Utiliser *Correspondance d'expression régulière* (Regex) ou des fonctions de texte (`split()`) pour isoler le montant (ex: extraire "1500" de "Le CA est de 1500€").
 4. **Stockage :** *Ajouter une ligne dans un tableau* (Connecteur Excel Online). Sélectionner le fichier, le tableau, et mapper la valeur extraite dans la colonne "Chiffre d'Affaires".
 
-> 📸 `[INSÉRER CAPTURE D'ÉCRAN : Le flux cloud avec les 4 étapes décrites]`
+> `[INSÉRER CAPTURE D'ÉCRAN : Le flux cloud avec les 4 étapes décrites]`
 
 ## 2.2 Atelier 2 : Automatisation Desktop (Traitement de Fichiers Locaux) - 2h
 
-**📝 Contexte :**
+**Contexte :**
 Dans `C:\Formation\Courriers_A_Traiter`, vous avez 5 fichiers texte (.txt) contenant des adresses clients mal formatées. Le robot Desktop doit lire chaque fichier, convertir le contenu en majuscules, et sauvegarder le résultat dans `C:\Formation\Courriers_Traites`.
 
-**💡 Étapes de la solution (sur Power Automate Desktop) :**
+**Étapes de la solution (sur Power Automate Desktop) :**
 1. **Initialisation :** S'assurer que les dossiers existent sur le disque `C:`.
 2. **Lecture des fichiers :** *Obtenir les fichiers dans le dossier* -> Chemin : `C:\Formation\Courriers_A_Traiter`.
 3. **Itération (Boucle) :** *Pour chaque* fichier trouvé dans la liste `%Files%`.
@@ -168,14 +194,14 @@ Dans `C:\Formation\Courriers_A_Traiter`, vous avez 5 fichiers texte (.txt) conte
      * *Écrire le texte dans un fichier* : Chemin `C:\Formation\Courriers_Traites\%CurrentItem.Name%`, Contenu `%Texte_Maj%`.
 4. **Finalisation :** Action *Afficher un message* -> "Traitement de tous les fichiers terminé avec succès !".
 
-> 📸 `[INSÉRER CAPTURE D'ÉCRAN : La boucle "Pour chaque" dans PAD avec ses sous-actions]`
+> `[INSÉRER CAPTURE D'ÉCRAN : La boucle "Pour chaque" dans PAD avec ses sous-actions]`
 
 ## 2.3 Atelier 3 : Le Cas Hybride (Le "Pont" Cloud ↔ Desktop) - 2h30
 
-**📝 Contexte :**
+**Contexte :**
 Lorsqu'un contrat signé (PDF) est reçu par e-mail, il doit être sauvegardé d'abord sur un serveur local sécurisé, puis déposé sur une bibliothèque SharePoint pour l'équipe juridique.
 
-**💡 Étapes de la solution :**
+**Étapes de la solution :**
 1. **Côté Desktop (Préparation) :**
    * Créer un flux PAD avec une **Variable d'Entrée** (type Texte ou Fichier) pour recevoir le nom du document.
    * Action pour sauvegarder ou déplacer le fichier localement dans `C:\Contrats_Signes`.
@@ -186,11 +212,11 @@ Lorsqu'un contrat signé (PDF) est reçu par e-mail, il doit être sauvegardé d
    * Action *Exécuter un flux de bureau* via la passerelle de données (Data Gateway). Transfert des informations de la pièce jointe au robot.
    * Action SharePoint *Créer un fichier* en utilisant le contenu validé pour l'archiver dans le cloud.
 
-> 📸 `[INSÉRER CAPTURE D'ÉCRAN : Le flux Cloud montrant l'action d'appel du flux Desktop (Run a flow built with Power Automate for desktop)]`
+> `[INSÉRER CAPTURE D'ÉCRAN : Le flux Cloud montrant l'action d'appel du flux Desktop (Run a flow built with Power Automate for desktop)]`
 
 ---
 
-# 🟧 JOUR 3 : Projet de Fin de Formation (TP d'Auto-évaluation) - 6h
+# JOUR 3 : Projet de Fin de Formation (TP d'Auto-évaluation) - 6h
 
 *Objectif de la journée : Mise en situation réelle. L'apprenant conçoit et déploie une solution de A à Z. Le formateur intervient uniquement comme superviseur ou pour le déblocage technique (coaching).*
 
@@ -221,7 +247,7 @@ Le TP sera évalué en fin de journée via une démonstration "en direct" (Envoi
 
 ---
 
-# 🎓 5. Ressources & Prochaines Étapes
+# 5. Ressources & Prochaines Étapes
 
 Pour aller plus loin après cette formation :
 1. **Communauté Microsoft :** [Power Automate Community](https://powerusers.microsoft.com/t5/Microsoft-Power-Automate/ct-p/MPACommunity)
