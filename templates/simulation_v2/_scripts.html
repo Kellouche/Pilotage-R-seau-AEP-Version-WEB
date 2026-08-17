@@ -1045,10 +1045,8 @@
                         const section = document.createElement('div');
                         section.className = 'category-section';
                         
-                        const categoryHeader = document.createElement('h5');
-                        categoryHeader.className = 'mt-4 mb-3';
-                        categoryHeader.style.color = '#1e40af';
-                        categoryHeader.style.fontWeight = '700';
+                        const categoryHeader = document.createElement('h6');
+                        categoryHeader.className = 'mt-3 mb-2';
                         categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category}`;
                         section.appendChild(categoryHeader);
                         
