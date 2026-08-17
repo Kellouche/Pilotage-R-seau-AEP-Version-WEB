@@ -4,6 +4,19 @@
 
 ---
 
+## Présentation - HydroPilot
+
+**HydroPilot** est une plateforme numérique d'aide à la décision pour l'exploitation des réseaux d'Alimentation en Eau Potable (AEP). Elle permet aux gestionnaires, ingénieurs et décideurs d'optimiser le fonctionnement de leurs infrastructures hydrauliques.
+
+### Cibles
+
+- Entreprises délégataires de gestion de l'eau
+- Régies communales et intercommunales
+- Collectivités territoriales responsables du service AEP
+- Bureaux d'études en hydraulique urbaine
+
+---
+
 ## Phase 1 — Extraction et Exposition des Critères du Programme
 
 ### 1.1 Cadre Normatif et Références

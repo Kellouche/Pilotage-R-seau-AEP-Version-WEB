@@ -168,28 +168,125 @@ def export_pressure_drop_map(
     
     source_pressure = data['profiles'].get(source_node, {}).get('mean_pressure', pressure_max)
     
+    # Calculer toutes les chutes de pression d'abord pour échelle dynamique
+    all_drops = []
     for target_id in target_nodes:
         if target_id not in geometry['node_coords']:
             continue
-        
-        target_coords = geometry['node_coords'][target_id]
         target_data = data['profiles'].get(target_id, {})
         target_pressure = target_data.get('mean_pressure', pressure_min)
+        pressure_drop = abs(source_pressure - target_pressure)
+        all_drops.append((target_id, pressure_drop, target_pressure))
+    
+    if not all_drops:
+        raise ValueError("Aucun noeud cible trouvé")
+    
+    max_drop = max(d[1] for d in all_drops)
+    min_drop = min(d[1] for d in all_drops)
+    drop_range = max_drop - min_drop if max_drop != min_drop else 1
+    
+    # Fonction pour obtenir couleur basée sur le rang relatif
+    def get_color_from_rank(drop_value):
+        # Normaliser entre 0 et 1
+        normalized = (drop_value - min_drop) / drop_range
+        # Rouge pour les plus élevées, vert pour les plus basses
+        if normalized > 0.66:
+            return '#dc2626'  # rouge
+        elif normalized > 0.33:
+            return '#f59e0b'  # orange
+        else:
+            return '#10b981'  # vert
+    
+    # Récupérer les données de simulation pour calculer PDC par segment
+    wn_sim = charger_reseau(inp_path)
+    sim_results = None
+    try:
+        sim_results = lancer_simulation(wn_sim)
+    except:
+        pass
+    
+    # Extraire les pressions par nœud (utiliser la dernière valeur de la série temporelle)
+    node_pressure = {}
+    if sim_results and 'node' in sim_results:
+        node_pressure_ts = sim_results.get('node', {}).get('pressure_ts', {})
+        for node_id, pressures in node_pressure_ts.items():
+            if pressures:
+                node_pressure[node_id] = pressures[-1]  # Dernière valeur
+    
+    # Calculer les PDC de segments basées sur les pressions des nœuds
+    # Pour chaque lien, approximer la PDC par la différence de pression entre ses nœuds
+    link_pdc = {}
+    if node_pressure and 'link' in sim_results:
+        link_nodes = {}
+        try:
+            for link_id in wn_sim.getLinkNameID():
+                link_obj = wn_sim.getLink(link_id)
+                link_nodes[link_id] = (link_obj.start_node, link_obj.end_node)
+        except:
+            pass
         
-        # Calculer la chute de pression
-        pressure_drop = source_pressure - target_pressure
+        for link_id, (node1, node2) in link_nodes.items():
+            p1 = node_pressure.get(str(node1), 0)
+            p2 = node_pressure.get(str(node2), 0)
+            # PDC = différence de pression (valeur absolue)
+            link_pdc[link_id] = abs(p1 - p2)
+    
+    # Décharger le réseau de simulation
+    if wn_sim:
+        wn_sim.unload()
+    
+    # Calculer toutes les PDC de segments pour échelle dynamique
+    all_segment_drops = list(link_pdc.values())
+    if all_segment_drops:
+        max_seg_drop = max(all_segment_drops)
+        min_seg_drop = min(all_segment_drops)
+        seg_drop_range = max_seg_drop - min_seg_drop if max_seg_drop != min_seg_drop else 1
+    else:
+        max_seg_drop = min_seg_drop = seg_drop_range = 1
+    
+    def get_seg_color(pdc_value):
+        normalized = (pdc_value - min_seg_drop) / seg_drop_range if seg_drop_range > 0 else 0
+        if normalized > 0.66:
+            return '#dc2626'
+        elif normalized > 0.33:
+            return '#f59e0b'
+        else:
+            return '#10b981'
+    
+    for target_id, pressure_drop, target_pressure in all_drops:
+        target_coords = geometry['node_coords'].get(target_id)
+        if not target_coords:
+            continue
         
-        # Trouver le chemin réel suivant la topologie
-        path_nodes = _find_real_path(inp_path, source_node, target_id)
-        path_coords = _get_path_coordinates(geometry, path_nodes)
+        target_data = data['profiles'].get(target_id, {})
+        
+        # Trouver le chemin réel avec les infos de liens
+        from core.performance_curves import _build_topology_with_lengths, _shortest_path
+        wn = charger_reseau(inp_path)
+        try:
+            topo_adj, link_meta = _build_topology_with_lengths(wn)
+            path_data = _shortest_path(topo_adj, source_node, target_id)
+        finally:
+            wn.unload()
+        
+        path_coords = _get_path_coordinates(geometry, [item['node'] for item in path_data])
         
         if len(path_coords) < 2:
             continue
         
-        # Tracer le chemin avec gradient de couleur
-        # Utiliser la pression moyenne pour la couleur
-        avg_pressure = (source_pressure + target_pressure) / 2
-        color = cmap(norm(avg_pressure))
+        # Trouver le segment le plus défavorable (max PDC)
+        max_seg_pdc = 0
+        worst_segment = ""
+        for item in path_data:
+            link_id = item.get('link_in', '')
+            if link_id and link_id in link_pdc:
+                pdc = link_pdc[link_id]
+                if pdc > max_seg_pdc:
+                    max_seg_pdc = pdc
+                    worst_segment = link_id
+        
+        # Couleur basée sur le rang relatif de la chute de pression
+        path_color = get_color_from_rank(pressure_drop)
         
         # Extraire x et y pour le tracé
         x_coords = [coord[0] for coord in path_coords]
@@ -199,7 +296,7 @@ def export_pressure_drop_map(
         ax.plot(
             x_coords,
             y_coords,
-            color=color,
+            color=path_color,
             linewidth=4.5,
             alpha=0.8,
             zorder=2,
@@ -214,26 +311,31 @@ def export_pressure_drop_map(
                 arrowstyle='-|>',
                 mutation_scale=20,
                 linewidth=0,
-                color=color,
+                color=path_color,
                 alpha=0.6,
                 zorder=3,
             )
             ax.add_patch(arrow)
         
-        # Annotation sur le nœud terminal
+        # Annotation sur le nœud terminal avec le segment le plus défavorable
         conformity = target_data.get('conformity_rate', 0)
-        annotation_text = (
-            f"{target_id}\n"
-            f"P: {target_pressure:.1f}m\n"
-            f"ΔP: {pressure_drop:.1f}m\n"
-            f"Conf: {conformity:.0f}%"
-        )
+        if worst_segment and max_seg_pdc > 0:
+            annotation_text = (
+                f"{target_id}\n"
+                f"ΔP: {pressure_drop:.1f}m\n"
+                f"Max seg: {worst_segment} ({max_seg_pdc:.2f}m)"
+            )
+        else:
+            annotation_text = (
+                f"{target_id}\n"
+                f"ΔP: {pressure_drop:.1f}m"
+            )
         
-        # Couleur de l'annotation selon conformité
-        if target_pressure < pressure_min:
+        # Couleur basée sur le rang relatif (même logique que le chemin)
+        if get_color_from_rank(pressure_drop) == '#dc2626':
             bbox_color = '#fee2e2'
             edge_color = '#dc2626'
-        elif conformity < 80:
+        elif get_color_from_rank(pressure_drop) == '#f59e0b':
             bbox_color = '#fef3c7'
             edge_color = '#f59e0b'
         else:
@@ -243,13 +345,13 @@ def export_pressure_drop_map(
         ax.annotate(
             annotation_text,
             xy=target_coords,
-            xytext=(10, 10),
+            xytext=(15, 15),
             textcoords='offset points',
             fontsize=9,
             fontweight='bold',
             color='#1f2937',
             bbox=dict(
-                boxstyle='round,pad=0.5',
+                boxstyle='round,pad=0.6',
                 facecolor=bbox_color,
                 edgecolor=edge_color,
                 linewidth=2,
@@ -261,6 +363,7 @@ def export_pressure_drop_map(
                 lw=1.5,
             ),
             zorder=10,
+            annotation_clip=False,
         )
     
     # Marquer le nœud source
@@ -318,17 +421,9 @@ def export_pressure_drop_map(
         cbar = add_slim_colorbar(
             ax,
             sm,
-            'Pression moyenne (m)',
+            'Mean Pressure (m)',
             width="2.5%",
-            pad=0.2,
-            ticksize=8,
-        )
-        cbar = add_slim_colorbar(
-            ax,
-            sm,
-            'Pression moyenne (m)',
-            width="2.0%",
-            pad=0.35,
+            pad=0.02,
             ticksize=8,
         )
         cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
@@ -345,8 +440,8 @@ def export_pressure_drop_map(
         cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
         cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     
-    # Titre
-    if add_title:
+    # Titre (only if no header to avoid duplication)
+    if add_title and not ax_head:
         if title:
             ax.set_title(title, fontsize=14, fontweight='bold', pad=15)
         else:
@@ -408,6 +503,7 @@ def export_pressure_distance_map(
     add_title: bool = True,
     add_branding: bool = True,
     profile_points: Optional[List[Dict[str, Any]]] = None,
+    export_profile: str = "STANDARD",
 ) -> str:
     """
     Génère une carte réseau avec comparatif pression/distance superposé.

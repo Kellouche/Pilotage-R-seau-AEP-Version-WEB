@@ -1,7 +1,20 @@
-# Documentation Complete des Endpoints
+# Documentation Complète des Endpoints API - HydroPilot
 
-**Dernière mise à jour :** 2026-03-31
+**Dernière mise à jour :** Avril 2026  
 **Total endpoints actifs :** 63 (GET: 45, POST: 17, DELETE: 1)
+
+---
+
+## Introduction
+
+Cette documentation décrit l'ensemble des endpoints API disponibles dans HydroPilot pour la gestion des projets de réseaux d'Alimentation en Eau Potable (AEP).
+
+### Cibles
+
+- **Entreprises délégataires** de gestion de l'eau
+- **Régies communales** et intercommunales
+- **Collectivités territoriales**
+- **Bureaux d'études** en hydraulique urbaine
 
 ---
 

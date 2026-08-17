@@ -1,10 +1,11 @@
-﻿from datetime import datetime
+from datetime import datetime
 from pathlib import Path
 import json
 
 from flask import jsonify, render_template, request, send_file, url_for
 
 from core.decision_intelligence import append_field_feedback
+from core.results_manager import load_results, ResultsNotFoundError
 
 
 def register_report_routes(app):
@@ -15,12 +16,10 @@ def register_report_routes(app):
         if not Path(project_path).exists():
             return 'Projet non trouvé', 404
 
-        results_file = f'{project_path}/results.json'
-        if not Path(results_file).exists():
+        try:
+            results = load_results(Path(project_path), load_export=False)
+        except ResultsNotFoundError:
             return render_template('dashboard.html', results={}, project_id=project_id)
-
-        with open(results_file, 'r', encoding='utf-8') as f:
-            results = json.load(f)
 
         return render_template('dashboard.html', results=results, project_id=project_id)
 
@@ -39,12 +38,10 @@ def register_report_routes(app):
         if not Path(project_path).exists():
             return 'Projet non trouvé', 404
 
-        results_file = f'{project_path}/results.json'
-        if not Path(results_file).exists():
+        try:
+            results = load_results(Path(project_path), load_export=False)
+        except ResultsNotFoundError:
             results = {}
-        else:
-            with open(results_file, 'r', encoding='utf-8') as f:
-                results = json.load(f)
 
         reports_dir = Path(project_path) / 'reports' / 'rapports'
         report_files = []

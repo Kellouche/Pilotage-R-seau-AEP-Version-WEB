@@ -64,9 +64,10 @@ logging.getLogger('werkzeug').disabled = True
 
 from flask import Flask, jsonify
 
-# Re-export pour compatibilité avec les tests existants
 from core.inp_parser import load_network
 from core.critical_paths import find_critical_paths, build_critical_paths_geo, build_critical_paths_list
+from core.results_manager import load_results, ResultsNotFoundError
+from pathlib import Path
 
 # Configuration
 app = Flask(__name__)
@@ -150,11 +151,11 @@ def get_critical_paths_list(project_id):
 def get_simulation_results(project_id):
     """Return simulation results for scatter plot."""
     try:
-        results_file = f'projects/{project_id}/results.json'
-        if not os.path.exists(results_file):
+        project_path = Path(f'projects/{project_id}')
+        try:
+            results = load_results(project_path, load_export=False)
+        except ResultsNotFoundError:
             return jsonify({'success': False, 'error': 'Results not found'}), 404
-        with open(results_file, 'r', encoding='utf-8') as f:
-            results = json.load(f)
         return jsonify({'success': True, 'simulation': results.get('simulation', {})})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

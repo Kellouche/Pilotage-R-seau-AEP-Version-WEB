@@ -1,4 +1,12 @@
-# Migration des fichiers de résultats
+# Migration des Fichiers de Résultats - HydroPilot
+
+## Présentation
+
+**HydroPilot** est une plateforme numérique d'aide à la décision pour l'exploitation des réseaux d'Alimentation en Eau Potable (AEP).
+
+Ce document décrit la structure des fichiers de résultats générés par HydroPilot.
+
+---
 
 ## Contexte
 

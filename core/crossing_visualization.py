@@ -79,7 +79,8 @@ def generate_temporal_spatial_crossing_chart(
         ax = axes_dict["map"]
         ax_head = axes_dict.get("header")
         ax_foot = axes_dict.get("footer")
-        ax_leg = axes_dict.get("legend")
+        
+        # Pas de légende dans le layout flexible, on la met en dessous de l'axe X
         
         # Couleurs par priorité
         color_map = {
@@ -126,22 +127,19 @@ def generate_temporal_spatial_crossing_chart(
         
         ax.set_xlabel('Hour (h)', fontsize=12, fontweight='bold')
         ax.set_ylabel('Pressure Drop ΔP (m)', fontsize=12, fontweight='bold')
-        ax.set_title(title, fontsize=14, fontweight='bold', pad=20)
         ax.grid(True, alpha=0.3, linestyle='--', zorder=0)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
         
+        # Légende en dessous de l'axe X
         legend_elements = [
-            mpatches.Patch(facecolor='#dc2626', alpha=0.7, label='PRIORITÉ HAUTE'),
-            mpatches.Patch(facecolor='#f59e0b', alpha=0.7, label='PRIORITÉ MOYENNE'),
-            mpatches.Patch(facecolor='#3b82f6', alpha=0.7, label='PRIORITÉ BASSE'),
-            mpatches.Patch(facecolor='#dc2626', alpha=0.15, label='HEURES CRITIQUES'),
+            mpatches.Patch(facecolor='#dc2626', alpha=0.7, label='HIGH PRIORITY'),
+            mpatches.Patch(facecolor='#f59e0b', alpha=0.7, label='MEDIUM PRIORITY'),
+            mpatches.Patch(facecolor='#3b82f6', alpha=0.7, label='LOW PRIORITY'),
+            mpatches.Patch(facecolor='#dc2626', alpha=0.15, label='CRITICAL HOURS'),
         ]
         
-        if ax_leg:
-            ax_leg.legend(handles=legend_elements, loc='center', ncol=4, fontsize=9, framealpha=0.95)
-        else:
-            ax.legend(handles=legend_elements, loc='upper right', fontsize=10, framealpha=0.95)
+        ax.legend(handles=legend_elements, loc='lower center', ncol=2, fontsize=10, framealpha=0.95, bbox_to_anchor=(0.5, -0.12))
         
         # Gestion Titre
         if ax_head:

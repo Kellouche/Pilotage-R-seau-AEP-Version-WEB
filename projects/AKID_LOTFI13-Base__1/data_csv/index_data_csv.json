@@ -166,5 +166,269 @@
       "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
       "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
     }
+  },
+  "NORMAL_20260412_111710": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-12T11:17:10.574505",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260412_155322": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-12T15:53:22.092634",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260412_155827": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-12T15:58:27.047718",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260412_222421": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-12T22:24:21.475759",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "sim_20260412_224505": {
+    "scenario": "sim",
+    "generated_at": "2026-04-12T22:45:05.181640",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_sim.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_sim.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_sim.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_sim.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_sim.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_sim.csv"
+    }
+  },
+  "sim_20260412_225428": {
+    "scenario": "sim",
+    "generated_at": "2026-04-12T22:54:28.517101",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_sim.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_sim.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_sim.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_sim.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_sim.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_sim.csv"
+    }
+  },
+  "NORMAL_20260413_001235": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T00:12:35.011831",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260413_003234": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T00:32:34.965075",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260413_004114": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T00:41:14.913100",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "sim_20260413_140556": {
+    "scenario": "sim",
+    "generated_at": "2026-04-13T14:05:56.539503",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_sim.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_sim.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_sim.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_sim.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_sim.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_sim.csv"
+    }
+  },
+  "NORMAL_20260413_141225": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T14:12:25.036920",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260413_141652": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T14:16:52.890416",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260413_142155": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-13T14:21:55.514066",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260414_092210": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-14T09:22:10.890589",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260414_095318": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-14T09:53:18.578476",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260414_230325": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-14T23:03:25.699350",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260414_231854": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-14T23:18:54.592525",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260414_232611": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-14T23:26:11.757367",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260415_000635": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-15T00:06:35.639035",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260415_001806": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-15T00:18:06.659929",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260415_002143": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-15T00:21:43.540584",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  },
+  "NORMAL_20260425_133513": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-04-25T13:35:13.414969",
+    "files": {
+      "pression_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\AKID_LOTFI13-Base__1\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\AKID_LOTFI13-Base__1\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\AKID_LOTFI13-Base__1\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\AKID_LOTFI13-Base__1\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
   }
 }

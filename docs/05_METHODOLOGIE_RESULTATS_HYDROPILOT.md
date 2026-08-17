@@ -1,19 +1,26 @@
-# Méthodologie de calcul et de lecture des résultats HydroPilot
+# Méthodologie de Calcul et de Lecture des Résultats - HydroPilot
 
-## 1) Objectif du document
+## 1) Objectif du Document
 
 Ce document explique, pour chaque résultat affiché dans l'application (rapport web, KPI, courbes, cartes, recommandations), **d'où il vient**, **comment il est calculé**, **s'il provient d'une mesure/simulation ou d'une formule**, et **comment l'interpréter opérationnellement**.
 
-Portée principale des calculs:
-- `core/simulation_pipeline.py`
-- `core/performance_curves.py`
-- `core/critical_crossing.py`
-- `core/decision_intelligence.py`
-- `core/decision_readiness.py`
-- `core/network_map.py`
-- `web_core/web_simulation_pipeline.py`
-- `web_core/web_routes_report.py`
-- `templates/report.html`
+Ce guide est destiné aux :
+- **Gestionnaires de réseaux AEP**
+- **Régies communales** et entreprises délégataires
+- **Ingénieurs hydrauliciens** et techniciens d'exploitation
+- **Décideurs** responsables du service public de l'eau
+
+### Portée des Calculs
+
+- `core/simulation_pipeline.py` - Pipeline de simulation principal
+- `core/performance_curves.py` - Génération des courbes de performance
+- `core/critical_crossing.py` - Analyse temporel-spatial
+- `core/decision_intelligence.py` - Intelligence décisionnelle multi-agents
+- `core/decision_readiness.py` - Évaluation de la fiabilité
+- `core/network_map.py` - Génération des cartes
+- `web_core/web_simulation_pipeline.py` - Pipeline web
+- `web_core/web_routes_report.py` - Routes des rapports
+- `templates/report.html` - Template du rapport
 
 ---
 

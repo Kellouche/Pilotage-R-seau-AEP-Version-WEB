@@ -11,6 +11,7 @@ import os
 from flask import jsonify, render_template, request
 
 from core.project_manager import create_project
+from core.results_manager import load_results, ResultsNotFoundError
 
 
 def register_project_routes(app):
@@ -93,18 +94,15 @@ def register_project_routes(app):
                         if inp_files:
                             project_name = inp_files[0].replace('.inp', '').replace('_', ' ')
 
-                            results_file = os.path.join(project_path, 'results.json')
                             status = 'NEW'
                             date = ''
 
-                            if os.path.exists(results_file):
-                                try:
-                                    with open(results_file, 'r', encoding='utf-8') as f:
-                                        results = json.load(f)
-                                    status = results.get('summary', {}).get('overall_status', 'OK')
-                                    date = results.get('project_info', {}).get('timestamp', '')
-                                except Exception:
-                                    pass
+                            try:
+                                results = load_results(Path(project_path), load_export=False)
+                                status = results.get('summary', {}).get('overall_status', 'OK')
+                                date = results.get('project_info', {}).get('timestamp', '')
+                            except ResultsNotFoundError:
+                                pass
 
                             projects.append({
                                 'id': project_id,
@@ -132,18 +130,15 @@ def register_project_routes(app):
                         if inp_files:
                             project_name = inp_files[0].replace('.inp', '').replace('_', ' ')
 
-                            results_file = os.path.join(project_path, 'results.json')
                             status = 'NEW'
                             date = ''
 
-                            if os.path.exists(results_file):
-                                try:
-                                    with open(results_file, 'r', encoding='utf-8') as f:
-                                        results = json.load(f)
-                                    status = results.get('summary', {}).get('overall_status', 'OK')
-                                    date = results.get('project_info', {}).get('timestamp', '')
-                                except Exception:
-                                    pass
+                            try:
+                                results = load_results(Path(project_path), load_export=False)
+                                status = results.get('summary', {}).get('overall_status', 'OK')
+                                date = results.get('project_info', {}).get('timestamp', '')
+                            except ResultsNotFoundError:
+                                pass
 
                             projects.append({
                                 'id': project_id,
@@ -163,8 +158,7 @@ def register_project_routes(app):
             return jsonify({'error': 'Projet non trouvé'}), 404
 
         try:
-            with open(f'{project_path}/results.json', 'r', encoding='utf-8') as f:
-                results = json.load(f)
+            results = load_results(Path(project_path), load_export=True)
             return jsonify({'success': True, 'results': results})
         except Exception as e:
             return jsonify({'error': f'Erreur lors du chargement: {str(e)}'}), 500
@@ -173,14 +167,12 @@ def register_project_routes(app):
     def get_project_results(project_id):
         """Retourne les résultats complets d'un projet."""
         try:
-            project_path = f'projects/{project_id}'
-            results_file = f'{project_path}/results.json'
+            project_path = Path(f'projects/{project_id}')
 
-            if not os.path.exists(results_file):
+            try:
+                results = load_results(project_path, load_export=True)
+            except ResultsNotFoundError:
                 return jsonify({'error': 'Résultats non trouvés'}), 404
-
-            with open(results_file, 'r', encoding='utf-8') as f:
-                results = json.load(f)
 
             return jsonify(results)
 

@@ -4,9 +4,9 @@ Programme: HydroPilot Multi-Agents AEP
 Auteur: Dr Kellouche Abdelhakim
 Usage: Exploitation terrain et aide à la décision en conduite
 Date: 2026-04-12
-Heure: 11:11:14
+Heure: 22:53:58
 Nom du réseau: AKID LOTFI13-Base (1)
-Scénario: NORMAL
+Scénario: DOMESTIQUE
 ========================================================================
 Paramètres appliqués:
 - Profil: DOMESTIQUE
@@ -20,7 +20,7 @@ Paramètres appliqués:
 - Courbes: générées
 - Audit hydraulique: effectué
 
-[2026-04-12 11:11:14] Décision exploitant
+[2026-04-12 22:53:58] Décision exploitant
 Réseau: projects\AKID_LOTFI13-Base__1\data\AKID LOTFI13-Base (1).inp
 Itération retenue: 1
 Verdict final: ALERTE
@@ -52,7 +52,7 @@ Carte actuelle: non_conformites.png
 Carte future: recommandations.png
 INP futur simulé: AKID LOTFI13-Base (1)_future_pilotage.inp
 Suivi noeuds zone balance: nodes_balance_zones.csv
-Journal audit décision: decision_audit_2026-04-12T11-11-14.json
+Journal audit décision: decision_audit_2026-04-12T22-53-58.json
 
 Indicateurs non-conformité pression:
 - Max: 100.0%, nombre d'occurrences: 25

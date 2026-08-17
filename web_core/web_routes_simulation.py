@@ -66,6 +66,36 @@ def register_simulation_routes(app):
 
             print(f" Lancement simulation web: {project_id} - {scenario}")
 
+            network_stats = {"nodes": 0, "links": 0}
+            try:
+                from core.epanet_interface import charger_reseau
+                wn = charger_reseau(inp_path)
+                from core.network_inventory import collect_components
+                components = collect_components(wn)
+                network_stats = {
+                    "nodes": len(components.get("nodes", {}).get("all", [])),
+                    "links": len(components.get("links", {}).get("all", [])),
+                }
+            except Exception:
+                pass
+            
+            decision_support = "indicatif"
+            try:
+                from core.decision_readiness import evaluate_data_readiness
+                readiness = evaluate_data_readiness(project_id)
+                decision_support = "décisionnel" if readiness.get("status") != "indicatif_uniquement" else "indicatif"
+            except Exception:
+                pass
+
+            from core.whatsapp_notifier import notify_simulation_start
+            notify_simulation_start(
+                project_name=project_id,
+                project_id=project_id,
+                scenario=scenario,
+                decision_support=decision_support,
+                network_stats=network_stats,
+            )
+
             from web_core.web_simulation_pipeline import run_web_simulation as run_pipeline
 
             results = run_pipeline(
@@ -202,15 +232,14 @@ def register_simulation_routes(app):
 
             print(f"🔧 Application variante {variant_key} pour {project_id}")
 
-            project_path = f'projects/{project_id}'
-            with open(f'{project_path}/results.json', 'r', encoding='utf-8') as f:
-                results = json.load(f)
+            from core.results_manager import load_results, write_split_results
+            project_path = Path(f'projects/{project_id}')
+            results = load_results(project_path, load_export=False)
 
             if 'variants' in results:
                 results['variants']['selected'] = variant_key
 
-                with open(f'{project_path}/results.json', 'w', encoding='utf-8') as f:
-                    json.dump(results, f, ensure_ascii=False, indent=2)
+                write_split_results(project_path, results, write_export=False)
 
             return jsonify({
                 'success': True,

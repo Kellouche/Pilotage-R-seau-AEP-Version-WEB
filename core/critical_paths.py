@@ -13,6 +13,7 @@ import os
 from collections import defaultdict, deque
 
 from core.inp_parser import load_network
+from core.results_manager import load_results, ResultsNotFoundError
 
 
 def find_critical_paths(project_id):
@@ -28,11 +29,11 @@ def find_critical_paths(project_id):
         list: Liste de dicts chemin critique (max 5), triés par score décroissant.
     """
     project_path = f'projects/{project_id}'
-    results_file = f'{project_path}/results.json'
-    if not os.path.exists(results_file):
+    try:
+        from pathlib import Path
+        results = load_results(Path(project_path), load_export=False)
+    except ResultsNotFoundError:
         return []
-    with open(results_file, 'r', encoding='utf-8') as f:
-        results = json.load(f)
 
     decision_intel = results.get('decision_intelligence', {})
     critical_analysis = decision_intel.get('critical_paths_analysis', {})

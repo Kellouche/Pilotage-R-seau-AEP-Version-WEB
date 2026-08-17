@@ -391,8 +391,9 @@
                 
                 const config = results.config || {};
                 const paramsUsed = results.params_used || {};
-                const profileName = document.getElementById('demandProfile').selectedOptions[0].text || config.demand_profile || paramsUsed.profile || 'Non spécifié';
-                const scenarioName = document.getElementById('scenario').selectedOptions[0].text || config.scenario || paramsUsed.scenario_name || 'Non spécifié';
+                // Prioriser dropdown (valeur actuelle) puis params_used (valeur sauvegardée)
+                const profileName = document.getElementById('demandProfile').selectedOptions[0]?.text || paramsUsed.profile || config.demand_profile || 'Non spécifié';
+                const scenarioName = document.getElementById('scenario').selectedOptions[0]?.text || paramsUsed.scenario_name || config.scenario || 'Non spécifié';
                 
                 document.getElementById('simulationModeDisplay').innerHTML = 
                     `<span class="mode-badge ${modeClass}">Mode: ${mode}</span>
@@ -934,9 +935,13 @@
                  `${timeStepS.toFixed(0)} s (${(timeStepS / 3600).toFixed(2)} h)`
                 : 'INP (pas de temps du modèle)';
 
+            // Prioriser dropdown (valeur actuelle) puis params (valeur sauvegardée)
+            const profileFromDropdown = document.getElementById('demandProfile')?.selectedOptions[0]?.text || '';
+            const scenarioFromDropdown = document.getElementById('scenario')?.selectedOptions[0]?.text || '';
+
             const lines = [
-                ['Profil', params.profile ?? 'N/A'],
-                ['Scénario', params.scenario_name ?? 'N/A'],
+                ['Profil', profileFromDropdown || params.profile || 'N/A'],
+                ['Scénario', scenarioFromDropdown || params.scenario_name || 'N/A'],
                 ['Mode pompe', params.mode_pompe ?? 'N/A'],
                 ['Pression min/max', `${params.seuil ?? 'N/A'} / ${params.seuil_max ?? 'N/A'} m`],
                 ['Vitesse min/max', `${params.seuil_vitesse_min ?? 'N/A'} / ${params.seuil_vitesse_max ?? 'N/A'} m/s`],
@@ -2964,9 +2969,9 @@
                         }
                     }
                     
-                    // Sélectionner le profil Domestique par défaut, sinon le premier
+                    // Sélectionner DOMESTIQUE par défaut, sinon premier profil
                     if (profileSelect.options.length > 0) {
-                        // Chercher d'abord le profil domestique
+                        // Chercher d'abord le profil DOMESTIQUE
                         let defaultSelected = false;
                         for (let i = 0; i < profileSelect.options.length; i++) {
                             const opt = profileSelect.options[i];
@@ -3088,7 +3093,6 @@
                     profileSelect.innerHTML = `
                         <optgroup label="General">
                             <option value="DOMESTIQUE" selected>Domestique</option>
-                            <option value="DEFAUT">Defaut</option>
                             <option value="INDUSTRIEL">Industriel</option>
                             <option value="COMMERCIAL">Commercial</option>
                         </optgroup>`;

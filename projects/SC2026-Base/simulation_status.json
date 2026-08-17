@@ -1,0 +1,6 @@
+{
+  "status": "error",
+  "progress": 0,
+  "message": "Erreur: [Errno 2] No such file or directory: 'projects/SC2026-Base/results.json'",
+  "error": "[Errno 2] No such file or directory: 'projects/SC2026-Base/results.json'"
+}

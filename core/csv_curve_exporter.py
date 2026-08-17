@@ -353,8 +353,6 @@ def export_pressure_velocity_scatter_with_plot(
     output_dir = project_path / "outputs" / "courbes" / "pression_vitesse"
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    png_path = output_dir / "equilibre_zones_pression_vitesse.png"
-    
     pressure_compliant = []
     velocity_compliant = []
     pressure_noncompliant = []
@@ -379,16 +377,17 @@ def export_pressure_velocity_scatter_with_plot(
     
     try:
         from core.performance_utils import plot_spatio_temporal_persistence
+        scatter_path = output_dir / "scatter_pression_vitesse.png"
         plot_spatio_temporal_persistence(
-            path=png_path,
+            path=scatter_path,
             pressure_compliant=pressure_compliant,
             velocity_compliant=velocity_compliant,
             pressure_noncompliant=pressure_noncompliant,
             velocity_noncompliant=velocity_noncompliant,
             pressure_thresholds=(pressure_min, pressure_max),
             velocity_threshold=velocity_min,
-            title="Pressure-Velocity Analysis - 646 Nodes",
-            signature="HydroPilot Multi-Agents AEP | Dr Kellouche Abdelhakim",
+            title="Pressure-Velocity Analysis - All Nodes",
+            signature="HydroPilot Multi-Agents AEP",
         )
     except Exception as e:
         pass

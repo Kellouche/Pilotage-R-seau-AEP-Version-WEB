@@ -193,7 +193,8 @@ def plot_spatio_temporal_persistence(
         return False
     
     axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
-    fig, ax = axes_dict["fig"]
+    fig = axes_dict["fig"]
+    ax = axes_dict.get("map")
     ax_head = axes_dict.get("header")
     ax_foot = axes_dict.get("footer")
     

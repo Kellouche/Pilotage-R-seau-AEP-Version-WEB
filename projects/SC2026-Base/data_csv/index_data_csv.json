@@ -1,0 +1,14 @@
+{
+  "NORMAL_20260817_134541": {
+    "scenario": "NORMAL",
+    "generated_at": "2026-08-17T13:45:41.010657",
+    "files": {
+      "pression_temporelle": "projects\\SC2026-Base\\data_csv\\pression_temporelle_NORMAL.csv",
+      "vitesse_temporelle": "projects\\SC2026-Base\\data_csv\\vitesse_temporelle_NORMAL.csv",
+      "equilibre_pression_vitesse": "projects\\SC2026-Base\\data_csv\\equilibre_pression_vitesse_NORMAL.csv",
+      "comparatif_pression_jonctions": "projects\\SC2026-Base\\data_csv\\comparatif_pression_jonctions_NORMAL.csv",
+      "comparatif_vitesse_troncons": "projects\\SC2026-Base\\data_csv\\comparatif_vitesse_troncons_NORMAL.csv",
+      "croisement_temporel_spatial": "projects\\SC2026-Base\\data_csv\\croisement_temporel_spatial_NORMAL.csv"
+    }
+  }
+}

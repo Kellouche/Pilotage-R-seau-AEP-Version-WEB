@@ -1,12 +1,19 @@
-# 🎯 Valorisation du Travail des Agents - Endpoints Disponibles
+# Valorisation du Travail des Agents - HydroPilot
 
-## 📋 Contexte
+## Contexte
 
-L'étude HydroPilot est basée sur le **travail multi-agents** qui analysent le réseau hydraulique et proposent des actions décisionnelles. Ces agents doivent être **valorisés** dans l'interface utilisateur.
+**HydroPilot** est une plateforme numérique d'aide à la décision pour l'exploitation des réseaux d'Alimentation en Eau Potable (AEP). L'étude HydroPilot est basée sur le **travail multi-agents** qui analysent le réseau hydraulique et proposent des actions décisionnelles. Ces agents doivent être **valorisés** dans l'interface utilisateur pour transparence et traçabilité.
+
+### Cibles
+
+- Entreprises délégataires de gestion de l'eau
+- Régies communales et intercommunales
+- Collectivités territoriales responsables du service AEP
+- Bureaux d'études en hydraulique urbaine
 
 ---
 
-## 🤖 Agents Disponibles
+## Agents Disponibles
 
 ### **1. Agent Pression**
 - Analyse les non-conformités de pression

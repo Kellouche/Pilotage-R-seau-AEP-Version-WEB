@@ -1,6 +1,21 @@
-# 🚀 Workflow Desktop Complet - Migration Terminée
+# Workflow Desktop Complet - HydroPilot
 
-## 📋 Workflow Exact Reproduit
+## Présentation - HydroPilot
+
+**HydroPilot** est une plateforme numérique d'aide à la décision pour l'exploitation des réseaux d'Alimentation en Eau Potable (AEP). Elle permet aux gestionnaires, ingénieurs et décideurs d'optimiser le fonctionnement de leurs infrastructures hydrauliques.
+
+Ce document décrit le workflow complet de l'application, de l'upload du fichier INP jusqu'au tableau de bord final.
+
+### Cibles
+
+- Entreprises délégataires de gestion de l'eau
+- Régies communales et intercommunales
+- Collectivités territoriales responsables du service AEP
+- Bureaux d'études en hydraulique urbaine
+
+---
+
+## Workflow Exact Reproduit
 
 Le système web reproduit maintenant **exactement** le workflow desktop :
 

@@ -1,4 +1,15 @@
 {
-  "worktrees": {},
-  "sessions": {}
+  "worktrees": {
+    "wt-1784729316385-1": {
+      "branch": "perpetual-raven",
+      "path": "d:\\Pilotage-Réseau-AEP-Version-WEB-main\\.kilo\\worktrees\\perpetual-raven",
+      "parentBranch": "feature/split-results-export",
+      "createdAt": "2026-04-10T19:34:09.282Z"
+    }
+  },
+  "sessions": {},
+  "worktreeOrder": [
+    "wt-1784729316385-1"
+  ],
+  "sessionsCollapsed": false
 }
