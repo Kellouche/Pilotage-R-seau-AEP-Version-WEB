@@ -324,11 +324,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Découplage de l'exécution : callback de progression standardisé, nettoyage garanti en `finally:` (`gc.collect()` pour libération des verrous EPANET).
 - [x] M (S) Annulation de job : fonction `cancel_job(job_id)` et endpoint `POST /api/jobs/<job_id>/cancel` (`tests/test_jobs.py` et `tests/test_tasks.py` 2/2 PASS).
 
-**2.3 Ergonomie asynchrone**
+**2.3 Ergonomie asynchrone** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) Historique des simulations par projet (table `simulations`), avec persistance relationnelle des 23 KPIs de synthèse (`summary_kpis`), durée d'exécution et endpoint de consultation `GET /api/projects/<project_id>/simulations` (`tests/test_tasks.py` PASS).
 - [ ] M (S) Notifications fin de simulation (email — préparation phase 3 ; hook interne pour
       brancher WhatsApp ensuite).
-- [ ] M (M) Historique des simulations par projet (table `simulations`), avec comparaison
-      de runs possible plus tard.
 - [ ] S File d'attente prioritaire : clients Entreprise > Pro > Découverte (deux files Celery).
 
 ### Jalon de sortie (acceptation)
