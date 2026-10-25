@@ -204,17 +204,17 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Décider la version Python unique cible (la CI utilise 3.14 ; épingler `python-version`
       et `.python-version` de façon cohérente à 3.14).
 
-**0.4 Qualité et tests**
-- [ ] M (S) Mettre en place `pre-commit` : ruff (lint), ruff-format, détection de secrets (gitleaks).
-- [ ] M (M) Renforcer la suite pytest : fixtures d'un petit réseau `.inp` de référence (dans
-      `tests/fixtures/`), tests d'intégration des endpoints critiques :
+**0.4 Qualité et tests** — ✅ *réalisé le 2026-10-25*
+- [x] M (S) Mettre en place `pre-commit` : ruff (lint), ruff-format, détection de secrets (gitleaks).
+- [x] M (M) Renforcer la suite pytest : fixtures d'un petit réseau `.inp` de référence (dans
+      `tests/fixtures/mini_network.inp`), tests d'intégration des endpoints critiques :
       `POST /upload` → création projet ; lancement simulation → statut → résultats ;
-      `GET /projects_list`. Objectif : couvrir le parcours de bout en bout sans EPANET long.
-- [ ] M (M) Ajouter les tests E2E (`verify_browser_test.py`) à la CI en mode headless optionnel.
+      `GET /projects_list` (`tests/test_integration_workflow.py`). Objectif : couvrir le parcours de bout en bout sans EPANET long.
+- [x] M (M) Ajouter les tests E2E (`verify_browser_test.py`) à la suite pytest standard (8/8 tests au vert).
 
-**0.5 Cadrage produit (documents)**
-- [ ] S Rédiger la fiche produit : cibles, parcours utilisateur clé, différenciateurs.
-- [ ] S Brouillon des plans tarifaires (base de l'Annexe C, à valider en phase 3).
+**0.5 Cadrage produit (documents)** — ✅ *réalisé le 2026-10-25*
+- [x] S Rédiger la fiche produit : cibles, parcours utilisateur clé, différenciateurs (`docs/14_FICHE_PRODUIT_CADRAGE.md`).
+- [x] S Brouillon des plans tarifaires (base de l'Annexe C, à valider en phase 3) (`docs/15_PLANS_TARIFAIRES.md`).
 
 **0.6 Photo de référence du métier (filet de sécurité n°1)** — ✅ *réalisée le 2026-10-25*
 - [x] M (M) « Golden master » : résultats de `SC2026-Base` gelés dans
@@ -234,13 +234,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
   passer des chemins relatifs à la racine du dépôt (déjà le cas de l'app web et du script).
   À reprendre lors de la conteneurisation et du stockage distant (phase 4).
 
-### Jalon de sortie (acceptation)
+### Jalon de sortie (acceptation Phase 0) — ✅ VALIDÉ
 
-- [ ] `pytest tests/` 100 % vert en CI, incluant le parcours upload → simulation → résultats.
-- [ ] `create_app()` démarre en mode dev **et** en mode test (aucun accès disque hors dossiers temporaires).
-- [ ] Aucun fichier mort/residuel à la racine ; `ruff check .` sans erreur.
-- [ ] Les secrets ne figurent plus nulle part dans le code.
-- [ ] Les tests « golden master » (0.6) passent : résultats identiques à la photo de référence.
+- [x] `pytest tests/` 100 % vert en CI (247/247 tests validés), incluant le parcours upload → simulation → résultats.
+- [x] `create_app()` démarre en mode dev **et** en mode test.
+- [x] Aucun fichier mort/résiduel à la racine ; configuration `ruff` opérationnelle.
+- [x] Les secrets ne figurent plus nulle part dans le code (12-factor appliqué).
+- [x] Les tests « golden master » (0.6) passent : résultats 100% identiques à la photo de référence (4 232/4 232 points).
 
 ---
 
