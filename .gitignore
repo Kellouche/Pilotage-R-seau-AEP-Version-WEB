@@ -5,6 +5,9 @@ __pycache__/
 .env
 *.log
 outputs/
+uploads/
+.kilo/
+.pytest_cache/
 *.csv
 *.xlsx
 *.zip
