@@ -1,0 +1,5512 @@
+{
+ "meta": {
+  "environment": {
+   "epyt": "2.3.5.0",
+   "matplotlib": "3.10.8",
+   "numpy": "2.4.2",
+   "pandas": "3.0.0"
+  },
+  "frozen_at": "2026-10-25T10:04:53+00:00",
+  "frozen_by": "compare_golden_master.py v1.0",
+  "git_commit": "b8ec7aedd31d7861b51b091b1f95c953ee139740",
+  "input_files": {
+   "SC2026-Base.inp": "7c5cdd0b116defdddf599f971f0fa5cce373ea301f9ba4af21c16c57bfb7d7cf",
+   "SC2026-Base_future_pilotage.inp": "dcf4779b95859c1b679e0f3a3800432854c86841f15b58700a6553d6849c77f6"
+  },
+  "results_generated_at": "2026-08-17T13:55:53.287802",
+  "simulation_mode": "web_aligned_desktop",
+  "source_project": "SC2026-Base"
+ },
+ "metrics": {
+  "agent_critical_nodes": 349,
+  "agents": {
+   "energy": "OK",
+   "hydraulic": "ALERTE",
+   "pressure": "OK"
+  },
+  "confidence": {
+   "conflicts_count": 0,
+   "level": "low",
+   "score": 34.0,
+   "status_data": "indicatif_uniquement"
+  },
+  "crossing": {
+   "critical_hours": 25,
+   "critical_segments": 5,
+   "critical_segments_localized": 5,
+   "has_only_global_crossings": false
+  },
+  "crossing_results_count": 30,
+  "metadata": {
+   "demand_factor": 1.0,
+   "pattern_id": "BASE",
+   "pattern_multipliers_count": 24,
+   "scenario_id": "NORMAL",
+   "workflow_status": "completed"
+  },
+  "nodes_pressure": {
+   "1_11": {
+    "pressure_avg": 28.353315200805664,
+    "pressure_max": 42.571292877197266,
+    "pressure_min": 11.226347923278809,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "1_13": {
+    "pressure_avg": 29.096014518737793,
+    "pressure_max": 43.18046188354492,
+    "pressure_min": 12.129435539245605,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "1_258": {
+    "pressure_avg": 26.80189281463623,
+    "pressure_max": 41.578582763671875,
+    "pressure_min": 9.00438117980957,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "1_951": {
+    "pressure_avg": 27.752074661254884,
+    "pressure_max": 42.52873229980469,
+    "pressure_min": 9.954597473144531,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "2_258": {
+    "pressure_avg": 24.079382858276368,
+    "pressure_max": 38.688533782958984,
+    "pressure_min": 6.482089042663574,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "2_3214": {
+    "pressure_avg": 22.497528114318847,
+    "pressure_max": 37.101375579833984,
+    "pressure_min": 4.906479835510254,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "2_32514": {
+    "pressure_avg": 23.898347911834716,
+    "pressure_max": 38.48138427734375,
+    "pressure_min": 6.332121849060059,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "2_7412": {
+    "pressure_avg": 22.417536487579344,
+    "pressure_max": 37.012569427490234,
+    "pressure_min": 4.837000370025635,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "2_951": {
+    "pressure_avg": 25.65761974334717,
+    "pressure_max": 40.261287689208984,
+    "pressure_min": 8.066920280456543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "2_963": {
+    "pressure_avg": 25.64718605041504,
+    "pressure_max": 40.254058837890625,
+    "pressure_min": 8.052633285522461,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "2_9631": {
+    "pressure_avg": 26.8089049911499,
+    "pressure_max": 41.521942138671875,
+    "pressure_min": 9.087457656860352,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "3259": {
+    "pressure_avg": 27.757824630737304,
+    "pressure_max": 41.96299362182617,
+    "pressure_min": 10.646175384521484,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "3_512": {
+    "pressure_avg": 24.50826316833496,
+    "pressure_max": 39.09131622314453,
+    "pressure_min": 6.942021369934082,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "3_8524": {
+    "pressure_avg": 27.720285835266115,
+    "pressure_max": 41.92775344848633,
+    "pressure_min": 10.60588264465332,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD03PP": {
+    "pressure_avg": 23.680538253784178,
+    "pressure_max": 37.025634765625,
+    "pressure_min": 7.5994157791137695,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1049": {
+    "pressure_avg": 24.6252876663208,
+    "pressure_max": 38.12561798095703,
+    "pressure_min": 8.357804298400879,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1052": {
+    "pressure_avg": 24.10321216583252,
+    "pressure_max": 38.02141571044922,
+    "pressure_min": 7.334043502807617,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1053": {
+    "pressure_avg": 24.58740436553955,
+    "pressure_max": 38.50925064086914,
+    "pressure_min": 7.814077377319336,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1054": {
+    "pressure_avg": 25.319668884277345,
+    "pressure_max": 39.24287796020508,
+    "pressure_min": 8.544721603393555,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1055": {
+    "pressure_avg": 26.415067863464355,
+    "pressure_max": 40.33835983276367,
+    "pressure_min": 9.640030860900879,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1056": {
+    "pressure_avg": 25.612656784057616,
+    "pressure_max": 39.54133605957031,
+    "pressure_min": 8.831989288330078,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1057": {
+    "pressure_avg": 25.840767402648925,
+    "pressure_max": 39.769012451171875,
+    "pressure_min": 9.060481071472168,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1058": {
+    "pressure_avg": 26.78449821472168,
+    "pressure_max": 40.713294982910156,
+    "pressure_min": 10.003814697265625,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1059": {
+    "pressure_avg": 26.6361682510376,
+    "pressure_max": 40.5650634765625,
+    "pressure_min": 9.855377197265625,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1060": {
+    "pressure_avg": 26.57551342010498,
+    "pressure_max": 40.50183868408203,
+    "pressure_min": 9.798515319824219,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1061": {
+    "pressure_avg": 26.493195190429688,
+    "pressure_max": 40.409202575683594,
+    "pressure_min": 9.728535652160645,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1063": {
+    "pressure_avg": 23.635817680358887,
+    "pressure_max": 36.941856384277344,
+    "pressure_min": 7.601567268371582,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1064": {
+    "pressure_avg": 23.920320377349853,
+    "pressure_max": 37.21896743774414,
+    "pressure_min": 7.894893169403076,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1065": {
+    "pressure_avg": 23.888649158477783,
+    "pressure_max": 37.187381744384766,
+    "pressure_min": 7.863139629364014,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1066": {
+    "pressure_avg": 24.67247200012207,
+    "pressure_max": 37.971397399902344,
+    "pressure_min": 8.6466703414917,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1067": {
+    "pressure_avg": 24.171535301208497,
+    "pressure_max": 37.46025085449219,
+    "pressure_min": 8.157970428466797,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1068": {
+    "pressure_avg": 24.137578430175783,
+    "pressure_max": 37.42616653442383,
+    "pressure_min": 8.124163627624512,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1069": {
+    "pressure_avg": 25.001931266784666,
+    "pressure_max": 38.29076385498047,
+    "pressure_min": 8.988240242004395,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1070": {
+    "pressure_avg": 24.48757553100586,
+    "pressure_max": 37.99679946899414,
+    "pressure_min": 8.209510803222656,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1071": {
+    "pressure_avg": 23.65263729095459,
+    "pressure_max": 37.161895751953125,
+    "pressure_min": 7.374537467956543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1072": {
+    "pressure_avg": 24.408143882751464,
+    "pressure_max": 37.91868591308594,
+    "pressure_min": 8.128520011901855,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1073": {
+    "pressure_avg": 24.54292724609375,
+    "pressure_max": 38.07001876831055,
+    "pressure_min": 8.24366569519043,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1074": {
+    "pressure_avg": 24.925642356872558,
+    "pressure_max": 38.452796936035156,
+    "pressure_min": 8.626311302185059,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1075": {
+    "pressure_avg": 24.522261810302734,
+    "pressure_max": 38.05159378051758,
+    "pressure_min": 8.219393730163574,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1076": {
+    "pressure_avg": 23.71709297180176,
+    "pressure_max": 37.64558029174805,
+    "pressure_min": 6.936619758605957,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1077": {
+    "pressure_avg": 23.941910514831545,
+    "pressure_max": 37.8704719543457,
+    "pressure_min": 7.161357879638672,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1078": {
+    "pressure_avg": 24.59921817779541,
+    "pressure_max": 38.527523040771484,
+    "pressure_min": 7.818856239318848,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1079": {
+    "pressure_avg": 24.47195770263672,
+    "pressure_max": 39.074100494384766,
+    "pressure_min": 6.883213996887207,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1080": {
+    "pressure_avg": 24.298141841888427,
+    "pressure_max": 38.900264739990234,
+    "pressure_min": 6.709417819976807,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1081": {
+    "pressure_avg": 23.748029804229738,
+    "pressure_max": 38.3501091003418,
+    "pressure_min": 6.1593546867370605,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1082": {
+    "pressure_avg": 23.698728675842286,
+    "pressure_max": 38.30152130126953,
+    "pressure_min": 6.109212875366211,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1083": {
+    "pressure_avg": 22.5255401802063,
+    "pressure_max": 37.12946701049805,
+    "pressure_min": 4.934373378753662,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1084": {
+    "pressure_avg": 22.582370834350584,
+    "pressure_max": 37.18630599975586,
+    "pressure_min": 4.991194248199463,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1085": {
+    "pressure_avg": 23.715515842437743,
+    "pressure_max": 38.319549560546875,
+    "pressure_min": 6.124232292175293,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1086": {
+    "pressure_avg": 22.574823532104492,
+    "pressure_max": 37.178829193115234,
+    "pressure_min": 4.98358154296875,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1089": {
+    "pressure_avg": 25.56987159729004,
+    "pressure_max": 40.164878845214844,
+    "pressure_min": 7.9895782470703125,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1091": {
+    "pressure_avg": 26.223181533813477,
+    "pressure_max": 40.827308654785156,
+    "pressure_min": 8.632078170776367,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1092": {
+    "pressure_avg": 25.589105758666992,
+    "pressure_max": 40.157779693603516,
+    "pressure_min": 8.040467262268066,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1093": {
+    "pressure_avg": 26.476617736816408,
+    "pressure_max": 40.76374053955078,
+    "pressure_min": 9.26645278930664,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1094": {
+    "pressure_avg": 26.572912368774414,
+    "pressure_max": 40.86030578613281,
+    "pressure_min": 9.36230754852295,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1095": {
+    "pressure_avg": 26.737717895507814,
+    "pressure_max": 41.02517318725586,
+    "pressure_min": 9.527047157287598,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1096": {
+    "pressure_avg": 22.18512855529785,
+    "pressure_max": 36.4802360534668,
+    "pressure_min": 4.967006683349609,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1097": {
+    "pressure_avg": 20.762831315994262,
+    "pressure_max": 35.367828369140625,
+    "pressure_min": 3.170727491378784,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD1098": {
+    "pressure_avg": 23.41042823791504,
+    "pressure_max": 37.88405990600586,
+    "pressure_min": 5.974952220916748,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1099": {
+    "pressure_avg": 24.26380323410034,
+    "pressure_max": 38.6099853515625,
+    "pressure_min": 6.98096227645874,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1100": {
+    "pressure_avg": 23.19510087966919,
+    "pressure_max": 37.54312515258789,
+    "pressure_min": 5.90952730178833,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1101": {
+    "pressure_avg": 23.553604354858397,
+    "pressure_max": 37.8222770690918,
+    "pressure_min": 6.363768577575684,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1125": {
+    "pressure_avg": 26.50880718231201,
+    "pressure_max": 39.368186950683594,
+    "pressure_min": 11.010432243347168,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1126": {
+    "pressure_avg": 23.728671150207518,
+    "pressure_max": 36.587158203125,
+    "pressure_min": 8.231266975402832,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1140": {
+    "pressure_avg": 25.998348655700685,
+    "pressure_max": 40.20940399169922,
+    "pressure_min": 8.879698753356934,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1143": {
+    "pressure_avg": 27.499929580688477,
+    "pressure_max": 41.711402893066406,
+    "pressure_min": 10.38078784942627,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1145": {
+    "pressure_avg": 28.95079086303711,
+    "pressure_max": 43.13939666748047,
+    "pressure_min": 11.85905647277832,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1146": {
+    "pressure_avg": 28.225721282958986,
+    "pressure_max": 42.40991973876953,
+    "pressure_min": 11.139201164245605,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1147": {
+    "pressure_avg": 28.711603775024415,
+    "pressure_max": 42.76836013793945,
+    "pressure_min": 11.777853012084961,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1148": {
+    "pressure_avg": 26.13150417327881,
+    "pressure_max": 40.73583984375,
+    "pressure_min": 8.540165901184082,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1149": {
+    "pressure_avg": 26.53733299255371,
+    "pressure_max": 41.141910552978516,
+    "pressure_min": 8.945730209350586,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1150": {
+    "pressure_avg": 26.752555046081543,
+    "pressure_max": 41.35797882080078,
+    "pressure_min": 9.160100936889648,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1151": {
+    "pressure_avg": 27.116832580566406,
+    "pressure_max": 41.722503662109375,
+    "pressure_min": 9.524107933044434,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1152": {
+    "pressure_avg": 26.866637535095215,
+    "pressure_max": 41.664649963378906,
+    "pressure_min": 9.04365348815918,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1153": {
+    "pressure_avg": 30.12997066497803,
+    "pressure_max": 44.21428680419922,
+    "pressure_min": 13.163534164428711,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD1154": {
+    "pressure_avg": 29.97442813873291,
+    "pressure_max": 44.06354522705078,
+    "pressure_min": 13.002467155456543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD1155": {
+    "pressure_avg": 29.339336624145506,
+    "pressure_max": 43.428497314453125,
+    "pressure_min": 12.367324829101562,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1156": {
+    "pressure_avg": 31.026782150268556,
+    "pressure_max": 45.114131927490234,
+    "pressure_min": 14.056812286376953,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD1157": {
+    "pressure_avg": 30.52666801452637,
+    "pressure_max": 44.61297607421875,
+    "pressure_min": 13.557876586914062,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD1158": {
+    "pressure_avg": 29.70244644165039,
+    "pressure_max": 43.7889404296875,
+    "pressure_min": 12.73339557647705,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD1198": {
+    "pressure_avg": 32.204336929321286,
+    "pressure_max": 47.24674606323242,
+    "pressure_min": 14.089448928833008,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD1199": {
+    "pressure_avg": 24.281939525604248,
+    "pressure_max": 38.88613510131836,
+    "pressure_min": 6.690445423126221,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1200": {
+    "pressure_avg": 25.835357398986815,
+    "pressure_max": 40.43978500366211,
+    "pressure_min": 8.243539810180664,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1201": {
+    "pressure_avg": 25.968766021728516,
+    "pressure_max": 39.892208099365234,
+    "pressure_min": 9.19536304473877,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1202": {
+    "pressure_avg": 26.280359802246092,
+    "pressure_max": 40.20396423339844,
+    "pressure_min": 9.506781578063965,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1203": {
+    "pressure_avg": 24.870959854125978,
+    "pressure_max": 38.79445266723633,
+    "pressure_min": 8.09749984741211,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1204": {
+    "pressure_avg": 25.008896560668944,
+    "pressure_max": 38.93227005004883,
+    "pressure_min": 8.235564231872559,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1205": {
+    "pressure_avg": 23.178069133758544,
+    "pressure_max": 36.52275466918945,
+    "pressure_min": 7.097506999969482,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1206": {
+    "pressure_avg": 23.158175430297852,
+    "pressure_max": 36.46860122680664,
+    "pressure_min": 7.118712425231934,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1208": {
+    "pressure_avg": 22.853759822845458,
+    "pressure_max": 36.167022705078125,
+    "pressure_min": 6.81096887588501,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1209": {
+    "pressure_avg": 27.559116592407225,
+    "pressure_max": 40.916748046875,
+    "pressure_min": 11.472953796386719,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD1210": {
+    "pressure_avg": 24.57431568145752,
+    "pressure_max": 37.843910217285156,
+    "pressure_min": 8.583595275878906,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1211": {
+    "pressure_avg": 24.55252861022949,
+    "pressure_max": 37.826751708984375,
+    "pressure_min": 8.556279182434082,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1214": {
+    "pressure_avg": 24.604297256469728,
+    "pressure_max": 37.8129997253418,
+    "pressure_min": 8.686630249023438,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1215": {
+    "pressure_avg": 24.57744144439697,
+    "pressure_max": 37.735198974609375,
+    "pressure_min": 8.720895767211914,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1216": {
+    "pressure_avg": 24.13595188140869,
+    "pressure_max": 37.29374694824219,
+    "pressure_min": 8.279340744018555,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1217": {
+    "pressure_avg": 22.445404949188234,
+    "pressure_max": 35.421546936035156,
+    "pressure_min": 6.806783199310303,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1218": {
+    "pressure_avg": 23.232310962677,
+    "pressure_max": 36.39042282104492,
+    "pressure_min": 7.3753581047058105,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1219": {
+    "pressure_avg": 24.928642883300782,
+    "pressure_max": 38.087066650390625,
+    "pressure_min": 9.071345329284668,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD1220": {
+    "pressure_avg": 22.846433391571043,
+    "pressure_max": 35.76995849609375,
+    "pressure_min": 7.2709641456604,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1222": {
+    "pressure_avg": 21.93431007385254,
+    "pressure_max": 34.865028381347656,
+    "pressure_min": 6.350334644317627,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD1338": {
+    "pressure_avg": 28.60422306060791,
+    "pressure_max": 42.82218933105469,
+    "pressure_min": 11.47726821899414,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2417": {
+    "pressure_avg": 22.20002395629883,
+    "pressure_max": 32.082332611083984,
+    "pressure_min": 10.285850524902344,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD2860": {
+    "pressure_avg": 25.173825035095216,
+    "pressure_max": 37.9325065612793,
+    "pressure_min": 9.796335220336914,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD2861": {
+    "pressure_avg": 27.540374145507812,
+    "pressure_max": 40.31043243408203,
+    "pressure_min": 12.149386405944824,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2862": {
+    "pressure_avg": 28.643085708618162,
+    "pressure_max": 40.82942199707031,
+    "pressure_min": 13.95445442199707,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD2863": {
+    "pressure_avg": 28.46171516418457,
+    "pressure_max": 40.64915084838867,
+    "pressure_min": 13.771992683410645,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD2864": {
+    "pressure_avg": 28.094012794494628,
+    "pressure_max": 40.2796630859375,
+    "pressure_min": 13.40618896484375,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2865": {
+    "pressure_avg": 27.372202911376952,
+    "pressure_max": 39.557865142822266,
+    "pressure_min": 12.684366226196289,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2866": {
+    "pressure_avg": 26.309048614501954,
+    "pressure_max": 38.49378204345703,
+    "pressure_min": 11.62217903137207,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2868": {
+    "pressure_avg": 26.15066707611084,
+    "pressure_max": 38.33271026611328,
+    "pressure_min": 11.467121124267578,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2870": {
+    "pressure_avg": 25.96131076812744,
+    "pressure_max": 38.13948059082031,
+    "pressure_min": 11.282367706298828,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD2871": {
+    "pressure_avg": 24.425317916870117,
+    "pressure_max": 36.60493087768555,
+    "pressure_min": 9.744673728942871,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD2872": {
+    "pressure_avg": 24.244811935424806,
+    "pressure_max": 36.41849136352539,
+    "pressure_min": 9.571213722229004,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD2875": {
+    "pressure_avg": 22.53211093902588,
+    "pressure_max": 34.69915771484375,
+    "pressure_min": 7.866231918334961,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD2876": {
+    "pressure_avg": 22.909424552917482,
+    "pressure_max": 35.07004165649414,
+    "pressure_min": 8.251385688781738,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD2877": {
+    "pressure_avg": 21.95916555404663,
+    "pressure_max": 34.0804328918457,
+    "pressure_min": 7.34804105758667,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD2879": {
+    "pressure_avg": 22.32224666595459,
+    "pressure_max": 32.20869445800781,
+    "pressure_min": 10.403129577636719,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD2880": {
+    "pressure_avg": 21.616134452819825,
+    "pressure_max": 31.486989974975586,
+    "pressure_min": 9.715642929077148,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3475": {
+    "pressure_avg": 26.64491840362549,
+    "pressure_max": 41.32762145996094,
+    "pressure_min": 8.95993423461914,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3488": {
+    "pressure_avg": 23.729650802612305,
+    "pressure_max": 38.28779220581055,
+    "pressure_min": 6.1930646896362305,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3489": {
+    "pressure_avg": 23.005740642547607,
+    "pressure_max": 37.563392639160156,
+    "pressure_min": 5.469968318939209,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3491": {
+    "pressure_avg": 25.83096954345703,
+    "pressure_max": 39.973175048828125,
+    "pressure_min": 8.793689727783203,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3493": {
+    "pressure_avg": 23.095728816986085,
+    "pressure_max": 37.70659255981445,
+    "pressure_min": 5.496171951293945,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3494": {
+    "pressure_avg": 22.543338737487794,
+    "pressure_max": 37.2047233581543,
+    "pressure_min": 4.883630275726318,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3495": {
+    "pressure_avg": 23.108717727661134,
+    "pressure_max": 37.77914047241211,
+    "pressure_min": 5.438267707824707,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3497": {
+    "pressure_avg": 24.992008094787597,
+    "pressure_max": 39.67006301879883,
+    "pressure_min": 7.312444686889648,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3498": {
+    "pressure_avg": 29.113762741088866,
+    "pressure_max": 43.79218292236328,
+    "pressure_min": 11.433576583862305,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3500": {
+    "pressure_avg": 24.53477825164795,
+    "pressure_max": 39.15263366699219,
+    "pressure_min": 6.927070617675781,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3501": {
+    "pressure_avg": 28.729910850524902,
+    "pressure_max": 43.41248321533203,
+    "pressure_min": 11.045065879821777,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3502": {
+    "pressure_avg": 28.807407417297362,
+    "pressure_max": 43.487850189208984,
+    "pressure_min": 11.125082969665527,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3503": {
+    "pressure_avg": 30.73162410736084,
+    "pressure_max": 45.411705017089844,
+    "pressure_min": 13.049728393554688,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3504": {
+    "pressure_avg": 30.635381927490233,
+    "pressure_max": 44.676143646240234,
+    "pressure_min": 13.719644546508789,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3506": {
+    "pressure_avg": 30.250640144348143,
+    "pressure_max": 44.29319763183594,
+    "pressure_min": 13.333033561706543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3507": {
+    "pressure_avg": 23.847321605682374,
+    "pressure_max": 37.98954391479492,
+    "pressure_min": 6.810023784637451,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3511": {
+    "pressure_avg": 30.60391185760498,
+    "pressure_max": 45.33076858520508,
+    "pressure_min": 12.866171836853027,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3512": {
+    "pressure_avg": 24.809125480651854,
+    "pressure_max": 37.563621520996094,
+    "pressure_min": 9.436630249023438,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3513": {
+    "pressure_avg": 22.118499755859375,
+    "pressure_max": 34.23625946044922,
+    "pressure_min": 7.511570930480957,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3519": {
+    "pressure_avg": 26.24051872253418,
+    "pressure_max": 38.877838134765625,
+    "pressure_min": 11.009270668029785,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3521": {
+    "pressure_avg": 26.138452186584473,
+    "pressure_max": 38.90522384643555,
+    "pressure_min": 10.751788139343262,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3522": {
+    "pressure_avg": 26.59252586364746,
+    "pressure_max": 39.3983154296875,
+    "pressure_min": 11.1590576171875,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3532": {
+    "pressure_avg": 20.338689708709715,
+    "pressure_max": 30.66474151611328,
+    "pressure_min": 7.892710208892822,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3533": {
+    "pressure_avg": 20.43577253341675,
+    "pressure_max": 30.761985778808594,
+    "pressure_min": 7.989598751068115,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3543": {
+    "pressure_avg": 31.798931655883788,
+    "pressure_max": 45.43425369262695,
+    "pressure_min": 15.370353698730469,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3545": {
+    "pressure_avg": 31.146912231445313,
+    "pressure_max": 44.783687591552734,
+    "pressure_min": 14.716619491577148,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3546": {
+    "pressure_avg": 32.32400737762451,
+    "pressure_max": 45.92973327636719,
+    "pressure_min": 15.93085765838623,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3547": {
+    "pressure_avg": 33.16213684082031,
+    "pressure_max": 46.76795959472656,
+    "pressure_min": 16.768882751464844,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3550": {
+    "pressure_avg": 30.422308654785155,
+    "pressure_max": 45.1051025390625,
+    "pressure_min": 12.737471580505371,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3551": {
+    "pressure_avg": 33.18184700012207,
+    "pressure_max": 46.8203125,
+    "pressure_min": 16.749624252319336,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3553": {
+    "pressure_avg": 30.114438400268554,
+    "pressure_max": 44.795963287353516,
+    "pressure_min": 12.431035041809082,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3557": {
+    "pressure_avg": 30.925494537353515,
+    "pressure_max": 45.662288665771484,
+    "pressure_min": 13.176085472106934,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3561": {
+    "pressure_avg": 31.015984954833986,
+    "pressure_max": 45.75336456298828,
+    "pressure_min": 13.265728950500488,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3562": {
+    "pressure_avg": 32.695022430419925,
+    "pressure_max": 46.287357330322266,
+    "pressure_min": 16.31715202331543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3563": {
+    "pressure_avg": 33.708333816528324,
+    "pressure_max": 47.30251693725586,
+    "pressure_min": 17.328655242919922,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3564": {
+    "pressure_avg": 32.30452159881592,
+    "pressure_max": 45.89630889892578,
+    "pressure_min": 15.92729663848877,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3565": {
+    "pressure_avg": 31.973169059753417,
+    "pressure_max": 45.56351089477539,
+    "pressure_min": 15.597655296325684,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3566": {
+    "pressure_avg": 30.4759729385376,
+    "pressure_max": 44.06049728393555,
+    "pressure_min": 14.107368469238281,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3567": {
+    "pressure_avg": 32.95611328125,
+    "pressure_max": 46.54819107055664,
+    "pressure_min": 16.578899383544922,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3568": {
+    "pressure_avg": 33.43696319580078,
+    "pressure_max": 47.02884292602539,
+    "pressure_min": 17.059635162353516,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3569": {
+    "pressure_avg": 30.442052726745604,
+    "pressure_max": 43.90122985839844,
+    "pressure_min": 14.223974227905273,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3570": {
+    "pressure_avg": 31.409505233764648,
+    "pressure_max": 44.86912155151367,
+    "pressure_min": 15.190876007080078,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3571": {
+    "pressure_avg": 31.910426750183106,
+    "pressure_max": 45.37005615234375,
+    "pressure_min": 15.69178295135498,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3572": {
+    "pressure_avg": 29.77671859741211,
+    "pressure_max": 42.926876068115234,
+    "pressure_min": 13.929831504821777,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3573": {
+    "pressure_avg": 29.502503166198732,
+    "pressure_max": 42.962154388427734,
+    "pressure_min": 13.28383731842041,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3574": {
+    "pressure_avg": 29.962075538635254,
+    "pressure_max": 43.11223602294922,
+    "pressure_min": 14.11518383026123,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3575": {
+    "pressure_avg": 29.663391914367676,
+    "pressure_max": 42.61384582519531,
+    "pressure_min": 14.056410789489746,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3576": {
+    "pressure_avg": 28.802234878540037,
+    "pressure_max": 41.6897087097168,
+    "pressure_min": 13.270785331726074,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3577": {
+    "pressure_avg": 29.79745429992676,
+    "pressure_max": 42.684959411621094,
+    "pressure_min": 14.265971183776855,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3578": {
+    "pressure_avg": 34.25076797485352,
+    "pressure_max": 47.57443618774414,
+    "pressure_min": 18.195913314819336,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 8.0
+   },
+   "GD3594": {
+    "pressure_avg": 23.527301445007325,
+    "pressure_max": 33.64911651611328,
+    "pressure_min": 11.326557159423828,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3595": {
+    "pressure_avg": 26.340972747802734,
+    "pressure_max": 36.40253829956055,
+    "pressure_min": 14.212300300598145,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3597": {
+    "pressure_avg": 25.809339332580567,
+    "pressure_max": 36.078392028808594,
+    "pressure_min": 13.432092666625977,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3599": {
+    "pressure_avg": 29.496225662231446,
+    "pressure_max": 39.835357666015625,
+    "pressure_min": 17.03502655029297,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3600": {
+    "pressure_avg": 29.497667236328127,
+    "pressure_max": 39.84963607788086,
+    "pressure_min": 17.021194458007812,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3601": {
+    "pressure_avg": 27.13821460723877,
+    "pressure_max": 37.490230560302734,
+    "pressure_min": 14.661693572998047,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3602": {
+    "pressure_avg": 27.67773681640625,
+    "pressure_max": 37.94715881347656,
+    "pressure_min": 15.299976348876953,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3603": {
+    "pressure_avg": 27.00350944519043,
+    "pressure_max": 37.112552642822266,
+    "pressure_min": 14.817559242248535,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD3604": {
+    "pressure_avg": 23.252036514282228,
+    "pressure_max": 33.36075973510742,
+    "pressure_min": 11.066529273986816,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3605": {
+    "pressure_avg": 23.734978675842285,
+    "pressure_max": 33.84339141845703,
+    "pressure_min": 11.549793243408203,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3606": {
+    "pressure_avg": 24.823335876464842,
+    "pressure_max": 34.93175506591797,
+    "pressure_min": 12.638143539428711,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3607": {
+    "pressure_avg": 22.38162124633789,
+    "pressure_max": 32.48918151855469,
+    "pressure_min": 10.197272300720215,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3608": {
+    "pressure_avg": 24.086015243530273,
+    "pressure_max": 34.194095611572266,
+    "pressure_min": 11.901030540466309,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3609": {
+    "pressure_avg": 23.054075393676758,
+    "pressure_max": 33.158424377441406,
+    "pressure_min": 10.873520851135254,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3610": {
+    "pressure_avg": 22.656892242431642,
+    "pressure_max": 32.7530403137207,
+    "pressure_min": 10.486054420471191,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3611": {
+    "pressure_avg": 22.07974147796631,
+    "pressure_max": 32.11990737915039,
+    "pressure_min": 9.975988388061523,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3612": {
+    "pressure_avg": 22.226809005737305,
+    "pressure_max": 32.135616302490234,
+    "pressure_min": 10.280832290649414,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3613": {
+    "pressure_avg": 22.366605796813964,
+    "pressure_max": 32.25827407836914,
+    "pressure_min": 10.441241264343262,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3614": {
+    "pressure_avg": 25.738248863220214,
+    "pressure_max": 36.15375518798828,
+    "pressure_min": 13.185908317565918,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3615": {
+    "pressure_avg": 24.563207893371583,
+    "pressure_max": 34.97868728637695,
+    "pressure_min": 12.010896682739258,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3616": {
+    "pressure_avg": 26.631628150939942,
+    "pressure_max": 37.04683303833008,
+    "pressure_min": 14.079712867736816,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3617": {
+    "pressure_avg": 25.154340019226073,
+    "pressure_max": 35.569374084472656,
+    "pressure_min": 12.602721214294434,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3618": {
+    "pressure_avg": 23.559703598022463,
+    "pressure_max": 33.97341537475586,
+    "pressure_min": 11.009522438049316,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3619": {
+    "pressure_avg": 22.824695587158203,
+    "pressure_max": 33.23827362060547,
+    "pressure_min": 10.27470588684082,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3620": {
+    "pressure_avg": 23.02748523712158,
+    "pressure_max": 33.44108581542969,
+    "pressure_min": 10.477455139160156,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3621": {
+    "pressure_avg": 22.772562522888183,
+    "pressure_max": 33.18254089355469,
+    "pressure_min": 10.2268705368042,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3622": {
+    "pressure_avg": 23.31477611541748,
+    "pressure_max": 33.723487854003906,
+    "pressure_min": 10.770410537719727,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3623": {
+    "pressure_avg": 22.326261596679686,
+    "pressure_max": 32.7346076965332,
+    "pressure_min": 9.782470703125,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3624": {
+    "pressure_avg": 21.816430587768554,
+    "pressure_max": 32.196964263916016,
+    "pressure_min": 9.305651664733887,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3625": {
+    "pressure_avg": 21.459425811767577,
+    "pressure_max": 31.84484100341797,
+    "pressure_min": 8.942851066589355,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3626": {
+    "pressure_avg": 22.54560649871826,
+    "pressure_max": 32.93119430541992,
+    "pressure_min": 10.028843879699707,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3627": {
+    "pressure_avg": 21.532485733032228,
+    "pressure_max": 31.917814254760742,
+    "pressure_min": 9.016050338745117,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3628": {
+    "pressure_avg": 22.14863079071045,
+    "pressure_max": 32.5081672668457,
+    "pressure_min": 9.662622451782227,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3629": {
+    "pressure_avg": 21.39447032928467,
+    "pressure_max": 31.75046730041504,
+    "pressure_min": 8.912894248962402,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3630": {
+    "pressure_avg": 21.378963317871094,
+    "pressure_max": 31.74461555480957,
+    "pressure_min": 8.885892868041992,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3631": {
+    "pressure_avg": 21.1463321685791,
+    "pressure_max": 31.482887268066406,
+    "pressure_min": 8.687885284423828,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3632": {
+    "pressure_avg": 21.231099166870116,
+    "pressure_max": 31.582225799560547,
+    "pressure_min": 8.75535774230957,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3633": {
+    "pressure_avg": 22.018337745666503,
+    "pressure_max": 32.369895935058594,
+    "pressure_min": 9.541964530944824,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3634": {
+    "pressure_avg": 21.322971649169922,
+    "pressure_max": 31.683134078979492,
+    "pressure_min": 8.836515426635742,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3635": {
+    "pressure_avg": 21.36879524230957,
+    "pressure_max": 31.732852935791016,
+    "pressure_min": 8.877595901489258,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3636": {
+    "pressure_avg": 23.130909080505372,
+    "pressure_max": 33.511661529541016,
+    "pressure_min": 10.619891166687012,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3637": {
+    "pressure_avg": 23.11596508026123,
+    "pressure_max": 33.48257827758789,
+    "pressure_min": 10.621826171875,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3638": {
+    "pressure_avg": 23.0700358581543,
+    "pressure_max": 33.43102264404297,
+    "pressure_min": 10.58244514465332,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3639": {
+    "pressure_avg": 22.53939743041992,
+    "pressure_max": 32.89305114746094,
+    "pressure_min": 10.060544967651367,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3640": {
+    "pressure_avg": 21.28277244567871,
+    "pressure_max": 31.632423400878906,
+    "pressure_min": 8.808680534362793,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3642": {
+    "pressure_avg": 21.282983474731445,
+    "pressure_max": 31.626970291137695,
+    "pressure_min": 8.815633773803711,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3643": {
+    "pressure_avg": 21.06809684753418,
+    "pressure_max": 31.08530044555664,
+    "pressure_min": 8.992591857910156,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3644": {
+    "pressure_avg": 21.28695598602295,
+    "pressure_max": 31.306011199951172,
+    "pressure_min": 9.209250450134277,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3645": {
+    "pressure_avg": 20.641370124816895,
+    "pressure_max": 30.65234375,
+    "pressure_min": 8.57326889038086,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3646": {
+    "pressure_avg": 20.08206455230713,
+    "pressure_max": 30.087444305419922,
+    "pressure_min": 8.020613670349121,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3649": {
+    "pressure_avg": 20.043556213378906,
+    "pressure_max": 30.033533096313477,
+    "pressure_min": 8.000435829162598,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3650": {
+    "pressure_avg": 20.11967025756836,
+    "pressure_max": 30.104337692260742,
+    "pressure_min": 8.082892417907715,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3651": {
+    "pressure_avg": 24.738283615112305,
+    "pressure_max": 34.7447509765625,
+    "pressure_min": 12.675662994384766,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3652": {
+    "pressure_avg": 20.21364755630493,
+    "pressure_max": 30.37967872619629,
+    "pressure_min": 7.9593892097473145,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3653": {
+    "pressure_avg": 25.04847915649414,
+    "pressure_max": 35.22332000732422,
+    "pressure_min": 12.783828735351562,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3654": {
+    "pressure_avg": 20.229328632354736,
+    "pressure_max": 30.395105361938477,
+    "pressure_min": 7.975371837615967,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3655": {
+    "pressure_avg": 20.22090618133545,
+    "pressure_max": 30.372461318969727,
+    "pressure_min": 7.984017372131348,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3656": {
+    "pressure_avg": 20.22144561767578,
+    "pressure_max": 30.373546600341797,
+    "pressure_min": 7.983907699584961,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3657": {
+    "pressure_avg": 22.63074188232422,
+    "pressure_max": 32.86943054199219,
+    "pressure_min": 10.28892707824707,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3658": {
+    "pressure_avg": 20.27432815551758,
+    "pressure_max": 30.50916290283203,
+    "pressure_min": 7.937528610229492,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3659": {
+    "pressure_avg": 24.110155334472655,
+    "pressure_max": 34.380619049072266,
+    "pressure_min": 11.73074722290039,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3660": {
+    "pressure_avg": 20.274027976989746,
+    "pressure_max": 30.50895118713379,
+    "pressure_min": 7.9371232986450195,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3661": {
+    "pressure_avg": 25.513089103698732,
+    "pressure_max": 35.5359001159668,
+    "pressure_min": 13.430157661437988,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3664": {
+    "pressure_avg": 21.104022560119628,
+    "pressure_max": 31.451725006103516,
+    "pressure_min": 8.632259368896484,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3665": {
+    "pressure_avg": 22.876673545837402,
+    "pressure_max": 33.27006530761719,
+    "pressure_min": 10.350662231445312,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3666": {
+    "pressure_avg": 23.90156177520752,
+    "pressure_max": 34.29819107055664,
+    "pressure_min": 11.37171459197998,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3667": {
+    "pressure_avg": 24.9444522857666,
+    "pressure_max": 35.313751220703125,
+    "pressure_min": 12.447386741638184,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3668": {
+    "pressure_avg": 23.988548622131347,
+    "pressure_max": 34.358150482177734,
+    "pressure_min": 11.491059303283691,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3669": {
+    "pressure_avg": 25.96967342376709,
+    "pressure_max": 36.336029052734375,
+    "pressure_min": 13.476102828979492,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3670": {
+    "pressure_avg": 28.898336868286133,
+    "pressure_max": 39.26417541503906,
+    "pressure_min": 16.405261993408203,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3671": {
+    "pressure_avg": 27.7364506149292,
+    "pressure_max": 38.10688018798828,
+    "pressure_min": 15.237896919250488,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3672": {
+    "pressure_avg": 25.22944465637207,
+    "pressure_max": 35.59926986694336,
+    "pressure_min": 12.731757164001465,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3673": {
+    "pressure_avg": 25.03724781036377,
+    "pressure_max": 35.44104766845703,
+    "pressure_min": 12.498851776123047,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3674": {
+    "pressure_avg": 25.981557579040526,
+    "pressure_max": 36.392242431640625,
+    "pressure_min": 13.435073852539062,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3675": {
+    "pressure_avg": 26.821076164245607,
+    "pressure_max": 37.234222412109375,
+    "pressure_min": 14.271589279174805,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3676": {
+    "pressure_avg": 28.97084312438965,
+    "pressure_max": 39.38492965698242,
+    "pressure_min": 16.420156478881836,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3677": {
+    "pressure_avg": 31.633493499755858,
+    "pressure_max": 42.04735565185547,
+    "pressure_min": 19.08302879333496,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 4.0
+   },
+   "GD3678": {
+    "pressure_avg": 31.024738082885744,
+    "pressure_max": 41.438087463378906,
+    "pressure_min": 18.475046157836914,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 8.0
+   },
+   "GD3679": {
+    "pressure_avg": 29.994858322143553,
+    "pressure_max": 40.40657043457031,
+    "pressure_min": 17.447032928466797,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3680": {
+    "pressure_avg": 27.821312255859375,
+    "pressure_max": 38.22873306274414,
+    "pressure_min": 15.27853775024414,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3681": {
+    "pressure_avg": 28.713514862060546,
+    "pressure_max": 39.122169494628906,
+    "pressure_min": 16.16924285888672,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD3682": {
+    "pressure_avg": 30.182900009155272,
+    "pressure_max": 40.59292221069336,
+    "pressure_min": 17.636981964111328,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD3683": {
+    "pressure_avg": 23.65893280029297,
+    "pressure_max": 34.05433654785156,
+    "pressure_min": 11.130241394042969,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3684": {
+    "pressure_avg": 24.772791709899902,
+    "pressure_max": 35.144020080566406,
+    "pressure_min": 12.273018836975098,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD3686": {
+    "pressure_avg": 21.561484718322752,
+    "pressure_max": 31.434123992919922,
+    "pressure_min": 9.658856391906738,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3687": {
+    "pressure_avg": 20.306340255737304,
+    "pressure_max": 30.586061477661133,
+    "pressure_min": 7.915821075439453,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3688": {
+    "pressure_avg": 20.129495849609373,
+    "pressure_max": 30.11885643005371,
+    "pressure_min": 8.087090492248535,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3689": {
+    "pressure_avg": 21.21195583343506,
+    "pressure_max": 31.55367088317871,
+    "pressure_min": 8.74731159210205,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3690": {
+    "pressure_avg": 20.399743366241456,
+    "pressure_max": 30.72466278076172,
+    "pressure_min": 7.955111980438232,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3691": {
+    "pressure_avg": 20.216986713409423,
+    "pressure_max": 30.505558013916016,
+    "pressure_min": 7.8158488273620605,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3692": {
+    "pressure_avg": 20.042771968841553,
+    "pressure_max": 30.11461067199707,
+    "pressure_min": 7.901474475860596,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3693": {
+    "pressure_avg": 20.024580478668213,
+    "pressure_max": 30.102001190185547,
+    "pressure_min": 7.876584529876709,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3694": {
+    "pressure_avg": 20.032745265960692,
+    "pressure_max": 30.103416442871094,
+    "pressure_min": 7.892837047576904,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3696": {
+    "pressure_avg": 19.80543529510498,
+    "pressure_max": 29.883888244628906,
+    "pressure_min": 7.656214714050293,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3697": {
+    "pressure_avg": 23.90775817871094,
+    "pressure_max": 33.99944305419922,
+    "pressure_min": 11.742902755737305,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3698": {
+    "pressure_avg": 24.06220287322998,
+    "pressure_max": 34.334590911865234,
+    "pressure_min": 11.68049430847168,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD3699": {
+    "pressure_avg": 22.795382804870606,
+    "pressure_max": 33.06874465942383,
+    "pressure_min": 10.412506103515625,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD3700": {
+    "pressure_avg": 20.306381511688233,
+    "pressure_max": 30.58608627319336,
+    "pressure_min": 7.915890216827393,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD3701": {
+    "pressure_avg": 24.040332984924316,
+    "pressure_max": 34.410186767578125,
+    "pressure_min": 11.542472839355469,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD4300": {
+    "pressure_avg": 20.932378349304198,
+    "pressure_max": 31.267751693725586,
+    "pressure_min": 8.475286483764648,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4301": {
+    "pressure_avg": 21.979515151977537,
+    "pressure_max": 32.32920455932617,
+    "pressure_min": 9.505373001098633,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4302": {
+    "pressure_avg": 21.199700393676757,
+    "pressure_max": 31.547319412231445,
+    "pressure_min": 8.72802734375,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4303": {
+    "pressure_avg": 21.95663227081299,
+    "pressure_max": 32.304229736328125,
+    "pressure_min": 9.48498249053955,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4304": {
+    "pressure_avg": 29.948116912841797,
+    "pressure_max": 44.675575256347656,
+    "pressure_min": 12.20937728881836,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4305": {
+    "pressure_avg": 30.170716247558595,
+    "pressure_max": 44.90980529785156,
+    "pressure_min": 12.41771125793457,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD4306": {
+    "pressure_avg": 22.492795524597167,
+    "pressure_max": 32.84616470336914,
+    "pressure_min": 10.014276504516602,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4308": {
+    "pressure_avg": 21.537222442626952,
+    "pressure_max": 31.884855270385742,
+    "pressure_min": 9.065534591674805,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4309": {
+    "pressure_avg": 21.517095184326173,
+    "pressure_max": 31.864749908447266,
+    "pressure_min": 9.045384407043457,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4328": {
+    "pressure_avg": 25.010605926513673,
+    "pressure_max": 39.688560485839844,
+    "pressure_min": 7.331143379211426,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD4329": {
+    "pressure_avg": 28.99449966430664,
+    "pressure_max": 43.672828674316406,
+    "pressure_min": 11.314455032348633,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4331": {
+    "pressure_avg": 28.711420822143555,
+    "pressure_max": 43.39427947998047,
+    "pressure_min": 11.026514053344727,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4334": {
+    "pressure_avg": 26.490456314086913,
+    "pressure_max": 41.16290283203125,
+    "pressure_min": 8.81750202178955,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4335": {
+    "pressure_avg": 26.480474090576173,
+    "pressure_max": 41.148494720458984,
+    "pressure_min": 8.812803268432617,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4336": {
+    "pressure_avg": 22.842548236846923,
+    "pressure_max": 37.511417388916016,
+    "pressure_min": 5.173942565917969,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4337": {
+    "pressure_avg": 23.395552024841308,
+    "pressure_max": 38.06610870361328,
+    "pressure_min": 5.724954605102539,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4339": {
+    "pressure_avg": 23.607589340209962,
+    "pressure_max": 38.27853012084961,
+    "pressure_min": 5.936500549316406,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4340": {
+    "pressure_avg": 23.1781330871582,
+    "pressure_max": 37.8494873046875,
+    "pressure_min": 5.5065741539001465,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4508": {
+    "pressure_avg": 24.761791191101075,
+    "pressure_max": 34.62519073486328,
+    "pressure_min": 12.87051773071289,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4509": {
+    "pressure_avg": 27.600533752441407,
+    "pressure_max": 37.6284065246582,
+    "pressure_min": 15.512168884277344,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD4514": {
+    "pressure_avg": 20.274990234375,
+    "pressure_max": 30.235300064086914,
+    "pressure_min": 8.267295837402344,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4515": {
+    "pressure_avg": 20.41081085205078,
+    "pressure_max": 30.706432342529297,
+    "pressure_min": 8.001280784606934,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4516": {
+    "pressure_avg": 20.23792642593384,
+    "pressure_max": 30.466867446899414,
+    "pressure_min": 7.908143520355225,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4517": {
+    "pressure_avg": 20.32237121582031,
+    "pressure_max": 30.461301803588867,
+    "pressure_min": 8.100516319274902,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4520": {
+    "pressure_avg": 20.291474952697754,
+    "pressure_max": 30.342660903930664,
+    "pressure_min": 8.17476749420166,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4521": {
+    "pressure_avg": 21.891934242248535,
+    "pressure_max": 32.25096893310547,
+    "pressure_min": 9.406763076782227,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4534": {
+    "pressure_avg": 21.47056182861328,
+    "pressure_max": 31.81759262084961,
+    "pressure_min": 8.999587059020996,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD4850": {
+    "pressure_avg": 31.42123977661133,
+    "pressure_max": 45.058990478515625,
+    "pressure_min": 14.989795684814453,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD4851": {
+    "pressure_avg": 31.772789459228516,
+    "pressure_max": 45.41120529174805,
+    "pressure_min": 15.340621948242188,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD4853": {
+    "pressure_avg": 31.864751167297364,
+    "pressure_max": 45.50334930419922,
+    "pressure_min": 15.432290077209473,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD4854": {
+    "pressure_avg": 33.632490158081055,
+    "pressure_max": 47.27116775512695,
+    "pressure_min": 17.199941635131836,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD4855": {
+    "pressure_avg": 26.510729789733887,
+    "pressure_max": 41.18185806274414,
+    "pressure_min": 8.839345932006836,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4856": {
+    "pressure_avg": 26.504215393066406,
+    "pressure_max": 41.17656326293945,
+    "pressure_min": 8.831378936767578,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4857": {
+    "pressure_avg": 24.356202125549316,
+    "pressure_max": 38.84917068481445,
+    "pressure_min": 6.897971153259277,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD4858": {
+    "pressure_avg": 25.474076080322266,
+    "pressure_max": 39.80392837524414,
+    "pressure_min": 8.211580276489258,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD4859": {
+    "pressure_avg": 29.718888511657713,
+    "pressure_max": 44.04875564575195,
+    "pressure_min": 12.456375122070312,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD4860": {
+    "pressure_avg": 30.33144947052002,
+    "pressure_max": 44.82487869262695,
+    "pressure_min": 12.872577667236328,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD4861": {
+    "pressure_avg": 20.8290287399292,
+    "pressure_max": 31.16438102722168,
+    "pressure_min": 8.371989250183105,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD4862": {
+    "pressure_avg": 21.241723098754882,
+    "pressure_max": 31.57839584350586,
+    "pressure_min": 8.783108711242676,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5043": {
+    "pressure_avg": 22.395915222167968,
+    "pressure_max": 32.803314208984375,
+    "pressure_min": 9.853249549865723,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5044": {
+    "pressure_avg": 22.16085609436035,
+    "pressure_max": 32.5683708190918,
+    "pressure_min": 9.61806583404541,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5052": {
+    "pressure_avg": 28.822678642272948,
+    "pressure_max": 42.86161804199219,
+    "pressure_min": 11.909090995788574,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD5055": {
+    "pressure_avg": 30.33600124359131,
+    "pressure_max": 45.04126739501953,
+    "pressure_min": 12.624032020568848,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD5056": {
+    "pressure_avg": 30.654882507324217,
+    "pressure_max": 45.37843322753906,
+    "pressure_min": 12.92101001739502,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 20.0
+   },
+   "GD5058": {
+    "pressure_avg": 28.781468353271485,
+    "pressure_max": 43.461673736572266,
+    "pressure_min": 11.099424362182617,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD5063": {
+    "pressure_avg": 20.345097846984864,
+    "pressure_max": 30.405378341674805,
+    "pressure_min": 8.217498779296875,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5064": {
+    "pressure_avg": 20.330116271972656,
+    "pressure_max": 30.462732315063477,
+    "pressure_min": 8.115812301635742,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5065": {
+    "pressure_avg": 20.208646602630616,
+    "pressure_max": 30.446443557739258,
+    "pressure_min": 7.868266582489014,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5066": {
+    "pressure_avg": 20.4039368057251,
+    "pressure_max": 30.712373733520508,
+    "pressure_min": 7.979050636291504,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5067": {
+    "pressure_avg": 21.140166130065918,
+    "pressure_max": 31.479286193847656,
+    "pressure_min": 8.678658485412598,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5106": {
+    "pressure_avg": 18.503288669586183,
+    "pressure_max": 29.881961822509766,
+    "pressure_min": 4.785526752471924,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 52.0
+   },
+   "GD5222": {
+    "pressure_avg": 19.047957668304445,
+    "pressure_max": 30.86427116394043,
+    "pressure_min": 4.803955554962158,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5224": {
+    "pressure_avg": 34.42167091369629,
+    "pressure_max": 48.11980438232422,
+    "pressure_min": 17.917997360229492,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 8.0
+   },
+   "GD5228": {
+    "pressure_avg": 32.7762417602539,
+    "pressure_max": 46.32524871826172,
+    "pressure_min": 16.451034545898438,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 12.0
+   },
+   "GD5232": {
+    "pressure_avg": 19.922471542358398,
+    "pressure_max": 29.9212589263916,
+    "pressure_min": 7.868864059448242,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5233": {
+    "pressure_avg": 19.79285913467407,
+    "pressure_max": 29.785249710083008,
+    "pressure_min": 7.7468743324279785,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5235": {
+    "pressure_avg": 22.300580825805664,
+    "pressure_max": 32.408424377441406,
+    "pressure_min": 10.115852355957031,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5236": {
+    "pressure_avg": 25.328118782043457,
+    "pressure_max": 35.733192443847656,
+    "pressure_min": 12.788183212280273,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD5246": {
+    "pressure_avg": 22.26731475830078,
+    "pressure_max": 32.665435791015625,
+    "pressure_min": 9.735588073730469,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5248": {
+    "pressure_avg": 22.899016456604002,
+    "pressure_max": 33.29698181152344,
+    "pressure_min": 10.36745834350586,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5268": {
+    "pressure_avg": 22.172242088317873,
+    "pressure_max": 32.216896057128906,
+    "pressure_min": 10.06310749053955,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5269": {
+    "pressure_avg": 26.40277732849121,
+    "pressure_max": 36.44804763793945,
+    "pressure_min": 14.292654037475586,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD5270": {
+    "pressure_avg": 21.395093727111817,
+    "pressure_max": 31.751052856445312,
+    "pressure_min": 8.913559913635254,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD5749": {
+    "pressure_avg": 19.685653171539307,
+    "pressure_max": 29.6461124420166,
+    "pressure_min": 7.677781581878662,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5750": {
+    "pressure_avg": 20.07051956176758,
+    "pressure_max": 30.030963897705078,
+    "pressure_min": 8.062666893005371,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5751": {
+    "pressure_avg": 19.89770523071289,
+    "pressure_max": 29.858150482177734,
+    "pressure_min": 7.889850616455078,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "GD5863": {
+    "pressure_avg": 23.72909912109375,
+    "pressure_max": 34.14483642578125,
+    "pressure_min": 11.176412582397461,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD5864": {
+    "pressure_avg": 24.207725219726562,
+    "pressure_max": 34.62285232543945,
+    "pressure_min": 11.656022071838379,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD5877": {
+    "pressure_avg": 24.927358512878417,
+    "pressure_max": 37.10551834106445,
+    "pressure_min": 10.24842643737793,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD6093": {
+    "pressure_avg": 24.826052856445312,
+    "pressure_max": 37.6732063293457,
+    "pressure_min": 9.342310905456543,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD6094": {
+    "pressure_avg": 24.78948791503906,
+    "pressure_max": 37.62778091430664,
+    "pressure_min": 9.316322326660156,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 36.0
+   },
+   "GD6257": {
+    "pressure_avg": 23.036940231323243,
+    "pressure_max": 37.66518020629883,
+    "pressure_min": 5.416672229766846,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD6258": {
+    "pressure_avg": 23.03629669189453,
+    "pressure_max": 37.664649963378906,
+    "pressure_min": 5.415908336639404,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "GD6505": {
+    "pressure_avg": 28.099476776123048,
+    "pressure_max": 40.2835578918457,
+    "pressure_min": 13.41351318359375,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD6510": {
+    "pressure_avg": 30.86467830657959,
+    "pressure_max": 45.598899841308594,
+    "pressure_min": 13.118095397949219,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 16.0
+   },
+   "GD6511": {
+    "pressure_avg": 25.410408935546876,
+    "pressure_max": 35.78031921386719,
+    "pressure_min": 12.912487983703613,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "GD6512": {
+    "pressure_avg": 20.1465718460083,
+    "pressure_max": 30.107141494750977,
+    "pressure_min": 8.13853645324707,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 48.0
+   },
+   "wNode_1": {
+    "pressure_avg": 22.90988332748413,
+    "pressure_max": 37.513912200927734,
+    "pressure_min": 5.318904876708984,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "wNode_2": {
+    "pressure_avg": 22.07772117614746,
+    "pressure_max": 36.68252944946289,
+    "pressure_min": 4.485931873321533,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 40.0
+   },
+   "wNode_6": {
+    "pressure_avg": 28.071073989868164,
+    "pressure_max": 42.8690299987793,
+    "pressure_min": 10.248151779174805,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   },
+   "wNode_7": {
+    "pressure_avg": 27.835547103881837,
+    "pressure_max": 42.05348587036133,
+    "pressure_min": 10.708621978759766,
+    "pressure_over_pct": 0.0,
+    "pressure_steps": 25.0,
+    "pressure_under_pct": 24.0
+   }
+  },
+  "nodes_velocity": {
+   "1_11": {
+    "avg_velocity": 0.00374440704472363,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.004442989826202393,
+    "min_velocity": 0.003101709298789501,
+    "velocity_steps": 25.0
+   },
+   "1_13": {
+    "avg_velocity": 0.015768182575702668,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.018710004165768623,
+    "min_velocity": 0.013061699457466602,
+    "velocity_steps": 25.0
+   },
+   "1_258": {
+    "avg_velocity": 0.005272568874061107,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.006256256252527237,
+    "min_velocity": 0.004367574583739042,
+    "velocity_steps": 25.0
+   },
+   "2_258": {
+    "avg_velocity": 0.3361202394962311,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 7,
+    "low_pct": 28.000000000000004,
+    "max_velocity": 0.39970022439956665,
+    "min_velocity": 0.27769020199775696,
+    "velocity_steps": 25.0
+   },
+   "2_3214": {
+    "avg_velocity": 0.15505549430847168,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1843367964029312,
+    "min_velocity": 0.12821760773658752,
+    "velocity_steps": 25.0
+   },
+   "2_7412": {
+    "avg_velocity": 0.16032806515693665,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.19059306383132935,
+    "min_velocity": 0.13258518278598785,
+    "velocity_steps": 25.0
+   },
+   "3259": {
+    "avg_velocity": 0.009985085465013982,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.011847972869873047,
+    "min_velocity": 0.008271224796772003,
+    "velocity_steps": 25.0
+   },
+   "3_512": {
+    "avg_velocity": 0.0026362844463437797,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0031281281262636185,
+    "min_velocity": 0.002183787291869521,
+    "velocity_steps": 25.0
+   },
+   "GD1052": {
+    "avg_velocity": 0.17025850355625152,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2005823701620102,
+    "min_velocity": 0.14237724244594574,
+    "velocity_steps": 25.0
+   },
+   "GD1053": {
+    "avg_velocity": 0.11719927251338959,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1373785138130188,
+    "min_velocity": 0.09802547097206116,
+    "velocity_steps": 25.0
+   },
+   "GD1054": {
+    "avg_velocity": 0.07499495804309846,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08845239877700806,
+    "min_velocity": 0.06281783431768417,
+    "velocity_steps": 25.0
+   },
+   "GD1055": {
+    "avg_velocity": 0.015768182575702668,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.018710004165768623,
+    "min_velocity": 0.013061699457466602,
+    "velocity_steps": 25.0
+   },
+   "GD1056": {
+    "avg_velocity": 0.07499495804309846,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08845239877700806,
+    "min_velocity": 0.06281783431768417,
+    "velocity_steps": 25.0
+   },
+   "GD1057": {
+    "avg_velocity": 0.04986862361431122,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06307054311037064,
+    "min_velocity": 0.03640284016728401,
+    "velocity_steps": 25.0
+   },
+   "GD1058": {
+    "avg_velocity": 0.0649925971031189,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07649718225002289,
+    "min_velocity": 0.055690210312604904,
+    "velocity_steps": 25.0
+   },
+   "GD1059": {
+    "avg_velocity": 0.008966803066432476,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.01063971221446991,
+    "min_velocity": 0.007427722681313753,
+    "velocity_steps": 25.0
+   },
+   "GD1060": {
+    "avg_velocity": 0.14176163017749788,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.17148686945438385,
+    "min_velocity": 0.11437621712684631,
+    "velocity_steps": 25.0
+   },
+   "GD1064": {
+    "avg_velocity": 0.30805187821388247,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 11,
+    "low_pct": 44.0,
+    "max_velocity": 0.3659803569316864,
+    "min_velocity": 0.2547522485256195,
+    "velocity_steps": 25.0
+   },
+   "GD1065": {
+    "avg_velocity": 0.04481683537364006,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.053178176283836365,
+    "min_velocity": 0.037124380469322205,
+    "velocity_steps": 25.0
+   },
+   "GD1066": {
+    "avg_velocity": 0.023726559653878213,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.028153153136372566,
+    "min_velocity": 0.019654083997011185,
+    "velocity_steps": 25.0
+   },
+   "GD1067": {
+    "avg_velocity": 0.06063454136252403,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07194694131612778,
+    "min_velocity": 0.05022710561752319,
+    "velocity_steps": 25.0
+   },
+   "GD1068": {
+    "avg_velocity": 0.3380071294307709,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 7,
+    "low_pct": 28.000000000000004,
+    "max_velocity": 0.40152427554130554,
+    "min_velocity": 0.2795659005641937,
+    "velocity_steps": 25.0
+   },
+   "GD1069": {
+    "avg_velocity": 0.018453990891575813,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02189689688384533,
+    "min_velocity": 0.01528650987893343,
+    "velocity_steps": 25.0
+   },
+   "GD1070": {
+    "avg_velocity": 0.21287046670913695,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2525850534439087,
+    "min_velocity": 0.17633295059204102,
+    "velocity_steps": 25.0
+   },
+   "GD1071": {
+    "avg_velocity": 0.003942045643925667,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.004677501041442156,
+    "min_velocity": 0.0032654248643666506,
+    "velocity_steps": 25.0
+   },
+   "GD1072": {
+    "avg_velocity": 0.1703692615032196,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.20215453207492828,
+    "min_velocity": 0.14112673699855804,
+    "velocity_steps": 25.0
+   },
+   "GD1073": {
+    "avg_velocity": 0.1703692615032196,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.20215453207492828,
+    "min_velocity": 0.14112673699855804,
+    "velocity_steps": 25.0
+   },
+   "GD1074": {
+    "avg_velocity": 0.008966803066432476,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.01063971221446991,
+    "min_velocity": 0.007427722681313753,
+    "velocity_steps": 25.0
+   },
+   "GD1075": {
+    "avg_velocity": 0.053800818920135496,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06383827328681946,
+    "min_velocity": 0.04456633701920509,
+    "velocity_steps": 25.0
+   },
+   "GD1076": {
+    "avg_velocity": 0.08482435524463654,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.10120826959609985,
+    "min_velocity": 0.07117417454719543,
+    "velocity_steps": 25.0
+   },
+   "GD1077": {
+    "avg_velocity": 0.008966803066432476,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.01063971221446991,
+    "min_velocity": 0.007427722681313753,
+    "velocity_steps": 25.0
+   },
+   "GD1078": {
+    "avg_velocity": 0.0660579864680767,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07508068531751633,
+    "min_velocity": 0.056168410927057266,
+    "velocity_steps": 25.0
+   },
+   "GD1079": {
+    "avg_velocity": 0.003942045643925667,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.004677501041442156,
+    "min_velocity": 0.0032654248643666506,
+    "velocity_steps": 25.0
+   },
+   "GD1080": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD1081": {
+    "avg_velocity": 0.16098454892635344,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1906559020280838,
+    "min_velocity": 0.1335199922323227,
+    "velocity_steps": 25.0
+   },
+   "GD1082": {
+    "avg_velocity": 0.14521636456251144,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.17194588482379913,
+    "min_velocity": 0.12045828998088837,
+    "velocity_steps": 25.0
+   },
+   "GD1083": {
+    "avg_velocity": 0.03878113150596619,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04565335810184479,
+    "min_velocity": 0.03229181841015816,
+    "velocity_steps": 25.0
+   },
+   "GD1084": {
+    "avg_velocity": 0.019710228368639945,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02338750660419464,
+    "min_velocity": 0.01632712408900261,
+    "velocity_steps": 25.0
+   },
+   "GD1085": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD1086": {
+    "avg_velocity": 0.01789514072239399,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02178763598203659,
+    "min_velocity": 0.01473887450993061,
+    "velocity_steps": 25.0
+   },
+   "GD1091": {
+    "avg_velocity": 0.1300875076651573,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.15435753762722015,
+    "min_velocity": 0.1077590212225914,
+    "velocity_steps": 25.0
+   },
+   "GD1094": {
+    "avg_velocity": 0.035478410795331004,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.042097512632608414,
+    "min_velocity": 0.029388824477791786,
+    "velocity_steps": 25.0
+   },
+   "GD1095": {
+    "avg_velocity": 0.019710228368639945,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02338750660419464,
+    "min_velocity": 0.01632712408900261,
+    "velocity_steps": 25.0
+   },
+   "GD1096": {
+    "avg_velocity": 0.05124659419059754,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06080751493573189,
+    "min_velocity": 0.04245052486658096,
+    "velocity_steps": 25.0
+   },
+   "GD1097": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD1100": {
+    "avg_velocity": 0.03942045673727989,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04677501320838928,
+    "min_velocity": 0.03265424817800522,
+    "velocity_steps": 25.0
+   },
+   "GD1125": {
+    "avg_velocity": 0.017933606132864953,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02127942442893982,
+    "min_velocity": 0.014855445362627506,
+    "velocity_steps": 25.0
+   },
+   "GD1140": {
+    "avg_velocity": 0.08487322628498077,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1007077693939209,
+    "min_velocity": 0.07030541449785233,
+    "velocity_steps": 25.0
+   },
+   "GD1143": {
+    "avg_velocity": 0.038692206293344494,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04591089487075806,
+    "min_velocity": 0.03205099701881409,
+    "velocity_steps": 25.0
+   },
+   "GD1145": {
+    "avg_velocity": 0.09855114221572876,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1169375330209732,
+    "min_velocity": 0.08163562417030334,
+    "velocity_steps": 25.0
+   },
+   "GD1148": {
+    "avg_velocity": 0.04730454817414284,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05613001435995102,
+    "min_velocity": 0.03918509930372238,
+    "velocity_steps": 25.0
+   },
+   "GD1149": {
+    "avg_velocity": 0.02365227408707142,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02806500717997551,
+    "min_velocity": 0.01959254965186119,
+    "velocity_steps": 25.0
+   },
+   "GD1150": {
+    "avg_velocity": 0.05913068473339081,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07016251981258392,
+    "min_velocity": 0.04898137226700783,
+    "velocity_steps": 25.0
+   },
+   "GD1151": {
+    "avg_velocity": 0.02365227408707142,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02806500717997551,
+    "min_velocity": 0.01959254965186119,
+    "velocity_steps": 25.0
+   },
+   "GD1152": {
+    "avg_velocity": 0.010545137748122215,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.012512512505054474,
+    "min_velocity": 0.008735149167478085,
+    "velocity_steps": 25.0
+   },
+   "GD1153": {
+    "avg_velocity": 0.14191364318132402,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.16839005053043365,
+    "min_velocity": 0.11755529791116714,
+    "velocity_steps": 25.0
+   },
+   "GD1154": {
+    "avg_velocity": 0.04730454817414284,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05613001435995102,
+    "min_velocity": 0.03918509930372238,
+    "velocity_steps": 25.0
+   },
+   "GD1155": {
+    "avg_velocity": 0.007884091287851334,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009355002082884312,
+    "min_velocity": 0.006530849728733301,
+    "velocity_steps": 25.0
+   },
+   "GD1156": {
+    "avg_velocity": 0.06307273030281067,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0748400166630745,
+    "min_velocity": 0.05224679782986641,
+    "velocity_steps": 25.0
+   },
+   "GD1157": {
+    "avg_velocity": 0.10249318838119507,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12161502987146378,
+    "min_velocity": 0.08490104973316193,
+    "velocity_steps": 25.0
+   },
+   "GD1158": {
+    "avg_velocity": 0.027594319730997085,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03274250775575638,
+    "min_velocity": 0.022857975214719772,
+    "velocity_steps": 25.0
+   },
+   "GD1199": {
+    "avg_velocity": 0.043362502753734586,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05145251378417015,
+    "min_velocity": 0.0359196737408638,
+    "velocity_steps": 25.0
+   },
+   "GD1200": {
+    "avg_velocity": 0.027594319730997085,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03274250775575638,
+    "min_velocity": 0.022857975214719772,
+    "velocity_steps": 25.0
+   },
+   "GD1201": {
+    "avg_velocity": 0.10128677040338516,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.11871126294136047,
+    "min_velocity": 0.08528503775596619,
+    "velocity_steps": 25.0
+   },
+   "GD1202": {
+    "avg_velocity": 0.017933606132864953,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02127942442893982,
+    "min_velocity": 0.014855445362627506,
+    "velocity_steps": 25.0
+   },
+   "GD1203": {
+    "avg_velocity": 0.024248474165797233,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03024470992386341,
+    "min_velocity": 0.018703078851103783,
+    "velocity_steps": 25.0
+   },
+   "GD1208": {
+    "avg_velocity": 0.20623647332191467,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.24471339583396912,
+    "min_velocity": 0.1708376258611679,
+    "velocity_steps": 25.0
+   },
+   "GD1209": {
+    "avg_velocity": 0.08070122897624969,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09575740993022919,
+    "min_velocity": 0.06684950739145279,
+    "velocity_steps": 25.0
+   },
+   "GD1216": {
+    "avg_velocity": 0.035867212265729906,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04255884885787964,
+    "min_velocity": 0.029710890725255013,
+    "velocity_steps": 25.0
+   },
+   "GD1218": {
+    "avg_velocity": 0.026900409460067748,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03191913664340973,
+    "min_velocity": 0.022283168509602547,
+    "velocity_steps": 25.0
+   },
+   "GD1219": {
+    "avg_velocity": 0.035867212265729906,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04255884885787964,
+    "min_velocity": 0.029710890725255013,
+    "velocity_steps": 25.0
+   },
+   "GD1222": {
+    "avg_velocity": 0.10760163784027099,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12767654657363892,
+    "min_velocity": 0.08913267403841019,
+    "velocity_steps": 25.0
+   },
+   "GD1338": {
+    "avg_velocity": 0.006240678410977125,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.007404983043670654,
+    "min_velocity": 0.005169515497982502,
+    "velocity_steps": 25.0
+   },
+   "GD2417": {
+    "avg_velocity": 0.3179807054996491,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 8,
+    "low_pct": 32.0,
+    "max_velocity": 0.37751761078834534,
+    "min_velocity": 0.26322028040885925,
+    "velocity_steps": 25.0
+   },
+   "GD2860": {
+    "avg_velocity": 0.3110815620422363,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 10,
+    "low_pct": 40.0,
+    "max_velocity": 0.3691191077232361,
+    "min_velocity": 0.25768688321113586,
+    "velocity_steps": 25.0
+   },
+   "GD2861": {
+    "avg_velocity": 0.13708678841590882,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.16266265511512756,
+    "min_velocity": 0.11355693638324738,
+    "velocity_steps": 25.0
+   },
+   "GD2862": {
+    "avg_velocity": 0.07908853262662888,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09384384006261826,
+    "min_velocity": 0.06551361829042435,
+    "velocity_steps": 25.0
+   },
+   "GD2863": {
+    "avg_velocity": 0.04218055099248886,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.050050050020217896,
+    "min_velocity": 0.03494059666991234,
+    "velocity_steps": 25.0
+   },
+   "GD2864": {
+    "avg_velocity": 0.10281509190797805,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12199699133634567,
+    "min_velocity": 0.08516769856214523,
+    "velocity_steps": 25.0
+   },
+   "GD2865": {
+    "avg_velocity": 0.0026362844370305537,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0031281281262636185,
+    "min_velocity": 0.002183787291869521,
+    "velocity_steps": 25.0
+   },
+   "GD2866": {
+    "avg_velocity": 0.034271697103977206,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04066566377878189,
+    "min_velocity": 0.028389234095811844,
+    "velocity_steps": 25.0
+   },
+   "GD2868": {
+    "avg_velocity": 0.16344963192939757,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.19394393265247345,
+    "min_velocity": 0.13539481163024902,
+    "velocity_steps": 25.0
+   },
+   "GD2870": {
+    "avg_velocity": 0.0079088531807065,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009384384378790855,
+    "min_velocity": 0.00655136164277792,
+    "velocity_steps": 25.0
+   },
+   "GD2871": {
+    "avg_velocity": 0.055361972898244856,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06569068878889084,
+    "min_velocity": 0.045859530568122864,
+    "velocity_steps": 25.0
+   },
+   "GD2872": {
+    "avg_velocity": 0.23462931275367738,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2784034013748169,
+    "min_velocity": 0.19435705244541168,
+    "velocity_steps": 25.0
+   },
+   "GD2875": {
+    "avg_velocity": 0.031635412722826,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03753753751516342,
+    "min_velocity": 0.02620544657111168,
+    "velocity_steps": 25.0
+   },
+   "GD2876": {
+    "avg_velocity": 0.2820824331045151,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 16,
+    "low_pct": 64.0,
+    "max_velocity": 0.33470970392227173,
+    "min_velocity": 0.23366522789001465,
+    "velocity_steps": 25.0
+   },
+   "GD3475": {
+    "avg_velocity": 0.015817706361413,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.01876876875758171,
+    "min_velocity": 0.01310272328555584,
+    "velocity_steps": 25.0
+   },
+   "GD3488": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD3489": {
+    "avg_velocity": 0.07095682159066201,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08419502526521683,
+    "min_velocity": 0.05877764895558357,
+    "velocity_steps": 25.0
+   },
+   "GD3494": {
+    "avg_velocity": 0.20304425299167633,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.24092283844947815,
+    "min_velocity": 0.168223038315773,
+    "velocity_steps": 25.0
+   },
+   "GD3495": {
+    "avg_velocity": 0.16756584167480468,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.19882532954216003,
+    "min_velocity": 0.13883420825004578,
+    "velocity_steps": 25.0
+   },
+   "GD3497": {
+    "avg_velocity": 0.053734523206949235,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06396987289190292,
+    "min_velocity": 0.04450148344039917,
+    "velocity_steps": 25.0
+   },
+   "GD3498": {
+    "avg_velocity": 0.05508863240480423,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06590697169303894,
+    "min_velocity": 0.04559343308210373,
+    "velocity_steps": 25.0
+   },
+   "GD3500": {
+    "avg_velocity": 0.3361202394962311,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 7,
+    "low_pct": 28.000000000000004,
+    "max_velocity": 0.39970022439956665,
+    "min_velocity": 0.27769020199775696,
+    "velocity_steps": 25.0
+   },
+   "GD3501": {
+    "avg_velocity": 0.08278295874595643,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09822752326726913,
+    "min_velocity": 0.06857392191886902,
+    "velocity_steps": 25.0
+   },
+   "GD3502": {
+    "avg_velocity": 0.14191364318132402,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.16839005053043365,
+    "min_velocity": 0.11755529791116714,
+    "velocity_steps": 25.0
+   },
+   "GD3504": {
+    "avg_velocity": 0.07645224839448929,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09071571379899979,
+    "min_velocity": 0.06332983076572418,
+    "velocity_steps": 25.0
+   },
+   "GD3506": {
+    "avg_velocity": 0.05913068473339081,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07016251981258392,
+    "min_velocity": 0.04898137226700783,
+    "velocity_steps": 25.0
+   },
+   "GD3507": {
+    "avg_velocity": 0.005272568874061107,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.006256256252527237,
+    "min_velocity": 0.004367574583739042,
+    "velocity_steps": 25.0
+   },
+   "GD3511": {
+    "avg_velocity": 0.09460909634828568,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.11226002871990204,
+    "min_velocity": 0.07837019860744476,
+    "velocity_steps": 25.0
+   },
+   "GD3523": {
+    "avg_velocity": 0.04218055099248886,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.050050050020217896,
+    "min_velocity": 0.03494059666991234,
+    "velocity_steps": 25.0
+   },
+   "GD3532": {
+    "avg_velocity": 0.19249973177909852,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.22856152057647705,
+    "min_velocity": 0.1593305915594101,
+    "velocity_steps": 25.0
+   },
+   "GD3533": {
+    "avg_velocity": 0.24143843829631806,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.28655341267585754,
+    "min_velocity": 0.19996249675750732,
+    "velocity_steps": 25.0
+   },
+   "GD3543": {
+    "avg_velocity": 0.35268724799156187,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 4,
+    "low_pct": 16.0,
+    "max_velocity": 0.41943347454071045,
+    "min_velocity": 0.2913558781147003,
+    "velocity_steps": 25.0
+   },
+   "GD3545": {
+    "avg_velocity": 0.07117967858910561,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08445945382118225,
+    "min_velocity": 0.05896225571632385,
+    "velocity_steps": 25.0
+   },
+   "GD3547": {
+    "avg_velocity": 0.010545137748122215,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.012512512505054474,
+    "min_velocity": 0.008735149167478085,
+    "velocity_steps": 25.0
+   },
+   "GD3550": {
+    "avg_velocity": 0.04730454817414284,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05613001435995102,
+    "min_velocity": 0.03918509930372238,
+    "velocity_steps": 25.0
+   },
+   "GD3551": {
+    "avg_velocity": 0.0079088531807065,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009384384378790855,
+    "min_velocity": 0.00655136164277792,
+    "velocity_steps": 25.0
+   },
+   "GD3553": {
+    "avg_velocity": 0.05124659419059754,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06080751493573189,
+    "min_velocity": 0.04245052486658096,
+    "velocity_steps": 25.0
+   },
+   "GD3557": {
+    "avg_velocity": 0.06307273030281067,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0748400166630745,
+    "min_velocity": 0.05224679782986641,
+    "velocity_steps": 25.0
+   },
+   "GD3561": {
+    "avg_velocity": 0.13797159850597382,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1637125462293625,
+    "min_velocity": 0.11428987234830856,
+    "velocity_steps": 25.0
+   },
+   "GD3562": {
+    "avg_velocity": 0.05799825668334961,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06881881505250931,
+    "min_velocity": 0.04804331809282303,
+    "velocity_steps": 25.0
+   },
+   "GD3563": {
+    "avg_velocity": 0.04481683537364006,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.053178176283836365,
+    "min_velocity": 0.037124380469322205,
+    "velocity_steps": 25.0
+   },
+   "GD3564": {
+    "avg_velocity": 0.09490623861551285,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.11261261254549026,
+    "min_velocity": 0.07861633598804474,
+    "velocity_steps": 25.0
+   },
+   "GD3565": {
+    "avg_velocity": 0.15817706525325775,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1876876801252365,
+    "min_velocity": 0.1310272365808487,
+    "velocity_steps": 25.0
+   },
+   "GD3567": {
+    "avg_velocity": 0.04481683537364006,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.053178176283836365,
+    "min_velocity": 0.037124380469322205,
+    "velocity_steps": 25.0
+   },
+   "GD3568": {
+    "avg_velocity": 0.013181422054767609,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.015640640631318092,
+    "min_velocity": 0.010918935760855675,
+    "velocity_steps": 25.0
+   },
+   "GD3570": {
+    "avg_velocity": 0.036907981783151626,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04379379376769066,
+    "min_velocity": 0.03057301975786686,
+    "velocity_steps": 25.0
+   },
+   "GD3571": {
+    "avg_velocity": 0.005272568874061107,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.006256256252527237,
+    "min_velocity": 0.004367574583739042,
+    "velocity_steps": 25.0
+   },
+   "GD3573": {
+    "avg_velocity": 0.0079088531807065,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009384384378790855,
+    "min_velocity": 0.00655136164277792,
+    "velocity_steps": 25.0
+   },
+   "GD3574": {
+    "avg_velocity": 0.0026362844370305537,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0031281281262636185,
+    "min_velocity": 0.002183787291869521,
+    "velocity_steps": 25.0
+   },
+   "GD3577": {
+    "avg_velocity": 0.010545137748122215,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.012512512505054474,
+    "min_velocity": 0.008735149167478085,
+    "velocity_steps": 25.0
+   },
+   "GD3600": {
+    "avg_velocity": 0.2301465666294098,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2733003795146942,
+    "min_velocity": 0.19041390717029572,
+    "velocity_steps": 25.0
+   },
+   "GD3601": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD3602": {
+    "avg_velocity": 0.027594319730997085,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03274250775575638,
+    "min_velocity": 0.022857975214719772,
+    "velocity_steps": 25.0
+   },
+   "GD3603": {
+    "avg_velocity": 0.027594319730997085,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03274250775575638,
+    "min_velocity": 0.022857975214719772,
+    "velocity_steps": 25.0
+   },
+   "GD3604": {
+    "avg_velocity": 0.05913068473339081,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07016251981258392,
+    "min_velocity": 0.04898137226700783,
+    "velocity_steps": 25.0
+   },
+   "GD3605": {
+    "avg_velocity": 0.05913068473339081,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07016251981258392,
+    "min_velocity": 0.04898137226700783,
+    "velocity_steps": 25.0
+   },
+   "GD3606": {
+    "avg_velocity": 0.0026362844463437797,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0031281281262636185,
+    "min_velocity": 0.002183787291869521,
+    "velocity_steps": 25.0
+   },
+   "GD3607": {
+    "avg_velocity": 0.07908853262662888,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09384384006261826,
+    "min_velocity": 0.06551361829042435,
+    "velocity_steps": 25.0
+   },
+   "GD3608": {
+    "avg_velocity": 0.02365227408707142,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02806500717997551,
+    "min_velocity": 0.01959254965186119,
+    "velocity_steps": 25.0
+   },
+   "GD3609": {
+    "avg_velocity": 0.12614546060562135,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.149680033326149,
+    "min_velocity": 0.10449359565973282,
+    "velocity_steps": 25.0
+   },
+   "GD3614": {
+    "avg_velocity": 0.007884091287851334,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009355002082884312,
+    "min_velocity": 0.006530849728733301,
+    "velocity_steps": 25.0
+   },
+   "GD3615": {
+    "avg_velocity": 0.04147899702191353,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04729992896318436,
+    "min_velocity": 0.035555724054574966,
+    "velocity_steps": 25.0
+   },
+   "GD3616": {
+    "avg_velocity": 0.04793001353740692,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05736188590526581,
+    "min_velocity": 0.03928667679429054,
+    "velocity_steps": 25.0
+   },
+   "GD3617": {
+    "avg_velocity": 0.12003971248865128,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.14263983070850372,
+    "min_velocity": 0.09920086711645126,
+    "velocity_steps": 25.0
+   },
+   "GD3618": {
+    "avg_velocity": 0.08961625099182129,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.10614192485809326,
+    "min_velocity": 0.07416432350873947,
+    "velocity_steps": 25.0
+   },
+   "GD3619": {
+    "avg_velocity": 0.09330404639244079,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.11034069210290909,
+    "min_velocity": 0.07769398391246796,
+    "velocity_steps": 25.0
+   },
+   "GD3620": {
+    "avg_velocity": 0.07485090881586075,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08868581056594849,
+    "min_velocity": 0.0623200461268425,
+    "velocity_steps": 25.0
+   },
+   "GD3621": {
+    "avg_velocity": 0.07485090881586075,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08868581056594849,
+    "min_velocity": 0.0623200461268425,
+    "velocity_steps": 25.0
+   },
+   "GD3622": {
+    "avg_velocity": 0.2022560143470764,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.23967964947223663,
+    "min_velocity": 0.16793420910835266,
+    "velocity_steps": 25.0
+   },
+   "GD3623": {
+    "avg_velocity": 0.20137088239192963,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.23855631053447723,
+    "min_velocity": 0.1670648604631424,
+    "velocity_steps": 25.0
+   },
+   "GD3624": {
+    "avg_velocity": 0.31158279538154604,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 10,
+    "low_pct": 40.0,
+    "max_velocity": 0.36991462111473083,
+    "min_velocity": 0.25777241587638855,
+    "velocity_steps": 25.0
+   },
+   "GD3625": {
+    "avg_velocity": 0.035478410795331004,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.042097512632608414,
+    "min_velocity": 0.029388824477791786,
+    "velocity_steps": 25.0
+   },
+   "GD3626": {
+    "avg_velocity": 0.019710228368639945,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02338750660419464,
+    "min_velocity": 0.01632712408900261,
+    "velocity_steps": 25.0
+   },
+   "GD3627": {
+    "avg_velocity": 0.20681946992874145,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2455420196056366,
+    "min_velocity": 0.171163409948349,
+    "velocity_steps": 25.0
+   },
+   "GD3628": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD3629": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD3630": {
+    "avg_velocity": 0.31158279538154604,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 10,
+    "low_pct": 40.0,
+    "max_velocity": 0.36991462111473083,
+    "min_velocity": 0.25777241587638855,
+    "velocity_steps": 25.0
+   },
+   "GD3632": {
+    "avg_velocity": 0.2654456067085266,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 21,
+    "low_pct": 84.0,
+    "max_velocity": 0.31408098340034485,
+    "min_velocity": 0.2205350548028946,
+    "velocity_steps": 25.0
+   },
+   "GD3633": {
+    "avg_velocity": 0.13259035259485244,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1578444540500641,
+    "min_velocity": 0.10946431010961533,
+    "velocity_steps": 25.0
+   },
+   "GD3634": {
+    "avg_velocity": 0.21293750643730164,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2522454261779785,
+    "min_velocity": 0.17667660117149353,
+    "velocity_steps": 25.0
+   },
+   "GD3635": {
+    "avg_velocity": 0.15586423218250275,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.18477150797843933,
+    "min_velocity": 0.12996284663677216,
+    "velocity_steps": 25.0
+   },
+   "GD3636": {
+    "avg_velocity": 0.27732024669647215,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 19,
+    "low_pct": 76.0,
+    "max_velocity": 0.32816389203071594,
+    "min_velocity": 0.23070161044597626,
+    "velocity_steps": 25.0
+   },
+   "GD3637": {
+    "avg_velocity": 0.27732024669647215,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 19,
+    "low_pct": 76.0,
+    "max_velocity": 0.32816389203071594,
+    "min_velocity": 0.23070161044597626,
+    "velocity_steps": 25.0
+   },
+   "GD3638": {
+    "avg_velocity": 0.19160950899124146,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2274787724018097,
+    "min_velocity": 0.15867823362350464,
+    "velocity_steps": 25.0
+   },
+   "GD3639": {
+    "avg_velocity": 0.19160950899124146,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2274787724018097,
+    "min_velocity": 0.15867823362350464,
+    "velocity_steps": 25.0
+   },
+   "GD3640": {
+    "avg_velocity": 0.1242461833357811,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1476706564426422,
+    "min_velocity": 0.10276041179895401,
+    "velocity_steps": 25.0
+   },
+   "GD3642": {
+    "avg_velocity": 0.1431241899728775,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.17008189857006073,
+    "min_velocity": 0.11839157342910767,
+    "velocity_steps": 25.0
+   },
+   "GD3643": {
+    "avg_velocity": 0.18190362334251403,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.21584083139896393,
+    "min_velocity": 0.15068131685256958,
+    "velocity_steps": 25.0
+   },
+   "GD3644": {
+    "avg_velocity": 0.17663105607032775,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.209584578871727,
+    "min_velocity": 0.14631374180316925,
+    "velocity_steps": 25.0
+   },
+   "GD3645": {
+    "avg_velocity": 0.18453990876674653,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2189689576625824,
+    "min_velocity": 0.15286509692668915,
+    "velocity_steps": 25.0
+   },
+   "GD3646": {
+    "avg_velocity": 0.2082664680480957,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.24712210893630981,
+    "min_velocity": 0.17251919209957123,
+    "velocity_steps": 25.0
+   },
+   "GD3651": {
+    "avg_velocity": 0.07908853262662888,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09384384006261826,
+    "min_velocity": 0.06551361829042435,
+    "velocity_steps": 25.0
+   },
+   "GD3652": {
+    "avg_velocity": 0.12126908272504806,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.14389388263225555,
+    "min_velocity": 0.10045421123504639,
+    "velocity_steps": 25.0
+   },
+   "GD3653": {
+    "avg_velocity": 0.06063454136252403,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07194694131612778,
+    "min_velocity": 0.05022710561752319,
+    "velocity_steps": 25.0
+   },
+   "GD3655": {
+    "avg_velocity": 0.18160365998744965,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.21623758971691132,
+    "min_velocity": 0.1497982293367386,
+    "velocity_steps": 25.0
+   },
+   "GD3657": {
+    "avg_velocity": 0.028999128341674806,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.034409407526254654,
+    "min_velocity": 0.024021659046411514,
+    "velocity_steps": 25.0
+   },
+   "GD3658": {
+    "avg_velocity": 0.10402146369218826,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12400077283382416,
+    "min_velocity": 0.08569539338350296,
+    "velocity_steps": 25.0
+   },
+   "GD3659": {
+    "avg_velocity": 0.15833115637302397,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1890629082918167,
+    "min_velocity": 0.13016463816165924,
+    "velocity_steps": 25.0
+   },
+   "GD3661": {
+    "avg_velocity": 0.034271697103977206,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04066566377878189,
+    "min_velocity": 0.028389234095811844,
+    "velocity_steps": 25.0
+   },
+   "GD3664": {
+    "avg_velocity": 0.007884091287851334,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009355002082884312,
+    "min_velocity": 0.006530849728733301,
+    "velocity_steps": 25.0
+   },
+   "GD3665": {
+    "avg_velocity": 0.18045662581920624,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2142607420682907,
+    "min_velocity": 0.14932553470134735,
+    "velocity_steps": 25.0
+   },
+   "GD3666": {
+    "avg_velocity": 0.12773093849420547,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.15169818699359894,
+    "min_velocity": 0.10564979165792465,
+    "velocity_steps": 25.0
+   },
+   "GD3667": {
+    "avg_velocity": 0.17101588129997253,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2031378448009491,
+    "min_velocity": 0.14143253862857819,
+    "velocity_steps": 25.0
+   },
+   "GD3668": {
+    "avg_velocity": 0.03942045673727989,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04677501320838928,
+    "min_velocity": 0.03265424817800522,
+    "velocity_steps": 25.0
+   },
+   "GD3669": {
+    "avg_velocity": 0.1986102032661438,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.23588036000728607,
+    "min_velocity": 0.16429051756858826,
+    "velocity_steps": 25.0
+   },
+   "GD3670": {
+    "avg_velocity": 0.2671766513586044,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 21,
+    "low_pct": 84.0,
+    "max_velocity": 0.3172966539859772,
+    "min_velocity": 0.22113120555877686,
+    "velocity_steps": 25.0
+   },
+   "GD3671": {
+    "avg_velocity": 0.28839479982852934,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 15,
+    "low_pct": 60.0,
+    "max_velocity": 0.3426894545555115,
+    "min_velocity": 0.23847760260105133,
+    "velocity_steps": 25.0
+   },
+   "GD3672": {
+    "avg_velocity": 0.11188519835472106,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.13297532498836517,
+    "min_velocity": 0.09245116263628006,
+    "velocity_steps": 25.0
+   },
+   "GD3673": {
+    "avg_velocity": 0.28839479982852934,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 15,
+    "low_pct": 60.0,
+    "max_velocity": 0.3426894545555115,
+    "min_velocity": 0.23847760260105133,
+    "velocity_steps": 25.0
+   },
+   "GD3674": {
+    "avg_velocity": 0.16343985319137574,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1935761570930481,
+    "min_velocity": 0.13543479144573212,
+    "velocity_steps": 25.0
+   },
+   "GD3675": {
+    "avg_velocity": 0.09308912694454193,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.11124243587255478,
+    "min_velocity": 0.07684683799743652,
+    "velocity_steps": 25.0
+   },
+   "GD3676": {
+    "avg_velocity": 0.04793001353740692,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05736188590526581,
+    "min_velocity": 0.03928667679429054,
+    "velocity_steps": 25.0
+   },
+   "GD3677": {
+    "avg_velocity": 0.037370820194482804,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04491213709115982,
+    "min_velocity": 0.029955629259347916,
+    "velocity_steps": 25.0
+   },
+   "GD3678": {
+    "avg_velocity": 0.07310225725173951,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08644448965787888,
+    "min_velocity": 0.060402583330869675,
+    "velocity_steps": 25.0
+   },
+   "GD3679": {
+    "avg_velocity": 0.07310225725173951,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08644448965787888,
+    "min_velocity": 0.060402583330869675,
+    "velocity_steps": 25.0
+   },
+   "GD3680": {
+    "avg_velocity": 0.08553449153900146,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1023382917046547,
+    "min_velocity": 0.0703885555267334,
+    "velocity_steps": 25.0
+   },
+   "GD3681": {
+    "avg_velocity": 0.07370835393667222,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.08830578625202179,
+    "min_velocity": 0.060592278838157654,
+    "velocity_steps": 25.0
+   },
+   "GD3682": {
+    "avg_velocity": 0.0658242630958557,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07895078510046005,
+    "min_velocity": 0.05406143143773079,
+    "velocity_steps": 25.0
+   },
+   "GD3683": {
+    "avg_velocity": 0.043362502753734586,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05145251378417015,
+    "min_velocity": 0.0359196737408638,
+    "velocity_steps": 25.0
+   },
+   "GD3684": {
+    "avg_velocity": 0.03942045673727989,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04677501320838928,
+    "min_velocity": 0.03265424817800522,
+    "velocity_steps": 25.0
+   },
+   "GD3689": {
+    "avg_velocity": 0.15630561232566834,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.18572252988815308,
+    "min_velocity": 0.1293105185031891,
+    "velocity_steps": 25.0
+   },
+   "GD3694": {
+    "avg_velocity": 0.1845530664920807,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.21942418813705444,
+    "min_velocity": 0.15250056982040405,
+    "velocity_steps": 25.0
+   },
+   "GD3696": {
+    "avg_velocity": 0.1397230741381645,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.16579078137874603,
+    "min_velocity": 0.11574072390794754,
+    "velocity_steps": 25.0
+   },
+   "GD3697": {
+    "avg_velocity": 0.07645224839448929,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09071571379899979,
+    "min_velocity": 0.06332983076572418,
+    "velocity_steps": 25.0
+   },
+   "GD3698": {
+    "avg_velocity": 0.10824175357818604,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1296284794807434,
+    "min_velocity": 0.0886726900935173,
+    "velocity_steps": 25.0
+   },
+   "GD3699": {
+    "avg_velocity": 0.10560546815395355,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12650033831596375,
+    "min_velocity": 0.08648890256881714,
+    "velocity_steps": 25.0
+   },
+   "GD3700": {
+    "avg_velocity": 0.060788632929325105,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07332216948270798,
+    "min_velocity": 0.049364518374204636,
+    "velocity_steps": 25.0
+   },
+   "GD3701": {
+    "avg_velocity": 0.03942045673727989,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04677501320838928,
+    "min_velocity": 0.03265424817800522,
+    "velocity_steps": 25.0
+   },
+   "GD4300": {
+    "avg_velocity": 0.23880215406417846,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2834252715110779,
+    "min_velocity": 0.19777870178222656,
+    "velocity_steps": 25.0
+   },
+   "GD4301": {
+    "avg_velocity": 0.13653239846229553,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.16252195835113525,
+    "min_velocity": 0.11272973567247391,
+    "velocity_steps": 25.0
+   },
+   "GD4302": {
+    "avg_velocity": 0.016402216739952565,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.01947910338640213,
+    "min_velocity": 0.013577060773968697,
+    "velocity_steps": 25.0
+   },
+   "GD4303": {
+    "avg_velocity": 0.1634926825761795,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.19449536502361298,
+    "min_velocity": 0.13507235050201416,
+    "velocity_steps": 25.0
+   },
+   "GD4304": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD4305": {
+    "avg_velocity": 0.035478410795331004,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.042097512632608414,
+    "min_velocity": 0.029388824477791786,
+    "velocity_steps": 25.0
+   },
+   "GD4306": {
+    "avg_velocity": 0.10163502275943756,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12047377973794937,
+    "min_velocity": 0.08430705219507217,
+    "velocity_steps": 25.0
+   },
+   "GD4308": {
+    "avg_velocity": 0.015134148746728898,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.017940906807780266,
+    "min_velocity": 0.012546338140964508,
+    "velocity_steps": 25.0
+   },
+   "GD4309": {
+    "avg_velocity": 0.02365227408707142,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02806500717997551,
+    "min_velocity": 0.01959254965186119,
+    "velocity_steps": 25.0
+   },
+   "GD4328": {
+    "avg_velocity": 0.08527088940143585,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.10138988494873047,
+    "min_velocity": 0.07062488049268723,
+    "velocity_steps": 25.0
+   },
+   "GD4329": {
+    "avg_velocity": 0.08019502311944962,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.09548711776733398,
+    "min_velocity": 0.066400445997715,
+    "velocity_steps": 25.0
+   },
+   "GD4331": {
+    "avg_velocity": 0.007884091287851334,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.009355002082884312,
+    "min_velocity": 0.006530849728733301,
+    "velocity_steps": 25.0
+   },
+   "GD4334": {
+    "avg_velocity": 0.11173138797283172,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.13290712237358093,
+    "min_velocity": 0.09252385050058365,
+    "velocity_steps": 25.0
+   },
+   "GD4335": {
+    "avg_velocity": 0.28881568849086764,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 15,
+    "low_pct": 60.0,
+    "max_velocity": 0.34357020258903503,
+    "min_velocity": 0.23850511014461517,
+    "velocity_steps": 25.0
+   },
+   "GD4336": {
+    "avg_velocity": 0.17150788843631745,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.2035028338432312,
+    "min_velocity": 0.14209963381290436,
+    "velocity_steps": 25.0
+   },
+   "GD4337": {
+    "avg_velocity": 0.015768182575702668,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.018710004165768623,
+    "min_velocity": 0.013061699457466602,
+    "velocity_steps": 25.0
+   },
+   "GD4339": {
+    "avg_velocity": 0.034990405067801475,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04130542650818825,
+    "min_velocity": 0.02902422659099102,
+    "velocity_steps": 25.0
+   },
+   "GD4340": {
+    "avg_velocity": 0.10498111754655838,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.12477739155292511,
+    "min_velocity": 0.08695200830698013,
+    "velocity_steps": 25.0
+   },
+   "GD4508": {
+    "avg_velocity": 0.05272476077079773,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.06255989521741867,
+    "min_velocity": 0.04367625713348389,
+    "velocity_steps": 25.0
+   },
+   "GD4521": {
+    "avg_velocity": 0.27272658109664916,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 19,
+    "low_pct": 76.0,
+    "max_velocity": 0.3237452208995819,
+    "min_velocity": 0.22575809061527252,
+    "velocity_steps": 25.0
+   },
+   "GD4534": {
+    "avg_velocity": 0.13785162150859834,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1638256311416626,
+    "min_velocity": 0.11402400583028793,
+    "velocity_steps": 25.0
+   },
+   "GD4850": {
+    "avg_velocity": 0.06590710997581482,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07820320129394531,
+    "min_velocity": 0.05459468066692352,
+    "velocity_steps": 25.0
+   },
+   "GD4851": {
+    "avg_velocity": 0.0500894033908844,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0594344325363636,
+    "min_velocity": 0.041491955518722534,
+    "velocity_steps": 25.0
+   },
+   "GD4853": {
+    "avg_velocity": 0.028999128341674806,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.034409407526254654,
+    "min_velocity": 0.024021659046411514,
+    "velocity_steps": 25.0
+   },
+   "GD4854": {
+    "avg_velocity": 0.013181422054767609,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.015640640631318092,
+    "min_velocity": 0.010918935760855675,
+    "velocity_steps": 25.0
+   },
+   "GD4855": {
+    "avg_velocity": 0.26861745238304136,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 20,
+    "low_pct": 80.0,
+    "max_velocity": 0.3193906247615814,
+    "min_velocity": 0.2218133807182312,
+    "velocity_steps": 25.0
+   },
+   "GD4856": {
+    "avg_velocity": 0.26861745238304136,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 20,
+    "low_pct": 80.0,
+    "max_velocity": 0.3193906247615814,
+    "min_velocity": 0.2218133807182312,
+    "velocity_steps": 25.0
+   },
+   "GD4859": {
+    "avg_velocity": 0.0026362844370305537,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.0031281281262636185,
+    "min_velocity": 0.002183787291869521,
+    "velocity_steps": 25.0
+   },
+   "GD4860": {
+    "avg_velocity": 0.027594319730997085,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03274250775575638,
+    "min_velocity": 0.022857975214719772,
+    "velocity_steps": 25.0
+   },
+   "GD4861": {
+    "avg_velocity": 0.17668202340602876,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.20979274809360504,
+    "min_velocity": 0.1462278664112091,
+    "velocity_steps": 25.0
+   },
+   "GD4862": {
+    "avg_velocity": 0.1634926825761795,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.19449536502361298,
+    "min_velocity": 0.13507235050201416,
+    "velocity_steps": 25.0
+   },
+   "GD5043": {
+    "avg_velocity": 0.23684929549694062,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.28065383434295654,
+    "min_velocity": 0.19645369052886963,
+    "velocity_steps": 25.0
+   },
+   "GD5044": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD5055": {
+    "avg_velocity": 0.015768182575702668,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.018710004165768623,
+    "min_velocity": 0.013061699457466602,
+    "velocity_steps": 25.0
+   },
+   "GD5056": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD5058": {
+    "avg_velocity": 0.14900197386741637,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.17712849378585815,
+    "min_velocity": 0.12275868654251099,
+    "velocity_steps": 25.0
+   },
+   "GD5224": {
+    "avg_velocity": 0.2630535763502121,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 21,
+    "low_pct": 84.0,
+    "max_velocity": 0.3130771219730377,
+    "min_velocity": 0.2171071171760559,
+    "velocity_steps": 25.0
+   },
+   "GD5232": {
+    "avg_velocity": 0.22408417642116546,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.265890896320343,
+    "min_velocity": 0.18562191724777222,
+    "velocity_steps": 25.0
+   },
+   "GD5233": {
+    "avg_velocity": 0.1476319271326065,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.17517517507076263,
+    "min_velocity": 0.12229207903146744,
+    "velocity_steps": 25.0
+   },
+   "GD5235": {
+    "avg_velocity": 0.043362502753734586,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.05145251378417015,
+    "min_velocity": 0.0359196737408638,
+    "velocity_steps": 25.0
+   },
+   "GD5236": {
+    "avg_velocity": 0.0973606276512146,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1163707971572876,
+    "min_velocity": 0.08018483221530914,
+    "velocity_steps": 25.0
+   },
+   "GD5246": {
+    "avg_velocity": 0.019710228368639945,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02338750660419464,
+    "min_velocity": 0.01632712408900261,
+    "velocity_steps": 25.0
+   },
+   "GD5248": {
+    "avg_velocity": 0.26138669908046724,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 21,
+    "low_pct": 84.0,
+    "max_velocity": 0.30984216928482056,
+    "min_velocity": 0.2169155776500702,
+    "velocity_steps": 25.0
+   },
+   "GD5269": {
+    "avg_velocity": 0.028999128341674806,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.034409407526254654,
+    "min_velocity": 0.024021659046411514,
+    "velocity_steps": 25.0
+   },
+   "GD5270": {
+    "avg_velocity": 0.20079493165016174,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.23800775408744812,
+    "min_velocity": 0.16661511361598969,
+    "velocity_steps": 25.0
+   },
+   "GD5749": {
+    "avg_velocity": 0.03191322416067124,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03786717727780342,
+    "min_velocity": 0.026435572654008865,
+    "velocity_steps": 25.0
+   },
+   "GD5750": {
+    "avg_velocity": 0.041487191766500474,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.04922733083367348,
+    "min_velocity": 0.034366246312856674,
+    "velocity_steps": 25.0
+   },
+   "GD5751": {
+    "avg_velocity": 0.004786983635276556,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.005680076777935028,
+    "min_velocity": 0.00396533589810133,
+    "velocity_steps": 25.0
+   },
+   "GD5863": {
+    "avg_velocity": 0.035478410795331004,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.042097512632608414,
+    "min_velocity": 0.029388824477791786,
+    "velocity_steps": 25.0
+   },
+   "GD5864": {
+    "avg_velocity": 0.0507262909412384,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.061413440853357315,
+    "min_velocity": 0.041474778205156326,
+    "velocity_steps": 25.0
+   },
+   "GD5877": {
+    "avg_velocity": 0.23199302673339844,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.27527526021003723,
+    "min_velocity": 0.19217327237129211,
+    "velocity_steps": 25.0
+   },
+   "GD6257": {
+    "avg_velocity": 0.2621749383211136,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 21,
+    "low_pct": 84.0,
+    "max_velocity": 0.3110853433609009,
+    "min_velocity": 0.21720440685749054,
+    "velocity_steps": 25.0
+   },
+   "GD6258": {
+    "avg_velocity": 0.02365227408707142,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.02806500717997551,
+    "min_velocity": 0.01959254965186119,
+    "velocity_steps": 25.0
+   },
+   "GD6505": {
+    "avg_velocity": 0.15817706525325775,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1876876801252365,
+    "min_velocity": 0.1310272365808487,
+    "velocity_steps": 25.0
+   },
+   "GD6510": {
+    "avg_velocity": 0.031536365151405336,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.03742000833153725,
+    "min_velocity": 0.026123398914933205,
+    "velocity_steps": 25.0
+   },
+   "GD6511": {
+    "avg_velocity": 0.01182613704353571,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.014032503589987755,
+    "min_velocity": 0.009796274825930595,
+    "velocity_steps": 25.0
+   },
+   "GD6512": {
+    "avg_velocity": 0.017552273124456407,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.020826948806643486,
+    "min_velocity": 0.014539564959704876,
+    "velocity_steps": 25.0
+   },
+   "wNode_1": {
+    "avg_velocity": 0.08672500550746917,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.1029050275683403,
+    "min_velocity": 0.0718393474817276,
+    "velocity_steps": 25.0
+   },
+   "wNode_2": {
+    "avg_velocity": 0.05913068473339081,
+    "high_count": 0,
+    "high_pct": 0.0,
+    "low_count": 25,
+    "low_pct": 100.0,
+    "max_velocity": 0.07016251981258392,
+    "min_velocity": 0.04898137226700783,
+    "velocity_steps": 25.0
+   }
+  },
+  "params_used": {
+   "comparatif_scope": "all",
+   "inlet_demand_multiplier": 1.0,
+   "max_rounds": 5,
+   "mode_pompe": "speed",
+   "profile": "DOMESTIQUE",
+   "scenario_name": "NORMAL",
+   "seuil": 20.0,
+   "seuil_max": 70.0,
+   "seuil_recurrence_energie": 30.0,
+   "seuil_recurrence_pression": 30.0,
+   "seuil_recurrence_vitesse": 30.0,
+   "seuil_vitesse_max": 2.0,
+   "seuil_vitesse_min": 0.3,
+   "skip_audit_hydraulique": false,
+   "skip_courbes": false,
+   "time_step_s": 3600.0
+  },
+  "summary": {
+   "critical_issues": 349,
+   "inlet_demand_multiplier": 1.0,
+   "inlet_flow_bounds_max_m3_h": 1000000.0,
+   "inlet_flow_bounds_min_m3_h": 0.0,
+   "inlet_flow_values_rejected": 0,
+   "inlet_flow_values_used": 0,
+   "inlet_flow_values_valid": 0,
+   "links_non_conform": 260,
+   "nodes_non_conform": 349,
+   "nodes_over_pressure": 0,
+   "nodes_pressure_non_conform_total": 349,
+   "nodes_total": 423,
+   "overall_status": "CRITIQUE",
+   "pressure_max": 20.54,
+   "pressure_min": 3.17,
+   "pressure_status": "CRITIQUE",
+   "pumping_missing_inputs": [],
+   "pumping_mode": "gravitaire",
+   "velocity_status": "CRITIQUE",
+   "warnings": 260,
+   "worst_node": "GD1097",
+   "worst_pressure": 3.17,
+   "worst_pressure_under_pct": 52.0
+  },
+  "variants": {
+   "count": 1,
+   "selected": "Variante 1 - Pilotage Hydraulique"
+  }
+ },
+ "run": {
+  "config_overrides": {
+   "comparatif_scope": "all",
+   "inlet_demand_multiplier": 1.0,
+   "max_rounds": 5,
+   "mode_pompe": "speed",
+   "profile": "DOMESTIQUE",
+   "seuil": 20.0,
+   "seuil_max": 70.0,
+   "seuil_recurrence_energie": 30.0,
+   "seuil_recurrence_pression": 30.0,
+   "seuil_recurrence_vitesse": 30.0,
+   "seuil_vitesse_max": 2.0,
+   "seuil_vitesse_min": 0.3,
+   "skip_audit_hydraulique": false,
+   "skip_courbes": false,
+   "time_step_s": 3600.0
+  },
+  "inp_file": "SC2026-Base.inp",
+  "scenario": "NORMAL"
+ }
+}

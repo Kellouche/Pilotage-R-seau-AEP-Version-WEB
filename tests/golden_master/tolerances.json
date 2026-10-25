@@ -1,0 +1,8 @@
+{
+  "_commentaire": "Tolérances de comparaison de la photo de référence HydroPilot. Modifiable par le maître d'ouvrage. 'pressure_abs_m' = marge absolue en mètres de colonne d'eau pour les pressions (±1 cm par défaut). 'velocity_rel_pct' et 'generic_rel_pct' = marge relative en pourcent. Les champs non numériques (statuts, identifiants, comptages entiers) sont comparés sans marge : ils doivent être strictement identiques.",
+  "pressure_abs_m": 0.01,
+  "velocity_rel_pct": 0.1,
+  "velocity_abs": 1e-06,
+  "generic_rel_pct": 0.1,
+  "generic_abs": 1e-09
+}
