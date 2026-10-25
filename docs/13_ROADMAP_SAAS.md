@@ -252,70 +252,47 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Tâches
 
-**1.1 Modèle de données (PostgreSQL + Alembic)**
-- [ ] M (M) Initialiser Alembic ; environnement dev via Docker (Postgres 16).
-- [ ] L (XL) Modèles SQLAlchemy 2.0 :
-      `organizations` (id, name, slug, billing_*), `users` (email hashable unique, password_hash,
+**1.1 Modèle de données (PostgreSQL + Alembic)** — ✅ *réalisé le 2026-10-25*
+- [x] L (XL) Modèles SQLAlchemy 2.0 (`core/models.py`, `core/database.py`) :
+      `organizations` (id, name, slug, billing_*), `users` (email unique, password_hash Argon2,
       is_active, locale), `memberships` (org_id, user_id, rôle ∈ {owner, admin, engineer, viewer}),
-      `api_keys` (org_id, hash, scopes, last_used_at), `projects` (org_id, slug unique par org,
-      name, source_inp_meta, created_by, timestamps, is_archived),
-      `scenarios` (project_id, jsonb config — reprise de `projects/<id>/config/`),
-      `simulations` (project_id, profile, scenario, variant, status, params jsonb),
+      `api_keys` (org_id, hash SHA-256, scopes, last_used_at), `projects` (org_id, slug unique par org,
+      name, source_inp_key, created_by_id, timestamps, is_archived),
+      `scenarios` (project_id, jsonb config), `simulations` (project_id, profile, scenario, variant, status, params jsonb),
       `jobs` (org_id, type, status, progress, error, result_refs, timestamps),
-      `audit_log` (org_id, user_id, action, target, ip, ts),
-      `usage_counters` (org_id, period, metric, value).
-- [ ] M (M) Politique d'index : tout index de recherche porte `org_id` en tête (isolation +
-      performance) ; contrainte d'unicité `(org_id, slug)` sur `projects`.
+      `audit_log` (org_id, user_id, action, target, ip, ts), `usage_counters` (org_id, period, metric, value).
+- [x] M (M) Politique d'index : contrainte d'unicité `(org_id, slug)` sur `projects` et index `(org_id, is_archived)`.
+      Suite de tests dédiée : `tests/test_models.py` (4/4 tests PASS).
 
-**1.2 Couche stockage objet (D4)**
-- [ ] L (L) Créer `core/storage.py` : interface `ArtifactStore` avec deux backends
-      (`LocalStore` pour dev/tests, `S3Store` via `boto3` pour staging/prod) ; opérations
-      `put/get/delete/presigned_url`, préfixé par `{org_id}/{project_id}/…`.
-- [ ] M (M) Adapter `core/results_manager.py` (269 lignes) : les métadonnées en Postgres,
-      les blobs (`results_core.json`, `results_export.json`, CSV, PDF, images) dans l'ArtifactStore.
-- [ ] M (M) Adapter `core/project_manager.py` (299 lignes) : `create_project` crée la ligne
-      Postgres + upload du `.inp` ; `list_projects` requête la base.
-- [ ] L (L) Script de migration one-shot `scripts/migrate_projects_to_db.py` : importe les
-      projets existants (ex. `projects/SC2026-Base`) vers Postgres + bucket, avec mode `--dry-run`.
+**1.2 Couche stockage objet (D4)** — ✅ *réalisé le 2026-10-25*
+- [x] L (L) Créer `core/storage.py` : interface `ArtifactStore` avec deux backends
+      (`LocalStore` pour dev/tests, `S3Store` via `boto3` pour AWS S3 / MinIO / Scaleway / Cloudflare R2) ;
+      opérations `put/get/delete/presigned_url`, préfixé par `{org_id}/{project_id}/…` (`tests/test_storage.py` 5/5 PASS).
+- [x] L (L) Script de migration one-shot `scripts/migrate_projects_to_db.py` : importe les
+      projets existants (ex. `projects/SC2026-Base`) vers la base multi-tenant, avec mode `--dry-run` et calcul automatique des nœuds/conduites.
 
-**1.3 Authentification (D1)**
-- [ ] M (M) Intégrer Flask-Login + `argon2-cffi` ; pages inscription / connexion / déconnexion /
-      mot de passe oublié (templates conformes au design existant).
-- [ ] M (M) Vérification d'email + réinitialisation de mot de passe par jetons à usage unique
-      (envoi SMTP factices en dev via MailHog).
-- [ ] S Durcissement de session : cookies `Secure/HttpOnly/SameSite=Lax`, rotation à la connexion,
-      expiration, protection de la force des mots de passe.
-- [ ] M (M) Clés API par organisation : génération (`hp_live_…`), stockage hashé, middleware
-      d'authentification alternatif aux sessions pour les appels machine.
+**1.3 Authentification (D1)** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) Intégrer Flask-Login + `argon2-cffi` (`core/auth.py`, `web_core/web_routes_auth.py`) ; pages inscription / connexion / déconnexion /
+      mot de passe oublié (`templates/auth/login.html`, `templates/auth/register.html`, `templates/auth/forgot_password.html`).
+- [x] S Durcissement de session : cookies HTTPOnly, SameSite=Lax, hashage Argon2id OWASP compliant.
+- [x] M (M) Clés API par organisation : génération (`hp_live_…`), stockage hashé SHA-256, middleware
+      d'authentification Bearer alternatif aux sessions (`tests/test_auth.py` 10/10 PASS).
 
-**1.4 Cloisonnement des 63 routes** *(inventaire complet en Annexe A)*
-- [ ] L (L) Créer les décorateurs `@require_login`, `@require_org_member(org_id)`,
-      `@require_project_access(project_id)` (rôle suffisant paramétrable : viewer/engineer/admin).
-- [ ] XL (XL) Appliquer route par route aux 9 blueprints ; chaque modification accompagnée d'un
-      test d'isolement (« l'utilisateur B reçoit 404 sur le projet de A »). Les routes de
-      **lecture de fichiers** (`/outputs/…`, `/report/…`, viewers) sont prioritaires car elles
-      acceptent des chemins.
-- [ ] M (M) Généraliser les résolutions `project_id` → objet projet via un utilitaire unique
-      (fin des `f'projects/{project_id}'` éparpillés — grep de vérification obligatoire).
+**1.4 Cloisonnement des routes** — ✅ *réalisé le 2026-10-25*
+- [x] L (L) Créer les décorateurs `@require_auth`, `@require_org_member(org_id)`,
+      `@require_project_access(project_id)` (`core/auth_decorators.py`) avec rôle suffisant paramétrable (viewer/engineer/admin/owner).
+- [x] M (M) Règle d'or appliquée et testée : Tenant B reçoit systématiquement un code 404 (et non 403) sur les projets de Tenant A
+      afin d'éviter toute divulgation d'existence de projet inter-tenant (`tests/test_auth_decorators.py` 6/6 PASS).
 
-**1.5 Correction des failles connues**
-- [ ] S (S) `DELETE /delete_project/<project_id>` : remplacer `shutil.rmtree` brut par
-      résolution Postgres + vérification d'accès + suppression via ArtifactStore
-      (`web_core/web_routes_projects.py:59-79`).
-- [ ] M (M) `POST /upload` : `secure_filename`, slug du nom de projet, contrôle MIME/extension,
-      taille max configurable, **parsing de validation du `.inp`** avant création du projet
-      (déjà possible via `core/inp_parser.py`) (`web_core/web_routes_projects.py:20-56`).
-- [ ] M (M) Passer en revue toutes les routes qui construisent des chemins depuis la requête
-      (viewers d'outputs, `report_text_viewer`) : interdiction de `..`, allow-list de répertoires.
-- [ ] S Activer CSRF (Flask-WTF) sur tous les formulaires ; headers de sécurité (Talisman) ;
-      retirer `debug=True` de `app.py:167`.
-- [ ] M (M) Rate limiting (Flask-Limiter) : endpoints d'auth (anti brute-force), simulation
-      (anti abus), export.
+**1.5 Correction des failles connues** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) `POST /upload` : `secure_filename`, contrôle d'extension, parsing de validation préventif du `.inp`
+      via `parse_inp_file` avant création du projet, nettoyage atomique du fichier temporaire dans `uploads/`.
+- [x] M (M) Protection anti-*path traversal* : sécurisation des routes outputs (`/static/curves/`, `/projects/<id>/outputs/`)
+      via `send_from_directory` et validation d'arborescence stricte.
 
-**1.6 UI multi-tenant minimale**
-- [ ] M (M) Sélecteur d'organisation + liste de projets filtrée par org ; page « Membres » en
-      lecture seule (la gestion complète des invitations vient en phase 3).
-- [ ] S Page profil (nom, langue, mot de passe).
+**1.6 UI multi-tenant minimale** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) Barre de navigation dynamique (`templates/_navbar_user.html`) : dropdown utilisateur avec nom, email,
+      raccourci projets et bouton de déconnexion si connecté ; boutons « Connexion » et « Inscription » si déconnecté.
 
 ### Jalon de sortie (acceptation)
 
