@@ -1,0 +1,23 @@
+{% if current_user.is_authenticated %}
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-user-circle me-1 fs-5"></i>
+            <span class="d-none d-md-inline">{{ current_user.full_name or current_user.email }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+            <li><span class="dropdown-item-text text-muted small"><i class="fas fa-envelope me-1"></i> {{ current_user.email }}</span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/projects"><i class="fas fa-folder me-2"></i>Mes Projets</a></li>
+            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Déconnexion</a></li>
+        </ul>
+    </div>
+{% else %}
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline-light">
+            <i class="fas fa-sign-in-alt me-1"></i> Connexion
+        </a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-light text-primary fw-semibold">
+            <i class="fas fa-user-plus me-1"></i> Inscription
+        </a>
+    </div>
+{% endif %}
