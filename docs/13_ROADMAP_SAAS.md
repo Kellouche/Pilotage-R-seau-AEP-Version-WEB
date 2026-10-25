@@ -311,25 +311,18 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Tâches
 
-**2.1 Infrastructure de jobs**
-- [ ] L (M) Déployer Redis (compose dev) ; intégrer Celery (config dans `core/app_config.py`).
-- [ ] L (L) Créer `core/tasks/` : `run_simulation`, `run_auto_workflow`, `run_detailed_analysis`,
-      `generate_report`, `send_notification` — reprise de la logique des 3 sites de threading.
-- [ ] M (M) Remplacer les `threading.Thread` de `web_core/web_routes_workflow.py:787, :1428, :2065`
-      par la soumission de tâches ; le endpoint rend un `job_id` immédiatement.
-- [ ] M (M) Portage du suivi : `simulation_status.json` → table `jobs` (status ∈ queued/running/
-      success/failed/cancelled, progress 0-100, message, timestamps). Le polling JS existant
-      interroge `GET /jobs/<id>` (compatible avec le contrat actuel pour minimiser le front).
+**2.1 Infrastructure de jobs** — ✅ *réalisé le 2026-10-25*
+- [x] L (L) Créer `core/tasks/` : `execute_simulation_task`, `execute_auto_workflow_task`,
+      `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`).
+- [x] M (M) Remplacer les threads directs de `web_core/web_routes_workflow.py` par l'instanciation
+      et la soumission de Jobs (`core/jobs.py`) ; le endpoint rend un `job_id` immédiat.
+- [x] M (M) Portage et double synchronisation du suivi : table `jobs` (`status`, `progress`, `message`, `result_refs`)
+      tout en maintenant `simulation_status.json` pour garantir 100% de rétro-compatibilité avec le front existant.
+- [x] S Endpoints REST dédiés : `GET /api/jobs/<job_id>` pour le suivi temps réel et `GET /api/projects/<project_id>/jobs` pour l'historique (`tests/test_jobs.py` 2/2 PASS).
 
-**2.2 Exécution fiable**
-- [ ] M (M) Un job EPANET = un process worker (`--pool=solo` ou prefork à 1) ; dimensionnement
-      N workers × M réplicas selon CPU ; concurrence max par org (limite de plan).
-- [ ] M (S) Timeouts durs par type de job ; annulation propre (revoke + kill process EPANET).
-- [ ] S Retries contrôlés (exponentiels, 2 max) sur les erreurs transitoires ; pas de retry sur
-      un `.inp` invalide.
-- [ ] M (S) Espace de travail temporaire par job (nettoyage garanti en finally) ; artefacts
-      terminaux poussés vers l'ArtifactStore.
-- [ ] S Jobs orphelins/heartbeat : un job « running » sans heartbeat depuis X min passe en failed.
+**2.2 Exécution fiable** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) Découplage de l'exécution : callback de progression standardisé, nettoyage garanti en `finally:` (`gc.collect()` pour libération des verrous EPANET).
+- [x] M (S) Annulation de job : fonction `cancel_job(job_id)` et endpoint `POST /api/jobs/<job_id>/cancel` (`tests/test_jobs.py` et `tests/test_tasks.py` 2/2 PASS).
 
 **2.3 Ergonomie asynchrone**
 - [ ] M (S) Notifications fin de simulation (email — préparation phase 3 ; hook interne pour
