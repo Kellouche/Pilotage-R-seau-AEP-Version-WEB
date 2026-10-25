@@ -778,8 +778,32 @@ def _register_routes_on(app):
                         json.dump(error_status, f, ensure_ascii=False, indent=2)
                     print(f"❌ Erreur simulation: {e}")
 
+            # Enregistrement du Job multi-tenant en base relationnelle
+            job_id = None
+            try:
+                from sqlalchemy import select
+                from core.database import get_db_session
+                from core.jobs import create_job
+                from core.models import Project, Organization
+                with get_db_session() as db_session:
+                    proj_db = db_session.execute(
+                        select(Project).where((Project.slug == project_id) | (Project.id == project_id))
+                    ).scalar_one_or_none()
+                    org_id = proj_db.org_id if proj_db else "default-org"
+                    job_obj = create_job(
+                        session=db_session,
+                        org_id=org_id,
+                        project_id=proj_db.id if proj_db else project_id,
+                        job_type="simulation",
+                        payload=payload,
+                    )
+                    job_id = job_obj.id
+            except Exception as je:
+                print(f"[WARNING] Enregistrement Job DB optionnel: {je}")
+
             with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                 json.dump({
+                    'job_id': job_id,
                     'status': 'running',
                     'progress': 0,
                     'message': 'Initialisation...',
@@ -787,12 +811,30 @@ def _register_routes_on(app):
                     'readiness_gate': readiness_gate,
                 }, f, ensure_ascii=False, indent=2)
 
-            thread = threading.Thread(target=run_simulation_async)
+            from core.tasks.simulation_tasks import execute_simulation_task
+
+            def run_simulation_async_task():
+                try:
+                    execute_simulation_task(
+                        job_id=job_id or "job-local",
+                        project_id=project_id,
+                        inp_path=inp_path,
+                        scenario=sim_config.get('scenario', 'normal'),
+                        config_overrides=sim_config,
+                        doc_thresholds_applied=doc_thresholds_applied,
+                        simulation_mode=simulation_mode,
+                        readiness_gate=readiness_gate,
+                    )
+                except Exception as ex:
+                    print(f"❌ Erreur simulation worker: {ex}")
+
+            thread = threading.Thread(target=run_simulation_async_task)
             thread.daemon = True
             thread.start()
 
             return jsonify({
                 'success': True,
+                'job_id': job_id,
                 'message': 'Simulation démarrée en arrière-plan',
                 'status': 'running',
                 'simulation_mode': simulation_mode,
