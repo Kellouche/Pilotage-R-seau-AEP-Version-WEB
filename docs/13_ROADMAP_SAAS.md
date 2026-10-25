@@ -195,14 +195,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Remplacer les `print()` par `logging` structuré ; retirer le hack `StreamToLogger`
       (`app.py:31-63`) au profit d'un `logging.config.dictConfig`.
 
-**0.3 Configuration 12-factor**
-- [ ] M (S) Étendre `core/app_config.py` : classes `DevConfig` / `StagingConfig` / `ProdConfig`,
-      tout paramètre par variable d'environnement, **aucun secret par défaut** (échouer au
-      démarrage si un secret manque en prod).
-- [ ] S Fournir `.env.example` exhaustif.
-- [ ] S Épingler `requirements.txt` (versions exactes) + `requirements-dev.txt` (pytest, ruff…).
-- [ ] S Décider la version Python unique cible (la CI utilise 3.14 ; épingler `python-version`
-      et `.python-version` de façon cohérente).
+**0.3 Configuration 12-factor** — ✅ *réalisé le 2026-10-25*
+- [x] M (S) Étendre `core/app_config.py` : classes `BaseConfig`, `DevConfig`, `TestConfig`,
+      `StagingConfig`, `ProdConfig`, tout paramètre par variable d'environnement, **aucun secret
+      par défaut** (validation échouant au démarrage si un secret manque en prod).
+- [x] S Fournir `.env.example` exhaustif.
+- [x] S Épingler `requirements.txt` (versions exactes) + `requirements-dev.txt` (pytest, ruff…).
+- [x] S Décider la version Python unique cible (la CI utilise 3.14 ; épingler `python-version`
+      et `.python-version` de façon cohérente à 3.14).
 
 **0.4 Qualité et tests**
 - [ ] M (S) Mettre en place `pre-commit` : ruff (lint), ruff-format, détection de secrets (gitleaks).

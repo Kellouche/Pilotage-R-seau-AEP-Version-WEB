@@ -10,26 +10,16 @@ import json
 import pandas as pd
 from sqlalchemy import create_engine, text
 
+from core.app_config import get_config
+
 def get_db_engine():
     """
     Crée et retourne un moteur de connexion SQLAlchemy pour PostgreSQL.
     
-    La configuration est lue depuis les variables d'environnement.
-    Variables attendues:
-    - POSTGRES_USER: Nom d'utilisateur (défaut: 'postgres')
-    - POSTGRES_PASSWORD: Mot de passe (défaut: 'mysecretpassword')
-    - POSTGRES_HOST: Hôte de la base de données (défaut: 'localhost')
-    - POSTGRES_PORT: Port (défaut: '5440')
-    - POSTGRES_DB: Nom de la base de données (défaut: 'postgres')
+    La configuration est lue depuis le module de configuration 12-factor (get_config).
     """
-    user = os.environ.get('POSTGRES_USER', 'postgres')
-    password = os.environ.get('POSTGRES_PASSWORD', 'mysecretpassword')
-    host = os.environ.get('POSTGRES_HOST', 'localhost')
-    port = os.environ.get('POSTGRES_PORT', '5440')
-    dbname = os.environ.get('POSTGRES_DB', 'postgres')
-
-    # Format de l'URL de connexion pour SQLAlchemy: postgresql://user:password@host:port/dbname
-    db_url = f"postgresql://{user}:{password}@{host}:{port}/{dbname}"
+    config = get_config()
+    db_url = config.get_database_url()
     
     try:
         engine = create_engine(db_url)

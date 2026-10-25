@@ -17,10 +17,13 @@ from datetime import datetime
 from typing import Optional, Dict, Any
 
 
-TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "AC85b79230faa778ff5b4fc317d0c45ad1")
-TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "5610e9f6e1b2b81639fb7fa7a8c51ec5")
-TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")  # Sandbox default
-TARGET_NUMBER = os.environ.get("WHATSAPP_TARGET", "+213782855041")
+from core.app_config import get_config
+
+_config = get_config()
+TWILIO_ACCOUNT_SID = _config.TWILIO_ACCOUNT_SID
+TWILIO_AUTH_TOKEN = _config.TWILIO_AUTH_TOKEN
+TWILIO_WHATSAPP_FROM = _config.TWILIO_WHATSAPP_FROM
+TARGET_NUMBER = _config.WHATSAPP_TARGET
 
 
 def is_configured() -> bool:

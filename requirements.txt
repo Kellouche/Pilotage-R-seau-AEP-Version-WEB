@@ -1,19 +1,26 @@
-epyt
-numpy
-pandas
-psycopg2-binary>=2.9.0
-SQLAlchemy>=2.0.0
-matplotlib
-reportlab>=4.0.0
-fpdf2>=2.7.0
-Pillow>=10.0.0
-openpyxl>=3.1.2
+# Core Simulation & Data Science
+epyt==2.3.5.0
+numpy==2.4.2
+pandas==3.0.0
+matplotlib==3.10.8
+openpyxl==3.1.5
+Pillow==12.0.0
 
-# Web Dashboard Dependencies
-Flask>=2.3.0
-Flask-CORS>=4.0.0
-WeasyPrint>=57.0
-Jinja2>=3.1.0
+# Database & Storage
+SQLAlchemy==2.0.48
+psycopg2-binary==2.9.11
 
-# WhatsApp Notifications via Twilio
-twilio>=8.0.0
+# Reports & PDF Generation
+reportlab==4.4.5
+fpdf2==2.8.5
+weasyprint==68.1
+
+# Web Framework
+Flask==3.1.3
+flask-cors==6.0.2
+Jinja2==3.1.6
+Werkzeug==3.1.6
+
+# 12-Factor Configuration & Notifications
+python-dotenv==1.2.2
+twilio==9.10.5

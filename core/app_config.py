@@ -1,6 +1,29 @@
-﻿import argparse
+"""
+Module de configuration 12-factor pour HydroPilot.
+
+Fournit :
+1. Les classes de configuration environnementales (DevConfig, StagingConfig, ProdConfig, TestConfig).
+2. L'accès centralisé et sécurisé aux variables d'environnement.
+3. La validation stricte des secrets en production (aucun secret par défaut).
+4. La compatibilité descendante pour l'analyse des arguments CLI existants.
+"""
+
+import argparse
 import json
+import os
 from pathlib import Path
+from typing import Dict, Any, Optional
+
+try:
+    from dotenv import load_dotenv
+    # Charge le fichier .env si présent à la racine du dépôt
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if env_path.exists():
+        load_dotenv(dotenv_path=env_path)
+    else:
+        load_dotenv()
+except ImportError:
+    pass
 
 from core.hydraulic_audit import DEFAULT_HYDRAULIC_AUDIT_PATH
 from core.network_map import DEFAULT_NETWORK_MAP_FUTURE_PATH, DEFAULT_NETWORK_MAP_PATH
@@ -12,6 +35,148 @@ from core.reporting import (
 )
 from core.simulation_profiles import available_profiles
 
+
+# ---------------------------------------------------------------------------
+# 12-Factor Application Configuration Classes
+# ---------------------------------------------------------------------------
+
+class BaseConfig:
+    """Configuration de base commune à tous les environnements."""
+    
+    ENVIRONMENT = "base"
+    DEBUG = False
+    TESTING = False
+    
+    # Sécurité web & Sessions Flask
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
+    JSON_AS_ASCII = False
+    
+    # Base de données PostgreSQL
+    POSTGRES_USER = os.environ.get("POSTGRES_USER", "postgres")
+    POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "mysecretpassword")
+    POSTGRES_HOST = os.environ.get("POSTGRES_HOST", "localhost")
+    POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5440")
+    POSTGRES_DB = os.environ.get("POSTGRES_DB", "postgres")
+    
+    # URL SQLAlchemy (si DATABASE_URL est fournie, elle a priorité)
+    DATABASE_URL = os.environ.get("DATABASE_URL")
+    
+    @classmethod
+    def get_database_url(cls) -> str:
+        if cls.DATABASE_URL:
+            return cls.DATABASE_URL
+        return f"postgresql://{cls.POSTGRES_USER}:{cls.POSTGRES_PASSWORD}@{cls.POSTGRES_HOST}:{cls.POSTGRES_PORT}/{cls.POSTGRES_DB}"
+    
+    # Stockage des artefacts (local ou S3 / MinIO)
+    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local")  # 'local' ou 's3'
+    STORAGE_LOCAL_ROOT = os.environ.get("STORAGE_LOCAL_ROOT", "projects")
+    S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL", "")  # ex: http://localhost:9000 pour MinIO
+    S3_BUCKET_NAME = os.environ.get("S3_BUCKET_NAME", "hydropilot-artifacts")
+    S3_ACCESS_KEY_ID = os.environ.get("S3_ACCESS_KEY_ID", "")
+    S3_SECRET_ACCESS_KEY = os.environ.get("S3_SECRET_ACCESS_KEY", "")
+    S3_REGION_NAME = os.environ.get("S3_REGION_NAME", "eu-west-3")
+    
+    # File de jobs asynchrones (Redis / Celery)
+    REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+    CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+    
+    # Notifications WhatsApp (Twilio)
+    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
+    WHATSAPP_TARGET = os.environ.get("WHATSAPP_TARGET", "")
+
+    @classmethod
+    def validate(cls) -> None:
+        """Méthode de validation des paramètres requise avant mise en service."""
+        pass
+
+
+class DevConfig(BaseConfig):
+    """Configuration pour le développement local."""
+    ENVIRONMENT = "development"
+    DEBUG = True
+    TESTING = False
+
+
+class TestConfig(BaseConfig):
+    """Configuration pour la suite de tests automatisés."""
+    ENVIRONMENT = "testing"
+    DEBUG = False
+    TESTING = True
+    # En test, on utilise un chemin d'upload isolé
+    UPLOAD_FOLDER = "tests/fixtures/uploads"
+
+
+class StagingConfig(BaseConfig):
+    """Configuration pour l'environnement d'essai / pré-production."""
+    ENVIRONMENT = "staging"
+    DEBUG = False
+    TESTING = False
+
+
+class ProdConfig(BaseConfig):
+    """Configuration pour la production (règles de sécurité strictes)."""
+    ENVIRONMENT = "production"
+    DEBUG = False
+    TESTING = False
+
+    @classmethod
+    def validate(cls) -> None:
+        """Échoue immédiatement au démarrage si un secret critique manque ou est par défaut."""
+        errors = []
+        
+        # 1. Secret Key Flask
+        if not cls.SECRET_KEY or cls.SECRET_KEY in ("dev-secret-key-change-in-production", "secret", "changeme"):
+            errors.append("SECRET_KEY est manquante ou utilise une valeur de développement non sécurisée.")
+            
+        # 2. Mot de passe BDD
+        if not cls.DATABASE_URL:
+            if not cls.POSTGRES_PASSWORD or cls.POSTGRES_PASSWORD in ("mysecretpassword", "postgres", "password"):
+                errors.append("POSTGRES_PASSWORD est manquant ou utilise le mot de passe par défaut faible.")
+                
+        if errors:
+            msg = "Erreur fatale de configuration de Production (12-factor) :\n  - " + "\n  - ".join(errors)
+            raise ValueError(msg)
+
+
+# Registre des configurations disponibles
+CONFIG_MAP = {
+    "development": DevConfig,
+    "dev": DevConfig,
+    "testing": TestConfig,
+    "test": TestConfig,
+    "staging": StagingConfig,
+    "production": ProdConfig,
+    "prod": ProdConfig,
+}
+
+
+def get_config(env_name: Optional[str] = None):
+    """
+    Retourne la classe de configuration active selon les variables d'environnement.
+    Ordre de détection :
+    1. Paramètre `env_name` explicite
+    2. Variable `FLASK_ENV`
+    3. Variable `ENVIRONMENT`
+    4. Défaut : 'development'
+    """
+    selected_name = env_name or os.environ.get("FLASK_ENV") or os.environ.get("ENVIRONMENT") or "development"
+    config_cls = CONFIG_MAP.get(selected_name.lower(), DevConfig)
+    
+    # Valider systématiquement si on est en prod
+    if issubclass(config_cls, ProdConfig) or config_cls.ENVIRONMENT == "production":
+        config_cls.validate()
+        
+    return config_cls
+
+
+# ---------------------------------------------------------------------------
+# Compatibilité descendante (CLI & Orchestration)
+# ---------------------------------------------------------------------------
 
 CONFIG_KEYS = [
     "project",
