@@ -1,0 +1,38 @@
+"""
+Package web_core : Déclaration et exportation des Blueprints Flask HydroPilot.
+"""
+
+from web_core.web_routes_misc import bp_misc
+from web_core.web_routes_projects import bp_projects
+from web_core.web_routes_simulation import bp_simulation
+from web_core.web_routes_workflow import bp_workflow
+from web_core.web_routes_report import bp_report
+from web_core.web_routes_outputs import bp_outputs
+from web_core.web_routes_network import bp_network
+from web_core.web_routes_export import bp_export
+from web_core.web_routes_units import bp_units
+
+ALL_BLUEPRINTS = (
+    bp_misc,
+    bp_projects,
+    bp_simulation,
+    bp_workflow,
+    bp_report,
+    bp_outputs,
+    bp_network,
+    bp_export,
+    bp_units,
+)
+
+__all__ = [
+    "bp_misc",
+    "bp_projects",
+    "bp_simulation",
+    "bp_workflow",
+    "bp_report",
+    "bp_outputs",
+    "bp_network",
+    "bp_export",
+    "bp_units",
+    "ALL_BLUEPRINTS",
+]

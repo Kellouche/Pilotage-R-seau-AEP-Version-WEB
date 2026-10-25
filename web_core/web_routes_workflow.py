@@ -6,7 +6,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 
-from flask import jsonify, request
+from flask import Blueprint, jsonify, request
 
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import build_workflow_readiness_gate
@@ -594,7 +594,10 @@ def _save_business_bounds(project_path: Path, payload: dict):
     p.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def register_workflow_routes(app):
+bp_workflow = Blueprint('workflow', __name__)
+
+
+def _register_routes_on(app):
     @app.route('/run_simulation', methods=['POST'])
     def run_simulation():
         """Exécuter la simulation EPANET avec les paramètres"""
@@ -2101,3 +2104,12 @@ def register_workflow_routes(app):
                 'progress': 0,
                 'message': f'Statut temporairement indisponible: {str(e)}'
             })
+
+
+_register_routes_on(bp_workflow)
+
+
+def register_workflow_routes(app):
+    """Enregistre le blueprint du workflow (compatibilité descendante)."""
+    if 'workflow' not in app.blueprints:
+        app.register_blueprint(bp_workflow)

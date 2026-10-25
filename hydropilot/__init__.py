@@ -1,0 +1,152 @@
+"""
+Package hydropilot : Application Factory Flask pour le produit SaaS HydroPilot.
+"""
+
+import logging
+import logging.config
+import os
+from pathlib import Path
+from typing import Optional, Union, Dict, Any, Type
+
+import matplotlib
+matplotlib.use('Agg')
+
+from flask import Flask
+
+from core.app_config import get_config, BaseConfig
+from web_core import ALL_BLUEPRINTS
+
+LOGGING_CONFIG: Dict[str, Any] = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+        "console": {
+            "format": "[%(levelname)s] %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "console",
+            "stream": "ext://sys.stdout",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "werkzeug": {
+            "level": "ERROR",
+            "handlers": ["console"],
+            "propagate": False,
+        },
+    },
+}
+
+
+def configure_logging() -> None:
+    """Configure le logging standard de l'application via dictConfig."""
+    try:
+        logging.config.dictConfig(LOGGING_CONFIG)
+    except Exception as e:
+        logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
+        logging.warning("Fallback sur basicConfig pour le logging: %s", e)
+
+
+def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = None) -> Flask:
+    """
+    Application Factory pour HydroPilot.
+
+    Args:
+        config: Nom d'environnement ('development', 'testing', 'production'),
+                classe de configuration (ex: TestConfig), dictionnaire, ou None (auto).
+
+    Returns:
+        Instance Flask configurée avec tous ses blueprints enregistrés.
+    """
+    configure_logging()
+
+    # Déterminer la racine du dépôt pour templates et assets
+    repo_root = Path(__file__).resolve().parent.parent
+
+    app = Flask(
+        "hydropilot",
+        root_path=str(repo_root),
+        template_folder=str(repo_root / "templates"),
+        static_folder=str(repo_root / "static"),
+    )
+
+    # Résolution de la configuration 12-factor
+    if config is None:
+        cfg = get_config()
+        app.config.from_object(cfg)
+    elif isinstance(config, str):
+        cfg = get_config(config)
+        app.config.from_object(cfg)
+    elif isinstance(config, type) and issubclass(config, BaseConfig):
+        app.config.from_object(config)
+    elif isinstance(config, dict):
+        app.config.from_mapping(config)
+    else:
+        app.config.from_object(config)
+
+    # Répertoires nécessaires
+    upload_folder = app.config.get("UPLOAD_FOLDER", "uploads")
+    os.makedirs(upload_folder, exist_ok=True)
+    os.makedirs("projects", exist_ok=True)
+    os.makedirs("static/css", exist_ok=True)
+    os.makedirs("static/js", exist_ok=True)
+    os.makedirs("templates", exist_ok=True)
+
+    # En-têtes HTTP (UTF-8 automatique pour JSON et texte)
+    @app.after_request
+    def force_utf8_charset(response):
+        content_type = str(response.headers.get("Content-Type", ""))
+        if not content_type:
+            return response
+        lowered = content_type.lower()
+        text_like = (
+            lowered.startswith("text/")
+            or lowered.startswith("application/json")
+            or lowered.startswith("application/javascript")
+        )
+        if text_like and "charset=" not in lowered:
+            response.headers["Content-Type"] = f"{content_type}; charset=utf-8"
+        return response
+
+    # Enregistrement des 9 Blueprints modulaires
+    for bp in ALL_BLUEPRINTS:
+        if bp.name not in app.blueprints:
+            app.register_blueprint(bp)
+
+    # Alias d'endpoints pour rétro-compatibilité des templates/redirections existants
+    legacy_aliases = {
+        "dashboard": "report.dashboard",
+        "report": "report.report",
+        "view_text_report": "report.view_text_report",
+        "index": "misc.index",
+        "list_projects": "projects.list_projects",
+        "projects_list": "projects.projects_list",
+    }
+    for alias, target in legacy_aliases.items():
+        if target in app.view_functions and alias not in app.view_functions:
+            app.view_functions[alias] = app.view_functions[target]
+
+    def _legacy_url_build_error_handler(error, endpoint, values):
+        if endpoint in legacy_aliases:
+            from flask import url_for
+            target = legacy_aliases[endpoint]
+            return url_for(target, **values)
+        raise error
+
+    app.url_build_error_handlers.append(_legacy_url_build_error_handler)
+
+    return app
+
+
+__all__ = ["create_app", "configure_logging"]

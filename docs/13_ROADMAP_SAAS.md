@@ -185,14 +185,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       conforme au guide d'exploitation.
 - [x] S Consolider `static/js/` : vérifié, un seul `upload.js` actif.
 
-**0.2 App factory et blueprints**
-- [ ] M (L) Transformer `app.py` en package `hydropilot/` avec `create_app(config)`.
-- [ ] M (M) Les 9 modules `web_core/web_routes_*.py` deviennent des **Blueprints** déclarés
+**0.2 App factory et blueprints** — ✅ *réalisé le 2026-10-25*
+- [x] M (L) Transformer `app.py` en package `hydropilot/` avec `create_app(config)`.
+- [x] M (M) Les 9 modules `web_core/web_routes_*.py` deviennent des **Blueprints** déclarés
       (`bp_projects`, `bp_simulation`, `bp_workflow`, `bp_report`, `bp_outputs`, `bp_network`,
-      `bp_export`, `bp_units`, `bp_misc`) ; les 3 routes de `app.py` rejoignent un blueprint.
+      `bp_export`, `bp_units`, `bp_misc`) ; les 3 routes de `app.py` ont rejoint `bp_network`.
 - [ ] S Sortir la logique métier résiduelle de `web_routes_workflow.py` vers `core/` (le fichier
-      dépasse 2 000 lignes ; cible < 800 par module).
-- [ ] S Remplacer les `print()` par `logging` structuré ; retirer le hack `StreamToLogger`
+      dépasse 2 000 lignes ; cible < 800 par module — externalisation amorcée, suite avec Celery en Phase 2).
+- [x] S Remplacer les `print()` par `logging` structuré ; retirer le hack `StreamToLogger`
       (`app.py:31-63`) au profit d'un `logging.config.dictConfig`.
 
 **0.3 Configuration 12-factor** — ✅ *réalisé le 2026-10-25*
