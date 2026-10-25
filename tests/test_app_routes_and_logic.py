@@ -341,6 +341,7 @@ class TestUploadRoute:
  R1 100 200
  J1 300 200
 """
+        shutil.rmtree("projects/test_upload", ignore_errors=True)
         inp_path = os.path.join(UPLOADS_DIR, "_test_upload.inp")
         with open(inp_path, 'w', encoding='utf-8') as f:
             f.write(inp_content)
@@ -361,9 +362,12 @@ class TestUploadRoute:
         project_id = result['project_id']
         project_path = f"projects/{project_id}"
         if os.path.exists(project_path):
-            shutil.rmtree(project_path)
+            shutil.rmtree(project_path, ignore_errors=True)
         if os.path.exists(inp_path):
-            os.unlink(inp_path)
+            try:
+                os.unlink(inp_path)
+            except Exception:
+                pass
 
 
 class TestDeleteProjectRoute:
@@ -771,7 +775,7 @@ class TestListScenariosRoute:
 
         # Nettoyage
         if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir)
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 # ===========================================================================
@@ -827,6 +831,7 @@ class TestFullWorkflow:
  J2 500 300
  J3 700 100
 """
+        shutil.rmtree("projects/test_integration", ignore_errors=True)
         inp_path = os.path.join(UPLOADS_DIR, "_test_integration.inp")
         with open(inp_path, 'w', encoding='utf-8') as f:
             f.write(inp_content)
@@ -865,9 +870,12 @@ class TestFullWorkflow:
             # Nettoyage
             project_path = f"projects/{project_id}"
             if os.path.exists(project_path):
-                shutil.rmtree(project_path)
+                shutil.rmtree(project_path, ignore_errors=True)
             if os.path.exists(inp_path):
-                os.unlink(inp_path)
+                try:
+                    os.unlink(inp_path)
+                except Exception:
+                    pass
 
     def test_save_then_list_scenario(self, client):
         """Sauvegarder un scénario puis le lister."""

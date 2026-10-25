@@ -224,6 +224,7 @@ def _safe_write_csv(path: Path, rows: List[List[str]]) -> str:
 
 
 def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabel: str, xlabel: str = None, segment_labels: List[str] = None) -> bool:
+    fig = None
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -232,118 +233,125 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
         from scipy.interpolate import UnivariateSpline
         from core.plot_layout import create_flexible_figure
         from core.branding import add_branding_header
-    except Exception:
-        return False
 
-    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
-    fig = axes_dict["fig"]
-    ax = axes_dict["map"]
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
-    
-    x_arr = np.asarray(x)
-    y_arr = np.asarray(y)
-    
-    if len(x) > 5:
-        try:
-            spline = UnivariateSpline(x_arr, y_arr, s=1.0)
-            y_smooth = spline(x_arr)
-        except Exception:
+        axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
+        fig = axes_dict["fig"]
+        ax = axes_dict["map"]
+        ax_head = axes_dict.get("header")
+        ax_foot = axes_dict.get("footer")
+        
+        x_arr = np.asarray(x)
+        y_arr = np.asarray(y)
+        
+        if len(x) > 5:
+            try:
+                spline = UnivariateSpline(x_arr, y_arr, s=1.0)
+                y_smooth = spline(x_arr)
+            except Exception:
+                y_smooth = y_arr
+        else:
             y_smooth = y_arr
-    else:
-        y_smooth = y_arr
-    
-    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
-    ax.plot(x, y_smooth, color=colors[0], linewidth=2.2, alpha=0.9,
-            marker='o', markersize=4, markevery=5,
-            markeredgecolor='white', markeredgewidth=0.5)
-    
-    if segment_labels and len(segment_labels) == len(x):
-        for i, (xi, yi, label) in enumerate(zip(x, y_smooth, segment_labels)):
-            if i % max(1, len(x) // 8) == 0 or i == len(x) - 1:
-                ax.annotate(label, 
-                           xy=(xi, yi), 
-                           xytext=(0, 10), 
-                           textcoords='offset points',
-                           fontsize=7, 
-                           ha='center',
-                           bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85),
-                           arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
-    
-    if xlabel:
-        ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
-    else:
-        ax.set_xlabel("Cumulative Distance (km)" if "profile" in title.lower() or "drop" in title.lower() else "Time (h)", fontsize=10, fontweight='medium', labelpad=6)
-    
-    ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
-    ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
-    
-    # Header & Title
-    if ax_head:
-        ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
-    else:
-        ax.set_title(title)
+        
+        colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
+        ax.plot(x, y_smooth, color=colors[0], linewidth=2.2, alpha=0.9,
+                marker='o', markersize=4, markevery=5,
+                markeredgecolor='white', markeredgewidth=0.5)
+        
+        if segment_labels and len(segment_labels) == len(x):
+            for i, (xi, yi, label) in enumerate(zip(x, y_smooth, segment_labels)):
+                if i % max(1, len(x) // 8) == 0 or i == len(x) - 1:
+                    ax.annotate(label, 
+                               xy=(xi, yi), 
+                               xytext=(0, 10), 
+                               textcoords='offset points',
+                               fontsize=7, 
+                               ha='center',
+                               bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85),
+                               arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
+        
+        if xlabel:
+            ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
+        else:
+            ax.set_xlabel("Cumulative Distance (km)" if "profile" in title.lower() or "drop" in title.lower() else "Time (h)", fontsize=10, fontweight='medium', labelpad=6)
+        
+        ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
+        ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
+        
+        # Header & Title
+        if ax_head:
+            ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
+        else:
+            ax.set_title(title)
 
-    # Footer & Branding
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-    else:
-        add_branding_header(fig, ax)
+        # Footer & Branding
+        if ax_foot:
+            add_branding_header(fig, ax=ax_foot)
+        else:
+            add_branding_header(fig, ax)
 
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
-    plt.close(fig)
-    return True
+        fig.savefig(path, dpi=100, bbox_inches='tight', pad_inches=0.02, facecolor='white')
+        return True
+    except Exception as e:
+        print(f"[WARN] Erreur génération courbe {path.name}: {e}")
+        return False
+    finally:
+        if fig is not None:
+            plt.close(fig)
 
 
 def _try_plot_scatter(path: Path, title: str, x: List[float], y: List[float], xlabel: str, ylabel: str, labels: List[str] = None) -> bool:
+    fig = None
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from core.plot_layout import create_flexible_figure
         from core.branding import add_branding_header
-    except Exception:
+
+        axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
+        fig = axes_dict["fig"]
+        ax = axes_dict["map"]
+        ax_head = axes_dict.get("header")
+        ax_foot = axes_dict.get("footer")
+
+        ax.scatter(x, y, s=60, alpha=0.75, color='#1d4ed8', edgecolors='white', linewidth=1)
+        
+        if labels and len(labels) == len(x):
+            for i, (xi, yi, label) in enumerate(zip(x, y, labels)):
+                if i % max(1, len(x) // 10) == 0 or i == len(x) - 1:
+                    ax.annotate(label, 
+                               xy=(xi, yi), 
+                               xytext=(8, 8), 
+                               textcoords='offset points',
+                               fontsize=7, 
+                               ha='left',
+                               bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85),
+                               arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
+        
+        ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
+        ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
+        ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
+        
+        # Header & Title
+        if ax_head:
+            ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
+        else:
+            ax.set_title(title)
+
+        # Footer & Branding
+        if ax_foot:
+            add_branding_header(fig, ax=ax_foot)
+        else:
+            add_branding_header(fig, ax)
+
+        fig.savefig(path, dpi=100, bbox_inches='tight', pad_inches=0.02, facecolor='white')
+        return True
+    except Exception as e:
+        print(f"[WARN] Erreur génération scatter {path.name}: {e}")
         return False
-
-    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
-    fig = axes_dict["fig"]
-    ax = axes_dict["map"]
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
-
-    ax.scatter(x, y, s=60, alpha=0.75, color='#1d4ed8', edgecolors='white', linewidth=1)
-    
-    if labels and len(labels) == len(x):
-        for i, (xi, yi, label) in enumerate(zip(x, y, labels)):
-            if i % max(1, len(x) // 10) == 0 or i == len(x) - 1:
-                ax.annotate(label, 
-                           xy=(xi, yi), 
-                           xytext=(8, 8), 
-                           textcoords='offset points',
-                           fontsize=7, 
-                           ha='left',
-                           bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85),
-                           arrowprops=dict(arrowstyle='->', color='#1d4ed8', lw=1))
-    
-    ax.set_xlabel(xlabel, fontsize=10, fontweight='medium', labelpad=6)
-    ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
-    ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
-    
-    # Header & Title
-    if ax_head:
-        ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
-    else:
-        ax.set_title(title)
-
-    # Footer & Branding
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-    else:
-        add_branding_header(fig, ax)
-
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
-    plt.close(fig)
-    return True
+    finally:
+        if fig is not None:
+            plt.close(fig)
 
 
 def export_pressure_velocity_curves(

@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+from datetime import datetime
 from pathlib import Path
 import json
 import csv
@@ -583,7 +583,6 @@ def execute_simulation(args, progress_cb=None):
             if crossing_analysis and crossing_analysis.get("temporal_spatial_crossing"):
                 try:
                     from core.crossing_visualization import generate_temporal_spatial_crossing_chart
-                    from pathlib import Path
                     
                     ts_crossing = crossing_analysis["temporal_spatial_crossing"]
                     output_dir = Path(project_dir) / "outputs" / "courbes" / "pression_vitesse"
@@ -599,7 +598,6 @@ def execute_simulation(args, progress_cb=None):
             # Générer cartes avec profils de pression superposés
             # Utiliser les fichiers branches_critiques existants pour extraire les données
             try:
-                from pathlib import Path
                 import re
                 
                 output_dir_maps = Path(project_dir) / "outputs" / "cartes"

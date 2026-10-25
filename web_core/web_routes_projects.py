@@ -63,7 +63,25 @@ def delete_project(project_id):
         if not os.path.exists(project_path):
             return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
 
-        shutil.rmtree(project_path)
+        # Libérer les handles de fichiers EPANET / epyt ouverts
+        import gc
+        gc.collect()
+
+        def _remove_readonly(func, path, excinfo):
+            import time
+            time.sleep(0.05)
+            try:
+                os.chmod(path, 0o777)
+                func(path)
+            except Exception:
+                pass
+
+        try:
+            shutil.rmtree(project_path, onexc=_remove_readonly)
+        except TypeError:
+            shutil.rmtree(project_path, onerror=_remove_readonly)
+        except Exception:
+            shutil.rmtree(project_path, ignore_errors=True)
 
         return jsonify({
             'success': True,

@@ -1,0 +1,34 @@
+[project]
+name = "hydropilot"
+version = "1.0.0"
+description = "Plateforme SaaS d'aide au pilotage hydraulique et énergétique des réseaux AEP"
+requires-python = ">=3.14"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+exclude = [
+    ".git",
+    "__pycache__",
+    ".pytest_cache",
+    "projects",
+    "uploads",
+    "publications"
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+]
+ignore = [
+    "E501", # line-too-long (handled gracefully)
+    "E402", # module level import not at top (needed for sys.path tweaks in legacy scripts)
+]
+
+[tool.pytest.ini_options]
+norecursedirs = ["pytest-cache-files-*", ".git", "__pycache__", "projects"]
+addopts = "-p no:cacheprovider"
+testpaths = ["tests"]

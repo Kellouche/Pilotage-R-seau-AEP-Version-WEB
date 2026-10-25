@@ -110,6 +110,8 @@ def run_web_simulation():
         })
 
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)

@@ -1,0 +1,48 @@
+[TITLE]
+ Mini reseau de test rapide HydroPilot
+
+[JUNCTIONS]
+;ID Elevation Demand Pattern
+ J1 100.0 10.0 1
+ J2 95.0 15.0 1
+ J3 90.0 20.0 1
+
+[RESERVOIRS]
+;ID Head Pattern
+ R1 150.0
+
+[PIPES]
+;ID Node1 Node2 Length Diameter Roughness MinorLoss Status
+ P1 R1 J1 1000.0 300.0 0.25 0 Open
+ P2 J1 J2 800.0 250.0 0.25 0 Open
+ P3 J2 J3 600.0 200.0 0.25 0 Open
+
+[PATTERNS]
+;ID Multipliers
+ 1 1.0 1.2 0.8 1.1
+
+[COORDINATES]
+;Node X-Coord Y-Coord
+ R1 1000.0 5000.0
+ J1 2000.0 5000.0
+ J2 3000.0 5000.0
+ J3 4000.0 5000.0
+
+[TIMES]
+ DURATION 24:00
+ HYDRAULIC TIMESTEP 1:00
+ PATTERN TIMESTEP 1:00
+
+[REPORT]
+ Status Yes
+ Summary No
+
+[OPTIONS]
+ UNITS CMH
+ HEADLOSS D-W
+ SPECIFIC GRAVITY 1.0
+ VISCOSITY 1.0
+ TRIALS 40
+ ACCURACY 0.001
+
+[END]
