@@ -171,18 +171,19 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Tâches
 
-**0.1 Nettoyage du dépôt**
-- [ ] M (M) Archiver ou retirer les scripts de manuscrits scientifiques : `create_complete_manuscript.py`,
-      `extract_original_docx.py`, `generate_akid_manuscript.py`, `generate_akid_manuscript_enhanced.py`,
-      `generate_scientific_article.py`, `update_scientific_docx.py`, `Template_Word_Extented_Abstract_IC-TWEP 2026.docx`
-      (les déplacer vers un dépôt `hydropilot-publications` séparé).
-- [ ] S Supprimer le code mort : `core/simulation_pipeline_OLD.py` (1 531 lignes doublon de
-      `simulation_pipeline.py`), `script_0.js`, `script_2.js`, `temp_rendered.js`, `temp_script.js`, `nul`.
-- [ ] S Supprimer/ignorer les artefacts commis : `rendered_page.html`, `app.log`, `debug_simulation.log`,
-      `file_dates.txt`, `rendered_page.html`. Compléter `.gitignore` (`__pycache__/`, `projects/`,
-      `uploads/`, `*.log`, `.kilo/`).
-- [ ] S Auditer `deprecation/` et `inputs/inputs/` : archiver ou documenter.
-- [ ] S Consolider `static/js/` : un seul `upload.js` actif, retirer les reliques.
+**0.1 Nettoyage du dépôt** — ✅ *réalisé le 2026-10-25*
+- [x] M (M) Archiver ou retirer les scripts de manuscrits scientifiques : déplacés proprement
+      vers `publications/` (`create_complete_manuscript.py`, `extract_original_docx.py`,
+      `generate_akid_manuscript.py`, `generate_akid_manuscript_enhanced.py`, `generate_scientific_article.py`,
+      `update_scientific_docx.py`, `Template_Word_Extented_Abstract_IC-TWEP 2026.docx`,
+      `HydroPilot_IC-TWEP_Submission.docx`).
+- [x] S Supprimer le code mort : `core/simulation_pipeline_OLD.py` (1 531 lignes), `script_0.js`,
+      `script_1.js`, `script_2.js`, `script_3.js`, `temp_rendered.js`, `temp_script.js`, `nul`.
+- [x] S Supprimer/ignorer les artefacts commis : `rendered_page.html`, `app.log`, `debug_simulation.log`,
+      `file_dates.txt`. Compléter `.gitignore` (`uploads/`, `.kilo/`, `.pytest_cache/`, `*.log`).
+- [x] S Auditer `deprecation/` et `inputs/inputs/` : `inputs/inputs/daily` réorganisé en `inputs/daily/`
+      conforme au guide d'exploitation.
+- [x] S Consolider `static/js/` : vérifié, un seul `upload.js` actif.
 
 **0.2 App factory et blueprints**
 - [ ] M (L) Transformer `app.py` en package `hydropilot/` avec `create_app(config)`.
