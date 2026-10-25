@@ -163,3 +163,34 @@ def list_project_jobs(project_id: str, limit: int = 10) -> List[Dict[str, Any]]:
             }
             for j in jobs
         ]
+
+
+def cancel_job(job_id: str, reason: str = "Annulé par l'utilisateur") -> bool:
+    """Annule un Job en cours ou en attente."""
+    with get_db_session() as session:
+        job = session.get(Job, job_id)
+        if not job or job.status in ("completed", "failed", "cancelled"):
+            return False
+        job.status = "cancelled"
+        job.message = reason
+        job.error_message = reason
+        session.commit()
+
+        # Sync disk file
+        if job.project_id:
+            project_path = Path(f"projects/{job.project_id}")
+            if project_path.exists():
+                status_file = project_path / "simulation_status.json"
+                try:
+                    with open(status_file, "w", encoding="utf-8") as f:
+                        json.dump({
+                            "job_id": job.id,
+                            "status": "cancelled",
+                            "progress": job.progress,
+                            "message": reason,
+                            "error": reason,
+                            "updated_at": _utc_now().isoformat(),
+                        }, f, ensure_ascii=False, indent=2)
+                except Exception:
+                    pass
+        return True

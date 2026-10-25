@@ -2164,6 +2164,16 @@ def _register_routes_on(app):
         jobs = list_project_jobs(project_id, limit=limit)
         return jsonify({'success': True, 'project_id': project_id, 'jobs': jobs})
 
+    @app.route('/api/jobs/<job_id>/cancel', methods=['POST'])
+    def api_cancel_job(job_id):
+        """Endpoint JSON permettant d'annuler un job en cours ou en attente."""
+        from core.jobs import cancel_job
+        reason = request.json.get('reason', "Annulé par l'utilisateur") if request.is_json else "Annulé par l'utilisateur"
+        ok = cancel_job(job_id, reason=reason)
+        if not ok:
+            return jsonify({'success': False, 'error': f"Impossible d'annuler le job {job_id} (introuvable ou déjà terminé)"}), 400
+        return jsonify({'success': True, 'message': f'Job {job_id} annulé avec succès'})
+
 
 _register_routes_on(bp_workflow)
 

@@ -116,3 +116,23 @@ def test_create_and_update_job(job_db, tmp_path, monkeypatch):
     finally:
         import shutil
         shutil.rmtree(project_dir, ignore_errors=True)
+
+
+def test_cancel_job(job_db):
+    from core.jobs import cancel_job
+    session, org, proj = job_db
+
+    job = create_job(
+        session=session,
+        org_id=org.id,
+        project_id=proj.id,
+        job_type="simulation",
+    )
+
+    assert cancel_job(job.id, reason="Demande utilisateur") is True
+    info = get_job_info(job.id)
+    assert info["status"] == "cancelled"
+    assert "Demande utilisateur" in info["message"]
+
+    # Annulation d'un job déjà annulé -> False
+    assert cancel_job(job.id) is False
