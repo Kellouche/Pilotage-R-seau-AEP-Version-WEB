@@ -11,3 +11,7 @@ uploads/
 *.csv
 *.xlsx
 *.zip
+*.db
+*.sqlite
+*.sqlite3
+projects/test_*

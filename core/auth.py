@@ -1,0 +1,204 @@
+"""
+Module core.auth : Authentification, hachage Argon2 et gestion des clés API pour HydroPilot SaaS.
+Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
+"""
+
+import hashlib
+import logging
+import re
+import secrets
+from typing import Optional, Tuple
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from core.models import User, Organization, Membership, ApiKey
+
+logger = logging.getLogger(__name__)
+
+# Hasher Argon2id configuré selon les recommandations OWASP
+_ph = PasswordHasher(
+    time_cost=3,        # 3 itérations
+    memory_cost=65536,  # 64 Mio de mémoire
+    parallelism=4,      # 4 threads
+    hash_len=32,
+    salt_len=16,
+)
+
+
+def hash_password(password: str) -> str:
+    """Hache un mot de passe en clair avec Argon2id."""
+    if not password:
+        raise ValueError("Le mot de passe ne peut pas être vide.")
+    return _ph.hash(password)
+
+
+def verify_password(password_hash: str, password: str) -> bool:
+    """Vérifie un mot de passe en clair contre son empreinte Argon2."""
+    if not password_hash or not password:
+        return False
+    try:
+        return _ph.verify(password_hash, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+def needs_rehash(password_hash: str) -> bool:
+    """Indique si l'empreinte nécessite une mise à jour selon les paramètres actuels."""
+    try:
+        return _ph.check_needs_rehash(password_hash)
+    except Exception:
+        return True
+
+
+def slugify(text: str) -> str:
+    """Génère un slug URL-safe propre à partir d'un texte."""
+    text = text.lower().strip()
+    text = re.sub(r'[^\w\s-]', '', text)
+    text = re.sub(r'[\s_-]+', '-', text)
+    slug = text.strip('-')
+    return slug or f"org-{secrets.token_hex(4)}"
+
+
+def generate_api_key(prefix_label: str = "hp_live") -> Tuple[str, str, str]:
+    """
+    Génère une clé d'API sécurisée.
+
+    Returns:
+        Tuple (full_key, prefix, key_hash) :
+        - full_key : clé complète secrète communiquée une seule fois (ex: hp_live_abcdef123...)
+        - prefix : les premiers caractères affichables (ex: hp_live_abcd...)
+        - key_hash : empreinte SHA-256 stockée en base de données.
+    """
+    token = secrets.token_urlsafe(32).replace('-', '').replace('_', '')[:32]
+    full_key = f"{prefix_label}_{token}"
+    prefix = full_key[:16]
+    key_hash = hash_api_key(full_key)
+    return full_key, prefix, key_hash
+
+
+def hash_api_key(raw_key: str) -> str:
+    """Calcule l'empreinte SHA-256 d'une clé d'API pour stockage ou comparaison."""
+    return hashlib.sha256(raw_key.strip().encode('utf-8')).hexdigest()
+
+
+def create_user_with_org(
+    session: Session,
+    email: str,
+    password: str,
+    full_name: str = "",
+    org_name: str = "",
+    org_slug: Optional[str] = None,
+    role: str = "owner",
+    billing_plan: str = "decouverte",
+) -> Tuple[User, Organization, Membership]:
+    """
+    Crée atomiquement un nouvel utilisateur, son organisation de rattachement et son adhésion (Membership).
+
+    Raises:
+        ValueError si l'email existe déjà ou si les arguments sont invalides.
+    """
+    email_clean = email.strip().lower()
+    if not email_clean or "@" not in email_clean:
+        raise ValueError("Adresse email invalide.")
+
+    # Vérification d'unicité email
+    existing = session.execute(select(User).where(User.email == email_clean)).scalar_one_or_none()
+    if existing:
+        raise ValueError(f"Un compte existe déjà pour l'adresse {email_clean}.")
+
+    # Nom d'organisation par défaut
+    if not org_name:
+        org_name = f"Workspace {full_name or email_clean.split('@')[0]}"
+
+    slug_base = slugify(org_slug or org_name)
+    slug_candidate = slug_base
+    counter = 1
+    while session.execute(select(Organization).where(Organization.slug == slug_candidate)).scalar_one_or_none():
+        slug_candidate = f"{slug_base}-{counter}"
+        counter += 1
+
+    org = Organization(
+        name=org_name,
+        slug=slug_candidate,
+        billing_plan=billing_plan,
+    )
+    session.add(org)
+    session.flush()
+
+    pwd_hash = hash_password(password)
+    user = User(
+        email=email_clean,
+        password_hash=pwd_hash,
+        full_name=full_name.strip(),
+    )
+    session.add(user)
+    session.flush()
+
+    membership = Membership(
+        org_id=org.id,
+        user_id=user.id,
+        role=role,
+    )
+    session.add(membership)
+    session.commit()
+
+    logger.info("Utilisateur créé : id=%s email=%s org_id=%s slug=%s role=%s", user.id, user.email, org.id, org.slug, role)
+    return user, org, membership
+
+
+def authenticate_user(session: Session, email: str, password: str) -> Optional[User]:
+    """
+    Authentifie un utilisateur par email et mot de passe.
+    Retourne l'objet User si valide et actif, sinon None.
+    """
+    email_clean = email.strip().lower()
+    user = session.execute(
+        select(User).where(User.email == email_clean)
+    ).scalar_one_or_none()
+
+    if not user:
+        return None
+
+    if not user.is_active:
+        logger.warning("Tentative de connexion sur un compte inactif : %s", email_clean)
+        return None
+
+    if not verify_password(user.password_hash, password):
+        logger.warning("Échec d'authentification pour : %s", email_clean)
+        return None
+
+    # Si l'empreinte nécessite une mise à jour d'argon2 (work factor accru)
+    if needs_rehash(user.password_hash):
+        try:
+            user.password_hash = hash_password(password)
+            session.commit()
+            logger.info("Mise à jour automatique de l'empreinte Argon2 pour : %s", email_clean)
+        except Exception as e:
+            logger.warning("Erreur lors de la mise à jour de l'empreinte Argon2 : %s", e)
+
+    return user
+
+
+def authenticate_api_key(session: Session, raw_api_key: str) -> Optional[Tuple[ApiKey, Organization]]:
+    """
+    Authentifie une requête via clé API.
+    Retourne le tuple (ApiKey, Organization) si valide, sinon None.
+    """
+    if not raw_api_key or not raw_api_key.startswith("hp_live_"):
+        return None
+
+    key_hash = hash_api_key(raw_api_key)
+    api_key = session.execute(
+        select(ApiKey).where(ApiKey.key_hash == key_hash)
+    ).scalar_one_or_none()
+
+    if not api_key:
+        return None
+
+    org = session.get(Organization, api_key.org_id)
+    if not org or not org.is_active:
+        return None
+
+    return api_key, org

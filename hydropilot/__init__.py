@@ -12,9 +12,33 @@ import matplotlib
 matplotlib.use('Agg')
 
 from flask import Flask
+from flask_login import LoginManager
 
 from core.app_config import get_config, BaseConfig
+from core.database import init_db
 from web_core import ALL_BLUEPRINTS
+
+login_manager = LoginManager()
+login_manager.login_view = "auth.login"
+login_manager.login_message = "Veuillez vous connecter pour accéder à cette page."
+login_manager.login_message_category = "warning"
+
+
+@login_manager.user_loader
+def load_user(user_id: str):
+    from core.database import get_session_factory
+    from core.models import User
+    try:
+        session = get_session_factory()()
+        user = session.get(User, str(user_id))
+        if user:
+            _ = (user.id, user.email, user.full_name, user.is_active, user.is_superadmin, user.locale)
+            session.expunge(user)
+        session.close()
+        return user
+    except Exception as e:
+        logging.getLogger(__name__).warning("Erreur chargement utilisateur %s : %s", user_id, e)
+        return None
 
 LOGGING_CONFIG: Dict[str, Any] = {
     "version": 1,
@@ -119,7 +143,14 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
             response.headers["Content-Type"] = f"{content_type}; charset=utf-8"
         return response
 
-    # Enregistrement des 9 Blueprints modulaires
+    # Initialisation de la base de données et de l'authentification Flask-Login
+    try:
+        init_db()
+    except Exception as e:
+        app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
+    login_manager.init_app(app)
+
+    # Enregistrement des Blueprints modulaires
     for bp in ALL_BLUEPRINTS:
         if bp.name not in app.blueprints:
             app.register_blueprint(bp)

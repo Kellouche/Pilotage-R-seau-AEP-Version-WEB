@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""
+Module web_core.web_routes_auth : Routes d'authentification Flask-Login pour HydroPilot SaaS.
+Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
+"""
+
+import logging
+from urllib.parse import urlparse, urljoin
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    jsonify,
+    current_app,
+)
+from flask_login import (
+    login_user,
+    logout_user,
+    login_required,
+    current_user,
+)
+from sqlalchemy import select
+
+from core.database import get_db_session
+from core.auth import (
+    authenticate_user,
+    create_user_with_org,
+    generate_api_key,
+)
+from core.models import User, Organization, Membership
+
+logger = logging.getLogger(__name__)
+
+bp_auth = Blueprint("auth", __name__)
+
+
+def is_safe_url(target: str) -> bool:
+    """Vérifie que l'URL cible de redirection est locale au serveur pour éviter l'open-redirect."""
+    if not target:
+        return False
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+    return test_url.scheme in ("http", "https") and ref_url.netloc == test_url.netloc
+
+
+@bp_auth.route("/login", methods=["GET", "POST"])
+def login():
+    """Formulaire et action de connexion utilisateur."""
+    if current_user.is_authenticated:
+        return redirect(url_for("projects.list_projects"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        remember = bool(request.form.get("remember"))
+
+        if not email or not password:
+            flash("Veuillez saisir votre adresse email et votre mot de passe.", "warning")
+            return render_template("auth/login.html", email=email), 400
+
+        with get_db_session() as session:
+            user = authenticate_user(session, email, password)
+            if not user:
+                flash("Adresse email ou mot de passe incorrect.", "danger")
+                return render_template("auth/login.html", email=email), 401
+
+            login_user(user, remember=remember)
+            flash(f"Ravi de vous revoir, {user.full_name or user.email} !", "success")
+
+            next_url = request.args.get("next")
+            if next_url and is_safe_url(next_url):
+                return redirect(next_url)
+            return redirect(url_for("projects.list_projects"))
+
+    return render_template("auth/login.html")
+
+
+@bp_auth.route("/register", methods=["GET", "POST"])
+def register():
+    """Création de compte utilisateur et de son espace de travail (Organisation)."""
+    if current_user.is_authenticated:
+        return redirect(url_for("projects.list_projects"))
+
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip()
+        org_name = request.form.get("org_name", "").strip()
+        password = request.form.get("password", "")
+        password_confirm = request.form.get("password_confirm", "")
+
+        # Validations basiques
+        if not email or not password:
+            flash("L'email et le mot de passe sont obligatoires.", "warning")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+
+        if len(password) < 8:
+            flash("Le mot de passe doit comporter au moins 8 caractères.", "warning")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+
+        if password != password_confirm:
+            flash("Les deux mots de passe ne correspondent pas.", "danger")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+
+        try:
+            with get_db_session() as session:
+                user, org, _ = create_user_with_org(
+                    session=session,
+                    email=email,
+                    password=password,
+                    full_name=full_name,
+                    org_name=org_name,
+                )
+                login_user(user)
+                flash(f"Bienvenue sur HydroPilot ! Votre espace « {org.name} » est configuré.", "success")
+                return redirect(url_for("projects.list_projects"))
+        except ValueError as ve:
+            flash(str(ve), "danger")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+        except Exception as e:
+            logger.exception("Erreur lors de l'enregistrement de l'utilisateur : %s", e)
+            flash("Une erreur inattendue est survenue lors de l'inscription.", "danger")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 500
+
+    return render_template("auth/register.html")
+
+
+@bp_auth.route("/logout", methods=["GET", "POST"])
+def logout():
+    """Déconnexion de l'utilisateur."""
+    if current_user.is_authenticated:
+        logout_user()
+        flash("Vous avez été déconnecté avec succès.", "info")
+    return redirect(url_for("auth.login"))
+
+
+@bp_auth.route("/forgot_password", methods=["GET", "POST"])
+def forgot_password():
+    """Demande de réinitialisation de mot de passe."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        flash("Si cette adresse est enregistrée, les instructions de réinitialisation vous ont été envoyées.", "info")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/forgot_password.html")
+
+
+@bp_auth.route("/api/auth/me", methods=["GET"])
+@login_required
+def me():
+    """Profil utilisateur connecté au format JSON."""
+    from sqlalchemy.orm import selectinload
+    with get_db_session() as session:
+        user_id = current_user.get_id()
+        user = session.execute(
+            select(User)
+            .options(selectinload(User.memberships).selectinload(Membership.organization))
+            .where(User.id == user_id)
+        ).scalar_one_or_none()
+        if not user:
+            return jsonify({"error": "Utilisateur non trouvé"}), 404
+
+        memberships_data = []
+        for m in user.memberships:
+            memberships_data.append({
+                "org_id": m.org_id,
+                "org_name": m.organization.name if m.organization else "",
+                "org_slug": m.organization.slug if m.organization else "",
+                "role": m.role,
+                "billing_plan": m.organization.billing_plan if m.organization else "decouverte",
+            })
+
+        return jsonify({
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "locale": user.locale,
+            "is_superadmin": user.is_superadmin,
+            "memberships": memberships_data,
+        })

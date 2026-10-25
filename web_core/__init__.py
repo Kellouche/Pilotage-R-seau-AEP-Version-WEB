@@ -2,6 +2,7 @@
 Package web_core : Déclaration et exportation des Blueprints Flask HydroPilot.
 """
 
+from web_core.web_routes_auth import bp_auth
 from web_core.web_routes_misc import bp_misc
 from web_core.web_routes_projects import bp_projects
 from web_core.web_routes_simulation import bp_simulation
@@ -13,6 +14,7 @@ from web_core.web_routes_export import bp_export
 from web_core.web_routes_units import bp_units
 
 ALL_BLUEPRINTS = (
+    bp_auth,
     bp_misc,
     bp_projects,
     bp_simulation,
@@ -25,6 +27,7 @@ ALL_BLUEPRINTS = (
 )
 
 __all__ = [
+    "bp_auth",
     "bp_misc",
     "bp_projects",
     "bp_simulation",
