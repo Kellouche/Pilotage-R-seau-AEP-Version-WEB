@@ -1,0 +1,649 @@
+# 13 — Feuille de route SaaS HydroPilot
+
+> **Objet** : transformer HydroPilot (application Flask d'analyse hydraulique AEP mono-utilisateur)
+> en SaaS multi-tenant commercialisable.
+> **Portée** : produit, architecture, sécurité, exploitation, facturation, conformité.
+> **Convention** : les cases `[ ]` sont des tâches à cocher ; chaque phase se termine par un
+> **jalon** avec critères d'acceptation mesurables. Tailles de tâches : S (< 1 j), M (1-3 j),
+> L (3-8 j), XL (> 8 j).
+> **Version** : 1.1 — 2026-10-25 (ajout de la garantie métier et de la tâche 0.6 « golden master »).
+
+---
+
+## Table des matières
+
+1. [Vision cible et principes directeurs](#1-vision-cible-et-principes-directeurs)
+2. [État des lieux — audit technique](#2-état-des-lieux--audit-technique)
+3. [Architecture cible](#3-architecture-cible)
+4. [Choix structurants (décisions à trancher)](#4-choix-structurants-décisions-à-trancher)
+5. [Phase 0 — Assainissement et fondations](#phase-0--assainissement-et-fondations)
+6. [Phase 1 — Authentification, multi-tenant, données](#phase-1--authentification-multi-tenant-données)
+7. [Phase 2 — Simulations asynchrones et scalabilité](#phase-2--simulations-asynchrones-et-scalabilité)
+8. [Phase 3 — Produit SaaS : plans, facturation, onboarding](#phase-3--produit-saas-plans-facturation-onboarding)
+9. [Phase 4 — Industrialisation : Docker, CI/CD, observabilité](#phase-4--industrialisation-docker-cicd-observabilité)
+10. [Phase 5 — API publique](#phase-5--api-publique)
+11. [Phase 6 — Frontend et UX (transversal)](#phase-6--frontend-et-ux-transversal)
+12. [Phase 7 — Sécurité continue et conformité](#phase-7--sécurité-continue-et-conformité)
+13. [Planning synthétique et MVP](#planning-synthétique-et-mvp)
+14. [Risques majeurs et mitigations](#risques-majeurs-et-mitigations)
+15. [Indicateurs de succès](#indicateurs-de-succès)
+- [Annexe A — Inventaire des routes à cloisonner](#annexe-a--inventaire-des-routes-à-cloisonner)
+- [Annexe B — Artefacts de projet et destination cible](#annexe-b--artefacts-de-projet-et-destination-cible)
+- [Annexe C — Définition initiale des plans](#annexe-c--définition-initiale-des-plans)
+- [Annexe D — Checklist de mise en service (go-live)](#annexe-d--checklist-de-mise-en-service-go-live)
+
+---
+
+## 1. Vision cible et principes directeurs
+
+**Vision.** HydroPilot devient une plateforme SaaS où une société d'eau, une régie communale ou
+un bureau d'études s'inscrit, importe son modèle EPANET (`.inp`), lance des simulations,
+consulte ses rapports et reçoit ses alertes — sans installation, facturé à l'abonnement.
+
+**Principes non négociables :**
+
+| # | Principe | Implication concrète |
+|---|----------|----------------------|
+| P1 | **Isolation des locataires** | Aucune donnée d'un client ne doit être accessible depuis un autre compte, par aucune route. |
+| P2 | **Le moteur métier reste le cœur** | Ne pas réécrire `core/` (26 000 lignes de valeur). On l'encapsule, on ne le réécrit pas. |
+| P3 | **Postgres = source de vérité, S3 = stockage d'artefacts** | Fin du filesystem comme base de données. |
+| P4 | **Tout job long est asynchrone** | Le process web ne lance jamais de simulation. |
+| P5 | **12-factor** | Config par variables d'environnement, logs sur stdout, process Stateless. |
+| P6 | **Sécurité dès la conception** | Chaque endpoint est protégé par défaut ; l'oubli de protection est une anomalie bloquante. |
+| P7 | **Front existant préservé** | Jinja + JS progressif, pas de réécriture SPA. |
+
+### 🛡️ Garantie métier (à lire en premier si vous n'êtes pas informaticien)
+
+**La transformation ne touche jamais aux calculs hydrauliques.** On change le « contenant »
+(rangement des données, verrous d'accès, endroit où le logiciel tourne), jamais le « contenu »
+(moteur EPANET, formules, KPIs, chemins critiques, contenu des rapports). Le protocole complet —
+photo de référence des résultats actuels, comparaison automatique après chaque modification,
+jalons avec validation humaine, retour arrière permanent — est décrit en langage non technique
+dans **[14_GLOSSAIRE_ET_GARANTIES.md](14_GLOSSAIRE_ET_GARANTIES.md)**.
+
+> **Règle transversale** : aucun jalon de phase n'est validé si les tests de non-régression
+> hydraulique (tâche 0.6) échouent — même si tout le reste fonctionne.
+
+---
+
+## 2. État des lieux — audit technique
+
+Audit réalisé le 2026-10-25 sur la branche `feature/split-results-export`.
+
+### 2.1 Ce qui est solide (à conserver)
+
+- **Moteur métier différenciant** : pipeline de simulation EPANET (`core/simulation_pipeline.py`,
+  1 423 lignes, via `epyt`), chemins critiques (`core/critical_paths.py`), analyse des conduites
+  limitantes, intelligence décisionnelle (`core/decision_intelligence.py`), agents d'analyse
+  (`agents/agent_pression.py`, `agents/agent_energie.py`, `agents/agent_hydraulicien.py`).
+- **Séparation core/web déjà amorcée** : `core/` (métier) vs `web_core/` (routes) — 9 modules de
+  routes, 63 endpoints documentés (`docs/09_ENDPOINTS_DOCUMENTATION.md`).
+- **Suivi de progression** : `simulation_status.json` + polling — le contrat de suivi existe déjà,
+  il sera porté en base.
+- **Rapports** : PDF via `reportlab`/`fpdf2`/WeasyPrint, gabarits dans `gabarit_pdf/`.
+- **Notifications** : `core/whatsapp_notifier.py` (Twilio) fonctionnel.
+- **Tests** : 11 fichiers pytest (`tests/`), CI GitHub Actions présente.
+- **Analytics préparés** : schéma en étoile KPI (`database/schema_star.sql`) + SQLAlchemy.
+
+### 2.2 Les écarts bloquants vers un SaaS
+
+| Domaine | Constat | Gravité | Fichiers concernés |
+|---------|---------|---------|--------------------|
+| Authentification | **Aucune** : aucun login, aucune session, aucune clé API | 🔴 Bloquant | `app.py`, tout `web_core/` |
+| Cloisonnement | Les 63 routes acceptent tout `project_id` sans vérification de propriétaire | 🔴 Bloquant | Tout `web_core/` |
+| Persistance | Projets = dossiers disque `projects/<id>/` (JSON, CSV, PDF…) ; Postgres uniquement pour les KPI, optionnel | 🔴 Bloquant | `core/project_manager.py`, `core/results_manager.py`, `core/database.py` |
+| Exécution | Simulations dans `threading.Thread` **dans le process Flask** (3 sites) ; Flask dev server en écoute `0.0.0.0` avec `debug=True` | 🔴 Bloquant | `web_core/web_routes_workflow.py:787, :1428, :2065`, `app.py:167` |
+| Failles sécurité | `DELETE /delete_project/<project_id>` fait `shutil.rmtree(f'projects/{project_id}')` sur un id brut → **path traversal** ; upload avec nom non nettoyé ; `.inp` non validé en profondeur | 🔴 Critique | `web_core/web_routes_projects.py:59-79, 20-56` |
+| Secrets | Défauts faibles en dur (`mysecretpassword`) | 🟠 Majeur | `core/database.py` |
+| Déploiement | Pas de Dockerfile, pas de gunicorn, pas de staging | 🟠 Majeur | — |
+| Facturation / plans | Inexistante | 🟠 Majeur | — |
+| Observabilité | `print()` disséminés, pas de Sentry, pas de métriques | 🟡 Important | Tout le code |
+| CI | `windows-latest`, Python 3.14, exécute pytest mais la suite E2E navigateur est ignorée ; aucune build image | 🟡 Important | `.github/workflows/tests.yml` |
+| Hygiène | `core/simulation_pipeline_OLD.py` (1 531 lignes), scripts de manuscrits scientifiques à la racine, `rendered_page.html`, `script_*.js`, `nul`, logs commis | 🟡 Important | Racine du dépôt |
+| Multi-utilisateur UI | Aucune notion d'org, d'équipe, de rôle | 🔴 Bloquant | Templates |
+
+---
+
+## 3. Architecture cible
+
+```
+                    ┌──────────────────────────────────────────────┐
+                    │                Navigateur                    │
+                    │   Jinja templates + JS progressif (existant) │
+                    └──────────────────┬───────────────────────────┘
+                                       │ HTTPS
+                              ┌────────▼────────┐
+                              │  Reverse proxy  │  Caddy/Nginx (TLS, rate-limit L7)
+                              └────────┬────────┘
+                                       │
+                    ┌──────────────────▼──────────────────┐
+                    │      API Flask (app factory)        │  gunicorn, N réplicas
+                    │  - blueprints web_core/*            │
+                    │  - auth (sessions + clés API)       │
+                    │  - contrôle d'accès org_id          │
+                    │  - quotas & plans                   │
+                    └───┬───────────┬──────────────┬──────┘
+                        │           │              │
+             ┌──────────▼───┐  ┌────▼─────┐  ┌─────▼──────┐
+             │  PostgreSQL  │  │  Redis   │  │  S3/MinIO  │
+             │  - tenants   │  │  broker  │  │  artefacts │
+             │  - projets   │  │  cache   │  │  .inp, JSON│
+             │  - jobs      │  └────┬─────┘  │  PDF, CSV  │
+             └──────────────┘       │        └─────▲──────┘
+                              ┌─────▼──────────────┴─────┐
+                              │  Workers Celery/RQ       │  N réplicas, 1 job EPANET/process
+                              │  - simulation_pipeline   │
+                              │  - rapports PDF          │
+                              │  - notifications         │
+                              └──────────────────────────┘
+
+  Auxiliaires : Sentry (erreurs) · SMTP transactionnel · Stripe (facturation) · backups pg + bucket
+```
+
+**Règle d'or du cloisonnement** : toute table produit porte `org_id` ; toute route passe par un
+décorateur `@require_project_access(project_id)` qui résout le projet, vérifie l'appartenance de
+l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes disparaissent du code web.
+
+---
+
+## 4. Choix structurants (décisions à trancher)
+
+À trancher **avant** la phase 1. Chaque décision fera l'objet d'un court ADR
+(`docs/adr/0001-*.md` …) consigné au dépôt.
+
+| # | Décision | Options | Recommandation | Impact si différée |
+|---|----------|---------|----------------|--------------------|
+| D1 | **Mode d'authentification** | (a) Flask-Login + Argon2 maison ; (b) Keycloak self-hosted (OIDC) ; (c) Auth0/Clerk géré | **(a) pour le MVP** (zéro dépendance externe, contrôle total), migration OIDC possible en phase 7 si exigence client | Bloque la phase 1 |
+| D2 | **Modèle de tenancy** | (a) mono-base + `org_id` (+ RLS plus tard) ; (b) schéma par tenant ; (c) base par tenant | **(a)** — simple à opérer, suffisant jusqu'à quelques centaines de clients | Bloque la phase 1 |
+| D3 | **File de jobs** | (a) Celery + Redis ; (b) RQ + Redis ; (c) Postgres-based (procrastinate) | **(a) Celery** (maturité, retries, beat planifié) — Redis sert aussi de cache | Bloque la phase 2 |
+| D4 | **Stockage artefacts** | (a) MinIO self-hosted puis S3/OVH/Scaleway ; (b) disque monté partagé | **(a)** — interface S3 est le standard, MinIO local pour dev | Bloque la phase 1 |
+| D5 | **Hébergement cible** | OVH / Scaleway (souveraineté) vs AWS/GCP | À trancher selon les marchés visés (régies/délégataires → argument souveraineté fort). Choix **sans verrou fort** : tout doit rester docker-compose/K8s-agnostic | Façonne la phase 4 |
+| D6 | **Facturation** | Stripe ; Paddle (marchand de record) ; facturation manuelle B2B | **Stripe** (Checkout + Portal). Les clients publics/collectivités exigeront peut-être devis/PO → prévoir paiement sur facture pour le plan Entreprise | Bloque la phase 3 |
+| D7 | **Langues** | FR seul ; FR+EN ; FR+EN+AR | FR pour le MVP, i18n préparée (gettext) dès la phase 6 | Faible |
+| D8 | **Périmètre MVP** | Voir [Planning synthétique](#planning-synthétique-et-mvp) | Phases 0-2 + login + Docker ; facturation en phase 3 | — |
+
+---
+
+## Phase 0 — Assainissement et fondations
+
+> **Objectif** : partir d'une base propre, testée et configurable avant d'ajouter les couches SaaS.
+> **Durée estimée** : 1 à 2 semaines. **Prérequis** : aucun.
+
+### Tâches
+
+**0.1 Nettoyage du dépôt**
+- [ ] M (M) Archiver ou retirer les scripts de manuscrits scientifiques : `create_complete_manuscript.py`,
+      `extract_original_docx.py`, `generate_akid_manuscript.py`, `generate_akid_manuscript_enhanced.py`,
+      `generate_scientific_article.py`, `update_scientific_docx.py`, `Template_Word_Extented_Abstract_IC-TWEP 2026.docx`
+      (les déplacer vers un dépôt `hydropilot-publications` séparé).
+- [ ] S Supprimer le code mort : `core/simulation_pipeline_OLD.py` (1 531 lignes doublon de
+      `simulation_pipeline.py`), `script_0.js`, `script_2.js`, `temp_rendered.js`, `temp_script.js`, `nul`.
+- [ ] S Supprimer/ignorer les artefacts commis : `rendered_page.html`, `app.log`, `debug_simulation.log`,
+      `file_dates.txt`, `rendered_page.html`. Compléter `.gitignore` (`__pycache__/`, `projects/`,
+      `uploads/`, `*.log`, `.kilo/`).
+- [ ] S Auditer `deprecation/` et `inputs/inputs/` : archiver ou documenter.
+- [ ] S Consolider `static/js/` : un seul `upload.js` actif, retirer les reliques.
+
+**0.2 App factory et blueprints**
+- [ ] M (L) Transformer `app.py` en package `hydropilot/` avec `create_app(config)`.
+- [ ] M (M) Les 9 modules `web_core/web_routes_*.py` deviennent des **Blueprints** déclarés
+      (`bp_projects`, `bp_simulation`, `bp_workflow`, `bp_report`, `bp_outputs`, `bp_network`,
+      `bp_export`, `bp_units`, `bp_misc`) ; les 3 routes de `app.py` rejoignent un blueprint.
+- [ ] S Sortir la logique métier résiduelle de `web_routes_workflow.py` vers `core/` (le fichier
+      dépasse 2 000 lignes ; cible < 800 par module).
+- [ ] S Remplacer les `print()` par `logging` structuré ; retirer le hack `StreamToLogger`
+      (`app.py:31-63`) au profit d'un `logging.config.dictConfig`.
+
+**0.3 Configuration 12-factor**
+- [ ] M (S) Étendre `core/app_config.py` : classes `DevConfig` / `StagingConfig` / `ProdConfig`,
+      tout paramètre par variable d'environnement, **aucun secret par défaut** (échouer au
+      démarrage si un secret manque en prod).
+- [ ] S Fournir `.env.example` exhaustif.
+- [ ] S Épingler `requirements.txt` (versions exactes) + `requirements-dev.txt` (pytest, ruff…).
+- [ ] S Décider la version Python unique cible (la CI utilise 3.14 ; épingler `python-version`
+      et `.python-version` de façon cohérente).
+
+**0.4 Qualité et tests**
+- [ ] M (S) Mettre en place `pre-commit` : ruff (lint), ruff-format, détection de secrets (gitleaks).
+- [ ] M (M) Renforcer la suite pytest : fixtures d'un petit réseau `.inp` de référence (dans
+      `tests/fixtures/`), tests d'intégration des endpoints critiques :
+      `POST /upload` → création projet ; lancement simulation → statut → résultats ;
+      `GET /projects_list`. Objectif : couvrir le parcours de bout en bout sans EPANET long.
+- [ ] M (M) Ajouter les tests E2E (`verify_browser_test.py`) à la CI en mode headless optionnel.
+
+**0.5 Cadrage produit (documents)**
+- [ ] S Rédiger la fiche produit : cibles, parcours utilisateur clé, différenciateurs.
+- [ ] S Brouillon des plans tarifaires (base de l'Annexe C, à valider en phase 3).
+
+**0.6 Photo de référence du métier (filet de sécurité n°1)** — ✅ *réalisée le 2026-10-25*
+- [x] M (M) « Golden master » : résultats de `SC2026-Base` gelés dans
+      `tests/golden_master/SC2026-Base/reference.json` — 4 232 points contrôlés (23 KPIs de
+      synthèse, 349 nœuds de pression, 260 nœuds de vitesse, statuts des agents, variantes,
+      croisements temporel-spatial, score de confiance) + empreintes sha256 des réseaux `.inp`
+      + recette exacte de la simulation d'origine (profil, scénario, seuils).
+- [x] M (M) Script de comparaison automatique `tests/compare_golden_master.py` — trois modes :
+      `compare` (non destructif), `resimulate` (re-simulation complète sur copie = preuve
+      intégrale), `refreeze` (regelage explicite). Tolérances modifiables dans
+      `tests/golden_master/tolerances.json` ; mode d'emploi dans `tests/golden_master/README.md`.
+- [x] S Contrôle branché dans la suite pytest (`tests/test_golden_master.py`, < 1 s) — il
+      tourne à chaque `pytest`, donc dans la CI existante.
+- **Preuve du 2026-10-25** : re-simulation complète sur copie → PASS 4 232/4 232 points, 0 écart.
+- **Découverte à retenir pour les phases SaaS** : le toolkit EPANET (code C) ne sait pas ouvrir
+  les chemins absolus contenant des caractères non ASCII (ex. `D:\Pilotage-Réseau…`) — toujours
+  passer des chemins relatifs à la racine du dépôt (déjà le cas de l'app web et du script).
+  À reprendre lors de la conteneurisation et du stockage distant (phase 4).
+
+### Jalon de sortie (acceptation)
+
+- [ ] `pytest tests/` 100 % vert en CI, incluant le parcours upload → simulation → résultats.
+- [ ] `create_app()` démarre en mode dev **et** en mode test (aucun accès disque hors dossiers temporaires).
+- [ ] Aucun fichier mort/residuel à la racine ; `ruff check .` sans erreur.
+- [ ] Les secrets ne figurent plus nulle part dans le code.
+- [ ] Les tests « golden master » (0.6) passent : résultats identiques à la photo de référence.
+
+---
+
+## Phase 1 — Authentification, multi-tenant, données
+
+> **Objectif** : deux clients différents ne peuvent voir que leurs projets ; les données vivent
+> en base et en stockage objet.
+> **Durée estimée** : 3 à 5 semaines. **Prérequis** : phase 0, décisions D1, D2, D4.
+
+### Tâches
+
+**1.1 Modèle de données (PostgreSQL + Alembic)**
+- [ ] M (M) Initialiser Alembic ; environnement dev via Docker (Postgres 16).
+- [ ] L (XL) Modèles SQLAlchemy 2.0 :
+      `organizations` (id, name, slug, billing_*), `users` (email hashable unique, password_hash,
+      is_active, locale), `memberships` (org_id, user_id, rôle ∈ {owner, admin, engineer, viewer}),
+      `api_keys` (org_id, hash, scopes, last_used_at), `projects` (org_id, slug unique par org,
+      name, source_inp_meta, created_by, timestamps, is_archived),
+      `scenarios` (project_id, jsonb config — reprise de `projects/<id>/config/`),
+      `simulations` (project_id, profile, scenario, variant, status, params jsonb),
+      `jobs` (org_id, type, status, progress, error, result_refs, timestamps),
+      `audit_log` (org_id, user_id, action, target, ip, ts),
+      `usage_counters` (org_id, period, metric, value).
+- [ ] M (M) Politique d'index : tout index de recherche porte `org_id` en tête (isolation +
+      performance) ; contrainte d'unicité `(org_id, slug)` sur `projects`.
+
+**1.2 Couche stockage objet (D4)**
+- [ ] L (L) Créer `core/storage.py` : interface `ArtifactStore` avec deux backends
+      (`LocalStore` pour dev/tests, `S3Store` via `boto3` pour staging/prod) ; opérations
+      `put/get/delete/presigned_url`, préfixé par `{org_id}/{project_id}/…`.
+- [ ] M (M) Adapter `core/results_manager.py` (269 lignes) : les métadonnées en Postgres,
+      les blobs (`results_core.json`, `results_export.json`, CSV, PDF, images) dans l'ArtifactStore.
+- [ ] M (M) Adapter `core/project_manager.py` (299 lignes) : `create_project` crée la ligne
+      Postgres + upload du `.inp` ; `list_projects` requête la base.
+- [ ] L (L) Script de migration one-shot `scripts/migrate_projects_to_db.py` : importe les
+      projets existants (ex. `projects/SC2026-Base`) vers Postgres + bucket, avec mode `--dry-run`.
+
+**1.3 Authentification (D1)**
+- [ ] M (M) Intégrer Flask-Login + `argon2-cffi` ; pages inscription / connexion / déconnexion /
+      mot de passe oublié (templates conformes au design existant).
+- [ ] M (M) Vérification d'email + réinitialisation de mot de passe par jetons à usage unique
+      (envoi SMTP factices en dev via MailHog).
+- [ ] S Durcissement de session : cookies `Secure/HttpOnly/SameSite=Lax`, rotation à la connexion,
+      expiration, protection de la force des mots de passe.
+- [ ] M (M) Clés API par organisation : génération (`hp_live_…`), stockage hashé, middleware
+      d'authentification alternatif aux sessions pour les appels machine.
+
+**1.4 Cloisonnement des 63 routes** *(inventaire complet en Annexe A)*
+- [ ] L (L) Créer les décorateurs `@require_login`, `@require_org_member(org_id)`,
+      `@require_project_access(project_id)` (rôle suffisant paramétrable : viewer/engineer/admin).
+- [ ] XL (XL) Appliquer route par route aux 9 blueprints ; chaque modification accompagnée d'un
+      test d'isolement (« l'utilisateur B reçoit 404 sur le projet de A »). Les routes de
+      **lecture de fichiers** (`/outputs/…`, `/report/…`, viewers) sont prioritaires car elles
+      acceptent des chemins.
+- [ ] M (M) Généraliser les résolutions `project_id` → objet projet via un utilitaire unique
+      (fin des `f'projects/{project_id}'` éparpillés — grep de vérification obligatoire).
+
+**1.5 Correction des failles connues**
+- [ ] S (S) `DELETE /delete_project/<project_id>` : remplacer `shutil.rmtree` brut par
+      résolution Postgres + vérification d'accès + suppression via ArtifactStore
+      (`web_core/web_routes_projects.py:59-79`).
+- [ ] M (M) `POST /upload` : `secure_filename`, slug du nom de projet, contrôle MIME/extension,
+      taille max configurable, **parsing de validation du `.inp`** avant création du projet
+      (déjà possible via `core/inp_parser.py`) (`web_core/web_routes_projects.py:20-56`).
+- [ ] M (M) Passer en revue toutes les routes qui construisent des chemins depuis la requête
+      (viewers d'outputs, `report_text_viewer`) : interdiction de `..`, allow-list de répertoires.
+- [ ] S Activer CSRF (Flask-WTF) sur tous les formulaires ; headers de sécurité (Talisman) ;
+      retirer `debug=True` de `app.py:167`.
+- [ ] M (M) Rate limiting (Flask-Limiter) : endpoints d'auth (anti brute-force), simulation
+      (anti abus), export.
+
+**1.6 UI multi-tenant minimale**
+- [ ] M (M) Sélecteur d'organisation + liste de projets filtrée par org ; page « Membres » en
+      lecture seule (la gestion complète des invitations vient en phase 3).
+- [ ] S Page profil (nom, langue, mot de passe).
+
+### Jalon de sortie (acceptation)
+
+- [ ] Démo d'isolement : deux orgs, deux sessions navigateur simultanées — aucun accès croisé
+      possible sur aucune des 63 routes (test automatisé d'isolement inclus dans la CI).
+- [ ] `projects/` n'est plus lu ni écrit par le code web (migration one-shot exécutée et vérifiée).
+- [ ] Un nouvel utilisateur peut s'inscrire, vérifier son email, créer une org et importer un `.inp`.
+- [ ] Audit de sécurité rapide : path traversal, CSRF, cookies, brute-force — corrigés et testés.
+
+---
+
+## Phase 2 — Simulations asynchrones et scalabilité
+
+> **Objectif** : le serveur web ne simule plus jamais ; plusieurs clients simulent en parallèle.
+> **Durée estimée** : 2 à 3 semaines. **Prérequis** : phase 1, décision D3.
+
+### Tâches
+
+**2.1 Infrastructure de jobs**
+- [ ] L (M) Déployer Redis (compose dev) ; intégrer Celery (config dans `core/app_config.py`).
+- [ ] L (L) Créer `core/tasks/` : `run_simulation`, `run_auto_workflow`, `run_detailed_analysis`,
+      `generate_report`, `send_notification` — reprise de la logique des 3 sites de threading.
+- [ ] M (M) Remplacer les `threading.Thread` de `web_core/web_routes_workflow.py:787, :1428, :2065`
+      par la soumission de tâches ; le endpoint rend un `job_id` immédiatement.
+- [ ] M (M) Portage du suivi : `simulation_status.json` → table `jobs` (status ∈ queued/running/
+      success/failed/cancelled, progress 0-100, message, timestamps). Le polling JS existant
+      interroge `GET /jobs/<id>` (compatible avec le contrat actuel pour minimiser le front).
+
+**2.2 Exécution fiable**
+- [ ] M (M) Un job EPANET = un process worker (`--pool=solo` ou prefork à 1) ; dimensionnement
+      N workers × M réplicas selon CPU ; concurrence max par org (limite de plan).
+- [ ] M (S) Timeouts durs par type de job ; annulation propre (revoke + kill process EPANET).
+- [ ] S Retries contrôlés (exponentiels, 2 max) sur les erreurs transitoires ; pas de retry sur
+      un `.inp` invalide.
+- [ ] M (S) Espace de travail temporaire par job (nettoyage garanti en finally) ; artefacts
+      terminaux poussés vers l'ArtifactStore.
+- [ ] S Jobs orphelins/heartbeat : un job « running » sans heartbeat depuis X min passe en failed.
+
+**2.3 Ergonomie asynchrone**
+- [ ] M (S) Notifications fin de simulation (email — préparation phase 3 ; hook interne pour
+      brancher WhatsApp ensuite).
+- [ ] M (M) Historique des simulations par projet (table `simulations`), avec comparaison
+      de runs possible plus tard.
+- [ ] S File d'attente prioritaire : clients Entreprise > Pro > Découverte (deux files Celery).
+
+### Jalon de sortie (acceptation)
+
+- [ ] Une simulation de 7 jours sur un gros réseau ne dégrade pas le temps de réponse du serveur web.
+- [ ] Redémarrage d'un worker en cours de job : le job est relancé ou marqué failed — jamais bloqué.
+- [ ] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
+- [ ] 5 simulations concurrentes d'orgs distinctes s'exécutent sans interférence.
+
+---
+
+## Phase 3 — Produit SaaS : plans, facturation, onboarding
+
+> **Objectif** : un inconnu s'inscrit, paie, importe son INP et obtient son premier rapport
+> sans intervention humaine.
+> **Durée estimée** : 3 à 5 semaines. **Prérequis** : phases 1-2, décisions D6, D7.
+
+### Tâches
+
+**3.1 Gestion d'organisation**
+- [ ] M (M) Invitations par email (jeton), acceptation/refus, rôles owner/admin/engineer/viewer
+      avec droits effectifs cohérents avec les décorateurs de phase 1.
+- [ ] S Transfert de propriété ; retrait de membre (les projets restent à l'org).
+- [ ] S Multi-org : création d'org secondaire, switcher.
+
+**3.2 Plans et quotas** *(définition en Annexe C)*
+- [ ] M (M) Table `plans` + `plan_features` ; middleware de quotas branché sur `usage_counters`
+      : simulations/mois, taille `.inp` max, nombre de projets, rétention des artefacts, rôles
+      disponibles,WhatsApp on/off.
+- [ ] M (S) Écrans de quota dépassé avec message clair + CTA « passer au plan supérieur ».
+- [ ] S Cron (Celery beat) : réinitialisation mensuelle des compteurs, avertissements à 80 %.
+
+**3.3 Facturation (D6)**
+- [ ] L (L) Intégration Stripe : produits/prix, Checkout Session à l'inscription, Customer
+      Portal (changement de plan, factures), webhooks (succeeded/failed/cancelled) avec
+      traitement idempotent.
+- [ ] M (M) Cycle de vie : essai 14 j → actif → impayé → suspendu (lecture seule 30 j →
+      archivage). États portés par `organizations.billing_status`.
+- [ ] S Option « paiement sur facture » (plan Entreprise) : création manuelle d'abonnement
+      par l'admin interne.
+- [ ] S Page admin interne : liste des orgs, statut de facturation, simulations consommées.
+
+**3.4 Onboarding et communication**
+- [ ] M (M) Landing page publique (proposition de valeur, tarifs, démo).
+- [ ] M (S) Projet de démonstration pré-chargé par org à l'inscription (seed d'un réseau type,
+      ex. `SC2026-Base`) avec un premier rapport déjà calculé — « valeur en < 5 minutes ».
+- [ ] M (M) Emails transactionnels (Postmark/SendGrid) : vérification, invitation, fin de
+      simulation, échec, quota, facture.
+- [ ] M (S) Brancher `core/whatsapp_notifier.py` comme notification premium (activation par
+      plan + saisie du numéro par l'utilisateur).
+- [ ] S CGU + politique de confidentialité + bandeau consentement ; mentions d'hébergement.
+
+### Jalon de sortie (acceptation)
+
+- [ ] Parcours complet en production-like : inscription → essai → import INP → simulation →
+      rapport → paiement → passage plan Pro, sans intervention humaine.
+- [ ] Les quotas sont effectifs et testés (ex. limite de simulations du plan Découverte).
+- [ ] Un webhook Stripe impayé suspend correctement l'org (test Stripe CLI).
+
+---
+
+## Phase 4 — Industrialisation : Docker, CI/CD, observabilité
+
+> **Objectif** : déployer = merger ; être alerté avant que le client ne signale.
+> **Durée estimée** : 2 à 3 semaines. **Prérequis** : phase 1 (peut démarrer en parallèle de 2-3).
+
+### Tâches
+
+**4.1 Conteneurisation**
+- [ ] M (M) `Dockerfile` multi-stage (runtime slim, dépendances EPANET/epyt vérifiées dans
+      l'image), cibles `web` et `worker` distinctes.
+- [ ] M (M) `docker-compose.yml` complet pour dev/staging : web, worker, beat, postgres, redis,
+      minio, mailhog ; seed de données de démo.
+- [ ] S Config gunicorn (workers, threads, timeouts) et healthcheck des conteneurs.
+
+**4.2 CI/CD (extension de `.github/workflows/tests.yml`)**
+- [ ] M (M) Job de tests sur `ubuntu-latest` avec services Postgres/Redis ; matrice sur la
+      version Python épinglée ; ruff en échec bloquant.
+- [ ] M (M) Build + push d'images (GHCR) à chaque merge sur main, tag sémantique.
+- [ ] M (M) Déploiement staging automatique ; prod sur tag/version avec `alembic upgrade head`
+      automatique + healthcheck de post-déploiement.
+- [ ] S Environment de prod protégé (approval manuelle).
+
+**4.3 Observabilité**
+- [ ] S Sentry (web + worker) avec release tracking.
+- [ ] M (S) Logs JSON sur stdout avec corrélation `request_id` / `job_id`.
+- [ ] S `/health` (process) et `/ready` (dépendances) ; intégration au reverse proxy.
+- [ ] S Métriques métier minimales : simulations lancées/échouées, durée médiane, artefacts
+      stockés (export Prometheus ou dashboard simple).
+
+**4.4 Exploitation et données**
+- [ ] M (M) Sauvegardes automatiques : `pg_dump` quotidien + versioning du bucket ; test de
+      restauration documenté et répété.
+- [ ] S Politique de rétention des artefacts par plan (purge Cron).
+- [ ] S Rotation des logs applicatifs ; alerting disque/base.
+- [ ] M (S) Runbook : incident simulation, incident base, restauration, rotation de secrets.
+
+### Jalon de sortie (acceptation)
+
+- [ ] Une release = un tag ; déploiement staging < 10 min, prod < 15 min avec rollback documenté.
+- [ ] Sentry reçoit une erreur de test depuis staging ; alerte reçue.
+- [ ] Un `docker compose up` sur une machine vierge produit un environnement complet fonctionnel.
+
+---
+
+## Phase 5 — API publique
+
+> **Objectif** : permettre aux bureaux d'études d'intégrer HydroPilot à leurs outils.
+> **Durée estimée** : 2 à 3 semaines. **Prérequis** : phases 1-2. **Différable sans risque.**
+
+### Tâches
+
+- [ ] M (M) Versionner l'API sous `/api/v1` ; documentation OpenAPI générée (`flask-smorest`
+      ou `apispec`) + page Swagger UI.
+- [ ] M (M) Auth par clés API (phase 1) avec scopes ; rate-limit par clé.
+- [ ] L (L) Endpoints v1 : projets (CRUD), upload `.inp`, lancement simulation, statut de job,
+      récupération des résultats et rapports (URLs pré-signées).
+- [ ] M (M) Webhooks sortants : `simulation.completed`, `simulation.failed`, `quota.exceeded`
+      (signature HMAC, retry).
+- [ ] S Politique de versioning et changelog ; environnement de test avec données bac à sable.
+
+### Jalon de sortie
+
+- [ ] Un client externe réalise upload → simulation → récupération des résultats sans le dashboard.
+
+---
+
+## Phase 6 — Frontend et UX (transversal)
+
+> **Objectif** : cohérence et productivité, sans réécriture SPA. Effort réparti en continu.
+
+### Tâches
+
+- [ ] M (M) Design system léger : tokens CSS (couleurs, espacements, typo) dans `static/css`,
+      composants récurrents (cartes KPI, tableaux, modales) — les nouvelles pages (auth, org,
+      facturation) s'y conforment d'emblée.
+- [ ] M (M) i18n FR/EN préparée : `flask-babel`, extraction des chaînes des templates et des
+      messages flash ; FR seule activée au début (décision D7).
+- [ ] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
+      tablette/mobile ; corrections ciblées.
+- [ ] S Accessibilité de base : contrastes, focus visibles, labels de formulaires (axe-core).
+- [ ] M (S) États vides/erreurs propres (aucun projet, job en échec, quota atteint).
+- [ ] S Page de statut publique (uptime, incidents).
+
+---
+
+## Phase 7 — Sécurité continue et conformité
+
+> **Objectif** : mériter la confiance de clients publics/collectivités. Effort continu après le MVP.
+
+### Tâches
+
+- [ ] M (M) Audit OWASP ASVS niveau 2 (checklist) sur l'ensemble de l'application.
+- [ ] M (S) Automatisation : `pip-audit` + Dependabot en CI bloquante sur vulnérabilités hautes.
+- [ ] M (M) Test d'intrusion léger (interne ou prestataire) avant lancement commercial.
+- [ ] M (M) Conformité données personnelles : export et suppression du compte (droit à la
+      portabilité/effacement), registre de traitement, DPA type pour les clients.
+- [ ] S Plan de reprise d'activité : RTO/RPO cibles, test de restauration complet semestriel.
+- [ ] S SLA et support : canal support, engagement de réponse, procédure d'escalade.
+- [ ] S Évolution éventuelle vers OIDC/SSO (Keycloak) si un client Entreprise l'exige.
+
+---
+
+## Planning synthétique et MVP
+
+| Phase | Durée estimée | Dépendances | Cumul (début Phase 0) |
+|-------|---------------|-------------|-----------------------|
+| 0 — Assainissement | 1-2 sem | — | S0-S2 |
+| 1 — Auth & multi-tenant & données | 3-5 sem | P0, D1-D4 | S2-S7 |
+| 2 — Jobs asynchrones | 2-3 sem | P1, D3 | S7-S10 |
+| 4 — Industrialisation | 2-3 sem | P1 (parallélisable) | S7-S10 |
+| **MVP SaaS commercialisable** | | | **≈ S10 (2,5 mois)** |
+| 3 — Plans & facturation | 3-5 sem | P2 | S10-S15 |
+| 6 — Frontend/UX | continu | — | — |
+| **Version facturée en ligne** | | | **≈ S15 (3,5-4 mois)** |
+| 5 — API publique | 2-3 sem | P2 | après S15 |
+| 7 — Sécurité & conformité | continu | — | avant/at launch |
+
+**Définition du MVP (go/no-go commercial)** : phases 0 + 1 + 2 + 4, plus le minimum de la
+phase 3 nécessaire au premier client pilote (inscription, essai manuel, pas de Stripe en ligne :
+facturation classique B2B sur devis). Tout le reste peut suivre avec les premiers revenus.
+
+**Charge** : estimations pour un développeur confirmé à temps plein ; deux développeurs peuvent
+paralléliser (un « plateforme » : phases 1+4 ; un « produit » : phases 2+3+6) pour viser la
+version facturée vers 2 mois.
+
+---
+
+## Risques majeurs et mitigations
+
+| # | Risque | Probabilité | Impact | Mitigation |
+|---|--------|-------------|--------|------------|
+| R1 | La migration filesystem → Postgres/S3 casse des chemins non détectés (63 routes, chemins construits en dur) | Élevée | Élevé | Passer par 2 interfaces uniquement (`project_manager`, `results_manager`) ; grep systématique `projects/` ; suite d'isolement + parcours E2E en CI ; migration en double-écriture pendant 2 semaines |
+| R2 | EPANET/epyt difficile à conteneuriser (binaires, Windows-specific) | Moyenne | Élevé | Prototype Docker de `simulation_pipeline` dès le début de la phase 4 (spike 2 j) ; sinon workers Windows dédiés en première intention |
+| R3 | La phase 1 dérape (périmètre tentaculaire) | Moyenne | Élevé | Découpage en PRs verticales (auth → org → projets → artefacts), jalons hebdo, feature flags |
+| R4 | Un concurrent arrive sur le créneau pendant la transformation | Moyenne | Moyen | Prioriser le MVP (S10), vendre en pilotage aux premiers clients dès le MVP |
+| R5 | Les quotas/facturation mal calibrés freinent l'adoption | Moyenne | Moyen | Plan Découverte généreux ; instrumentation des compteurs dès la phase 2 pour décider sur données |
+| R6 | Perte de données client (artefacts S3 vs base désynchronisés) | Faible | Très élevé | Transaction Postgres + upload S3 idempotent, réconciliation nocturne, sauvegardes testées |
+| R7 | Dépendance à un développeur unique (bus factor) | Élevée | Moyen | Documentation d'architecture dans `docs/`, ADRs, CI complète, runbooks phase 4 |
+
+---
+
+## Indicateurs de succès
+
+**Techniques** (suivis dès la phase 4) :
+- P95 du temps de réponse API < 300 ms (hors jobs).
+- Taux d'échec des simulations < 2 % (hors `.inp` invalides, signalés comme erreur utilisateur).
+- Zéro incident d'isolement inter-tenant (alerte Sentry dédiée).
+- Restauration de sauvegarde testée avec succès au moins 1×/trimestre.
+
+**Produit** (suivis dès la phase 3) :
+- Time-to-first-report < 5 minutes pour un nouveau compte.
+- Taux d'activation (1 simulation terminée) > 60 % des inscriptions.
+- Conversion essai → payant > 15 % ; churn mensuel < 3 %.
+
+---
+
+## Annexe A — Inventaire des routes à cloisonner
+
+63 routes au total (62 dans `web_core/`, 3 héritées de `app.py`, dont recouvrement partiel).
+**Toutes** doivent passer derrière `@require_project_access` ou `@require_org_member` avant
+la fin de la phase 1. Détail par module :
+
+| Module (`web_core/`) | Rôles | Points d'attention |
+|----------------------|-------|--------------------|
+| `web_routes_projects.py` | upload, delete_project, projects, projects_list, load_project, get_project_results, save_scenario, list_scenarios | 🔴 `delete_project` (rmtree) ; 🔴 upload (nom non nettoyé) |
+| `web_routes_workflow.py` | lancement simulations/variants/workflow auto, statuts, polling | 🔴 3 sites de threading (à migrer phase 2) ; le plus gros module |
+| `web_routes_simulation.py` | config de simulation, profils, scénarios | Vérifier l'écriture de fichiers de config |
+| `web_routes_report.py` | rapports, dashboards, viewers texte | 🔴 chemins construits depuis la requête (viewers) |
+| `web_routes_outputs.py` | exploration des fichiers de sortie | 🔴 idem — allow-list de répertoires obligatoire |
+| `web_routes_network.py` | cartes, inventaire réseau, profils de pression | Lecture seule mais liée à un projet |
+| `web_routes_export.py` | exports CSV/PDF/zip | Surveiller la taille des exports (quota) |
+| `web_routes_units.py` | conversions d'unités | Sans état, faible risque |
+| `web_routes_misc.py` | divers | Inventorier à l'entrée de la phase 1 |
+| `app.py` (3 routes) | critical paths, simulation results scatter | À intégrer au blueprint réseau |
+
+**Convention d'acceptation** : une route n'est « fermée » que si un test automatisé prouve
+qu'un utilisateur hors org reçoit 403/404 et qu'un membre viewer ne peut pas écrire.
+
+## Annexe B — Artefacts de projet et destination cible
+
+Contenu actuel de `projects/<project_id>/` et destination après migration :
+
+| Chemin actuel | Nature | Destination cible |
+|---------------|--------|-------------------|
+| `config/` | paramètres de simulation (JSON) | Postgres `scenarios.config` (JSONB) |
+| `inputs/` | fichiers `.inp` source | ArtifactStore (`{org}/{project}/inputs/`) |
+| `data/` | séries et données intermédiaires | ArtifactStore |
+| `data_csv/` + `index_data_csv.json` | exports CSV + index | ArtifactStore ; l'index migre en Postgres (table `artifacts`) |
+| `outputs/` | sorties haute résolution EPANET | ArtifactStore (rétention par plan) |
+| `reports/` | rapports TXT/JSON/PDF | ArtifactStore ; index en Postgres |
+| `results_core.json` | résultats cœur (consommés par `results_manager`) | Postgres (métadonnées + résumé) + ArtifactStore (blob complet) |
+| `results_export.json` | résultats d'export (payloads UI) | **Regénéré à la volée** ou ArtifactStore — candidat à la dépréciation |
+| `simulation_status.json` | statut de progression | Table `jobs` (fin de fichier) |
+
+## Annexe C — Définition initiale des plans
+
+*À valider en phase 3 (tâche 0.5/3.2) ; base de travail indicative :*
+
+| | **Découverte** | **Pro** | **Entreprise** |
+|---|---|---|---|
+| Prix indicatif | Gratuit | ~79 €/mois | Sur devis |
+| Organisations / utilisateurs | 1 / 2 | 1 / 10 | Illimité + SSO (option) |
+| Projets actifs | 1 | Illimité | Illimité |
+| Simulations / mois | 10 | 200 | Illimité raisonnable |
+| Taille max `.inp` | 1 Mo (~500 nœuds) | 16 Mo | Sur mesure |
+| Rétention des artefacts | 30 jours | 12 mois | Contrat |
+| Notifications WhatsApp | — | ✓ | ✓ |
+| API publique (phase 5) | — | Lecture | Lecture + écriture |
+| Support | Communauté | Email 48 h | SLA dédié |
+| Hébergement | Partagé | Partagé | Option dédié/souverain |
+
+## Annexe D — Checklist de mise en service (go-live)
+
+- [ ] Aucun secret en clair ; rotation effectuée ; `.env` de prod versionné dans un gestionnaire de secrets.
+- [ ] HTTPS forcé, HSTS, cookies sécurisés vérifiés.
+- [ ] Sauvegardes actives **et** restauration testée.
+- [ ] Sentry + alertes actives ; `/health` intégré au monitoring d'uptime.
+- [ ] CGU, politique de confidentialité, mentions légales publiées.
+- [ ] Quotas effectifs ; protection anti-abus (rate limits) vérifiée.
+- [ ] Plan de rollback du déploiement documenté et répété.
+- [ ] Support client opérationnel (email, délais annoncés).
+- [ ] Jeu d'essai de démonstration fonctionnel sur la prod.
+- [ ] Audit isolement inter-tenant final (rejeu complet des tests d'Annexe A).
+
+---
+
+*Fin de la feuille de route. Prochaines actions suggérées : trancher D1-D8 (ADR), puis démarrer
+la tâche 0.2 (app factory) qui débloque tout le reste.*
