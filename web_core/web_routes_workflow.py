@@ -2105,6 +2105,23 @@ def _register_routes_on(app):
                 'message': f'Statut temporairement indisponible: {str(e)}'
             })
 
+    @app.route('/api/jobs/<job_id>')
+    def api_get_job(job_id):
+        """Endpoint JSON retournant l'état d'un job asynchrone."""
+        from core.jobs import get_job_info
+        info = get_job_info(job_id)
+        if not info:
+            return jsonify({'error': f'Job {job_id} introuvable'}), 404
+        return jsonify({'success': True, 'job': info})
+
+    @app.route('/api/projects/<project_id>/jobs')
+    def api_list_project_jobs(project_id):
+        """Endpoint JSON listant l'historique des jobs d'un projet."""
+        from core.jobs import list_project_jobs
+        limit = request.args.get('limit', 10, type=int)
+        jobs = list_project_jobs(project_id, limit=limit)
+        return jsonify({'success': True, 'project_id': project_id, 'jobs': jobs})
+
 
 _register_routes_on(bp_workflow)
 
