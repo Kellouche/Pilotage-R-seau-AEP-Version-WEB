@@ -1,64 +1,110 @@
 """
-Module pour la gestion de la base de données (PostgreSQL).
+Module pour la gestion de la base de données (PostgreSQL / SQLite fallback).
 
-Ce module centralise la configuration de la connexion et fournit des fonctions
-utilitaires pour interagir avec la base de données des KPIs.
+Centralise la configuration SQLAlchemy 2.0, les sessions et l'initialisation des tables.
 """
 
-import os
+from contextlib import contextmanager
 import json
+import logging
+import os
+from typing import Generator, Optional
+
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
 
 from core.app_config import get_config
+from core.models import Base
 
-def get_db_engine():
+logger = logging.getLogger("hydropilot.database")
+
+_engine: Optional[Engine] = None
+_session_factory: Optional[sessionmaker] = None
+
+
+def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Engine:
     """
-    Crée et retourne un moteur de connexion SQLAlchemy pour PostgreSQL.
-    
-    La configuration est lue depuis le module de configuration 12-factor (get_config).
+    Retourne le moteur SQLAlchemy (singleton réutilisable).
+    En test/dev sans Postgres actif, permet le repli automatique sur SQLite.
     """
+    global _engine, _session_factory
+    if _engine is not None and url_override is None:
+        return _engine
+
     config = get_config()
-    db_url = config.get_database_url()
-    
+    db_url = url_override or os.environ.get("DATABASE_URL") or config.get_database_url()
+
     try:
-        engine = create_engine(db_url)
+        # Configuration avec pool_pre_ping pour résilience des connexions
+        engine = create_engine(
+            db_url,
+            echo=echo,
+            pool_pre_ping=True if not db_url.startswith("sqlite") else False,
+        )
         # Tester la connexion
-        with engine.connect() as connection:
-            print("Connexion à la base de données PostgreSQL réussie.")
-        return engine
+        with engine.connect():
+            pass
+        _engine = engine
+        _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
+        return _engine
     except Exception as e:
-        print(f"Erreur de connexion à la base de données: {e}")
-        return None
+        logger.warning("Connexion PostgreSQL impossible (%s). Repli sur SQLite local en mémoire.", e)
+        # Fallback local SQLite en mémoire pour développement sans Docker
+        fallback_url = "sqlite:///hydropilot_local.db"
+        engine = create_engine(fallback_url, echo=echo)
+        _engine = engine
+        _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
+        return _engine
+
+
+def get_session_factory(engine: Optional[Engine] = None) -> sessionmaker:
+    """Retourne la factory de session SQLAlchemy."""
+    global _session_factory
+    if _session_factory is None or engine is not None:
+        eng = engine or get_db_engine()
+        _session_factory = sessionmaker(bind=eng, expire_on_commit=False)
+    return _session_factory
+
+
+@contextmanager
+def get_db_session(engine: Optional[Engine] = None) -> Generator[Session, None, None]:
+    """Fournit un gestionnaire de contexte transactionnel pour les sessions."""
+    factory = get_session_factory(engine)
+    session: Session = factory()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def init_db(engine: Optional[Engine] = None) -> None:
+    """Crée toutes les tables définies dans Base si elles n'existent pas encore."""
+    eng = engine or get_db_engine()
+    Base.metadata.create_all(bind=eng)
+    logger.info("Schéma de base de données synchronisé.")
+
 
 def write_kpis_to_db(df: pd.DataFrame, table_name: str = "simulation_kpis"):
     """
-    Écrit un DataFrame pandas dans une table de la base de données PostgreSQL.
-    
-    La table sera créée si elle n'existe pas. Les données seront ajoutées.
-
-    Args:
-        df (pd.DataFrame): Le DataFrame contenant les KPIs à enregistrer.
-        table_name (str): Le nom de la table de destination.
+    Écrit un DataFrame pandas dans une table de la base de données (rétro-compatibilité).
     """
     if df.empty:
-        print("Le DataFrame de KPIs est vide, rien à enregistrer.")
+        logger.info("Le DataFrame de KPIs est vide, rien à enregistrer.")
         return
 
     engine = get_db_engine()
-    if engine is None:
-        print("Moteur de base de données non disponible, l'enregistrement des KPIs est annulé.")
-        return
-
     try:
-        # Convertir les colonnes contenant des listes ou des dictionnaires en chaînes JSON
         for col in df.columns:
             if df[col].apply(lambda x: isinstance(x, (dict, list))).any():
                 df[col] = df[col].apply(lambda x: json.dumps(x) if isinstance(x, (dict, list)) else x)
 
-        print(f"Écriture de {len(df)} ligne(s) de KPIs dans la table '{table_name}'...")
-        df.to_sql(table_name, engine, if_exists='append', index=False)
-        print("KPIs enregistrés avec succès dans la base de données.")
+        df.to_sql(table_name, engine, if_exists="append", index=False)
+        logger.info("KPIs enregistrés avec succès dans la table '%s'.", table_name)
     except Exception as e:
-        print(f"Erreur lors de l'écriture des KPIs dans la base de données: {e}")
-
+        logger.error("Erreur lors de l'écriture des KPIs dans la base de données : %s", e)
