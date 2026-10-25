@@ -74,6 +74,16 @@ def test_execute_simulation_task_success(tasks_db):
         assert info["status"] == "completed"
         assert info["progress"] == 100
 
+        # Vérifier l'enregistrement dans la table simulations
+        from sqlalchemy import select
+        from core.models import Simulation
+        sim_record = session.execute(
+            select(Simulation).where(Simulation.project_id == proj.id)
+        ).scalar_one_or_none()
+        assert sim_record is not None
+        assert sim_record.status == "completed"
+        assert sim_record.summary_kpis["pression_moyenne"] == 35.2
+
 
 def test_execute_simulation_task_failure(tasks_db):
     session, org, proj = tasks_db

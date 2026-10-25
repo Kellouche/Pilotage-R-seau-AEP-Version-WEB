@@ -2174,6 +2174,37 @@ def _register_routes_on(app):
             return jsonify({'success': False, 'error': f"Impossible d'annuler le job {job_id} (introuvable ou déjà terminé)"}), 400
         return jsonify({'success': True, 'message': f'Job {job_id} annulé avec succès'})
 
+    @app.route('/api/projects/<project_id>/simulations')
+    def api_list_project_simulations(project_id):
+        """Endpoint JSON listant l'historique des simulations d'un projet."""
+        from sqlalchemy import select, desc
+        from core.database import get_db_session
+        from core.models import Simulation, Project
+
+        limit = request.args.get('limit', 20, type=int)
+        with get_db_session() as session:
+            sims = session.execute(
+                select(Simulation)
+                .join(Project, Project.id == Simulation.project_id)
+                .where((Project.slug == project_id) | (Project.id == project_id))
+                .order_by(desc(Simulation.created_at))
+                .limit(limit)
+            ).scalars().all()
+
+            sims_data = [
+                {
+                    'id': s.id,
+                    'scenario_name': s.scenario_name,
+                    'variant_key': s.variant_key,
+                    'status': s.status,
+                    'summary_kpis': s.summary_kpis,
+                    'execution_time_seconds': s.execution_time_seconds,
+                    'created_at': s.created_at.isoformat() if s.created_at else None,
+                }
+                for s in sims
+            ]
+            return jsonify({'success': True, 'project_id': project_id, 'simulations': sims_data})
+
 
 _register_routes_on(bp_workflow)
 

@@ -89,6 +89,29 @@ def execute_simulation_task(
             result_payload=summary_kpis,
             project_slug=project_id,
         )
+
+        # Enregistrement dans l'historique des simulations de la base multi-tenant
+        try:
+            from sqlalchemy import select
+            from core.database import get_db_session
+            from core.models import Simulation, Project
+            with get_db_session() as db_session:
+                proj = db_session.execute(
+                    select(Project).where((Project.slug == project_id) | (Project.id == project_id))
+                ).scalar_one_or_none()
+                if proj:
+                    sim_record = Simulation(
+                        project_id=proj.id,
+                        scenario_name=scenario or "normal",
+                        status="completed",
+                        summary_kpis=summary_kpis.get("kpis_summary", {}),
+                    )
+                    db_session.add(sim_record)
+                    db_session.commit()
+                    logger.info("Simulation enregistrée en base (id=%s, projet=%s)", sim_record.id, proj.slug)
+        except Exception as se:
+            logger.warning("Enregistrement Simulation DB non bloquant : %s", se)
+
         logger.info("Simulation terminée pour job_id=%s (projet=%s)", job_id, project_id)
         return summary_kpis
 
