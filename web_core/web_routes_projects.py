@@ -17,6 +17,9 @@ from core.results_manager import load_results, ResultsNotFoundError
 bp_projects = Blueprint('projects', __name__)
 
 
+from werkzeug.utils import secure_filename
+from core.inp_parser import parse_inp_file
+
 @bp_projects.route('/upload', methods=['POST'])
 def upload_file():
     """Upload et création d'un projet avec carte réseau initiale."""
@@ -24,34 +27,49 @@ def upload_file():
         return jsonify({'error': 'Aucun fichier sélectionné'}), 400
 
     file = request.files['file']
-    if file.filename == '':
+    if not file or not file.filename:
         return jsonify({'error': 'Aucun fichier sélectionné'}), 400
 
-    if not file.filename.endswith('.inp'):
-        return jsonify({'error': 'Veuillez sélectionner un fichier .inp'}), 400
+    orig_filename = file.filename
+    clean_filename = secure_filename(orig_filename)
+    if not clean_filename.lower().endswith('.inp'):
+        return jsonify({'error': 'Format invalide. Seuls les fichiers de modélisation EPANET (.inp) sont acceptés.'}), 400
 
-    raw_project_name = request.form.get('project_name') or Path(file.filename).stem
+    raw_project_name = request.form.get('project_name', '').strip() or Path(clean_filename).stem
     upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
-    temp_path = os.path.join(upload_folder, file.filename)
+    temp_path = os.path.join(upload_folder, clean_filename)
 
     try:
         file.save(temp_path)
-    except Exception as e:
-        return jsonify({'error': f'Erreur lors de la sauvegarde du fichier: {str(e)}'}), 500
 
-    try:
+        # Validation de syntaxe EPANET (.inp)
+        try:
+            nodes, links, coords = parse_inp_file(temp_path)
+            if not nodes and not links:
+                return jsonify({'error': 'Le fichier .inp ne contient aucun composant réseau valide (nœuds/conduites).'}), 400
+        except Exception as pe:
+            return jsonify({'error': f'Le fichier .inp est invalide ou corrompu : {str(pe)}'}), 400
+
         project_dir = create_project(raw_project_name, temp_path)
         project_id = project_dir.name
         return jsonify({
             'success': True,
             'project_id': project_id,
             'project_name': raw_project_name,
-            'filename': file.filename
+            'filename': clean_filename,
+            'nodes_count': len(nodes),
+            'links_count': len(links),
         })
     except FileExistsError as e:
         return jsonify({'error': str(e)}), 409
     except Exception as e:
         return jsonify({'error': f'Erreur lors de la création du projet: {str(e)}'}), 500
+    finally:
+        if os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception:
+                pass
 
 
 @bp_projects.route('/delete_project/<project_id>', methods=['DELETE'])

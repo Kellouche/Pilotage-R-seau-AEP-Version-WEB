@@ -17,16 +17,10 @@ bp_outputs = Blueprint('outputs', __name__)
 def serve_curve(project_id, filename):
     """Servir les fichiers de courbes générés."""
     try:
-        project_path = f'projects/{project_id}'
-        curves_dir = f'{project_path}/outputs/courbes/pression_vitesse'
-        file_path = f'{curves_dir}/{filename}'
-
-        if os.path.exists(file_path):
-            return send_file(file_path)
-        return "Fichier non trouvé", 404
-
+        curves_dir = os.path.abspath(f'projects/{project_id}/outputs/courbes/pression_vitesse')
+        return send_from_directory(curves_dir, filename)
     except Exception as e:
-        return str(e), 500
+        return str(e), 404
 
 
 @bp_outputs.route('/download_curves/<project_id>')
@@ -93,15 +87,10 @@ def download_maps(project_id):
 def serve_project_outputs(project_id, filename):
     """Servir les fichiers de outputs d'un projet (cartes, courbes, etc.)."""
     try:
-        project_path = f'projects/{project_id}'
-        file_path = f'{project_path}/outputs/{filename}'
-
-        if os.path.exists(file_path):
-            return send_file(file_path)
-        return "Fichier non trouvé", 404
-
+        outputs_dir = os.path.abspath(f'projects/{project_id}/outputs')
+        return send_from_directory(outputs_dir, filename)
     except Exception as e:
-        return str(e), 500
+        return str(e), 404
 
 
 @bp_outputs.route('/outputs/<project_id>/<path:filename>')
