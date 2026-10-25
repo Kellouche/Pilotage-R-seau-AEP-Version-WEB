@@ -10,7 +10,7 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, Response
 
-from core.results_manager import load_results, RESULTS_CORE_FILE
+from core.results_manager import load_results, ResultsNotFoundError, RESULTS_CORE_FILE
 
 bp_export = Blueprint('export', __name__)
 
@@ -323,7 +323,10 @@ def generate_all_high_res(project_id):
         project_path = f'projects/{project_id}'
         results_path = Path(project_path)
 
-        results = load_results(results_path, load_export=True)
+        try:
+            results = load_results(results_path, load_export=True)
+        except ResultsNotFoundError:
+            return jsonify({'success': False, 'error': 'Results not found'}), 404
 
         sim_snapshot = results.get('simulation', {})
 

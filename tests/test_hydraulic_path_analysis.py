@@ -25,6 +25,8 @@ class TestHydraulicPathAnalysis(unittest.TestCase):
             
             # Configuration des mocks
             mock_wn = Mock()
+            mock_wn.getNodeNameID.return_value = []
+            mock_wn.getNodeElevations.return_value = []
             mock_charger.return_value = mock_wn
             mock_build_topo.return_value = ({}, {})
             mock_extract_props.return_value = {}
@@ -65,6 +67,8 @@ class TestHydraulicPathAnalysis(unittest.TestCase):
             
             # Configuration des mocks
             mock_wn = Mock()
+            mock_wn.getNodeNameID.return_value = []
+            mock_wn.getNodeElevations.return_value = []
             mock_charger.return_value = mock_wn
             mock_build_topo.return_value = ({}, {})
             mock_extract_props.return_value = {}

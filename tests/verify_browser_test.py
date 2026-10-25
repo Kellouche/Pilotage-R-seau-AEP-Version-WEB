@@ -14,12 +14,37 @@ import os
 import json
 from pathlib import Path
 
+import pytest
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app import app
 
 PROJECT_ID = "SC2026-Base"
 CSV_STEM = "pressure_time_series"
+
+
+def _fetch_csv_data():
+    """Effectue la requête d'export CSV pour tests."""
+    file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
+    with app.test_client() as client:
+        resp = client.post(
+            f"/export_csv/{PROJECT_ID}",
+            json={"file_path": file_path},
+            content_type="application/json"
+        )
+        assert resp.status_code == 200, f"export_csv a retourne {resp.status_code}"
+        content_type = resp.content_type or ""
+        assert "text/csv" in content_type, f"Mauvais content-type: {content_type}"
+        csv_data = resp.data.decode("utf-8", errors="replace")
+        assert len(csv_data) > 0, "CSV vide"
+        return csv_data
+
+
+@pytest.fixture
+def csv_data():
+    """Fixture pytest fournissant le contenu CSV exporté."""
+    return _fetch_csv_data()
 
 
 def test_home_page():
@@ -29,8 +54,6 @@ def test_home_page():
         assert resp.status_code == 200, f"Page d'accueil inaccessible: {resp.status_code}"
         html = resp.data.decode("utf-8", errors="replace")
         assert len(html) > 100, "Page d'accueil vide"
-        print(f"  [OK] Page d'accueil chargee ({len(html)} octets)")
-        return True
 
 
 def test_projects_list():
@@ -40,8 +63,6 @@ def test_projects_list():
         assert resp.status_code == 200, f"Page projets inaccessible: {resp.status_code}"
         html = resp.data.decode("utf-8", errors="replace")
         assert PROJECT_ID in html, f"Projet {PROJECT_ID} non trouve dans la liste"
-        print(f"  [OK] Page projets accessible, {PROJECT_ID} present")
-        return True
 
 
 def test_load_project():
@@ -54,8 +75,6 @@ def test_load_project():
         results = data.get("results", {})
         sim = results.get("simulation", {})
         assert sim, "Pas de donnees de simulation dans les resultats"
-        print(f"  [OK] Projet {PROJECT_ID} charge avec {len(sim)} cles simulation")
-        return True
 
 
 def test_network_data():
@@ -66,10 +85,6 @@ def test_network_data():
         data = resp.get_json()
         assert "nodes" in data, "Pas de noeuds dans network_data"
         assert "links" in data, "Pas de liens dans network_data"
-        stats = data.get("stats", {})
-        print(f"  [OK] Reseau: {stats.get('total_nodes', '?')} noeuds, "
-              f"{stats.get('pipes', '?')} conduites")
-        return True
 
 
 def test_outputs_list():
@@ -79,8 +94,7 @@ def test_outputs_list():
         assert resp.status_code == 200, f"outputs_list inaccessible: {resp.status_code}"
         data = resp.get_json()
         total = sum(len(v) for k, v in data.items() if isinstance(v, list))
-        print(f"  [OK] Outputs: {total} fichiers au total")
-        return True
+        assert total > 0, "Aucun output trouvé"
 
 
 def test_outputs_viewer_page():
@@ -91,39 +105,20 @@ def test_outputs_viewer_page():
         html = resp.data.decode("utf-8", errors="replace")
         assert "exportToCsv" in html or "export_csv" in html or "CSV" in html, \
             "Bouton CSV non trouve dans la page"
-        print(f"  [OK] Page outputs_viewer chargee ({len(html)} octets)")
-        return True
 
 
 def test_export_csv_api():
     """Teste l'export CSV via l'endpoint API (simulation du clic bouton)."""
-    file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
-    with app.test_client() as client:
-        resp = client.post(
-            f"/export_csv/{PROJECT_ID}",
-            json={"file_path": file_path},
-            content_type="application/json"
-        )
-        assert resp.status_code == 200, f"export_csv a retourne {resp.status_code}"
-        content_type = resp.content_type or ""
-        assert "text/csv" in content_type, \
-            f"Mauvais content-type: {content_type}"
+    csv_data = _fetch_csv_data()
+    lines = csv_data.strip().split("\n")
+    assert len(lines) > 1, f"Pas assez de lignes: {len(lines)}"
 
-        csv_data = resp.data.decode("utf-8", errors="replace")
-        assert len(csv_data) > 0, "CSV vide"
-        lines = csv_data.strip().split("\n")
-        assert len(lines) > 1, f"Pas assez de lignes: {len(lines)}"
+    header = lines[0]
+    assert "Heure" in header, f"Header invalide: {header}"
 
-        header = lines[0]
-        assert "Heure" in header, f"Header invalide: {header}"
-
-        # Sauvegarder pour verification manuelle
-        out_path = Path(__file__).parent / f"exported_{CSV_STEM}.csv"
-        out_path.write_text(csv_data, encoding="utf-8")
-
-        print(f"  [OK] Export CSV reussi: {len(lines)} lignes, "
-              f"sauvegarde dans {out_path.name}")
-        return csv_data
+    # Sauvegarder pour verification manuelle
+    out_path = Path(__file__).parent / f"exported_{CSV_STEM}.csv"
+    out_path.write_text(csv_data, encoding="utf-8")
 
 
 def test_csv_content(csv_data):
@@ -149,10 +144,6 @@ def test_csv_content(csv_data):
                     pass
 
     assert numeric_count > 0, "Aucune valeur numerique trouvee dans le CSV"
-    print(f"  [OK] Contenu CSV valide: {len(cols)} colonnes, "
-          f"{len(data_lines)} lignes de donnees, "
-          f"{numeric_count} valeurs numeriques verifiees")
-    return True
 
 
 def run_all():
@@ -173,11 +164,10 @@ def run_all():
         ("Page outputs viewer", test_outputs_viewer_page),
     ]
 
-    csv_data = None
     for name, fn in tests:
         print(f"[TEST] {name}...")
         try:
-            result = fn()
+            fn()
             results[name] = "OK"
         except Exception as e:
             print(f"  [ECHEC] {e}")
@@ -185,8 +175,10 @@ def run_all():
 
     # Test export CSV specifique
     print(f"[TEST] Export CSV via API...")
+    csv_data = None
     try:
-        csv_data = test_export_csv_api()
+        test_export_csv_api()
+        csv_data = _fetch_csv_data()
         results["Export CSV API"] = "OK"
     except Exception as e:
         print(f"  [ECHEC] {e}")

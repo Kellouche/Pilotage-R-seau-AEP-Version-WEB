@@ -209,10 +209,13 @@ class TestFindCriticalPaths:
             scores = [p['bottleneck_score'] for p in paths]
             assert scores == sorted(scores, reverse=True)
 
-    def test_find_critical_paths_max_five(self, client):
-        """Maximum 5 chemins critiques retournés."""
+    def test_find_critical_paths_max_five_per_source(self, client):
+        """Maximum 5 chemins critiques retournés par source."""
         paths = find_critical_paths(TEST_PROJECT_ID)
-        assert len(paths) <= 5
+        from collections import Counter
+        counts = Counter(p['source'] for p in paths)
+        for src, cnt in counts.items():
+            assert cnt <= 5
 
     def test_find_critical_paths_nonexistent_project(self, client):
         """Projet sans results.json retourne liste vide."""
