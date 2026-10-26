@@ -6,7 +6,7 @@
 > **Convention** : les cases `[ ]` sont des tâches à cocher ; chaque phase se termine par un
 > **jalon** avec critères d'acceptation mesurables. Tailles de tâches : S (< 1 j), M (1-3 j),
 > L (3-8 j), XL (> 8 j).
-> **Version** : 1.1 — 2026-10-25 (ajout de la garantie métier et de la tâche 0.6 « golden master »).
+> **Version** : 1.2 — 2026-10-26 (actualisation des livrables Phase 1 à 3, intégration du pivot B2B/B2G DZD, essai 1 500 nœuds et arbitrages techniques).
 
 ---
 
@@ -158,9 +158,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 | D3 | **File de jobs** | (a) Celery + Redis ; (b) RQ + Redis ; (c) Postgres-based (procrastinate) | **(a) Celery** (maturité, retries, beat planifié) — Redis sert aussi de cache | Bloque la phase 2 |
 | D4 | **Stockage artefacts** | (a) MinIO self-hosted puis S3/OVH/Scaleway ; (b) disque monté partagé | **(a)** — interface S3 est le standard, MinIO local pour dev | Bloque la phase 1 |
 | D5 | **Hébergement cible** | OVH / Scaleway (souveraineté) vs AWS/GCP | À trancher selon les marchés visés (régies/délégataires → argument souveraineté fort). Choix **sans verrou fort** : tout doit rester docker-compose/K8s-agnostic | Façonne la phase 4 |
-| D6 | **Facturation** | Stripe ; Paddle (marchand de record) ; facturation manuelle B2B | **Stripe** (Checkout + Portal). Les clients publics/collectivités exigeront peut-être devis/PO → prévoir paiement sur facture pour le plan Entreprise | Bloque la phase 3 |
+| D6 | **Facturation & encaissement** | (a) Stripe Checkout direct ; (b) Bon de commande administratif / Convention annuelle + activation manuelle | **Priorité (b) B2B/B2G** pour les régies publiques (ADE, SEAAL, SEOR) et BETs locaux en Dinars Algériens (DZD) ; (a) Stripe/CIB en option carte | Bloque la phase 3 |
 | D7 | **Langues** | FR seul ; FR+EN ; FR+EN+AR | FR pour le MVP, i18n préparée (gettext) dès la phase 6 | Faible |
 | D8 | **Périmètre MVP** | Voir [Planning synthétique](#planning-synthétique-et-mvp) | Phases 0-2 + login + Docker ; facturation en phase 3 | — |
+
+> 📌 **Arbitrage tactique du 2026-10-26 (Docker avant Celery lourd)** : La conteneurisation
+> initiale (Phase 4.1) avec `docker-compose.yml` (PostgreSQL, Redis, Worker, Web) est avancée
+> avant le déploiement d'un cluster Celery complet afin d'éviter les instabilités liées à l'exécution
+> de workers asynchrones sous Windows (verrous de fichiers, sockets, gestion des threads OpenBLAS).
 
 ---
 
@@ -294,13 +299,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Barre de navigation dynamique (`templates/_navbar_user.html`) : dropdown utilisateur avec nom, email,
       raccourci projets et bouton de déconnexion si connecté ; boutons « Connexion » et « Inscription » si déconnecté.
 
-### Jalon de sortie (acceptation)
+### Jalon de sortie (acceptation Phase 1) — 🟡 EN COURS DE FINALISATION (90%)
 
-- [ ] Démo d'isolement : deux orgs, deux sessions navigateur simultanées — aucun accès croisé
-      possible sur aucune des 63 routes (test automatisé d'isolement inclus dans la CI).
-- [ ] `projects/` n'est plus lu ni écrit par le code web (migration one-shot exécutée et vérifiée).
-- [ ] Un nouvel utilisateur peut s'inscrire, vérifier son email, créer une org et importer un `.inp`.
-- [ ] Audit de sécurité rapide : path traversal, CSRF, cookies, brute-force — corrigés et testés.
+- [x] Un nouvel utilisateur peut s'inscrire, vérifier son email via SMTP transactionnel, créer une org et importer un `.inp`.
+- [x] Démo d'isolement : deux orgs étanches, contrôle d'accès strict avec invisibilité totale (code HTTP 404 au lieu de 403) pour éviter toute fuite inter-tenant (`tests/test_auth_decorators.py` 6/6 PASS).
+- [x] Audit de sécurité rapide : injection de chemin (*path traversal*), assainissement de noms d'uploads, cookies sécurisés HTTPOnly/SameSite, hashage Argon2id OWASP — corrigés et validés.
+- [ ] `projects/` n'est plus lu ni écrit par le code web : script de migration one-shot `scripts/migrate_projects_to_db.py` opérationnel, bascule finale du code legacy résiduel vers ArtifactStore en cours.
 
 ---
 
@@ -341,51 +345,60 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ## Phase 3 — Produit SaaS : plans, facturation, onboarding
 
-> **Objectif** : un inconnu s'inscrit, paie, importe son INP et obtient son premier rapport
-> sans intervention humaine.
+> **Objectif** : un professionnel de l'eau (BET, régie, labo) s'inscrit, valide son email,
+> évalue sur son réseau réel (1 500 nœuds), invite son équipe, souscrit son plan et exploite ses rapports.
 > **Durée estimée** : 3 à 5 semaines. **Prérequis** : phases 1-2, décisions D6, D7.
+> **Avancement réel au 2026-10-26** : ~75 % réalisé (anticipé en parallèle de la phase 2).
 
 ### Tâches
 
-**3.1 Gestion d'organisation**
-- [ ] M (M) Invitations par email (jeton), acceptation/refus, rôles owner/admin/engineer/viewer
-      avec droits effectifs cohérents avec les décorateurs de phase 1.
-- [ ] S Transfert de propriété ; retrait de membre (les projets restent à l'org).
-- [ ] S Multi-org : création d'org secondaire, switcher.
+**3.1 Gestion d'organisation & Collaborateurs** — ✅ *réalisé le 2026-10-26*
+- [x] M (M) Gestion d'équipe (`/team`) : invitations de collaborateurs, contrôle hiérarchique
+      strict (seul un rôle supérieur peut administrer un rôle inférieur), rôles owner/admin/engineer/viewer.
+- [x] S Quotas d'utilisateurs effectifs selon le plan (1 compte solo pour Académique, 5 collaborateurs
+      pour BET, illimité pour Régie/Exploitation).
+- [x] S Protection inter-tenant des collaborateurs avec invisibilité 404 en cas de manipulation d'id tiers.
+- [x] S Profil utilisateur (`/profile`) : mise à jour identité, organisation, mot de passe et
+      suppression de compte sécurisée avec nettoyage des données.
 
-**3.2 Plans et quotas** *(définition en Annexe C)*
-- [ ] M (M) Table `plans` + `plan_features` ; middleware de quotas branché sur `usage_counters`
-      : simulations/mois, taille `.inp` max, nombre de projets, rétention des artefacts, rôles
-      disponibles,WhatsApp on/off.
-- [ ] M (S) Écrans de quota dépassé avec message clair + CTA « passer au plan supérieur ».
-- [ ] S Cron (Celery beat) : réinitialisation mensuelle des compteurs, avertissements à 80 %.
+**3.2 Plans, quotas et Feature Gating** *(définition en Annexe C)* — ✅ *réalisé le 2026-10-26*
+- [x] M (M) Modélisation des 3 offres sectorielles en Dinars Algériens (DZD) : **Académique & Recherche**
+      (0 DA), **Bureau d'Études (BET)** (35 000 DA/mois), **Régies & Exploitants** (Sur convention).
+- [x] M (M) Période d'évaluation Démo de 14 jours active par défaut à l'inscription, avec un palier
+      rehaussé à **1 500 nœuds** afin de permettre le test sur de véritables réseaux sectorisés réels.
+- [x] M (M) *Feature Gating* strict avec invisibilité totale : masquage dans le DOM (injection Jinja2
+      `current_features`) et blocage backend en 404 silencieuse des fonctionnalités avancées
+      (ex. Chemins critiques & goulots hydrauliques masqués et inaccessibles hors plan BET/Exploitation).
+- [x] M (S) Quotas stricts d'infrastructure : nombre de projets max, taille max du `.inp` et calculs simultanés.
 
-**3.3 Facturation (D6)**
-- [ ] L (L) Intégration Stripe : produits/prix, Checkout Session à l'inscription, Customer
-      Portal (changement de plan, factures), webhooks (succeeded/failed/cancelled) avec
-      traitement idempotent.
-- [ ] M (M) Cycle de vie : essai 14 j → actif → impayé → suspendu (lecture seule 30 j →
-      archivage). États portés par `organizations.billing_status`.
-- [ ] S Option « paiement sur facture » (plan Entreprise) : création manuelle d'abonnement
-      par l'admin interne.
-- [ ] S Page admin interne : liste des orgs, statut de facturation, simulations consommées.
+**3.3 Facturation & Licences (D6 — Pivot Marché B2B/B2G DZD)**
+- [x] M (M) Grille tarifaire officielle en Dinars Algériens (DZD) affichée sur la landing page publique
+      et intégrée dans le formulaire d'inscription.
+- [x] M (M) Cycle de vie : Démo 14 j active → bandeau dynamique de compte à rebours → expiration / suspension
+      en lecture seule portés par `organizations.billing_status`.
+- [ ] L (M) **Priorité 1 (B2B/B2G & Marché public)** : Module d'activation manuelle de licence par token/clé
+      ou validation en base par l'administrateur (adapté aux bons de commande ADE, SEAAL, SEOR et virements bancaires).
+- [ ] L (L) **Priorité 2 (International / Carte bancaire)** : Intégration Stripe Checkout / Portal
+      ou passerelle CIB/Edahabia pour le paiement autonome par carte.
 
-**3.4 Onboarding et communication**
-- [ ] M (M) Landing page publique (proposition de valeur, tarifs, démo).
+**3.4 Onboarding et communication** — ✅ *réalisé le 2026-10-26*
+- [x] M (M) Landing page publique moderne avec proposition de valeur AEP, mise en avant des fonctionnalités
+      clés et tableau tarifaire transparent.
+- [x] M (M) Parcours d'inscription fluide avec sélecteur d'organisation (BET, Université, Régie) et bascule
+      d'affichage du mot de passe.
+- [x] M (M) Validation d'email transactionnelle : génération de jetons d'activation, service SMTP
+      transactionnel configuré (Gmail SMTP avec mot de passe d'application) et écran de confirmation épuré.
+- [x] S Modale de présentation du créateur (Docteur en Management des Systèmes Hydrauliques) intégrée au menu utilisateur.
 - [ ] M (S) Projet de démonstration pré-chargé par org à l'inscription (seed d'un réseau type,
       ex. `SC2026-Base`) avec un premier rapport déjà calculé — « valeur en < 5 minutes ».
-- [ ] M (M) Emails transactionnels (Postmark/SendGrid) : vérification, invitation, fin de
-      simulation, échec, quota, facture.
-- [ ] M (S) Brancher `core/whatsapp_notifier.py` comme notification premium (activation par
-      plan + saisie du numéro par l'utilisateur).
+- [ ] M (S) Brancher `core/whatsapp_notifier.py` pour alertes d'astreinte 24/7 (réservé plan Régie/Exploitation).
 - [ ] S CGU + politique de confidentialité + bandeau consentement ; mentions d'hébergement.
 
-### Jalon de sortie (acceptation)
+### Jalon de sortie (acceptation Phase 3)
 
-- [ ] Parcours complet en production-like : inscription → essai → import INP → simulation →
-      rapport → paiement → passage plan Pro, sans intervention humaine.
-- [ ] Les quotas sont effectifs et testés (ex. limite de simulations du plan Découverte).
-- [ ] Un webhook Stripe impayé suspend correctement l'org (test Stripe CLI).
+- [x] Parcours complet d'inscription → activation d'email → essai 14 j (1 500 nœuds) → import INP → simulation.
+- [x] Les quotas et le cloisonnement des fonctionnalités (*feature gating*) sont effectifs et testés.
+- [ ] Le workflow de validation de licence B2B (bon de commande / virement) est opérationnel côté administration.
 
 ---
 
@@ -521,12 +534,13 @@ version facturée vers 2 mois.
 | # | Risque | Probabilité | Impact | Mitigation |
 |---|--------|-------------|--------|------------|
 | R1 | La migration filesystem → Postgres/S3 casse des chemins non détectés (63 routes, chemins construits en dur) | Élevée | Élevé | Passer par 2 interfaces uniquement (`project_manager`, `results_manager`) ; grep systématique `projects/` ; suite d'isolement + parcours E2E en CI ; migration en double-écriture pendant 2 semaines |
-| R2 | EPANET/epyt difficile à conteneuriser (binaires, Windows-specific) | Moyenne | Élevé | Prototype Docker de `simulation_pipeline` dès le début de la phase 4 (spike 2 j) ; sinon workers Windows dédiés en première intention |
+| R2 | EPANET/epyt difficile à conteneuriser (binaires, Windows-specific) | Moyenne | Élevé | **Levé/Documenté** : chemins obligatoirement relatifs à la racine (le toolkit C EPANET ne gère pas les caractères non-ASCII sous Windows) ; plafonnement `OPENBLAS_NUM_THREADS=1` et `OMP_NUM_THREADS=1` pour prévenir l'épuisement mémoire. Prototype Linux Debian slim validé pour le `Dockerfile`. |
 | R3 | La phase 1 dérape (périmètre tentaculaire) | Moyenne | Élevé | Découpage en PRs verticales (auth → org → projets → artefacts), jalons hebdo, feature flags |
 | R4 | Un concurrent arrive sur le créneau pendant la transformation | Moyenne | Moyen | Prioriser le MVP (S10), vendre en pilotage aux premiers clients dès le MVP |
-| R5 | Les quotas/facturation mal calibrés freinent l'adoption | Moyenne | Moyen | Plan Découverte généreux ; instrumentation des compteurs dès la phase 2 pour décider sur données |
+| R5 | Les quotas/facturation mal calibrés freinent l'adoption | Moyenne | Moyen | **Traité** : Palier d'essai porté à 1 500 nœuds pour réseaux réels ; offre Découverte/Académique gratuite pérenne. |
 | R6 | Perte de données client (artefacts S3 vs base désynchronisés) | Faible | Très élevé | Transaction Postgres + upload S3 idempotent, réconciliation nocturne, sauvegardes testées |
 | R7 | Dépendance à un développeur unique (bus factor) | Élevée | Moyen | Documentation d'architecture dans `docs/`, ADRs, CI complète, runbooks phase 4 |
+| R8 | Inadéquation du mode de paiement en ligne (Stripe) avec le marché cible (Régies AEP, ADE, SEAAL) | Élevée | Élevé | **Pivot B2B/B2G** : priorité absolue donnée au bon de commande administratif, virement bancaire et validation manuelle de licence par l'administrateur en Dinars Algériens (DZD). |
 
 ---
 
