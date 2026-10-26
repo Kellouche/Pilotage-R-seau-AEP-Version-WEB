@@ -3,9 +3,16 @@
         {% if current_org %}
             <span class="badge bg-light text-dark border px-2 py-1 me-2 shadow-sm d-flex align-items-center" title="Organisation active (Tenant)">
                 <i class="fas fa-building text-primary me-1"></i>
-                <span class="fw-semibold text-truncate" style="max-width: 180px;">{{ current_org.name }}</span>
+                <span class="fw-semibold text-truncate" style="max-width: 170px;">{{ current_org.name }}</span>
+                {% if current_org.billing_plan in ['bet', 'pro'] %}
+                    <span class="badge bg-primary ms-1" style="font-size: 0.65rem;" title="Profil Bureau d'Études">BET</span>
+                {% elif current_org.billing_plan in ['exploitation', 'entreprise'] %}
+                    <span class="badge bg-success ms-1" style="font-size: 0.65rem;" title="Profil Régie / Exploitation">Exploitation</span>
+                {% else %}
+                    <span class="badge bg-secondary ms-1" style="font-size: 0.65rem;" title="Profil Académique & Recherche">Recherche</span>
+                {% endif %}
                 {% if current_role %}
-                    <span class="badge bg-primary ms-1 text-uppercase" style="font-size: 0.65rem;">{{ current_role }}</span>
+                    <span class="badge bg-dark bg-opacity-75 ms-1 text-uppercase" style="font-size: 0.62rem;">{{ current_role }}</span>
                 {% endif %}
             </span>
         {% endif %}

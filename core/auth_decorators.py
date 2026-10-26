@@ -141,6 +141,45 @@ def require_org_member(min_role: str = "viewer") -> Callable:
     return decorator
 
 
+def require_feature(feature_name: str) -> Callable:
+    """
+    Décorateur vérifiant que le plan d'abonnement de l'organisation active autorise la fonctionnalité métier demandée.
+    (ex: 'can_use_energy_sonelgaz', 'can_use_critical_paths', 'can_use_whatsapp_alerts').
+    """
+    def decorator(view_func: Callable) -> Callable:
+        @wraps(view_func)
+        def decorated_view(*args: Any, **kwargs: Any):
+            actor, org, role = resolve_actor()
+            if not actor:
+                if _wants_json():
+                    return jsonify({"error": "Non authentifié."}), 401
+                return redirect(url_for("auth.login", next=request.full_path))
+
+            from core.quotas import check_feature_access
+            allowed, err_msg = check_feature_access(org, feature_name)
+            if not allowed:
+                logger.warning(
+                    "Tentative d'accès à une fonctionnalité non autorisée : org=%s plan=%s feature=%s",
+                    getattr(org, "id", "none"),
+                    getattr(org, "billing_plan", "none"),
+                    feature_name,
+                )
+                if _wants_json():
+                    return jsonify({"error": err_msg, "feature_locked": feature_name}), 403
+                return render_template(
+                    "errors/403_feature.html" if False else "login.html", # fallback simple ou abort
+                ), 403 if False else abort(403, description=err_msg)
+
+            g.actor = actor
+            g.current_org = org
+            g.current_role = role
+            return view_func(*args, **kwargs)
+
+        return decorated_view
+
+    return decorator
+
+
 def require_project_access(min_role: str = "viewer") -> Callable:
     """
     Décorateur de cloisonnement multi-tenant pour toutes les routes manipulant un projet.

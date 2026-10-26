@@ -96,26 +96,21 @@
         {% endwith %}
 
         <form method="POST" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="plan" value="{{ selected_plan or 'decouverte' }}">
+            <input type="hidden" name="plan" value="{{ selected_plan or 'education' }}">
 
-            {% if selected_plan == 'pro' %}
+            {% if selected_plan in ['bet', 'pro'] %}
                 <div class="alert alert-primary py-2 px-3 small d-flex align-items-center justify-content-between mb-3 shadow-sm border-0">
-                    <span><i class="fas fa-certificate text-primary me-1"></i> Formule : <strong>Professionnel (35 000 DA/mois)</strong></span>
+                    <span><i class="fas fa-drafting-compass text-primary me-1"></i> Formule : <strong>Bureau d'Études — BET (35 000 DA/mois)</strong></span>
                     <a href="/pricing" class="small text-primary text-decoration-underline">Changer</a>
                 </div>
-            {% elif selected_plan == 'entreprise' %}
-                <div class="alert alert-info py-2 px-3 small d-flex align-items-center justify-content-between mb-3 shadow-sm border-0">
-                    <span><i class="fas fa-building text-info me-1"></i> Formule : <strong>Entreprise & Régies Publiques</strong></span>
-                    <a href="/pricing" class="small text-info text-decoration-underline">Changer</a>
-                </div>
-            {% elif selected_plan == 'academique' %}
-                <div class="alert alert-secondary py-2 px-3 small d-flex align-items-center justify-content-between mb-3 shadow-sm border-0">
-                    <span><i class="fas fa-graduation-cap me-1"></i> Formule : <strong>Académique (8 000 DA/an)</strong></span>
-                    <a href="/pricing" class="small text-secondary text-decoration-underline">Changer</a>
+            {% elif selected_plan in ['exploitation', 'entreprise'] %}
+                <div class="alert alert-success py-2 px-3 small d-flex align-items-center justify-content-between mb-3 shadow-sm border-0">
+                    <span><i class="fas fa-water text-success me-1"></i> Formule : <strong>Régies & Exploitants AEP (Sur Consultation)</strong></span>
+                    <a href="/pricing" class="small text-success text-decoration-underline">Changer</a>
                 </div>
             {% else %}
                 <div class="alert alert-light border py-2 px-3 small d-flex align-items-center justify-content-between mb-3">
-                    <span><i class="fas fa-check-circle text-success me-1"></i> Formule : <strong>Découverte (Gratuit - 0 DA)</strong></span>
+                    <span><i class="fas fa-graduation-cap text-secondary me-1"></i> Formule : <strong>Académique & Recherche (Gratuit - 0 DA)</strong></span>
                     <a href="/pricing" class="small text-muted text-decoration-underline">Voir les offres</a>
                 </div>
             {% endif %}

@@ -1,57 +1,95 @@
-# Grille Tarifaire & Définition des Plans — HydroPilot SaaS
+# Grille Tarifaire & Définition Métier des Plans — HydroPilot SaaS
 
-> **Version** : 1.0 (Phase 0.5 — cadrage initial)  
+> **Version** : 2.0 (Refonte métier AEP & segmentation par la valeur d'exploitation)  
 > **Date** : Octobre 2026  
-> **Cible de mise en œuvre** : Phase 3 (Monétisation & Facturation Stripe)  
+> **Cible de mise en œuvre** : Phase 3 (Monétisation, Feature Gating & Quotas)  
+> **Zone monétaire principale** : Dinars Algériens (DZD) pour le marché national
 
 ---
 
-## 1. Vue d'Ensemble des Niveaux de Service
+## 1. Principes Directeurs de la Segmentation
 
-HydroPilot adopte un modèle d'abonnement SaaS B2B basé sur la valeur métier apportée et la capacité de calcul consommée :
+HydroPilot n'adopte pas une tarification purement informatique basée sur des volumes de calcul, mais une **segmentation rigoureuse par finalité métier** :
 
-| Critères / Plans | **Découverte (Freemium)** | **Professionnel (Pro)** | **Entreprise (Sur Mesure)** |
+1. **L'Étudiant ou le Chercheur** recherche la validation des lois physiques (Hazen-Williams, Darcy-Weisbach) et l'extraction de séries temporelles brutes pour ses travaux de recherche ou travaux pratiques. Il n'a aucun réseau physique sous pression ni livrable contractuel.
+2. **Le Bureau d'Études (BET)** vend une prestation d'ingénierie intellectuelle : dimensionnement de réseaux neufs, réhabilitation, calcul du diamètre économique, scénario de défense incendie et remise d'un rapport officiel certifié pour la DRE ou le maître d'ouvrage. Il n'a pas de facture d'électricité Sonelgaz à payer ni d'équipes d'astreinte de nuit.
+3. **L'Exploitant de Réseau ou la Régie (ADE, SEAAL, SEOR, régies communales)** gère l'outil industriel 24h/24 : il subit la facture énergétique des stations de refoulement, doit moduler le pompage pendant les 4 heures de pointe Sonelgaz, gérer les fuites de sectorisation (DMA) et alerter en direct ses équipes d'astreinte en cas de casse.
+
+---
+
+## 2. Matrice Comparative des Niveaux de Service
+
+| Critères & Droits | **1. Académique & Recherche** | **2. Bureau d'Études (BET)** | **3. Régies & Exploitants** |
 |---|---|---|---|
-| **Tarif indicatif** | **0 € / mois** | **79 € HT / mois** (ou 790 € / an) | **Sur devis** (dès 490 € HT / mois) |
-| **Période d'essai** | Permanente | 14 jours d'essai gratuit | POC dédié avec accompagnement |
-| **Public cible** | Découverte, étudiants, indépendants | PME d'ingénierie, exploitants de régies moyennes | Grands délégataires, métropoles, grands bureaux d'études |
-| **Organisations incluses** | 1 organisation | 1 organisation | Multi-filiales / Multi-régies |
-| **Comptes utilisateurs** | 2 utilisateurs (1 admin, 1 viewer) | 10 utilisateurs (rôles granulaires) | Illimité avec SSO / SAML (option) |
-| **Projets actifs simultanés** | 1 projet | Illimité | Illimité |
-| **Simulations mensuelles** | 10 simulations | 200 simulations incluses | Volume contractuel sur mesure |
-| **Taille max du fichier `.inp`** | 1 Mo (~500 nœuds) | 16 Mo (~20 000 nœuds) | Dédié / Sans limite technique stricte |
-| **Rétention des artefacts (S3)** | 30 jours | 12 mois | Durée personnalisable (1 à 10 ans) |
-| **Export haute résolution** | Standard (100 DPI) | Haute résolution (300 DPI) | Haute résolution + gabarits sur mesure |
-| **Notifications WhatsApp / Email** | Email basique | Email + Alertes WhatsApp | Email + WhatsApp + Webhooks custom |
-| **API Publique REST** | — | Accès en lecture (rapports/résultats) | Accès complet (lecture + déclenchement de calculs) |
-| **Support & SLA** | Forum / Communauté | Support email prioritaire (< 48h ouvrées) | SLA contractuel garanti (< 4h) + CSM dédié |
-| **Mode d'hébergement** | Cloud partagé | Cloud partagé (Union Européenne) | Cloud dédié ou on-premise souverain |
+| **Cible professionnelle** | Universités, labos de recherche, étudiants AEP | Cabinets d'ingénierie, BET hydraulique, consultants | ADE (Unités), SEAAL, SEOR, SEACO, Régies |
+| **Tarif d'accès** | **0 DZD / mois** (Gratuit permanent) | **35 000 DZD / mois** (ou 350 000 DZD / an) | **Sur consultation / Convention annuelle** |
+| **Mode de commande** | Inscription directe en ligne | Souscription mensuelle ou virement annuel | Marché public, bon de commande, convention cadre |
+| **Comptes utilisateurs** | 1 compte chercheur | 5 comptes ingénieurs d'études | Multi-comptes illimité par agence/direction |
+| **Projets actifs** | Jusqu'à 3 projets d'études | 25 projets actifs simultanés | Projets illimités |
+| **Plafond nœuds par réseau** | 150 nœuds | 1 500 nœuds | Illimité (plusieurs dizaines de milliers de nœuds) |
+| **Simulations simultanées** | 1 calcul à la fois | 3 calculs simultanés | Illimité avec file prioritaire dédiée |
+| **Moteur EPANET de base** | Inclus | Inclus | Inclus |
+| **Export séries brutes (CSV/XLS)**| Inclus | Inclus | Inclus |
+| **Filigrane des rapports** | *"Usage Pédagogique — Non contractuel"* | Aucun (Logo du Bureau d'Études) | Aucun (Logo officiel de l'exploitant/régie) |
+| **Analyse Chemins Critiques** | ❌ Non inclus | Inclus | Inclus |
+| **Dimensionnement & Incendie** | ❌ Non inclus | Inclus | Inclus |
+| **Rapports d'ingénierie complets** | ❌ Non inclus | Inclus (PDF Haute Résolution) | Inclus |
+| **Optimisation énergétique Sonelgaz**| ❌ Exclu (Non pertinent) | ❌ Exclu (Non pertinent) | **Inclus en exclusivité** (Pointe/Pleine/Creuse) |
+| **Gestion sectorisation & pertes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** |
+| **Alertes astreinte WhatsApp** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Notification astreinte) |
+| **Scénarios de coupure & vannes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Impact usagers) |
+| **Support & Accompagnement** | Communauté / Documentation | Support technique par email (< 48h) | Accompagnement sur site, formation & SLA (< 4h) |
 
 ---
 
-## 2. Quotas et Politique d'Usage Raisonnable (Fair-Use)
+## 3. Matrice Technique des Droits (Feature Gating)
 
-### 2.1 Calcul et Temps CPU
-- Les simulations hydrauliques EPANET s'exécutent en arrière-plan via des files de tâches distribuées (Celery/Redis).
-- Chaque calcul sur le plan **Pro** est plafonné à 10 minutes d'exécution continue par simulation (largement suffisant pour 99,5% des réseaux AEP étendus de 24 à 168 heures).
-- Sur le plan **Entreprise**, des workers dédiés à haute performance mémoire/CPU sont alloués sans restriction de durée.
+Dans le moteur SaaS HydroPilot (`core/quotas.py`), chaque organisation est rattachée à un code de plan métier :
+- `education` (ou `academique`)
+- `bet` (ou `pro`)
+- `exploitation` (ou `entreprise`)
 
-### 2.2 Dépassement de Quota
-- Les utilisateurs du plan Pro atteignant 80% puis 100% de leur quota de simulations reçoivent une alerte par email.
-- Un pack additionnel de calculs (**Recharge 50 simulations : 25 € HT**) est activable en 1 clic dans l'interface de gestion sans interruption de service.
+Les fonctionnalités sont soumises aux drapeaux booléens suivants :
+
+```python
+PLAN_FEATURES = {
+    'education': {
+        'display_name': 'Académique & Recherche',
+        'can_use_critical_paths': False,
+        'can_use_energy_sonelgaz': False,
+        'can_use_whatsapp_alerts': False,
+        'official_reports': False,  # filigrane automatique
+        'max_nodes': 150,
+        'max_projects': 3,
+        'concurrent_simulations': 1,
+    },
+    'bet': {
+        'display_name': "Bureau d'Études (BET)",
+        'can_use_critical_paths': True,
+        'can_use_energy_sonelgaz': False,
+        'can_use_whatsapp_alerts': False,
+        'official_reports': True,
+        'max_nodes': 1500,
+        'max_projects': 25,
+        'concurrent_simulations': 3,
+    },
+    'exploitation': {
+        'display_name': 'Régies & Exploitants AEP',
+        'can_use_critical_paths': True,
+        'can_use_energy_sonelgaz': True,
+        'can_use_whatsapp_alerts': True,
+        'official_reports': True,
+        'max_nodes': None,
+        'max_projects': None,
+        'concurrent_simulations': None,
+    },
+}
+```
 
 ---
 
-## 3. Offre Spécifique Académique et Recherche
+## 4. Modalités de Règlement et Cadre Local Algérien
 
-Afin de soutenir l'enseignement supérieur et les travaux de recherche doctorale en hydraulique urbaine :
-- **Pack Recherche** : Équivalent aux fonctionnalités du plan **Pro**, accordé gratuitement ou à tarif préférentiel (19 € / mois) sur justificatif universitaire valide (adresse institutionnelle, labo de recherche).
-- Mention obligatoire de l'outil dans les publications scientifiques issues des travaux.
-
----
-
-## 4. Intégration Technique de la Facturation (Jalon Phase 3)
-
-1. **Fournisseur de paiement** : Stripe Billing (Abonnements récurrents, facturation SEPA / Carte bancaire B2B).
-2. **Facturation conforme** : Émission automatique de factures PDF avec TVA intracommunautaire et mentions légales.
-3. **Portail Client Stripe** : Permet au client de mettre à jour son moyen de paiement, télécharger ses factures et changer de plan en autonomie.
+1. **Plan Académique** : Validation sur email institutionnel universitaire (`.edu`, `.dz` ou certificat de scolarité).
+2. **Plan Bureau d'Études** : Règlement par virement bancaire interbancaire sur facture proforma ou paiement en ligne par carte CIB / Edahabia dès intégration du commutateur SATIM.
+3. **Plan Régies & Exploitants** : Établissement de conventions annuelles de service public ou contrats de maintenance selon les procédures de passation de marchés en vigueur.

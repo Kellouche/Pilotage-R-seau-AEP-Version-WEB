@@ -225,3 +225,52 @@ def test_upload_rejection_when_exceeding_nodes_quota(quota_env):
         assert "Quota dépassé" in data.get("error", "")
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def test_feature_access_matrix(quota_env):
+    """
+    Vérifie la stricte séparation métier :
+    - Éducation / Découverte n'a ni chemins critiques ni Sonelgaz ni WhatsApp
+    - Bureau d'Études (BET) a les chemins critiques et dimensionnement, mais PAS Sonelgaz ni WhatsApp
+    - Régies & Exploitation a l'exclusivité sur Sonelgaz et alertes WhatsApp terrain
+    """
+    from core.quotas import check_feature_access
+
+    with get_db_session() as session:
+        org_dec = session.get(Organization, quota_env["org_dec_id"])
+        org_pro = session.get(Organization, quota_env["org_pro_id"])
+        org_ent = session.get(Organization, quota_env["org_ent_id"])
+
+        # 1. Éducation / Découverte
+        allowed, msg = check_feature_access(org_dec, "can_use_critical_paths")
+        assert allowed is False
+        assert "réservée à la simulation" in msg
+
+        allowed, _ = check_feature_access(org_dec, "can_use_energy_sonelgaz")
+        assert allowed is False
+
+        allowed, _ = check_feature_access(org_dec, "can_use_whatsapp_alerts")
+        assert allowed is False
+
+        # 2. Bureau d'Études (BET / Pro)
+        allowed, _ = check_feature_access(org_pro, "can_use_critical_paths")
+        assert allowed is True
+
+        allowed, msg_energy = check_feature_access(org_pro, "can_use_energy_sonelgaz")
+        assert allowed is False
+        assert "réservé aux régies" in msg_energy
+
+        allowed, msg_wa = check_feature_access(org_pro, "can_use_whatsapp_alerts")
+        assert allowed is False
+        assert "réservé aux services d'astreinte" in msg_wa
+
+        # 3. Régies & Exploitation (Entreprise)
+        allowed, _ = check_feature_access(org_ent, "can_use_critical_paths")
+        assert allowed is True
+
+        allowed, _ = check_feature_access(org_ent, "can_use_energy_sonelgaz")
+        assert allowed is True
+
+        allowed, _ = check_feature_access(org_ent, "can_use_whatsapp_alerts")
+        assert allowed is True
+

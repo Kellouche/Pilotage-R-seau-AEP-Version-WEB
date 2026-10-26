@@ -84,9 +84,9 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("projects.list_projects"))
 
-    selected_plan = (request.form.get("plan") or request.args.get("plan") or "decouverte").strip().lower()
-    if selected_plan not in ("decouverte", "pro", "entreprise", "academique"):
-        selected_plan = "decouverte"
+    from core.quotas import normalize_plan_name
+    raw_plan = request.form.get("plan") or request.args.get("plan")
+    selected_plan = normalize_plan_name(raw_plan)
 
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()

@@ -46,9 +46,14 @@ def get_network_data(project_id):
         return jsonify({'error': f'Erreur parsing INP: {str(e)}'}), 500
 
 
+from core.auth_decorators import require_project_access, require_feature
+
+
 @bp_network.route('/get_critical_paths_data/<project_id>')
+@require_project_access(min_role='viewer')
+@require_feature('can_use_critical_paths')
 def get_critical_paths_data(project_id):
-    """Retourne les données pour cartographier les chemins critiques."""
+    """Retourne les données pour cartographier les chemins critiques (Réservé BET et Exploitation)."""
     try:
         data = build_critical_paths_geo(project_id)
         return jsonify({'success': True, 'paths': data})
@@ -57,8 +62,10 @@ def get_critical_paths_data(project_id):
 
 
 @bp_network.route('/get_critical_paths_list/<project_id>')
+@require_project_access(min_role='viewer')
+@require_feature('can_use_critical_paths')
 def get_critical_paths_list(project_id):
-    """Retourne la liste ordonnée des chemins critiques pour le sélecteur."""
+    """Retourne la liste ordonnée des chemins critiques pour le sélecteur (Réservé BET et Exploitation)."""
     try:
         items = build_critical_paths_list(project_id)
         return jsonify({'success': True, 'items': items})

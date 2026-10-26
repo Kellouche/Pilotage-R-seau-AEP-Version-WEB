@@ -227,52 +227,60 @@
         </div>
     </section>
 
-    <!-- Section 2 : Grille Tarifaire en Dinars Algériens (DA) -->
+    <!-- Section 2 : Grille Tarifaire Métier en Dinars Algériens (DA) -->
     <section class="container mb-5">
         <div class="text-center mb-4">
             <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-1 rounded-pill fw-bold text-uppercase mb-2">
-                Offres & Tarifs Locaux (Dinar Algérien — DA)
+                Offres Métier & Tarifs Locaux (Dinar Algérien — DA)
             </span>
-            <h2 class="h2 fw-bold text-dark">Choisissez la formule adaptée à votre structure</h2>
-            <p class="text-muted">Des offres modulaires adaptées aux régies publiques, bureaux d'études et universités.</p>
+            <h2 class="h2 fw-bold text-dark">Une tarification rigoureusement alignée sur vos objectifs métier</h2>
+            <p class="text-muted">Des fonctionnalités cloisonnées selon les responsabilités réelles : Recherche, Ingénierie ou Exploitation 24/7.</p>
         </div>
 
-        <div class="row g-4 align-items-stretch">
-            <!-- 1. Plan Découverte -->
-            <div class="col-lg-3 col-md-6">
+        <div class="row g-4 align-items-stretch justify-content-center">
+            <!-- 1. Profil Académique & Recherche -->
+            <div class="col-lg-4 col-md-6">
                 <div class="pricing-card">
                     <div>
-                        <h4 class="fw-bold text-dark mb-1">Découverte</h4>
-                        <p class="text-muted small mb-3">Pour tester la plateforme sur un secteur pilote.</p>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h4 class="fw-bold text-dark mb-0">Académique & Recherche</h4>
+                            <span class="badge bg-secondary">Éducation</span>
+                        </div>
+                        <p class="text-muted small mb-3">Étudiants, doctorants, universités et laboratoires de recherche hydraulique.</p>
                         <div class="mb-3">
                             <span class="price-tag">0</span>
                             <span class="price-currency">DA</span>
                             <span class="price-period">/ gratuit permanent</span>
                         </div>
+                        <div class="small text-muted mb-2">Accès sans engagement sur email universitaire</div>
                         <hr>
                         <ul class="feature-list">
+                            <li><i class="fas fa-check text-success"></i> <span>Moteur hydraulique <strong>EPANET complet</strong></span></li>
+                            <li><i class="fas fa-check text-success"></i> <span>Export des <strong>séries temporelles brutes</strong> (CSV/Excel)</span></li>
                             <li><i class="fas fa-check text-success"></i> <span>Réseaux jusqu'à <strong>150 nœuds</strong></span></li>
-                            <li><i class="fas fa-check text-success"></i> <span><strong>1 simulation</strong> active à la fois</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Diagnostic de pression de base</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Cartographie statique du réseau</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>1 utilisateur (Propriétaire)</span></li>
-                            <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Profils de pression haute résolution</span></li>
-                            <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Exports Word & PDF personnalisés</span></li>
+                            <li><i class="fas fa-check text-success"></i> <span>Diagnostic de pression théorique</span></li>
+                            <li><i class="fas fa-info-circle text-muted"></i> <span class="text-muted">Filigrane pédagogique imposé sur les rapports</span></li>
+                            <li class="text-muted"><i class="fas fa-times text-danger"></i> <span>Analyse des chemins critiques (Inactif)</span></li>
+                            <li class="text-muted"><i class="fas fa-times text-danger"></i> <span>Module Sonelgaz & pompage (Inactif)</span></li>
+                            <li class="text-muted"><i class="fas fa-times text-danger"></i> <span>Alertes WhatsApp astreinte (Inactif)</span></li>
                         </ul>
                     </div>
-                    <a href="{{ url_for('auth.register', plan='decouverte') }}" class="btn btn-outline-primary w-100 fw-semibold py-2">
-                        Démarrer Gratuitement
+                    <a href="{{ url_for('auth.register', plan='education') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
+                        Créer Espace Académique
                     </a>
                 </div>
             </div>
 
-            <!-- 2. Plan Professionnel (Mis en avant) -->
-            <div class="col-lg-3 col-md-6">
+            <!-- 2. Profil Bureau d'Études (BET / Ingénierie) - Recommandé -->
+            <div class="col-lg-4 col-md-6">
                 <div class="pricing-card featured">
-                    <div class="popular-badge">Recommandé BET</div>
+                    <div class="popular-badge">Recommandé Bureaux d'Études</div>
                     <div>
-                        <h4 class="fw-bold text-primary mb-1">Professionnel</h4>
-                        <p class="text-muted small mb-3">Bureaux d'études hydrauliques & Ingénieurs-conseils.</p>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h4 class="fw-bold text-primary mb-0">Bureau d'Études (BET)</h4>
+                            <span class="badge bg-primary">Ingénierie</span>
+                        </div>
+                        <p class="text-muted small mb-3">Cabinets d'ingénierie-conseil, concepteurs et bureaux d'études AEP.</p>
                         <div class="mb-3">
                             <span class="price-tag">35 000</span>
                             <span class="price-currency">DA</span>
@@ -281,75 +289,49 @@
                         <div class="small text-muted mb-2">ou <strong>350 000 DA / an</strong> (2 mois offerts)</div>
                         <hr>
                         <ul class="feature-list">
-                            <li><i class="fas fa-check text-primary"></i> <span>Réseaux jusqu'à <strong>1 500 nœuds</strong></span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span><strong>3 simulations</strong> simultanées</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Profils de pression dynamiques HD</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Analyse des branches critiques</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Audit énergétique du pompage</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Jusqu'à <strong>5 collaborateurs</strong> (Ingénieurs)</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Exports rapports Word, Excel & PDF</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Support technique prioritaire</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span><strong>Rapports d'ingénierie certifiés</strong> (Dossier DRE sans filigrane)</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Analyse avancée des <strong>chemins critiques</strong> & conduites limitantes</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Dimensionnement & scénarios <strong>défense incendie</strong></span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Réseaux jusqu'à <strong>1 500 nœuds</strong> (25 projets)</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Jusqu'à <strong>5 collaborateurs</strong> (Ingénieurs d'études)</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>3 simulations de réseaux en parallèle</span></li>
+                            <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Optimisation Sonelgaz (Réservé Exploitant)</span></li>
+                            <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Alertes WhatsApp astreinte (Réservé Exploitant)</span></li>
                         </ul>
                     </div>
-                    <a href="{{ url_for('auth.register', plan='pro') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
-                        Sélectionner l'offre Pro
+                    <a href="{{ url_for('auth.register', plan='bet') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
+                        Souscrire Offre Bureau d'Études
                     </a>
                 </div>
             </div>
 
-            <!-- 3. Plan Entreprise & Régies Publiques -->
-            <div class="col-lg-3 col-md-6">
+            <!-- 3. Profil Régies & Entreprises d'Exploitation AEP -->
+            <div class="col-lg-4 col-md-6">
                 <div class="pricing-card">
                     <div>
-                        <h4 class="fw-bold text-dark mb-1">Entreprise & Régies</h4>
-                        <p class="text-muted small mb-3">Régies de distribution (ADE, SEAAL), Concessionnaires.</p>
-                        <div class="mb-3">
-                            <span class="price-tag" style="font-size: 1.7rem;">Sur Devis</span>
-                            <div class="price-period">Bon de Commande / Convention</div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h4 class="fw-bold text-dark mb-0">Régies & Exploitants AEP</h4>
+                            <span class="badge bg-success">Exploitation 24/7</span>
                         </div>
-                        <div class="small text-muted mb-2">Indicatif à partir de <strong>120 000 DA / mois</strong></div>
+                        <p class="text-muted small mb-3">ADE (Unités & Directions), SEAAL, SEOR, SEACO et Régies communales.</p>
+                        <div class="mb-3">
+                            <span class="price-tag" style="font-size: 1.8rem;">Sur Consultation</span>
+                            <div class="price-period">Bon de Commande Public / Convention</div>
+                        </div>
+                        <div class="small text-muted mb-2">Tarification annuelle adaptée au périmètre du réseau</div>
                         <hr>
                         <ul class="feature-list">
-                            <li><i class="fas fa-check text-success"></i> <span><strong>Nombre de nœuds illimité</strong></span></li>
-                            <li><i class="fas fa-check text-success"></i> <span><strong>10 simulations</strong> en parallèle</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Nombre de collaborateurs illimité</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Gestion des rôles (Admin, Ingénieur, Lecteur)</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Clés d'API Bearer pour intégration SIG</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span><strong>Paiement par Bon de Commande public</strong></span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Facturation administrative conforme</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Accompagnement & Calage hydraulique dédié</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Module Énergétique Sonelgaz</strong> (Pointe/Pleine/Creuse)</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Alertes d'astreinte WhatsApp</strong> (Casses & pressions)</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Sectorisation (DMA)</strong> & suivi des rendements</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Simulation coupure de vannes</strong> & continuité de service</span></li>
+                            <li><i class="fas fa-check text-success"></i> <span><strong>Nombre de nœuds & projets illimité</strong></span></li>
+                            <li><i class="fas fa-check text-success"></i> <span>Comptes collaborateurs illimités par agence</span></li>
+                            <li><i class="fas fa-check text-success"></i> <span>Accompagnement, formation sur site & calage de modèle</span></li>
                         </ul>
                     </div>
-                    <a href="{{ url_for('auth.register', plan='entreprise') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
-                        Créer Espace Entreprise
-                    </a>
-                </div>
-            </div>
-
-            <!-- 4. Plan Académique & Recherche -->
-            <div class="col-lg-3 col-md-6">
-                <div class="pricing-card">
-                    <div>
-                        <h4 class="fw-bold text-dark mb-1">Académique</h4>
-                        <p class="text-muted small mb-3">Universités, ENSH, chercheurs & étudiants.</p>
-                        <div class="mb-3">
-                            <span class="price-tag">8 000</span>
-                            <span class="price-currency">DA</span>
-                            <span class="price-period">/ an</span>
-                        </div>
-                        <div class="small text-muted mb-2">Gratuit sous convention de recherche</div>
-                        <hr>
-                        <ul class="feature-list">
-                            <li><i class="fas fa-check text-success"></i> <span>Réseaux jusqu'à <strong>500 nœuds</strong></span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>1 simulation simultanée</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Accès aux algorithmes décisionnels</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Cartes et exports pour publications</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Usage exclusif recherche et enseignement</span></li>
-                            <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Usage commercial interdit</span></li>
-                        </ul>
-                    </div>
-                    <a href="{{ url_for('auth.register', plan='academique') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
-                        Accès Académique
+                    <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
+                        Contacter pour Convention Régie
                     </a>
                 </div>
             </div>
