@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Profil & Organisation — HydroPilot SaaS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-water me-2"></i>HydroPilot
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                    </li>
+                </ul>
+                {% include "_navbar_user.html" %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <header class="bg-primary text-white py-4 mb-4 shadow-sm">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h4 mb-1"><i class="fas fa-user-cog me-2"></i>Mon Profil & Espace de Travail</h1>
+                    <p class="mb-0 text-white-50 small">Modifiez vos informations personnelles et le nom de votre organisation.</p>
+                </div>
+                <div>
+                    <a href="/projects" class="btn btn-outline-light btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i> Retour aux projets
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <!-- Flash messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
+                                <i class="fas fa-info-circle me-1"></i> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('auth.profile_settings') }}">
+                    
+                    <!-- 1. Organisation / Espace de travail -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-3">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h5 class="card-title mb-0 fw-bold text-dark">
+                                <i class="fas fa-building text-primary me-2"></i>Espace de Travail / Organisation
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            {% if org %}
+                                <div class="mb-3">
+                                    <label for="org_name" class="form-label fw-bold">Nom de l'organisation ou de l'établissement</label>
+                                    <input type="text" class="form-control" id="org_name" name="org_name"
+                                           value="{{ org.name }}" required>
+                                    <div class="form-text text-muted small mt-1">
+                                        <i class="fas fa-pencil-alt me-1"></i>Vous pouvez corriger toute faute de frappe ou renommer votre entreprise/université à tout moment.
+                                    </div>
+                                </div>
+
+                                <div class="p-3 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <small class="text-muted d-block">Formule actuelle</small>
+                                        {% if trial_status and trial_status.is_trial %}
+                                            <span class="badge bg-info text-dark me-2">Version Démo</span>
+                                            <span class="small fw-semibold text-secondary">
+                                                {% if trial_status.is_expired %}
+                                                    <span class="text-danger"><i class="fas fa-clock me-1"></i>Expirée (14 jours écoulés)</span>
+                                                {% else %}
+                                                    <i class="fas fa-stopwatch me-1 text-primary"></i>{{ trial_status.days_remaining }} jour(s) restants (limite 150 nœuds)
+                                                {% endif %}
+                                            </span>
+                                        {% elif org.billing_plan in ['bet', 'pro'] %}
+                                            <span class="badge bg-primary me-2">Bureau d'Études (BET)</span>
+                                            <span class="small text-muted">Jusqu'à 1 500 nœuds, 5 collaborateurs, rapports DRE certifiés</span>
+                                        {% elif org.billing_plan in ['exploitation', 'entreprise'] %}
+                                            <span class="badge bg-success me-2">Régies & Exploitation AEP</span>
+                                            <span class="small text-muted">Réseau illimité, sectorisation & optimisation énergétique</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary me-2">Académique & Recherche</span>
+                                            <span class="small text-muted">Usage universitaire et recherche (rapports filigranés)</span>
+                                        {% endif %}
+                                    </div>
+                                    <a href="/pricing" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-tags me-1"></i>Choisir une formule
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 2. Profil Utilisateur -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-3">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h5 class="card-title mb-0 fw-bold text-dark">
+                                <i class="fas fa-user-circle text-primary me-2"></i>Profil Personnel
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="mb-3">
+                                <label for="full_name" class="form-label fw-bold">Nom et Prénom</label>
+                                <input type="text" class="form-control" id="full_name" name="full_name"
+                                       value="{{ user.full_name or '' }}" placeholder="Ex: Ing. Abdelhakim K." required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label fw-bold">Adresse Email</label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ user.email }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Sécurité / Mot de passe (Optionnel) -->
+                    <div class="card shadow-sm border-0 mb-4 rounded-3">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h5 class="card-title mb-0 fw-bold text-dark">
+                                <i class="fas fa-shield-alt text-primary me-2"></i>Sécurité & Mot de Passe <span class="text-muted fw-normal small">(Laisser vide si inchangé)</span>
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="password" class="form-label fw-bold small">Nouveau mot de passe</label>
+                                    <input type="password" class="form-control" id="password" name="password"
+                                           placeholder="••••••••" minlength="8">
+                                    <div class="form-text small">Au moins 8 caractères.</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="password_confirm" class="form-label fw-bold small">Confirmation</label>
+                                    <input type="password" class="form-control" id="password_confirm" name="password_confirm"
+                                           placeholder="••••••••" minlength="8">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bouton de validation -->
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="/projects" class="btn btn-secondary px-4">Annuler</a>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold">
+                            <i class="fas fa-save me-1"></i> Enregistrer les modifications
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

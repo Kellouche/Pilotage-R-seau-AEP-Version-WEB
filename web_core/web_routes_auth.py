@@ -151,6 +151,79 @@ def forgot_password():
     return render_template("auth/forgot_password.html")
 
 
+@bp_auth.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile_settings():
+    """Gestion du profil utilisateur et modification du nom de l'organisation (correction d'erreurs de saisie)."""
+    from core.auth_decorators import resolve_actor
+    from core.auth import hash_password
+    from core.models import User, Organization
+    from core.quotas import get_trial_status
+
+    actor, org, role = resolve_actor()
+    if not actor:
+        return redirect(url_for("auth.login"))
+
+    user_id = current_user.get_id()
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        current_org = session.get(Organization, org.id) if org else None
+
+        if request.method == "POST":
+            full_name = request.form.get("full_name", "").strip()
+            org_name = request.form.get("org_name", "").strip()
+            email = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+            password_confirm = request.form.get("password_confirm", "")
+
+            # 1. Validation de l'email
+            if not email or "@" not in email:
+                flash("Veuillez saisir une adresse email valide.", "danger")
+                return redirect(url_for("auth.profile_settings"))
+
+            if email != user.email:
+                existing = session.execute(
+                    select(User).where(User.email == email, User.id != user.id)
+                ).scalar_one_or_none()
+                if existing:
+                    flash(f"L'adresse email {email} est déjà utilisée par un autre compte.", "danger")
+                    return redirect(url_for("auth.profile_settings"))
+                user.email = email
+
+            # 2. Mise à jour du nom complet
+            if full_name:
+                user.full_name = full_name
+
+            # 3. Mise à jour du nom d'organisation (permet de corriger les fautes de frappe comme 'universoté')
+            if current_org and org_name:
+                current_org.name = org_name
+
+            # 4. Changement de mot de passe (optionnel)
+            if password:
+                if len(password) < 8:
+                    flash("Le nouveau mot de passe doit comporter au moins 8 caractères.", "danger")
+                    return redirect(url_for("auth.profile_settings"))
+                if password != password_confirm:
+                    flash("La confirmation du mot de passe ne correspond pas.", "danger")
+                    return redirect(url_for("auth.profile_settings"))
+                user.password_hash = hash_password(password)
+
+            session.commit()
+            flash("Vos informations et le nom de votre organisation ont été mis à jour avec succès !", "success")
+            return redirect(url_for("auth.profile_settings"))
+
+        # GET: afficher le template
+        trial_status = get_trial_status(current_org)
+        return render_template(
+            "auth/profile.html",
+            user=user,
+            org=current_org,
+            role=role,
+            trial_status=trial_status
+        )
+
+
 @bp_auth.route("/api/auth/me", methods=["GET"])
 @login_required
 def me():

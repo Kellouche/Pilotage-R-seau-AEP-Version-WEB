@@ -13,8 +13,10 @@
                 {% else %}
                     <span class="badge bg-secondary ms-1" style="font-size: 0.65rem;" title="Profil Académique & Recherche">Recherche</span>
                 {% endif %}
-                {% if current_role %}
-                    <span class="badge bg-dark bg-opacity-75 ms-1 text-uppercase" style="font-size: 0.62rem;">{{ current_role }}</span>
+                {% if current_role and current_org.billing_plan not in ['trial', 'demo', 'essai'] %}
+                    <span class="badge bg-dark bg-opacity-75 ms-1" style="font-size: 0.62rem;">
+                        {% if current_role in ['super_admin', 'owner'] %}Super Admin{% elif current_role == 'admin' %}Admin{% elif current_role == 'engineer' %}Ingénieur{% else %}Observateur{% endif %}
+                    </span>
                 {% endif %}
             </span>
         {% endif %}
@@ -30,6 +32,7 @@
                 {% endif %}
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="/projects"><i class="fas fa-folder me-2"></i>Mes Projets</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('auth.profile_settings') }}"><i class="fas fa-user-cog me-2"></i>Mon Profil & Organisation</a></li>
                 {% if can_manage_collaborators %}
                     <li><a class="dropdown-item" href="/organization/collaborators"><i class="fas fa-users-cog me-2"></i>Collaborateurs</a></li>
                 {% endif %}

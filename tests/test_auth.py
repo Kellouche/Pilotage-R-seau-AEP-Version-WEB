@@ -4,7 +4,7 @@ Tests unitaires et d'intégration pour Phase 1.3 : Authentification & Sécurité
 
 import pytest
 from flask import Flask
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from flask_login import current_user
 
@@ -254,3 +254,43 @@ def test_http_register_password_mismatch(test_client):
     })
     assert res.status_code == 400
     assert "correspondent pas" in res.data.decode("utf-8").lower()
+
+
+def test_http_profile_update_and_org_rename(test_client):
+    """Vérifie la correction d'erreurs de saisie (ex: Universoté -> Université) via la page Profil."""
+    client, session_factory = test_client
+
+    # 1. Inscription avec une faute de frappe intentionnelle
+    reg = client.post("/register", data={
+        "full_name": "Hakim K",
+        "org_name": "Universoté de Constantine",
+        "email": "hakim@universite.dz",
+        "password": "Password123!",
+        "password_confirm": "Password123!",
+    }, follow_redirects=True)
+    assert reg.status_code == 200
+
+    # 2. Accès à la page de profil
+    res_get = client.get("/profile")
+    assert res_get.status_code == 200
+    assert "Universoté de Constantine" in res_get.data.decode("utf-8")
+
+    # 3. Correction de la faute de frappe
+    res_post = client.post("/profile", data={
+        "full_name": "Ing. Abdelhakim K.",
+        "org_name": "Université de Constantine",
+        "email": "hakim@universite.dz",
+        "password": "",
+        "password_confirm": "",
+    }, follow_redirects=True)
+    assert res_post.status_code == 200
+    assert "Université de Constantine" in res_post.data.decode("utf-8")
+    assert "mis à jour avec succès" in res_post.data.decode("utf-8")
+
+    # 4. Vérification en base de données
+    with session_factory() as session:
+        user = session.execute(select(User).where(User.email == "hakim@universite.dz")).scalar_one()
+        assert user.full_name == "Ing. Abdelhakim K."
+        org = user.memberships[0].organization
+        assert org.name == "Université de Constantine"
+
