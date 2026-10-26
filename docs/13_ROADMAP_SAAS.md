@@ -583,21 +583,25 @@ Contenu actuel de `projects/<project_id>/` et destination après migration :
 | `results_export.json` | résultats d'export (payloads UI) | **Regénéré à la volée** ou ArtifactStore — candidat à la dépréciation |
 | `simulation_status.json` | statut de progression | Table `jobs` (fin de fichier) |
 
-## Annexe C — Définition initiale des plans
+## Annexe C — Définition des plans métier & Feature Gating
 
-*À valider en phase 3 (tâche 0.5/3.2) ; base de travail indicative :*
+*Validé en Phase 3 (tâche 3.2 — Octobre 2026, Dinars Algériens DZD) :*
 
-| | **Découverte** | **Pro** | **Entreprise** |
+| Critères / Plans | **1. Académique & Recherche** | **2. Bureau d'Études (BET)** | **3. Régies & Exploitants** |
 |---|---|---|---|
-| Prix indicatif | Gratuit | ~79 €/mois | Sur devis |
-| Organisations / utilisateurs | 1 / 2 | 1 / 10 | Illimité + SSO (option) |
-| Projets actifs | 1 | Illimité | Illimité |
-| Simulations / mois | 10 | 200 | Illimité raisonnable |
-| Taille max `.inp` | 1 Mo (~500 nœuds) | 16 Mo | Sur mesure |
-| Rétention des artefacts | 30 jours | 12 mois | Contrat |
-| Notifications WhatsApp | — | ✓ | ✓ |
-| API publique (phase 5) | — | Lecture | Lecture + écriture |
-| Support | Communauté | Email 48 h | SLA dédié |
+| **Cible professionnelle** | Universités, labos, étudiants AEP | BET, concepteurs, ingénieurs-conseils | ADE (Unités), SEAAL, SEOR, Régies |
+| **Tarif indicatif** | **0 DZD / mois** (Gratuit permanent) | **35 000 DZD / mois** (350 000 DA/an) | **Sur consultation / Convention annuelle** |
+| **Mode de commande** | Inscription en ligne | Carte CIB/Edahabia ou virement annuel | Marché public, bon de commande administratif |
+| **Comptes utilisateurs** | 1 compte solo | 5 ingénieurs collaborateurs | Comptes illimités par agence / direction |
+| **Projets actifs max** | 3 projets | 25 projets | Illimité |
+| **Taille max `.inp`** | 150 nœuds | 1 500 nœuds | Illimité |
+| **Simulations simultanées**| 1 calcul à la fois | 3 calculs en parallèle | 10 calculs en parallèle (file prioritaire) |
+| **Rapports officiels certifiés**| ❌ Filigrane pédagogique imposé | Inclus (Sans filigrane, logo BET) | Inclus (Logo officiel régie) |
+| **Chemins critiques & goulots** | ❌ Inactif | Inclus | Inclus |
+| **Module Sonelgaz & pompage**   | ❌ Exclu | ❌ Exclu (Non pertinent) | **Exclusif** (Pointe/Pleine/Creuse) |
+| **Alertes astreinte WhatsApp**  | ❌ Exclu | ❌ Exclu (Non pertinent) | **Exclusif** (Astreinte 24/7) |
+| **Sectorisation DMA & coupures**| ❌ Exclu | ❌ Exclu | **Exclusif** (Continuité de service) |
+| **Support** | Communauté | Email prioritaire (< 48h) | Accompagnement sur site & SLA contractuel (< 4h) |
 | Hébergement | Partagé | Partagé | Option dédié/souverain |
 
 ## Annexe D — Checklist de mise en service (go-live)
