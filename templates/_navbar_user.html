@@ -58,7 +58,7 @@
 {% endif %}
 
 <!-- Modal Conception & Paternité Scientifique -->
-<div class="modal fade" id="aboutCreatorModal" tabindex="-1" aria-labelledby="aboutCreatorModalLabel" aria-hidden="true">
+<div class="modal fade" id="aboutCreatorModal" tabindex="-1" aria-labelledby="aboutCreatorModalLabel" aria-hidden="true" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden; background: #ffffff;">
             <!-- En-tête lumineux en dégradé azur -->
@@ -132,3 +132,19 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function() {
+        function moveCreatorModalToBody() {
+            var modal = document.getElementById('aboutCreatorModal');
+            if (modal && modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', moveCreatorModalToBody);
+        } else {
+            moveCreatorModalToBody();
+        }
+    })();
+</script>
