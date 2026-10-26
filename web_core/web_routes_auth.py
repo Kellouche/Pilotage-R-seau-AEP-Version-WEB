@@ -86,11 +86,11 @@ def register():
 
     from core.quotas import normalize_plan_name
     raw_plan = request.form.get("plan") or request.args.get("plan")
-    selected_plan = normalize_plan_name(raw_plan) if raw_plan else "bet"
+    selected_plan = normalize_plan_name(raw_plan) if raw_plan else "trial"
 
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
-        email = request.form.get("email", "").strip()
+        email = request.form.get("email", "").strip().lower()
         org_name = request.form.get("org_name", "").strip()
         password = request.form.get("password", "")
         password_confirm = request.form.get("password_confirm", "")

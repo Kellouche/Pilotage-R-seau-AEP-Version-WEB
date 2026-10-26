@@ -256,6 +256,46 @@ def test_http_register_password_mismatch(test_client):
     assert "correspondent pas" in res.data.decode("utf-8").lower()
 
 
+def test_http_register_duplicate_email(test_client):
+    """Vérifie l'impossibilité stricte de créer deux comptes avec la même adresse email (y compris insensible à la casse)."""
+    client, _ = test_client
+
+    # 1. Première inscription réussie
+    res1 = client.post("/register", data={
+        "full_name": "Ingénieur Premier",
+        "org_name": "BET Premier",
+        "email": "unique@hydro-algerie.dz",
+        "password": "Password123!",
+        "password_confirm": "Password123!",
+    }, follow_redirects=True)
+    assert res1.status_code == 200
+
+    # Déconnexion pour tenter une nouvelle inscription
+    client.get("/logout", follow_redirects=True)
+
+    # 2. Tentative avec exactement le même email
+    res2 = client.post("/register", data={
+        "full_name": "Ingénieur Imposteur",
+        "org_name": "Autre BET",
+        "email": "unique@hydro-algerie.dz",
+        "password": "Password123!",
+        "password_confirm": "Password123!",
+    })
+    assert res2.status_code == 400
+    assert "existe déjà" in res2.data.decode("utf-8").lower()
+
+    # 3. Tentative avec variante en majuscules (insensibilité à la casse)
+    res3 = client.post("/register", data={
+        "full_name": "Ingénieur Majuscule",
+        "org_name": "Autre BET 2",
+        "email": "UNIQUE@HYDRO-ALGERIE.DZ",
+        "password": "Password123!",
+        "password_confirm": "Password123!",
+    })
+    assert res3.status_code == 400
+    assert "existe déjà" in res3.data.decode("utf-8").lower()
+
+
 def test_http_profile_update_and_org_rename(test_client):
     """Vérifie la correction d'erreurs de saisie (ex: Universoté -> Université) via la page Profil."""
     client, session_factory = test_client
