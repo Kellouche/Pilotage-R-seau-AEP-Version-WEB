@@ -244,13 +244,15 @@ def test_feature_access_matrix(quota_env):
         # 1. Éducation / Découverte
         allowed, msg = check_feature_access(org_dec, "can_use_critical_paths")
         assert allowed is False
-        assert "réservée à la simulation" in msg
+        assert msg == "Ressource introuvable."
 
-        allowed, _ = check_feature_access(org_dec, "can_use_energy_sonelgaz")
+        allowed, msg = check_feature_access(org_dec, "can_use_energy_sonelgaz")
         assert allowed is False
+        assert msg == "Ressource introuvable."
 
-        allowed, _ = check_feature_access(org_dec, "can_use_whatsapp_alerts")
+        allowed, msg = check_feature_access(org_dec, "can_use_whatsapp_alerts")
         assert allowed is False
+        assert msg == "Ressource introuvable."
 
         # 2. Bureau d'Études (BET / Pro)
         allowed, _ = check_feature_access(org_pro, "can_use_critical_paths")
@@ -258,11 +260,11 @@ def test_feature_access_matrix(quota_env):
 
         allowed, msg_energy = check_feature_access(org_pro, "can_use_energy_sonelgaz")
         assert allowed is False
-        assert "réservé aux régies" in msg_energy
+        assert msg_energy == "Ressource introuvable."
 
         allowed, msg_wa = check_feature_access(org_pro, "can_use_whatsapp_alerts")
         assert allowed is False
-        assert "réservé aux services d'astreinte" in msg_wa
+        assert msg_wa == "Ressource introuvable."
 
         # 3. Régies & Exploitation (Entreprise)
         allowed, _ = check_feature_access(org_ent, "can_use_critical_paths")
@@ -273,4 +275,28 @@ def test_feature_access_matrix(quota_env):
 
         allowed, _ = check_feature_access(org_ent, "can_use_whatsapp_alerts")
         assert allowed is True
+
+
+def test_feature_invisibility_http_404(quota_env):
+    """
+    Vérifie qu'un utilisateur Éducation qui tente d'appeler l'API de chemins critiques
+    reçoit un code HTTP 404 (ressource introuvable / inexistante pour son profil).
+    """
+    app = create_app()
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    # Connexion en tant qu'utilisateur Éducation
+    client.post("/login", data={"email": "dec@test.local", "password": "Password123!"})
+
+    # Appel direct par un navigateur (HTML 404 standard)
+    resp = client.get("/get_critical_paths_data/dummy_project")
+    assert resp.status_code == 404
+
+    # Appel direct par un client API (JSON 404)
+    resp_api = client.get("/get_critical_paths_data/dummy_project", headers={"Accept": "application/json"})
+    assert resp_api.status_code == 404
+    data = resp_api.get_json()
+    assert data.get("error") == "Ressource introuvable."
+
 

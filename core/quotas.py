@@ -94,9 +94,24 @@ def get_plan_limits(plan_name: Optional[str]) -> Dict[str, Any]:
     return PLAN_PROFILES[canonical]
 
 
+def get_organization_features(org: Optional[Organization]) -> Dict[str, Any]:
+    """Retourne l'ensemble des indicateurs de fonctionnalités activées pour l'organisation."""
+    plan_name = getattr(org, "billing_plan", None) if org else "education"
+    plan = get_plan_limits(plan_name)
+    return {
+        "can_use_critical_paths": bool(plan.get("can_use_critical_paths", False)),
+        "can_use_energy_sonelgaz": bool(plan.get("can_use_energy_sonelgaz", False)),
+        "can_use_whatsapp_alerts": bool(plan.get("can_use_whatsapp_alerts", False)),
+        "official_reports": bool(plan.get("official_reports", False)),
+        "plan_code": plan.get("code", "education"),
+        "plan_name": plan.get("name", "Académique & Recherche"),
+    }
+
+
 def check_feature_access(org: Optional[Organization], feature_name: str) -> Tuple[bool, Optional[str]]:
     """
     Vérifie si le plan de l'organisation a le droit d'utiliser une fonctionnalité métier spécifique.
+    Principe d'invisibilité : si non autorisé, renvoie simplement 'Ressource introuvable.' sans divulgation.
 
     Args:
         org: Organisation active
@@ -108,30 +123,11 @@ def check_feature_access(org: Optional[Organization], feature_name: str) -> Tupl
     if not org:
         return True, None
 
-    plan = get_plan_limits(org.billing_plan)
-    allowed = bool(plan.get(feature_name, False))
+    features = get_organization_features(org)
+    allowed = bool(features.get(feature_name, False))
 
     if not allowed:
-        label = FEATURE_LABELS.get(feature_name, f"la fonctionnalité « {feature_name} »")
-        if feature_name == "can_use_energy_sonelgaz":
-            msg = (
-                f"Accès restreint : {label} est strictement réservé aux régies et entreprises d'exploitation (ADE, SEAAL, SEOR). "
-                f"Votre formule actuelle « {plan['name']} » ne comprend pas ce module industriel."
-            )
-        elif feature_name == "can_use_whatsapp_alerts":
-            msg = (
-                f"Accès restreint : {label} est réservé aux services d'astreinte des exploitants de réseau. "
-                f"Veuillez passer à la formule « Régies & Exploitants AEP » pour activer ce canal."
-            )
-        elif feature_name == "can_use_critical_paths":
-            msg = (
-                f"Accès restreint : {label} nécessite une formule Bureau d'Études (BET) ou Régies & Exploitants. "
-                f"La formule « {plan['name']} » est réservée à la simulation physique de base."
-            )
-        else:
-            msg = f"Votre formule « {plan['name']} » n'inclut pas {label}."
-
-        return False, msg
+        return False, "Ressource introuvable."
 
     return True, None
 

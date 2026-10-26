@@ -156,19 +156,17 @@ def require_feature(feature_name: str) -> Callable:
                 return redirect(url_for("auth.login", next=request.full_path))
 
             from core.quotas import check_feature_access
-            allowed, err_msg = check_feature_access(org, feature_name)
+            allowed, _ = check_feature_access(org, feature_name)
             if not allowed:
-                logger.warning(
-                    "Tentative d'accès à une fonctionnalité non autorisée : org=%s plan=%s feature=%s",
+                logger.info(
+                    "Accès masqué à une ressource non souscrite (404) : org=%s plan=%s feature=%s",
                     getattr(org, "id", "none"),
                     getattr(org, "billing_plan", "none"),
                     feature_name,
                 )
                 if _wants_json():
-                    return jsonify({"error": err_msg, "feature_locked": feature_name}), 403
-                return render_template(
-                    "errors/403_feature.html" if False else "login.html", # fallback simple ou abort
-                ), 403 if False else abort(403, description=err_msg)
+                    return jsonify({"error": "Ressource introuvable."}), 404
+                abort(404)
 
             g.actor = actor
             g.current_org = org

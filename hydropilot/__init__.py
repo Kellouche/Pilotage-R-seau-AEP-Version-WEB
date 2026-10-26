@@ -148,20 +148,23 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         init_db()
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
-    # Injection du contexte multi-tenant (organisation active et rôle) dans tous les templates
+    # Injection du contexte multi-tenant (organisation active, rôle et fonctionnalités autorisées)
     @app.context_processor
     def inject_tenant_context():
         from core.auth_decorators import resolve_actor
+        from core.quotas import get_organization_features
         try:
             actor, org, role = resolve_actor()
             return {
                 "current_org": org,
                 "current_role": role,
+                "current_features": get_organization_features(org),
             }
         except Exception:
             return {
                 "current_org": None,
                 "current_role": "viewer",
+                "current_features": get_organization_features(None),
             }
 
     login_manager.init_app(app)
