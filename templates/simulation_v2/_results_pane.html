@@ -1,4 +1,4 @@
-﻿                <!-- CONTENU VISIBLE PAR DÉFAUT : Aucun résultat -->
+                <!-- CONTENU VISIBLE PAR DÉFAUT : Aucun résultat -->
                 <div id="noResultsBlock">
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle me-2"></i>
@@ -120,11 +120,13 @@
                                         <i class="fas fa-file-alt me-1"></i>Rapports
                                     </button>
                                 </li>
+                                {% if current_features.can_use_critical_paths %}
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link" id="critical-paths-subtab" data-bs-toggle="tab" data-bs-target="#criticalPathsSubPane" type="button" role="tab">
                                         <i class="fas fa-route me-1"></i>Chemins Critiques
                                     </button>
                                 </li>
+                                {% endif %}
                             </ul>
                             <div class="btn-group">
                                 <a class="btn btn-sm btn-outline-primary" href="#" onclick="downloadAllCurves(); return false;">
@@ -356,6 +358,7 @@
                                 <div class="report-list" id="reportsList"></div>
                             </div>
 
+                            {% if current_features.can_use_critical_paths %}
                             <div class="tab-pane fade" id="criticalPathsSubPane" role="tabpanel">
                                 <div class="alert alert-info">
                                     <i class="fas fa-info-circle me-2"></i>
@@ -401,6 +404,7 @@
                                     <p class="text-muted">Aucune analyse disponible. Lancez une simulation pour générer l'analyse des chemins critiques.</p>
                                 </div>
                             </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
