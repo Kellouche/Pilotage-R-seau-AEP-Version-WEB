@@ -55,6 +55,21 @@ def upload_file():
             return jsonify({'error': f'Le fichier .inp est invalide ou corrompu : {str(pe)}'}), 400
 
         actor, org, role = resolve_actor()
+
+        # Contrôle des quotas selon le plan d'abonnement (Fiche Produit & ADR-0005)
+        from core.quotas import check_network_size_quota, check_projects_count_quota
+
+        # 1. Vérification de la taille du réseau (.inp)
+        allowed_nodes, err_nodes = check_network_size_quota(org, len(nodes))
+        if not allowed_nodes:
+            return jsonify({'error': err_nodes, 'quota_exceeded': 'network_size'}), 403
+
+        # 2. Vérification du quota de projets de l'organisation
+        with get_db_session() as quota_session:
+            allowed_proj, err_proj = check_projects_count_quota(quota_session, org)
+            if not allowed_proj:
+                return jsonify({'error': err_proj, 'quota_exceeded': 'max_projects'}), 403
+
         project_dir = create_project(raw_project_name, temp_path)
         project_id = project_dir.name
 

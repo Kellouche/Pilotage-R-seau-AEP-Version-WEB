@@ -778,28 +778,42 @@ def _register_routes_on(app):
                         json.dump(error_status, f, ensure_ascii=False, indent=2)
                     print(f"❌ Erreur simulation: {e}")
 
-            # Enregistrement du Job multi-tenant en base relationnelle
+            # Enregistrement du Job multi-tenant et contrôle des quotas de simultanéité
             job_id = None
+            quota_error = None
             try:
                 from sqlalchemy import select
                 from core.database import get_db_session
                 from core.jobs import create_job
                 from core.models import Project, Organization
+                from core.quotas import check_concurrent_simulations_quota
+
                 with get_db_session() as db_session:
                     proj_db = db_session.execute(
                         select(Project).where((Project.slug == project_id) | (Project.id == project_id))
                     ).scalar_one_or_none()
-                    org_id = proj_db.org_id if proj_db else "default-org"
-                    job_obj = create_job(
-                        session=db_session,
-                        org_id=org_id,
-                        project_id=proj_db.id if proj_db else project_id,
-                        job_type="simulation",
-                        payload=payload,
-                    )
-                    job_id = job_obj.id
+
+                    if proj_db:
+                        org_obj = db_session.get(Organization, proj_db.org_id)
+                        allowed_sim, err_sim = check_concurrent_simulations_quota(db_session, org_obj)
+                        if not allowed_sim:
+                            quota_error = err_sim
+
+                    if not quota_error:
+                        org_id = proj_db.org_id if proj_db else "default-org"
+                        job_obj = create_job(
+                            session=db_session,
+                            org_id=org_id,
+                            project_id=proj_db.id if proj_db else project_id,
+                            job_type="simulation",
+                            payload=payload,
+                        )
+                        job_id = job_obj.id
             except Exception as je:
-                print(f"[WARNING] Enregistrement Job DB optionnel: {je}")
+                print(f"[WARNING] Enregistrement Job DB: {je}")
+
+            if quota_error:
+                return jsonify({'error': quota_error, 'quota_exceeded': 'concurrent_simulations'}), 429
 
             with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                 json.dump({
