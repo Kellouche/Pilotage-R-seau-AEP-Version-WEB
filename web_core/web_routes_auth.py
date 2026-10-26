@@ -84,6 +84,10 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("projects.list_projects"))
 
+    selected_plan = (request.form.get("plan") or request.args.get("plan") or "decouverte").strip().lower()
+    if selected_plan not in ("decouverte", "pro", "entreprise", "academique"):
+        selected_plan = "decouverte"
+
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip()
@@ -94,15 +98,15 @@ def register():
         # Validations basiques
         if not email or not password:
             flash("L'email et le mot de passe sont obligatoires.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
 
         if len(password) < 8:
             flash("Le mot de passe doit comporter au moins 8 caractères.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
 
         if password != password_confirm:
             flash("Les deux mots de passe ne correspondent pas.", "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
 
         try:
             with get_db_session() as session:
@@ -112,19 +116,20 @@ def register():
                     password=password,
                     full_name=full_name,
                     org_name=org_name,
+                    billing_plan=selected_plan,
                 )
                 login_user(user)
-                flash(f"Bienvenue sur HydroPilot ! Votre espace « {org.name} » est configuré.", "success")
+                flash(f"Bienvenue sur HydroPilot ! Votre espace « {org.name} » (Plan {selected_plan.title()}) est configuré.", "success")
                 return redirect(url_for("projects.list_projects"))
         except ValueError as ve:
             flash(str(ve), "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
         except Exception as e:
             logger.exception("Erreur lors de l'enregistrement de l'utilisateur : %s", e)
             flash("Une erreur inattendue est survenue lors de l'inscription.", "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name), 500
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 500
 
-    return render_template("auth/register.html")
+    return render_template("auth/register.html", selected_plan=selected_plan)
 
 
 @bp_auth.route("/logout", methods=["GET", "POST"])

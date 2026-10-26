@@ -19,6 +19,13 @@ def index():
     return render_template('index.html')
 
 
+@bp_misc.route('/pricing')
+@bp_misc.route('/tarifs')
+def pricing():
+    """Page commerciale : Objectifs métier et grille des tarifs en Dinars Algériens (DA)."""
+    return render_template('pricing.html')
+
+
 @bp_misc.route('/desktop_dashboard/<project_id>')
 def desktop_dashboard(project_id):
     """Route desktop désactivée: redirection vers le dashboard web."""
