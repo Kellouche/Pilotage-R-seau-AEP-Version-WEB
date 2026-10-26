@@ -4,6 +4,7 @@ Routes Flask génériques et redirections legacy (Blueprint).
 """
 
 from flask import Blueprint, jsonify, redirect, render_template, url_for
+from flask_login import current_user
 
 bp_misc = Blueprint('misc', __name__)
 
@@ -15,8 +16,10 @@ def favicon():
 
 @bp_misc.route('/')
 def index():
-    """Page d'accueil avec upload de fichier."""
-    return render_template('index.html')
+    """Page d'accueil : vitrine SaaS publique pour les visiteurs, redirection vers /projects pour les membres connectés."""
+    if current_user.is_authenticated:
+        return redirect(url_for('projects.list_projects'))
+    return render_template('landing.html')
 
 
 @bp_misc.route('/pricing')

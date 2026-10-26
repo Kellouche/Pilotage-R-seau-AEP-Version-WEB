@@ -13,12 +13,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function setupUploadArea() {
     const uploadArea = document.getElementById('upload-area');
+    if (!uploadArea) return;
     
     // Cliquer sur la zone ouvre le sélecteur de fichier
     uploadArea.addEventListener('click', function(e) {
         // Éviter le double déclenchement sur les contrôles interactifs (bouton/input/liens)
         if (e.target.closest('button, input, a, label')) return;
-        document.getElementById('file-input').click();
+        const fileInput = document.getElementById('file-input');
+        if (fileInput) fileInput.click();
     });
     
     // Drag and drop
@@ -263,8 +265,12 @@ function showAlert(message, type) {
     `;
     
     // Add to page
-    const container = document.querySelector('.container-fluid');
-    container.insertBefore(alertDiv, container.firstChild);
+    const container = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
+    if (container.firstChild) {
+        container.insertBefore(alertDiv, container.firstChild);
+    } else {
+        container.appendChild(alertDiv);
+    }
     
     // Auto remove after 5 seconds
     setTimeout(() => {

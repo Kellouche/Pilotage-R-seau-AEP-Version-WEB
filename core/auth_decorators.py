@@ -150,11 +150,14 @@ def require_feature(feature_name: str) -> Callable:
     def decorator(view_func: Callable) -> Callable:
         @wraps(view_func)
         def decorated_view(*args: Any, **kwargs: Any):
+            from flask import current_app
             actor, org, role = resolve_actor()
             if not actor:
-                if _wants_json():
-                    return jsonify({"error": "Non authentifié."}), 401
-                return redirect(url_for("auth.login", next=request.full_path))
+                if current_app.config.get("AUTH_REQUIRED", False):
+                    if _wants_json():
+                        return jsonify({"error": "Non authentifié."}), 401
+                    return redirect(url_for("auth.login", next=request.full_path))
+                return view_func(*args, **kwargs)
 
             from core.quotas import check_feature_access
             allowed, _ = check_feature_access(org, feature_name)

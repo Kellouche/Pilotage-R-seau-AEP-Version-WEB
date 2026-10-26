@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HydroPilot SaaS — Intelligence & Pilotage des Réseaux d'Eau Potable (AEP)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --hp-blue-deep: #082f49;
+            --hp-blue-primary: #0284c7;
+            --hp-blue-light: #e0f2fe;
+            --hp-dark: #0f172a;
+            --hp-gray: #64748b;
+            --hp-bg: #f8fafc;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--hp-dark);
+            background-color: #ffffff;
+            line-height: 1.6;
+        }
+        .navbar-landing {
+            background-color: #ffffff;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 16px 0;
+        }
+        .brand-logo {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--hp-blue-deep);
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        .brand-logo i {
+            color: var(--hp-blue-primary);
+            margin-right: 8px;
+        }
+        .btn-auth-subtle {
+            font-weight: 600;
+            color: #334155;
+            padding: 8px 18px;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .btn-auth-subtle:hover {
+            color: var(--hp-blue-primary);
+        }
+        .btn-cta-dark {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 10px 22px;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: all 0.2s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-cta-dark:hover {
+            background-color: #1e293b;
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+        }
+        .hero-section {
+            padding: 70px 0 60px;
+            text-align: center;
+        }
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            padding: 6px 16px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        .pill-badge i {
+            color: #f59e0b;
+            margin-right: 6px;
+        }
+        .hero-title {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #0f172a;
+            max-width: 900px;
+            margin: 0 auto 20px;
+            line-height: 1.15;
+        }
+        .hero-title .highlight {
+            color: var(--hp-blue-primary);
+        }
+        .hero-subtitle {
+            font-size: 1.2rem;
+            color: #475569;
+            max-width: 780px;
+            margin: 0 auto 36px;
+            line-height: 1.6;
+        }
+        .trust-proof {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 18px;
+        }
+        .feature-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 30px;
+            height: 100%;
+            transition: all 0.2s ease;
+        }
+        .feature-box:hover {
+            border-color: #cbd5e1;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.08);
+        }
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+        }
+        .pricing-mini-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px;
+            height: 100%;
+            text-align: left;
+        }
+        .pricing-mini-card.featured {
+            border: 2px solid var(--hp-blue-primary);
+            position: relative;
+        }
+        .footer-landing {
+            background-color: #0f172a;
+            color: #94a3b8;
+            padding: 40px 0 30px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barre de Navigation Publique -->
+    <header class="navbar-landing sticky-top shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a href="/" class="brand-logo">
+                <i class="fas fa-water"></i> HydroPilot
+            </a>
+
+            <div class="d-none d-md-flex align-items-center gap-4">
+                <a href="#objectifs" class="text-decoration-none text-secondary fw-semibold small">Objectifs Métier</a>
+                <a href="/pricing" class="text-decoration-none text-secondary fw-semibold small">Tarifs & Offres (DA)</a>
+                <a href="#securite" class="text-decoration-none text-secondary fw-semibold small">Sécurité Multi-Tenant</a>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('auth.login') }}" class="btn-auth-subtle">
+                    Connexion
+                </a>
+                <a href="{{ url_for('auth.register') }}" class="btn-cta-dark">
+                    Essai gratuit
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="container">
+            <div class="pill-badge">
+                <i class="fas fa-certificate"></i> Conçu pour les Régies d'Eau, Bureaux d'Études & Recherche
+            </div>
+
+            <h1 class="hero-title">
+                Le pilotage et l'analyse décisionnelle de vos <span class="highlight">réseaux d'eau potable</span>
+            </h1>
+
+            <p class="hero-subtitle">
+                HydroPilot SaaS transforme vos fichiers de modélisation <code>.inp</code> en tableaux de bord d'exploitation,
+                audits réglementaires de pression et stratégies d'optimisation énergétique. Sans installation logicielle.
+            </p>
+
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{{ url_for('auth.register') }}" class="btn-cta-dark btn-lg px-4 py-3 fs-6">
+                    Démarrer maintenant <i class="fas fa-arrow-right ms-2"></i>
+                </a>
+                <a href="/pricing" class="btn btn-outline-secondary btn-lg px-4 py-3 fw-semibold fs-6">
+                    <i class="fas fa-tags me-2"></i> Consulter la grille tarifaire (DA)
+                </a>
+            </div>
+
+            <div class="trust-proof">
+                <i class="fas fa-check-circle text-success me-1"></i> Sans carte bancaire
+                <span class="mx-2">•</span>
+                <i class="fas fa-shield-alt text-primary me-1"></i> Isolation multi-tenant étanche
+                <span class="mx-2">•</span>
+                <i class="fas fa-bolt text-warning me-1"></i> Moteur certifié EPANET 2.2
+            </div>
+        </div>
+    </section>
+
+    <!-- Section Bénéfices Métier -->
+    <section id="objectifs" class="py-5 bg-light border-top border-bottom">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="text-primary fw-bold text-uppercase small letter-spacing-1">Expertise Hydraulique Urbaine</span>
+                <h2 class="h2 fw-bold text-dark mt-1">Quatre finalités opérationnelles pour vos réseaux</h2>
+                <p class="text-muted" style="max-width: 650px; margin: 0 auto;">Des algorithmes dédiés à la performance physique et économique des réseaux de distribution.</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-tachometer-alt"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Conformité Pression</h5>
+                        <p class="text-muted small mb-0">
+                            Vérification automatique de la plage réglementaire <strong>20 à 70 mCE</strong>. Localisation instantanée des sous-pressions au point le plus défavorisé et des risques de casse.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon bg-warning bg-opacity-10 text-warning">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Chemins Critiques</h5>
+                        <p class="text-muted small mb-0">
+                            Identification algorithmique des conduites limitantes et goulots d'étranglement pour orienter vos travaux de renouvellement de fonte et de dimensionnement.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Énergie Sonelgaz</h5>
+                        <p class="text-muted small mb-0">
+                            Module exclusif pour exploitants : modulation du pompage sur les plages Heures Pleines / Heures Creuses et effacement durant les 4 heures de pointe Sonelgaz.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon bg-info bg-opacity-10 text-info">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Rapports d'Ingénierie</h5>
+                        <p class="text-muted small mb-0">
+                            Génération automatique de dossiers techniques complets et conformes aux exigences contractuelles des maîtres d'ouvrage (DRE, ministères, régies).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section Les 3 Formules Métier -->
+    <section class="py-5">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="text-primary fw-bold text-uppercase small">Modèle Économique & Segmentation</span>
+                <h2 class="h2 fw-bold text-dark mt-1">Des formules adaptées à chaque statut</h2>
+                <p class="text-muted">Des fonctionnalités strictement cloisonnées selon vos responsabilités réelles.</p>
+            </div>
+
+            <div class="row g-4 justify-content-center">
+                <!-- Académique -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="pricing-mini-card">
+                        <span class="badge bg-secondary mb-2">Éducation & Recherche</span>
+                        <h4 class="fw-bold text-dark mb-1">Académique</h4>
+                        <p class="text-muted small mb-3">Étudiants, universités, chercheurs en hydraulique.</p>
+                        <div class="h3 fw-bold text-dark mb-3">0 DA <span class="fs-6 fw-normal text-muted">/ permanent</span></div>
+                        <ul class="list-unstyled small text-muted mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Moteur EPANET 2.2 complet</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Export séries temporelles (CSV/Excel)</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Réseaux jusqu'à 150 nœuds</li>
+                            <li class="text-muted"><i class="fas fa-info-circle me-2"></i>Filigrane pédagogique imposé</li>
+                        </ul>
+                        <a href="{{ url_for('auth.register', plan='education') }}" class="btn btn-outline-secondary w-100 fw-semibold">
+                            Accès Académique
+                        </a>
+                    </div>
+                </div>
+
+                <!-- BET -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="pricing-mini-card featured">
+                        <span class="badge bg-primary mb-2">Recommandé Bureaux d'Études</span>
+                        <h4 class="fw-bold text-primary mb-1">Bureau d'Études (BET)</h4>
+                        <p class="text-muted small mb-3">Concepteurs, ingénieurs-conseils et bureaux d'études.</p>
+                        <div class="h3 fw-bold text-dark mb-3">35 000 DA <span class="fs-6 fw-normal text-muted">/ mois</span></div>
+                        <ul class="list-unstyled small text-muted mb-4">
+                            <li class="mb-2"><i class="fas fa-check text-primary me-2"></i><strong>Rapports certifiés sans filigrane</strong></li>
+                            <li class="mb-2"><i class="fas fa-check text-primary me-2"></i><strong>Chemins critiques & goulots</strong></li>
+                            <li class="mb-2"><i class="fas fa-check text-primary me-2"></i>Réseaux jusqu'à 1 500 nœuds</li>
+                            <li class="mb-2"><i class="fas fa-check text-primary me-2"></i>Jusqu'à 5 ingénieurs collaborateurs</li>
+                        </ul>
+                        <a href="{{ url_for('auth.register', plan='bet') }}" class="btn-cta-dark w-100 justify-content-center">
+                            Sélectionner Offre BET
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Régies -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="pricing-mini-card">
+                        <span class="badge bg-success mb-2">Exploitation Industrielle</span>
+                        <h4 class="fw-bold text-dark mb-1">Régies & Exploitants</h4>
+                        <p class="text-muted small mb-3">ADE (Unités & Directions), SEAAL, SEOR, Régies.</p>
+                        <div class="h3 fw-bold text-dark mb-3">Sur Consultation <span class="fs-6 fw-normal text-muted">/ an</span></div>
+                        <ul class="list-unstyled small text-muted mb-4">
+                            <li class="mb-2"><i class="fas fa-star text-warning me-2"></i><strong>Exclusif : Module Sonelgaz</strong></li>
+                            <li class="mb-2"><i class="fas fa-star text-warning me-2"></i><strong>Exclusif : Alertes WhatsApp astreinte</strong></li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Nœuds et projets illimités</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Équipes et agences illimitées</li>
+                        </ul>
+                        <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-dark w-100 fw-semibold">
+                            Convention Régie
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer-landing">
+        <div class="container text-center">
+            <div class="mb-3">
+                <a href="/" class="text-white text-decoration-none fw-bold fs-5">
+                    <i class="fas fa-water text-primary me-2"></i>HydroPilot SaaS
+                </a>
+            </div>
+            <p class="small mb-2">Plateforme d'intelligence et d'analyse hydraulique pour l'Alimentation en Eau Potable.</p>
+            <p class="small text-white-50 mb-0">&copy; 2026 HydroPilot. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
