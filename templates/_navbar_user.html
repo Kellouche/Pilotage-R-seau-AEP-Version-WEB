@@ -1,15 +1,29 @@
 {% if current_user.is_authenticated %}
-    <div class="dropdown">
-        <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="fas fa-user-circle me-1 fs-5"></i>
-            <span class="d-none d-md-inline">{{ current_user.full_name or current_user.email }}</span>
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
-            <li><span class="dropdown-item-text text-muted small"><i class="fas fa-envelope me-1"></i> {{ current_user.email }}</span></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="/projects"><i class="fas fa-folder me-2"></i>Mes Projets</a></li>
-            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Déconnexion</a></li>
-        </ul>
+    <div class="d-flex align-items-center">
+        {% if current_org %}
+            <span class="badge bg-light text-dark border px-2 py-1 me-2 shadow-sm d-flex align-items-center" title="Organisation active (Tenant)">
+                <i class="fas fa-building text-primary me-1"></i>
+                <span class="fw-semibold text-truncate" style="max-width: 180px;">{{ current_org.name }}</span>
+                {% if current_role %}
+                    <span class="badge bg-primary ms-1 text-uppercase" style="font-size: 0.65rem;">{{ current_role }}</span>
+                {% endif %}
+            </span>
+        {% endif %}
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-user-circle me-1 fs-5"></i>
+                <span class="d-none d-md-inline">{{ current_user.full_name or current_user.email }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+                <li><span class="dropdown-item-text text-muted small"><i class="fas fa-envelope me-1"></i> {{ current_user.email }}</span></li>
+                {% if current_org %}
+                    <li><span class="dropdown-item-text text-muted small"><i class="fas fa-id-badge me-1"></i> {{ current_org.name }} ({{ current_role|title }})</span></li>
+                {% endif %}
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="/projects"><i class="fas fa-folder me-2"></i>Mes Projets</a></li>
+                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Déconnexion</a></li>
+            </ul>
+        </div>
     </div>
 {% else %}
     <div class="d-flex gap-2">

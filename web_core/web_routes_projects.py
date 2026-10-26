@@ -18,7 +18,11 @@ bp_projects = Blueprint('projects', __name__)
 
 
 from werkzeug.utils import secure_filename
+from sqlalchemy import select, delete
 from core.inp_parser import parse_inp_file
+from core.auth_decorators import resolve_actor, require_project_access
+from core.database import get_db_session
+from core.models import Project, Organization
 
 @bp_projects.route('/upload', methods=['POST'])
 def upload_file():
@@ -50,8 +54,36 @@ def upload_file():
         except Exception as pe:
             return jsonify({'error': f'Le fichier .inp est invalide ou corrompu : {str(pe)}'}), 400
 
+        actor, org, role = resolve_actor()
         project_dir = create_project(raw_project_name, temp_path)
         project_id = project_dir.name
+
+        # Enregistrement multi-tenant dans la base de données
+        with get_db_session() as session:
+            target_org_id = org.id if org else None
+            if not target_org_id:
+                default_org = session.execute(select(Organization).limit(1)).scalar_one_or_none()
+                if default_org:
+                    target_org_id = default_org.id
+
+            if target_org_id:
+                existing = session.execute(
+                    select(Project).where((Project.id == project_id) | (Project.slug == project_id))
+                ).scalar_one_or_none()
+                if not existing:
+                    db_proj = Project(
+                        id=project_id,
+                        name=raw_project_name,
+                        slug=project_id,
+                        org_id=target_org_id,
+                        created_by_id=getattr(actor, 'id', None) if actor else None,
+                        source_inp_key=clean_filename,
+                        nodes_count=len(nodes) if 'nodes' in locals() else 0,
+                        pipes_count=len(links) if 'links' in locals() else 0,
+                    )
+                    session.add(db_proj)
+                    session.commit()
+
         return jsonify({
             'success': True,
             'project_id': project_id,
@@ -72,7 +104,72 @@ def upload_file():
                 pass
 
 
+def _fetch_projects_for_actor():
+    """Récupère les projets filtrés pour l'organisation de l'acteur courant."""
+    actor, org, role = resolve_actor()
+    projects = []
+    projects_dir = 'projects'
+
+    if org:
+        with get_db_session() as session:
+            db_projects = session.execute(
+                select(Project).where(Project.org_id == org.id).order_by(Project.created_at.desc())
+            ).scalars().all()
+
+            for p in db_projects:
+                project_id = p.slug or p.id
+                project_path = os.path.join(projects_dir, project_id)
+                status = getattr(p, 'status', 'NEW') or 'NEW'
+                date = p.created_at.strftime('%Y-%m-%d %H:%M:%S') if p.created_at else ''
+
+                if os.path.exists(project_path):
+                    try:
+                        results = load_results(Path(project_path), load_export=False)
+                        status = results.get('summary', {}).get('overall_status', status)
+                        date = results.get('project_info', {}).get('timestamp', date)
+                    except ResultsNotFoundError:
+                        pass
+
+                projects.append({
+                    'id': project_id,
+                    'name': p.name,
+                    'date': date,
+                    'status': status,
+                    'nodes_count': p.nodes_count,
+                    'pipes_count': p.pipes_count,
+                })
+    else:
+        # Fallback rétro-compatible pour le développement local non partitionné
+        if os.path.exists(projects_dir):
+            for project_id in os.listdir(projects_dir):
+                project_path = os.path.join(projects_dir, project_id)
+                if os.path.isdir(project_path):
+                    data_dir = os.path.join(project_path, 'data')
+                    if os.path.exists(data_dir):
+                        inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
+                        if inp_files:
+                            project_name = inp_files[0].replace('.inp', '').replace('_', ' ')
+                            status = 'NEW'
+                            date = ''
+                            try:
+                                results = load_results(Path(project_path), load_export=False)
+                                status = results.get('summary', {}).get('overall_status', 'OK')
+                                date = results.get('project_info', {}).get('timestamp', '')
+                            except ResultsNotFoundError:
+                                pass
+                            projects.append({
+                                'id': project_id,
+                                'name': project_name,
+                                'date': date,
+                                'status': status
+                            })
+
+    projects.sort(key=lambda x: str(x.get('date', '')), reverse=True)
+    return projects, org, role
+
+
 @bp_projects.route('/delete_project/<project_id>', methods=['DELETE'])
+@require_project_access(min_role="engineer")
 def delete_project(project_id):
     """Supprime un projet et tous ses fichiers."""
     try:
@@ -101,6 +198,13 @@ def delete_project(project_id):
         except Exception:
             shutil.rmtree(project_path, ignore_errors=True)
 
+        # Suppression cohérente en base de données
+        with get_db_session() as session:
+            session.execute(
+                delete(Project).where((Project.id == project_id) | (Project.slug == project_id))
+            )
+            session.commit()
+
         return jsonify({
             'success': True,
             'message': f'Projet {project_id} supprimé avec succès'
@@ -115,79 +219,20 @@ def delete_project(project_id):
 
 @bp_projects.route('/projects')
 def list_projects():
-    """Liste tous les projets analysés."""
-    projects = []
-    projects_dir = 'projects'
-
-    if os.path.exists(projects_dir):
-        for project_id in os.listdir(projects_dir):
-            project_path = os.path.join(projects_dir, project_id)
-            if os.path.isdir(project_path):
-                data_dir = os.path.join(project_path, 'data')
-                if os.path.exists(data_dir):
-                    inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
-                    if inp_files:
-                        project_name = inp_files[0].replace('.inp', '').replace('_', ' ')
-
-                        status = 'NEW'
-                        date = ''
-
-                        try:
-                            results = load_results(Path(project_path), load_export=False)
-                            status = results.get('summary', {}).get('overall_status', 'OK')
-                            date = results.get('project_info', {}).get('timestamp', '')
-                        except ResultsNotFoundError:
-                            pass
-
-                        projects.append({
-                            'id': project_id,
-                            'name': project_name,
-                            'date': date,
-                            'status': status
-                        })
-
-    projects.sort(key=lambda x: x['date'], reverse=True)
-    return render_template('projects.html', projects=projects)
+    """Liste tous les projets analysés pour l'organisation active."""
+    projects, org, role = _fetch_projects_for_actor()
+    return render_template('projects.html', projects=projects, current_org=org, current_role=role)
 
 
 @bp_projects.route('/projects_list')
 def projects_list():
-    """Retourne la liste des projets (JSON)."""
-    projects = []
-    projects_dir = 'projects'
-
-    if os.path.exists(projects_dir):
-        for project_id in os.listdir(projects_dir):
-            project_path = os.path.join(projects_dir, project_id)
-            if os.path.isdir(project_path):
-                data_dir = os.path.join(project_path, 'data')
-                if os.path.exists(data_dir):
-                    inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
-                    if inp_files:
-                        project_name = inp_files[0].replace('.inp', '').replace('_', ' ')
-
-                        status = 'NEW'
-                        date = ''
-
-                        try:
-                            results = load_results(Path(project_path), load_export=False)
-                            status = results.get('summary', {}).get('overall_status', 'OK')
-                            date = results.get('project_info', {}).get('timestamp', '')
-                        except ResultsNotFoundError:
-                            pass
-
-                        projects.append({
-                            'id': project_id,
-                            'name': project_name,
-                            'date': date,
-                            'status': status
-                        })
-
-    projects.sort(key=lambda x: x['date'], reverse=True)
+    """Retourne la liste des projets (JSON) pour l'organisation active."""
+    projects, _, _ = _fetch_projects_for_actor()
     return jsonify({'projects': projects})
 
 
 @bp_projects.route('/load_project/<project_id>')
+@require_project_access(min_role="viewer")
 def load_project(project_id):
     """Charge un projet existant."""
     project_path = f'projects/{project_id}'
@@ -202,6 +247,7 @@ def load_project(project_id):
 
 
 @bp_projects.route('/get_project_results/<project_id>')
+@require_project_access(min_role="viewer")
 def get_project_results(project_id):
     """Retourne les résultats complets d'un projet."""
     try:
@@ -219,6 +265,7 @@ def get_project_results(project_id):
 
 
 @bp_projects.route('/save_scenario/<project_id>', methods=['POST'])
+@require_project_access(min_role="engineer")
 def save_scenario(project_id):
     """Sauvegarde un scénario de simulation."""
     try:
