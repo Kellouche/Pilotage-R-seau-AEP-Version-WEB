@@ -12,18 +12,27 @@
 HydroPilot n'adopte pas une tarification purement informatique basée sur des volumes de calcul, mais une **segmentation rigoureuse par finalité métier** :
 
 1. **L'Étudiant ou le Chercheur** recherche la validation des lois physiques (Hazen-Williams, Darcy-Weisbach) et l'extraction de séries temporelles brutes pour ses travaux de recherche ou travaux pratiques. Il n'a aucun réseau physique sous pression ni livrable contractuel.
-2. **Le Bureau d'Études (BET)** vend une prestation d'ingénierie intellectuelle : dimensionnement de réseaux neufs, réhabilitation, calcul du diamètre économique, scénario de défense incendie et remise d'un rapport officiel certifié pour la DRE ou le maître d'ouvrage. Il n'a pas de facture d'électricité Sonelgaz à payer ni d'équipes d'astreinte de nuit.
-3. **L'Exploitant de Réseau ou la Régie (ADE, SEAAL, SEOR, régies communales)** gère l'outil industriel 24h/24 : il subit la facture énergétique des stations de refoulement, doit moduler le pompage pendant les 4 heures de pointe Sonelgaz, gérer les fuites de sectorisation (DMA) et alerter en direct ses équipes d'astreinte en cas de casse.
+2. **Le Bureau d'Études (BET)** vend une prestation d'ingénierie intellectuelle : dimensionnement de réseaux neufs, réhabilitation, calcul du diamètre économique, scénario de défense incendie et remise d'un rapport officiel certifié pour la DRE ou le maître d'ouvrage. Il n'a pas de facture d'électricité de pompage à payer ni d'équipes d'astreinte de nuit.
+3. **L'Exploitant de Réseau ou la Régie (ADE, SEAAL, SEOR, régies communales)** gère l'outil industriel 24h/24 : il subit la facture énergétique des stations de refoulement, doit moduler le pompage pendant les 4 heures de pointe tarifaire, gérer les fuites de sectorisation (DMA) et alerter en direct ses équipes d'astreinte en cas de casse.
 
 ---
 
-## 2. Matrice Comparative des Niveaux de Service
+## 2. Version Démo (Essai 14 jours) & Matrice Comparative des Niveaux de Service
+
+### 2.0 Version Démo (Accès d'Évaluation Neutre)
+Pour permettre à tout nouvel utilisateur de découvrir la puissance du moteur sans friction d'auto-classification prématurée, une **Version Démo** est activée par défaut :
+* **Durée** : **14 jours** à compter de l'inscription.
+* **Taille de réseau** : **150 nœuds** maximum.
+* **Fonctionnalités incluses** : Moteur EPANET 2.2 complet, cartographie interactive, diagnostic de pression (plage 20 à 70 mCE), calcul des chemins critiques.
+* **Issue de l'essai** : À l'issue des 14 jours ou pour les réseaux > 150 nœuds, l'utilisateur est invité à choisir sa formule définitive parmi les 3 profils ci-dessous :
+
+### 2.1 Matrice des Formules Définitives
 
 | Critères & Droits | **1. Académique & Recherche** | **2. Bureau d'Études (BET)** | **3. Régies & Exploitants** |
 |---|---|---|---|
 | **Cible professionnelle** | Universités, labos de recherche, étudiants AEP | Cabinets d'ingénierie, BET hydraulique, consultants | ADE (Unités), SEAAL, SEOR, SEACO, Régies |
-| **Tarif d'accès** | **0 DZD / mois** (Gratuit permanent) | **35 000 DZD / mois** (ou 350 000 DZD / an) | **Sur consultation / Convention annuelle** |
-| **Mode de commande** | Inscription directe en ligne | Souscription mensuelle ou virement annuel | Marché public, bon de commande, convention cadre |
+| **Tarif d'accès** | **0 DZD / mois** (Usage non commercial) | **35 000 DZD / mois** (ou 350 000 DZD / an) | **Sur consultation / Convention annuelle** |
+| **Mode de commande** | Inscription sur email académique | Souscription mensuelle ou virement annuel | Marché public, bon de commande, convention cadre |
 | **Comptes utilisateurs** | 1 compte chercheur | 5 comptes ingénieurs d'études | Multi-comptes illimité par agence/direction |
 | **Projets actifs** | Jusqu'à 3 projets d'études | 25 projets actifs simultanés | Projets illimités |
 | **Plafond nœuds par réseau** | 150 nœuds | 1 500 nœuds | Illimité (plusieurs dizaines de milliers de nœuds) |
@@ -34,7 +43,7 @@ HydroPilot n'adopte pas une tarification purement informatique basée sur des vo
 | **Analyse Chemins Critiques** | ❌ Non inclus | Inclus | Inclus |
 | **Dimensionnement & Incendie** | ❌ Non inclus | Inclus | Inclus |
 | **Rapports d'ingénierie complets** | ❌ Non inclus | Inclus (PDF Haute Résolution) | Inclus |
-| **Optimisation énergétique Sonelgaz**| ❌ Exclu (Non pertinent) | ❌ Exclu (Non pertinent) | **Inclus en exclusivité** (Pointe/Pleine/Creuse) |
+| **Optimisation énergétique (Pompage)**| ❌ Exclu (Non pertinent) | ❌ Exclu (Non pertinent) | **Inclus en exclusivité** (Pointe/Pleine/Creuse) |
 | **Gestion sectorisation & pertes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** |
 | **Alertes astreinte WhatsApp** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Notification astreinte) |
 | **Scénarios de coupure & vannes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Impact usagers) |

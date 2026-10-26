@@ -96,9 +96,26 @@
         {% endwith %}
 
         <form method="POST" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="plan" value="{{ selected_plan or 'bet' }}">
+            <input type="hidden" name="plan" value="{{ selected_plan or 'trial' }}">
 
-            {% if selected_plan in ['bet', 'pro'] %}
+            {% if selected_plan in ['trial', 'demo', 'essai'] %}
+                <div class="card border-0 mb-3" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 10px;">
+                    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center me-2">
+                            <div class="me-3 text-primary" style="font-size: 1.3rem;">
+                                <i class="fas fa-stopwatch"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark small">Formule : Version Démo (14 jours d'essai gratuit)</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Accès complet au moteur EPANET — Réseaux jusqu'à 150 nœuds sans engagement</div>
+                            </div>
+                        </div>
+                        <a href="/pricing" class="btn btn-sm btn-outline-primary text-nowrap" style="font-size: 0.8rem;">
+                            Voir offres
+                        </a>
+                    </div>
+                </div>
+            {% elif selected_plan in ['bet', 'pro'] %}
                 <div class="card border-0 mb-3" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 10px;">
                     <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center me-2">
@@ -106,7 +123,7 @@
                                 <i class="fas fa-drafting-compass"></i>
                             </div>
                             <div>
-                                <div class="fw-bold text-dark small">Formule : Bureau d'Études — BET (Évaluation)</div>
+                                <div class="fw-bold text-dark small">Formule : Bureau d'Études — BET (35 000 DA/mois)</div>
                                 <div class="text-muted" style="font-size: 0.78rem;">Calculs hydrauliques, chemins critiques & rapports DRE officiels</div>
                             </div>
                         </div>
@@ -124,7 +141,7 @@
                             </div>
                             <div>
                                 <div class="fw-bold text-dark small">Formule : Régies & Exploitants AEP</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Optimisation Sonelgaz, sectorisation DMA & alertes d'astreinte</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Optimisation énergétique pompage, sectorisation DMA & alertes d'astreinte</div>
                             </div>
                         </div>
                         <a href="/pricing" class="btn btn-sm btn-outline-success text-nowrap" style="font-size: 0.8rem;">

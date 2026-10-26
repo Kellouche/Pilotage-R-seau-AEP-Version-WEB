@@ -148,19 +148,20 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         init_db()
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
-    # Injection du contexte multi-tenant (organisation active, rôle et fonctionnalités autorisées)
+    # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)
     @app.context_processor
     def inject_tenant_context():
         from core.auth_decorators import resolve_actor
-        from core.quotas import get_organization_features, can_access_collaborators
+        from core.quotas import get_organization_features, can_access_collaborators, get_trial_status
         try:
             actor, org, role = resolve_actor()
-            plan_name = getattr(org, "billing_plan", "education")
+            plan_name = getattr(org, "billing_plan", "trial")
             return {
                 "current_org": org,
                 "current_role": role,
                 "current_features": get_organization_features(org),
                 "can_manage_collaborators": can_access_collaborators(role, plan_name),
+                "trial_status": get_trial_status(org),
             }
         except Exception:
             return {
@@ -168,6 +169,7 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
                 "current_role": "viewer",
                 "current_features": get_organization_features(None),
                 "can_manage_collaborators": False,
+                "trial_status": {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 14},
             }
 
     login_manager.init_app(app)

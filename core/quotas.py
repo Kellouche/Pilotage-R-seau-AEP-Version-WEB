@@ -9,6 +9,7 @@ Profils métier :
 3. Régies & Exploitants (exploitation / entreprise) : Sur consultation, optimisation Sonelgaz, sectorisation, alertes astreinte WhatsApp.
 """
 
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional, Tuple
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
@@ -17,6 +18,21 @@ from core.models import Organization, Project, Job
 
 
 PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
+    "trial": {
+        "code": "trial",
+        "name": "Version Démo (14 jours)",
+        "max_nodes": 150,
+        "trial_days": 14,
+        "max_concurrent_simulations": 1,
+        "max_projects": 3,
+        "max_simulations_per_month": 50,
+        "max_members": 1,  # Compte individuel d'évaluation
+        # Feature Gating métier
+        "can_use_critical_paths": True,    # Moteur de calcul complet et convaincant
+        "can_use_energy_sonelgaz": False,  # Réservé aux exploitants
+        "can_use_whatsapp_alerts": False,  # Réservé aux exploitants
+        "official_reports": False,
+    },
     "education": {
         "code": "education",
         "name": "Académique & Recherche",
@@ -55,7 +71,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
         "max_members": None,  # Illimité
         # Feature Gating métier
         "can_use_critical_paths": True,
-        "can_use_energy_sonelgaz": True,   # Exclusif Sonelgaz
+        "can_use_energy_sonelgaz": True,   # Exclusif exploitation
         "can_use_whatsapp_alerts": True,   # Exclusif astreinte terrain
         "official_reports": True,
     },
@@ -63,6 +79,9 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
 
 # Table de correspondance des alias historiques et commerciaux
 PLAN_ALIASES: Dict[str, str] = {
+    "trial": "trial",
+    "demo": "trial",
+    "essai": "trial",
     "decouverte": "education",
     "academique": "education",
     "education": "education",
@@ -77,18 +96,18 @@ PLAN_ALIASES: Dict[str, str] = {
 
 FEATURE_LABELS: Dict[str, str] = {
     "can_use_critical_paths": "l'analyse avancée des chemins critiques et conduites limitantes",
-    "can_use_energy_sonelgaz": "le module d'optimisation énergétique Sonelgaz (Pointe/Pleine/Creuse)",
+    "can_use_energy_sonelgaz": "le module d'optimisation énergétique du pompage (Pointe/Pleine/Creuse)",
     "can_use_whatsapp_alerts": "les alertes opérationnelles d'astreinte WhatsApp",
     "official_reports": "l'export de rapports officiels certifiés sans filigrane",
 }
 
 
 def normalize_plan_name(raw_name: Optional[str]) -> str:
-    """Normalise un nom ou alias de plan vers l'un des 3 profils canoniques : education, bet, exploitation."""
+    """Normalise un nom ou alias de plan vers l'un des profils canoniques (défaut : trial)."""
     if not raw_name:
-        return "education"
+        return "trial"
     norm = raw_name.strip().lower()
-    return PLAN_ALIASES.get(norm, "education")
+    return PLAN_ALIASES.get(norm, "trial")
 
 
 def get_plan_limits(plan_name: Optional[str]) -> Dict[str, Any]:
@@ -135,22 +154,60 @@ def check_feature_access(org: Optional[Organization], feature_name: str) -> Tupl
     return True, None
 
 
+def get_trial_status(org: Optional[Organization]) -> Dict[str, Any]:
+    """
+    Retourne le statut de la période d'essai (Version Démo 14 jours) pour une organisation :
+    is_trial, days_remaining, is_expired, total_days.
+    """
+    if not org or getattr(org, "billing_plan", "") not in ("trial", "demo", "essai"):
+        return {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 14}
+
+    created_at = getattr(org, "created_at", None)
+    if not created_at:
+        return {"is_trial": True, "days_remaining": 14, "is_expired": False, "total_days": 14}
+
+    now = datetime.now(timezone.utc)
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+
+    elapsed = (now - created_at).days
+    remaining = max(0, 14 - elapsed)
+    return {
+        "is_trial": True,
+        "days_remaining": remaining,
+        "is_expired": remaining <= 0,
+        "total_days": 14,
+    }
+
+
 def check_network_size_quota(org: Optional[Organization], node_count: int) -> Tuple[bool, Optional[str]]:
     """
     Vérifie si la taille du réseau (nombre de nœuds) respecte le quota du plan de l'organisation.
+    Prend en compte l'expiration de la Version Démo (14 jours).
     """
     if not org:
         return True, None
+
+    # 1. Vérification d'expiration de la version démo
+    trial_status = get_trial_status(org)
+    if trial_status["is_expired"]:
+        return False, "Votre période d'essai de 14 jours est terminée. Veuillez choisir une formule définitive (Bureau d'Études, Régies ou Académique) pour continuer à importer des réseaux."
 
     plan = get_plan_limits(org.billing_plan)
     max_nodes = plan.get("max_nodes")
 
     if max_nodes is not None and node_count > max_nodes:
-        msg = (
-            f"Quota dépassé pour la formule « {plan['name']} » : ce réseau comporte {node_count} nœuds, "
-            f"alors que votre plan est limité à {max_nodes} nœuds maximum. "
-            f"Veuillez passer à la formule Bureau d'Études (BET) ou Régies pour analyser ce réseau."
-        )
+        if trial_status["is_trial"]:
+            msg = (
+                f"La Version Démo est limitée aux réseaux de 150 nœuds maximum (votre fichier comporte {node_count} nœuds). "
+                f"Pour modéliser des réseaux d'agglomération de grande échelle, veuillez choisir une formule définitive (Bureau d'Études jusqu'à 1 500 nœuds, ou Régies sans limite)."
+            )
+        else:
+            msg = (
+                f"Quota dépassé pour la formule « {plan['name']} » : ce réseau comporte {node_count} nœuds, "
+                f"alors que votre plan est limité à {max_nodes} nœuds maximum. "
+                f"Veuillez passer à la formule Bureau d'Études (BET) ou Régies pour analyser ce réseau."
+            )
         return False, msg
 
     return True, None

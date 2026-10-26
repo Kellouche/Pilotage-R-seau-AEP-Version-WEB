@@ -300,3 +300,61 @@ def test_feature_invisibility_http_404(quota_env):
     assert data.get("error") == "Ressource introuvable."
 
 
+def test_trial_plan_limits_and_expiration():
+    """Vérifie la Version Démo (14 jours) : 150 nœuds max, calcul des jours restants et blocage à expiration."""
+    from datetime import datetime, timezone, timedelta
+    from core.quotas import get_plan_limits, get_trial_status, check_network_size_quota, normalize_plan_name
+
+    assert normalize_plan_name(None) == "trial"
+    assert normalize_plan_name("demo") == "trial"
+    assert normalize_plan_name("trial") == "trial"
+
+    limits = get_plan_limits("trial")
+    assert limits["max_nodes"] == 150
+    assert limits["max_members"] == 1
+    assert limits["can_use_critical_paths"] is True
+    assert limits["can_use_energy_sonelgaz"] is False
+
+    # Création d'un mock d'organisation en période d'essai active (créée il y a 2 jours)
+    active_org = Organization(
+        id="org_trial_active",
+        name="Cabinet Démo",
+        slug="cabinet-demo",
+        billing_plan="trial",
+        created_at=datetime.now(timezone.utc) - timedelta(days=2)
+    )
+
+    status_active = get_trial_status(active_org)
+    assert status_active["is_trial"] is True
+    assert status_active["days_remaining"] == 12
+    assert status_active["is_expired"] is False
+
+    # Test quota nœuds sur démo active
+    ok_150, _ = check_network_size_quota(active_org, 150)
+    assert ok_150 is True
+
+    ok_151, err_151 = check_network_size_quota(active_org, 151)
+    assert ok_151 is False
+    assert "Version Démo" in err_151 and "150 nœuds" in err_151
+
+    # Création d'une organisation dont les 14 jours ont expiré (créée il y a 15 jours)
+    expired_org = Organization(
+        id="org_trial_expired",
+        name="Cabinet Expiré",
+        slug="cabinet-expire",
+        billing_plan="trial",
+        created_at=datetime.now(timezone.utc) - timedelta(days=15)
+    )
+
+    status_expired = get_trial_status(expired_org)
+    assert status_expired["is_trial"] is True
+    assert status_expired["days_remaining"] == 0
+    assert status_expired["is_expired"] is True
+
+    # Doit être bloqué quel que soit le nombre de nœuds
+    ok_expired, err_expired = check_network_size_quota(expired_org, 50)
+    assert ok_expired is False
+    assert "période d'essai" in err_expired and "terminée" in err_expired
+
+
+
