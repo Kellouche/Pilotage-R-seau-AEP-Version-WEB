@@ -6,6 +6,11 @@ Interface web pour l'analyse hydraulique des réseaux AEP.
 Point d'entrée principal utilisant l'Application Factory (hydropilot.create_app).
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import logging
 
 from hydropilot import create_app
