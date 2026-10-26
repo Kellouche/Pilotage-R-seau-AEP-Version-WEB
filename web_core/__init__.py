@@ -12,6 +12,7 @@ from web_core.web_routes_outputs import bp_outputs
 from web_core.web_routes_network import bp_network
 from web_core.web_routes_export import bp_export
 from web_core.web_routes_units import bp_units
+from web_core.web_routes_organization import bp_organization
 
 ALL_BLUEPRINTS = (
     bp_auth,
@@ -24,6 +25,7 @@ ALL_BLUEPRINTS = (
     bp_network,
     bp_export,
     bp_units,
+    bp_organization,
 )
 
 __all__ = [
@@ -37,5 +39,6 @@ __all__ = [
     "bp_network",
     "bp_export",
     "bp_units",
+    "bp_organization",
     "ALL_BLUEPRINTS",
 ]

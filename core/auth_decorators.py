@@ -22,6 +22,7 @@ ROLE_HIERARCHY = {
     "engineer": 20,
     "admin": 30,
     "owner": 40,
+    "super_admin": 40,
 }
 
 
@@ -176,6 +177,41 @@ def require_feature(feature_name: str) -> Callable:
         return decorated_view
 
     return decorator
+
+
+def require_collaborators_access(view_func: Callable) -> Callable:
+    """
+    Décorateur d'accès à l'espace de gestion des collaborateurs.
+    Règle d'invisibilité : si l'acteur n'a pas le droit d'administrer (ex. rôle simple ingénieur/viewer,
+    ou formule Académique), renvoie un code HTTP 404 strict pour masquer l'existence de la ressource.
+    """
+    @wraps(view_func)
+    def decorated_view(*args: Any, **kwargs: Any):
+        actor, org, role = resolve_actor()
+        if not actor:
+            if _wants_json():
+                return jsonify({"error": "Non authentifié."}), 401
+            return redirect(url_for("auth.login", next=request.full_path))
+
+        from core.quotas import can_access_collaborators
+        plan_name = getattr(org, "billing_plan", "education")
+        if not can_access_collaborators(role, plan_name):
+            logger.info(
+                "Accès masqué à l'espace collaborateurs (404) : user=%s role=%s plan=%s",
+                getattr(actor, "id", "none"),
+                role,
+                plan_name,
+            )
+            if _wants_json():
+                return jsonify({"error": "Ressource introuvable."}), 404
+            abort(404)
+
+        g.actor = actor
+        g.current_org = org
+        g.current_role = role
+        return view_func(*args, **kwargs)
+
+    return decorated_view
 
 
 def require_project_access(min_role: str = "viewer") -> Callable:

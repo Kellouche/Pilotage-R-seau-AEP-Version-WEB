@@ -152,19 +152,22 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     @app.context_processor
     def inject_tenant_context():
         from core.auth_decorators import resolve_actor
-        from core.quotas import get_organization_features
+        from core.quotas import get_organization_features, can_access_collaborators
         try:
             actor, org, role = resolve_actor()
+            plan_name = getattr(org, "billing_plan", "education")
             return {
                 "current_org": org,
                 "current_role": role,
                 "current_features": get_organization_features(org),
+                "can_manage_collaborators": can_access_collaborators(role, plan_name),
             }
         except Exception:
             return {
                 "current_org": None,
                 "current_role": "viewer",
                 "current_features": get_organization_features(None),
+                "can_manage_collaborators": False,
             }
 
     login_manager.init_app(app)

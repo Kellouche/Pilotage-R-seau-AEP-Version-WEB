@@ -24,6 +24,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
         "max_concurrent_simulations": 1,
         "max_projects": 3,
         "max_simulations_per_month": 50,
+        "max_members": 1,  # Compte individuel strict
         # Feature Gating métier
         "can_use_critical_paths": False,
         "can_use_energy_sonelgaz": False,
@@ -37,6 +38,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
         "max_concurrent_simulations": 3,
         "max_projects": 25,
         "max_simulations_per_month": 300,
+        "max_members": 5,  # Jusqu'à 5 collaborateurs ingénieurs/viewers
         # Feature Gating métier
         "can_use_critical_paths": True,
         "can_use_energy_sonelgaz": False,  # Exclusif exploitation/régies
@@ -50,6 +52,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
         "max_concurrent_simulations": 10,
         "max_projects": None,  # Illimité
         "max_simulations_per_month": None,  # Illimité
+        "max_members": None,  # Illimité
         # Feature Gating métier
         "can_use_critical_paths": True,
         "can_use_energy_sonelgaz": True,   # Exclusif Sonelgaz
@@ -203,3 +206,77 @@ def check_concurrent_simulations_quota(session: Session, org: Optional[Organizat
         return False, msg
 
     return True, None
+
+
+def check_members_count_quota(session: Session, org: Optional[Organization]) -> Tuple[bool, Optional[str]]:
+    """
+    Vérifie si l'organisation n'a pas atteint le nombre maximum de collaborateurs autorisés.
+    (1 pour Académique, 5 pour Bureau d'Études, illimité pour Régies).
+    """
+    if not org:
+        return True, None
+
+    plan = get_plan_limits(org.billing_plan)
+    max_members = plan.get("max_members")
+
+    if max_members is not None:
+        from core.models import Membership
+        current_count = session.execute(
+            select(func.count(Membership.id)).where(Membership.org_id == org.id)
+        ).scalar() or 0
+
+        if current_count >= max_members:
+            msg = (
+                f"Nombre maximum de collaborateurs atteint pour la formule « {plan['name']} » ({current_count}/{max_members}). "
+                f"Veuillez passer à la formule supérieure pour autoriser des collaborateurs supplémentaires."
+            )
+            return False, msg
+
+    return True, None
+
+
+def can_access_collaborators(role: str, plan_name: str) -> bool:
+    """
+    Règle d'invisibilité stricte pour l'espace Collaborateurs :
+    - Formule Académique : Jamais (404)
+    - Utilisateurs simples (engineer, viewer) : Jamais (404)
+    - Administrateur délégué (admin) : Uniquement si formule Régies & Exploitation
+    - Super Administrateur (super_admin / owner) : Bureau d'Études et Régies
+    """
+    canonical_plan = normalize_plan_name(plan_name)
+    if canonical_plan == "education":
+        return False
+
+    norm_role = (role or "").strip().lower()
+    if norm_role in ("super_admin", "owner"):
+        return True
+    if norm_role == "admin" and canonical_plan == "exploitation":
+        return True
+    return False
+
+
+def get_assignable_roles(actor_role: str, plan_name: str) -> list:
+    """
+    Retourne la liste des rôles affichables dans le sélecteur d'attribution :
+    - En Régie/Exploitation, SEUL le Super Admin peut créer/nommer un Administrateur délégué.
+    - En Bureau d'Études, seul le Super Admin est là, et il ne peut nommer QUE Ingénieur ou Observateur.
+    - Un Admin délégué (en Régie) ne peut nommer QUE Ingénieur ou Observateur.
+    """
+    canonical_plan = normalize_plan_name(plan_name)
+    norm_role = (actor_role or "").strip().lower()
+
+    if canonical_plan == "exploitation" and norm_role in ("super_admin", "owner"):
+        return [
+            ("engineer", "Ingénieur Hydraulique"),
+            ("viewer", "Observateur / Décideur"),
+            ("admin", "Administrateur Délégué"),
+        ]
+
+    if (canonical_plan == "bet" and norm_role in ("super_admin", "owner")) or (canonical_plan == "exploitation" and norm_role == "admin"):
+        return [
+            ("engineer", "Ingénieur Hydraulique"),
+            ("viewer", "Observateur / Décideur"),
+        ]
+
+    return []
+
