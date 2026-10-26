@@ -67,9 +67,9 @@ def verify_activation_token(token: str, secret_key: Optional[str] = None, max_ag
 
 def build_activation_email_content(full_name: str, activation_url: str, days_trial: int = 14) -> Tuple[str, str]:
     """Génère le texte brut et le HTML responsive pour l'e-mail d'activation."""
-    first_name = full_name.split()[0] if full_name else "Cher utilisateur"
+    greeting_name = full_name.strip() if full_name and full_name.strip() else "Cher utilisateur"
     
-    text_content = f"""Bonjour {first_name},
+    text_content = f"""Bonjour {greeting_name},
 
 Bienvenue sur HydroPilot, la plateforme SaaS d'optimisation et de pilotage hydraulique AEP.
 
@@ -107,7 +107,7 @@ https://hydropilot.local
                         <td style="padding: 36px 32px;">
                             <h2 style="color: #0f172a; margin: 0 0 16px 0; font-size: 20px; font-weight: 600;">Activez votre espace de travail</h2>
                             <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #475569;">
-                                Bonjour <strong>{first_name}</strong>,
+                                Bonjour <strong>{greeting_name}</strong>,
                             </p>
                             <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #475569;">
                                 Merci pour votre inscription sur HydroPilot. Votre <strong>Version Démo ({days_trial} jours d'essai gratuit)</strong> est prête. Veuillez confirmer votre adresse email pour déverrouiller l'accès complet au calcul hydraulique EPANET et à l'espace projets.
