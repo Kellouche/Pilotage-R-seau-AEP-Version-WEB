@@ -10,10 +10,10 @@ import secrets
 from typing import Optional, Tuple
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-from sqlalchemy import select
+from sqlalchemy import select, delete, update
 from sqlalchemy.orm import Session
 
-from core.models import User, Organization, Membership, ApiKey
+from core.models import User, Organization, Membership, ApiKey, UsageCounter, Project
 
 logger = logging.getLogger(__name__)
 
@@ -241,3 +241,63 @@ def authenticate_api_key(session: Session, raw_api_key: str) -> Optional[Tuple[A
         return None
 
     return api_key, org
+
+
+def delete_user_account(session: Session, user_id: str) -> bool:
+    """
+    Supprime définitivement un compte utilisateur, ses adhésions,
+    et le cas échéant son organisation et ses projets s'il est le seul membre.
+    """
+    user = session.get(User, user_id)
+    if not user:
+        return False
+
+    memberships = session.execute(
+        select(Membership).where(Membership.user_id == user.id)
+    ).scalars().all()
+
+    for m in memberships:
+        org_id = m.org_id
+        other_members = session.execute(
+            select(Membership).where(Membership.org_id == org_id, Membership.user_id != user.id)
+        ).scalars().all()
+
+        if not other_members:
+            org = session.get(Organization, org_id)
+            if org:
+                session.execute(
+                    delete(UsageCounter).where(UsageCounter.org_id == org_id)
+                )
+                session.delete(org)
+        else:
+            session.delete(m)
+
+    session.execute(
+        update(Project).where(Project.created_by_id == user.id).values(created_by_id=None)
+    )
+
+    session.delete(user)
+    session.commit()
+    logger.info("Compte utilisateur supprimé avec succès : id=%s", user_id)
+    return True
+
+
+def delete_unverified_registration(session: Session, email: str) -> bool:
+    """
+    Annule et supprime une inscription en attente de validation d'email,
+    libérant immédiatement l'adresse email pour un nouvel essai.
+    """
+    email_clean = email.strip().lower()
+    user = session.execute(
+        select(User).where(User.email == email_clean)
+    ).scalar_one_or_none()
+
+    if not user:
+        return False
+
+    if user.email_verified:
+        logger.warning("Tentative d'annulation d'inscription sur un compte déjà vérifié : %s", email_clean)
+        return False
+
+    return delete_user_account(session, user.id)
+

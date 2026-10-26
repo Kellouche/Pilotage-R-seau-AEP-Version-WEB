@@ -31,6 +31,9 @@ from core.auth import (
     activate_user_account,
     create_user_with_org,
     generate_api_key,
+    verify_password,
+    delete_user_account,
+    delete_unverified_registration,
 )
 from core.mailer import (
     generate_activation_token,
@@ -234,6 +237,25 @@ def resend_verification():
     return render_template("auth/resend_verification.html", email=email_arg)
 
 
+@bp_auth.route("/cancel-registration", methods=["POST"])
+def cancel_registration():
+    """Annulation d'une inscription en attente et libération immédiate de l'adresse email."""
+    email = request.form.get("email", "").strip().lower()
+    if not email:
+        flash("Adresse e-mail requise pour annuler l'inscription.", "warning")
+        return redirect(url_for("auth.register"))
+
+    with get_db_session() as session:
+        success = delete_unverified_registration(session, email)
+
+    if success:
+        flash(f"L'inscription pour {email} a été annulée avec succès. L'adresse e-mail est à nouveau disponible.", "info")
+    else:
+        flash("Aucune inscription en attente d'activation n'a été trouvée pour cette adresse.", "warning")
+
+    return redirect(url_for("auth.register"))
+
+
 @bp_auth.route("/logout", methods=["GET", "POST"])
 def logout():
     """Déconnexion de l'utilisateur."""
@@ -324,6 +346,36 @@ def profile_settings():
             role=role,
             trial_status=trial_status
         )
+
+
+@bp_auth.route("/profile/delete", methods=["POST"])
+@login_required
+def delete_account():
+    """Suppression définitive du compte utilisateur et désinscription."""
+    password = request.form.get("password", "")
+    confirmation_text = request.form.get("confirmation_text", "").strip()
+
+    if confirmation_text != "SUPPRIMER":
+        flash("Veuillez saisir le mot « SUPPRIMER » pour confirmer la clôture de votre compte.", "danger")
+        return redirect(url_for("auth.profile_settings"))
+
+    user_id = current_user.get_id()
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        if not user:
+            logout_user()
+            return redirect(url_for("auth.login"))
+
+        if not verify_password(user.password_hash, password):
+            flash("Mot de passe incorrect. La clôture du compte a été annulée.", "danger")
+            return redirect(url_for("auth.profile_settings"))
+
+        user_email = user.email
+        logout_user()
+        delete_user_account(session, user_id)
+
+    flash(f"Votre compte ({user_email}) et l'ensemble de vos données associées ont été définitivement supprimés.", "info")
+    return redirect(url_for("auth.register"))
 
 
 @bp_auth.route("/api/auth/me", methods=["GET"])

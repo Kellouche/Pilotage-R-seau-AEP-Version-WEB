@@ -120,6 +120,15 @@
             </a>
         </div>
 
+        <div class="mt-4 pt-3 border-top text-center">
+            <p class="small text-muted mb-2">Erreur dans l'adresse e-mail ou vous souhaitez recommencer ?</p>
+            <form method="POST" action="{{ url_for('auth.cancel_registration') }}" onsubmit="return confirm('Voulez-vous vraiment annuler cette inscription et libérer cette adresse e-mail ?');">
+                <input type="hidden" name="email" value="{{ email }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="fas fa-user-times me-1"></i> Annuler cette inscription
+                </button>
+            </form>
+        </div>
 
     </div>
 

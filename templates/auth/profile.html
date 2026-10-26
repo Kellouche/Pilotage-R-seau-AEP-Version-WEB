@@ -171,7 +171,7 @@
                     </div>
 
                     <!-- Bouton de validation -->
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="d-flex justify-content-end gap-2 mb-5">
                         <a href="/projects" class="btn btn-secondary px-4">Annuler</a>
                         <button type="submit" class="btn btn-primary px-4 fw-bold">
                             <i class="fas fa-save me-1"></i> Enregistrer les modifications
@@ -179,6 +179,73 @@
                     </div>
 
                 </form>
+
+                <!-- 4. Zone de Danger : Clôture du compte / Désinscription -->
+                <div class="card border-danger shadow-sm rounded-3">
+                    <div class="card-header bg-danger bg-opacity-10 py-3 border-danger">
+                        <h5 class="card-title mb-0 fw-bold text-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Zone de Danger — Clôture du compte & Désinscription
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-secondary mb-3">
+                            Vous pouvez supprimer définitivement votre compte utilisateur et vos données associées à tout moment.
+                            Cette action est <strong>irréversible</strong> et supprimera l'ensemble de vos projets hydrauliques, simulations, fichiers de configuration réseau et adhésions.
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Conformité RGPD & Sécurité des données</small>
+                            </div>
+                            <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                <i class="fas fa-trash-alt me-1"></i> Clôturer mon compte définitivement
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal de confirmation de clôture -->
+                <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-3 border-0 shadow">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title fw-bold" id="deleteAccountModalLabel">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>Confirmation de suppression définitive
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <form method="POST" action="{{ url_for('auth.delete_account') }}">
+                                <div class="modal-body p-4">
+                                    <div class="alert alert-warning text-dark small mb-3">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Cette opération est <strong>immédiate et définitive</strong>. Toutes vos données pour l'adresse <strong>{{ user.email }}</strong> seront purgées.
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="confirmation_text" class="form-label fw-bold small">
+                                            Pour confirmer, tapez le mot <span class="text-danger">SUPPRIMER</span> :
+                                        </label>
+                                        <input type="text" class="form-control" id="confirmation_text" name="confirmation_text"
+                                               placeholder="SUPPRIMER" required autocomplete="off">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="delete_password" class="form-label fw-bold small">
+                                            Votre mot de passe actuel :
+                                        </label>
+                                        <input type="password" class="form-control" id="delete_password" name="password"
+                                               placeholder="••••••••" required autocomplete="current-password">
+                                    </div>
+                                </div>
+                                <div class="modal-footer bg-light">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                    <button type="submit" class="btn btn-danger fw-bold">
+                                        <i class="fas fa-trash-alt me-1"></i> Supprimer définitivement
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
 
             </div>
         </div>

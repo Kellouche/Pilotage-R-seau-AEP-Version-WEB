@@ -19,6 +19,8 @@ from core.auth import (
     authenticate_user,
     activate_user_account,
     authenticate_api_key,
+    delete_user_account,
+    delete_unverified_registration,
 )
 from hydropilot import create_app
 
@@ -411,4 +413,142 @@ def test_email_verification_and_account_activation_flow(test_client):
     }, follow_redirects=True)
     assert login_ok.status_code == 200
     assert "Ravi de vous revoir" in login_ok.data.decode("utf-8")
+
+
+def test_delete_user_account_solo(memory_db):
+    """Vérifie la suppression d'un compte utilisateur solo et de son organisation."""
+    user, org, _ = create_user_with_org(
+        session=memory_db,
+        email="solo.user@hydropilot.test",
+        password="Password123!",
+        org_name="Solo Org",
+    )
+    user_id = user.id
+    org_id = org.id
+
+    assert delete_user_account(memory_db, user_id) is True
+
+    # Vérification que l'utilisateur, l'organisation et les adhésions sont bien purgés
+    assert memory_db.get(User, user_id) is None
+    assert memory_db.get(Organization, org_id) is None
+    m = memory_db.execute(select(Membership).where(Membership.user_id == user_id)).scalar_one_or_none()
+    assert m is None
+
+
+def test_delete_user_account_multi_members(memory_db):
+    """Vérifie que la suppression d'un membre d'une organisation ne supprime pas l'organisation partagée."""
+    user1, org, _ = create_user_with_org(
+        session=memory_db,
+        email="admin@shared.test",
+        password="Password123!",
+        org_name="Shared Org",
+    )
+    user2 = User(
+        email="collaborateur@shared.test",
+        password_hash=hash_password("Password123!"),
+        full_name="Collab",
+        is_active=True,
+        email_verified=True,
+    )
+    memory_db.add(user2)
+    memory_db.flush()
+    m2 = Membership(org_id=org.id, user_id=user2.id, role="engineer")
+    memory_db.add(m2)
+    memory_db.commit()
+
+    # Supprimer user2
+    assert delete_user_account(memory_db, user2.id) is True
+
+    # User2 n'existe plus
+    assert memory_db.get(User, user2.id) is None
+    # L'organisation et user1 existent toujours
+    assert memory_db.get(Organization, org.id) is not None
+    assert memory_db.get(User, user1.id) is not None
+
+
+def test_cancel_registration_route(test_client):
+    """Vérifie l'annulation d'une inscription en attente de vérification d'email."""
+    client, session_factory = test_client
+    email = "pending.cancel@hydropilot.test"
+    password = "SecurePassword123!"
+
+    client.post("/register", data={
+        "full_name": "Pending User",
+        "org_name": "Test Cancel Org",
+        "email": email,
+        "password": password,
+        "password_confirm": password,
+    })
+
+    # L'utilisateur existe en base
+    with session_factory() as s:
+        user = s.execute(select(User).where(User.email == email)).scalar_one_or_none()
+        assert user is not None
+        assert user.email_verified is False
+
+    # Annulation de l'inscription via POST /cancel-registration
+    resp = client.post("/cancel-registration", data={"email": email}, follow_redirects=True)
+    assert resp.status_code == 200
+    assert "annulée avec succès" in resp.data.decode("utf-8")
+
+    # L'utilisateur a été retiré de la base et l'e-mail est libéré
+    with session_factory() as s:
+        user = s.execute(select(User).where(User.email == email)).scalar_one_or_none()
+        assert user is None
+
+
+def test_delete_account_route_from_profile(test_client):
+    """Vérifie le parcours complet de désinscription / suppression de compte depuis la page profil."""
+    client, session_factory = test_client
+    email = "delete.me@bet.dz"
+    password = "MyStrongPassword123!"
+
+    # Création et activation
+    with session_factory() as s:
+        user, org, _ = create_user_with_org(
+            session=s,
+            email=email,
+            password=password,
+            full_name="User To Delete",
+            org_name="BET to Delete",
+            is_active=True,
+            email_verified=True,
+        )
+        user_id = user.id
+        org_id = org.id
+
+    # Connexion
+    client.post("/login", data={"email": email, "password": password})
+
+    # 1. Échec : mot de confirmation erroné
+    bad_conf = client.post("/profile/delete", data={
+        "confirmation_text": "FAUX",
+        "password": password,
+    }, follow_redirects=True)
+    assert "SUPPRIMER" in bad_conf.data.decode("utf-8")
+    with session_factory() as s:
+        assert s.get(User, user_id) is not None
+
+    # 2. Échec : mauvais mot de passe
+    bad_pwd = client.post("/profile/delete", data={
+        "confirmation_text": "SUPPRIMER",
+        "password": "WrongPassword!",
+    }, follow_redirects=True)
+    assert "Mot de passe incorrect" in bad_pwd.data.decode("utf-8")
+    with session_factory() as s:
+        assert s.get(User, user_id) is not None
+
+    # 3. Succès : confirmation "SUPPRIMER" + bon mot de passe
+    success_resp = client.post("/profile/delete", data={
+        "confirmation_text": "SUPPRIMER",
+        "password": password,
+    }, follow_redirects=True)
+    assert success_resp.status_code == 200
+    assert "définitivement supprimés" in success_resp.data.decode("utf-8")
+
+    # 4. Vérification en base de données : tout est purgé
+    with session_factory() as s:
+        assert s.get(User, user_id) is None
+        assert s.get(Organization, org_id) is None
+
 
