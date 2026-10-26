@@ -106,21 +106,24 @@ def register():
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
         org_name = request.form.get("org_name", "").strip()
+        org_type = request.form.get("org_type", "bet").strip().lower()
+        if org_type not in ("bet", "exploitation", "education"):
+            org_type = "bet"
         password = request.form.get("password", "")
         password_confirm = request.form.get("password_confirm", "")
 
         # Validations basiques
         if not email or not password:
             flash("L'email et le mot de passe sont obligatoires.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
 
         if len(password) < 8:
             flash("Le mot de passe doit comporter au moins 8 caractères.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
 
         if password != password_confirm:
             flash("Les deux mots de passe ne correspondent pas.", "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
 
         try:
             with get_db_session() as session:
@@ -131,6 +134,7 @@ def register():
                     full_name=full_name,
                     org_name=org_name,
                     billing_plan=selected_plan,
+                    org_type=org_type,
                     is_active=False,
                     email_verified=False,
                 )

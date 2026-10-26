@@ -71,13 +71,6 @@
             display: inline-block;
             word-break: break-all;
         }
-        .dev-box {
-            background-color: #ecfdf5;
-            border: 1px dashed #10b981;
-            border-radius: 10px;
-            padding: 16px;
-            margin-top: 24px;
-            text-align: left;
         }
     </style>
 </head>
@@ -127,20 +120,7 @@
             </a>
         </div>
 
-        {% if dev_token %}
-        <div class="dev-box">
-            <div class="d-flex align-items-center mb-1">
-                <span class="badge bg-success me-2">Test Local / Environnement Dev</span>
-                <small class="text-muted">Serveur SMTP local actif</small>
-            </div>
-            <p class="small text-secondary mb-2">
-                Pour tester l'activation instantanément sans devoir attendre la réception d'un e-mail :
-            </p>
-            <a href="{{ url_for('auth.verify_email', token=dev_token) }}" class="btn btn-success btn-sm w-100 fw-semibold text-white">
-                <i class="fas fa-check-circle me-1"></i> Activer mon compte maintenant (Lien direct)
-            </a>
-        </div>
-        {% endif %}
+
     </div>
 
     <div class="auth-footer text-muted">

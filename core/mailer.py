@@ -175,7 +175,7 @@ def send_activation_email(
     use_ssl = os.environ.get("MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
     default_sender = os.environ.get("MAIL_DEFAULT_SENDER", "HydroPilot SaaS <no-reply@hydropilot.local>")
 
-    if not smtp_server:
+    if not smtp_server or not smtp_user:
         # Mode développement / local sans serveur SMTP connecté
         logger.info(
             "[DEV/TEST EMAIL] Destinataire: %s | Lien d'activation: %s",

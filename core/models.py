@@ -55,6 +55,7 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
     billing_plan: Mapped[str] = mapped_column(String(50), default="decouverte", nullable=False)  # decouverte, pro, entreprise
+    org_type: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # bet, exploitation, education
     billing_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     stripe_customer_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

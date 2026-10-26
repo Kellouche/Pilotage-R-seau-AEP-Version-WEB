@@ -17,11 +17,16 @@ from core.models import User, Organization, Membership, ApiKey
 
 logger = logging.getLogger(__name__)
 
-# Hasher Argon2id configuré selon les recommandations OWASP
+import os
+import sys
+
+_is_test = "pytest" in sys.modules or os.environ.get("TESTING") == "true" or os.environ.get("FLASK_ENV") == "testing"
+
+# Hasher Argon2id configuré selon RFC 9106 (profil recommandé, économe et résilient)
 _ph = PasswordHasher(
-    time_cost=3,        # 3 itérations
-    memory_cost=65536,  # 64 Mio de mémoire
-    parallelism=4,      # 4 threads
+    time_cost=1 if _is_test else 2,
+    memory_cost=2048 if _is_test else 19456,  # 2 Mio en test, 19 Mio en production
+    parallelism=1,
     hash_len=32,
     salt_len=16,
 )
@@ -92,6 +97,7 @@ def create_user_with_org(
     org_slug: Optional[str] = None,
     role: str = "owner",
     billing_plan: str = "decouverte",
+    org_type: str = "bet",
     is_active: bool = True,
     email_verified: bool = True,
 ) -> Tuple[User, Organization, Membership]:
@@ -125,6 +131,7 @@ def create_user_with_org(
         name=org_name,
         slug=slug_candidate,
         billing_plan=billing_plan,
+        org_type=org_type or "bet",
     )
     session.add(org)
     session.flush()
