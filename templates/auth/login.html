@@ -99,6 +99,17 @@
             {% endif %}
         {% endwith %}
 
+        {% if unverified_email %}
+            <div class="alert alert-warning small mb-3">
+                <i class="fas fa-exclamation-triangle me-1"></i> Votre compte est en attente d'activation.
+                <div class="mt-2">
+                    <a href="{{ url_for('auth.resend_verification', email=unverified_email) }}" class="btn btn-warning btn-sm fw-semibold text-dark w-100">
+                        <i class="fas fa-paper-plane me-1"></i> Renvoyer l'email d'activation
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+
         <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
             <div class="mb-3">
                 <label for="email" class="form-label small fw-semibold text-secondary">

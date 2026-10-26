@@ -27,8 +27,15 @@ from sqlalchemy import select
 from core.database import get_db_session
 from core.auth import (
     authenticate_user,
+    check_user_credentials,
+    activate_user_account,
     create_user_with_org,
     generate_api_key,
+)
+from core.mailer import (
+    generate_activation_token,
+    verify_activation_token,
+    send_activation_email,
 )
 from core.models import User, Organization, Membership
 
@@ -53,7 +60,7 @@ def login():
         return redirect(url_for("projects.list_projects"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").strip()
+        email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         remember = bool(request.form.get("remember"))
 
@@ -62,8 +69,15 @@ def login():
             return render_template("auth/login.html", email=email), 400
 
         with get_db_session() as session:
-            user = authenticate_user(session, email, password)
-            if not user:
+            user, status = check_user_credentials(session, email, password)
+            if status == "unverified":
+                flash(
+                    "Votre compte n'est pas encore activé. Veuillez cliquer sur le lien reçu par e-mail ou demander un nouvel envoi ci-dessous.",
+                    "warning"
+                )
+                return render_template("auth/login.html", email=email, unverified_email=email), 403
+
+            if status != "ok" or not user:
                 flash("Adresse email ou mot de passe incorrect.", "danger")
                 return render_template("auth/login.html", email=email), 401
 
@@ -117,10 +131,25 @@ def register():
                     full_name=full_name,
                     org_name=org_name,
                     billing_plan=selected_plan,
+                    is_active=False,
+                    email_verified=False,
                 )
-                login_user(user)
-                flash(f"Bienvenue sur HydroPilot ! Votre espace « {org.name} » (Plan {selected_plan.title()}) est configuré.", "success")
-                return redirect(url_for("projects.list_projects"))
+
+                token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
+                activation_url = url_for("auth.verify_email", token=token, _external=True)
+
+                _, mail_status = send_activation_email(
+                    to_email=user.email,
+                    full_name=user.full_name,
+                    activation_url=activation_url,
+                )
+
+                flash(
+                    f"Votre compte pour « {org.name} » a été pré-configuré. Veuillez confirmer votre adresse e-mail.",
+                    "success",
+                )
+                dev_tok = token if (current_app.debug or current_app.testing or mail_status == "dev_logged") else None
+                return redirect(url_for("auth.verify_notice", email=user.email, dev_token=dev_tok))
         except ValueError as ve:
             flash(str(ve), "danger")
             return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 400
@@ -130,6 +159,75 @@ def register():
             return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_plan=selected_plan), 500
 
     return render_template("auth/register.html", selected_plan=selected_plan)
+
+
+@bp_auth.route("/verify-notice")
+def verify_notice():
+    """Page d'information invitant l'utilisateur à vérifier sa boîte mail."""
+    email = request.args.get("email", "").strip()
+    dev_token = request.args.get("dev_token", "").strip()
+    return render_template("auth/verify_notice.html", email=email, dev_token=dev_token)
+
+
+@bp_auth.route("/verify-email")
+def verify_email():
+    """Valide l'adresse e-mail et active le compte utilisateur via le jeton signé."""
+    token = request.args.get("token", "").strip()
+    if not token:
+        flash("Aucun jeton d'activation fourni.", "danger")
+        return redirect(url_for("auth.login"))
+
+    email, error_reason = verify_activation_token(token, secret_key=current_app.config.get("SECRET_KEY"))
+    if error_reason == "expired":
+        flash("Votre lien d'activation a expiré (validité 24 heures). Veuillez demander un nouvel envoi.", "warning")
+        return redirect(url_for("auth.resend_verification"))
+    if error_reason or not email:
+        flash("Lien d'activation invalide ou corrompu.", "danger")
+        return redirect(url_for("auth.login"))
+
+    with get_db_session() as session:
+        user = activate_user_account(session, email)
+        if not user:
+            flash("Compte utilisateur introuvable pour cette adresse.", "danger")
+            return redirect(url_for("auth.login"))
+
+        login_user(user)
+        flash(
+            "Félicitations ! Votre adresse e-mail a été validée avec succès et votre produit est activé (Accès Démo 14 jours).",
+            "success",
+        )
+        return redirect(url_for("projects.list_projects"))
+
+
+@bp_auth.route("/resend-verification", methods=["GET", "POST"])
+def resend_verification():
+    """Permet de réexpédier un e-mail d'activation en cas de perte ou d'expiration."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        if not email or "@" not in email:
+            flash("Veuillez saisir une adresse e-mail valide.", "warning")
+            return render_template("auth/resend_verification.html", email=email), 400
+
+        with get_db_session() as session:
+            user = session.execute(select(User).where(User.email == email)).scalar_one_or_none()
+            if user and getattr(user, "email_verified", False) and user.is_active:
+                flash("Votre compte est déjà actif et vérifié. Vous pouvez vous connecter directement.", "info")
+                return redirect(url_for("auth.login"))
+
+            if user:
+                token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
+                activation_url = url_for("auth.verify_email", token=token, _external=True)
+                _, mail_status = send_activation_email(user.email, user.full_name, activation_url)
+                dev_tok = token if (current_app.debug or current_app.testing or mail_status == "dev_logged") else None
+                flash(f"Un nouvel e-mail de validation vient d'être envoyé à {email}.", "success")
+                return redirect(url_for("auth.verify_notice", email=email, dev_token=dev_tok))
+
+            # Sécurité anti-énumération
+            flash("Si cette adresse correspond à un compte en attente d'activation, l'e-mail a été envoyé.", "info")
+            return redirect(url_for("auth.login"))
+
+    email_arg = request.args.get("email", "").strip()
+    return render_template("auth/resend_verification.html", email=email_arg)
 
 
 @bp_auth.route("/logout", methods=["GET", "POST"])

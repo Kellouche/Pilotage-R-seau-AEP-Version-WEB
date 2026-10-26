@@ -92,6 +92,8 @@ def create_user_with_org(
     org_slug: Optional[str] = None,
     role: str = "owner",
     billing_plan: str = "decouverte",
+    is_active: bool = True,
+    email_verified: bool = True,
 ) -> Tuple[User, Organization, Membership]:
     """
     Crée atomiquement un nouvel utilisateur, son organisation de rattachement et son adhésion (Membership).
@@ -132,6 +134,8 @@ def create_user_with_org(
         email=email_clean,
         password_hash=pwd_hash,
         full_name=full_name.strip(),
+        is_active=is_active,
+        email_verified=email_verified,
     )
     session.add(user)
     session.flush()
@@ -144,14 +148,18 @@ def create_user_with_org(
     session.add(membership)
     session.commit()
 
-    logger.info("Utilisateur créé : id=%s email=%s org_id=%s slug=%s role=%s", user.id, user.email, org.id, org.slug, role)
+    logger.info("Utilisateur créé : id=%s email=%s org_id=%s slug=%s role=%s active=%s verified=%s", user.id, user.email, org.id, org.slug, role, is_active, email_verified)
     return user, org, membership
 
 
-def authenticate_user(session: Session, email: str, password: str) -> Optional[User]:
+def check_user_credentials(session: Session, email: str, password: str) -> Tuple[Optional[User], str]:
     """
-    Authentifie un utilisateur par email et mot de passe.
-    Retourne l'objet User si valide et actif, sinon None.
+    Vérifie les identifiants d'un utilisateur.
+    Retourne (user, status) où status vaut :
+    - 'ok' : mot de passe valide et compte actif/vérifié
+    - 'unverified' : mot de passe valide mais compte en attente de validation d'email
+    - 'inactive' : compte désactivé
+    - 'invalid' : e-mail inexistant ou mot de passe incorrect
     """
     email_clean = email.strip().lower()
     user = session.execute(
@@ -159,17 +167,17 @@ def authenticate_user(session: Session, email: str, password: str) -> Optional[U
     ).scalar_one_or_none()
 
     if not user:
-        return None
-
-    if not user.is_active:
-        logger.warning("Tentative de connexion sur un compte inactif : %s", email_clean)
-        return None
+        return None, "invalid"
 
     if not verify_password(user.password_hash, password):
         logger.warning("Échec d'authentification pour : %s", email_clean)
-        return None
+        return None, "invalid"
 
-    # Si l'empreinte nécessite une mise à jour d'argon2 (work factor accru)
+    # Vérification d'activation / e-mail
+    if not getattr(user, "email_verified", True) or not user.is_active:
+        logger.warning("Connexion refusée : compte en attente d'activation email : %s", email_clean)
+        return user, "unverified"
+
     if needs_rehash(user.password_hash):
         try:
             user.password_hash = hash_password(password)
@@ -178,6 +186,30 @@ def authenticate_user(session: Session, email: str, password: str) -> Optional[U
         except Exception as e:
             logger.warning("Erreur lors de la mise à jour de l'empreinte Argon2 : %s", e)
 
+    return user, "ok"
+
+
+def authenticate_user(session: Session, email: str, password: str) -> Optional[User]:
+    """
+    Authentifie un utilisateur par email et mot de passe.
+    Retourne l'objet User si valide et actif, sinon None.
+    """
+    user, status = check_user_credentials(session, email, password)
+    return user if status == "ok" else None
+
+
+def activate_user_account(session: Session, email: str) -> Optional[User]:
+    """Active un utilisateur et valide son adresse email."""
+    email_clean = email.strip().lower()
+    user = session.execute(
+        select(User).where(User.email == email_clean)
+    ).scalar_one_or_none()
+    if not user:
+        return None
+    user.email_verified = True
+    user.is_active = True
+    session.commit()
+    logger.info("Compte utilisateur activé avec succès : %s (id=%s)", email_clean, user.id)
     return user
 
 

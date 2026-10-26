@@ -17,6 +17,7 @@ from core.auth import (
     hash_api_key,
     create_user_with_org,
     authenticate_user,
+    activate_user_account,
     authenticate_api_key,
 )
 from hydropilot import create_app
@@ -200,11 +201,19 @@ def test_http_register_and_login_flow(test_client):
         "email": "dr.ingenieur@eaux.com",
         "password": "Password123!",
         "password_confirm": "Password123!",
-    }, follow_redirects=True)
+    })
+    assert reg_res.status_code == 302
+    assert "/verify-notice" in reg_res.headers.get("Location", "")
+    from urllib.parse import urlparse, parse_qs
+    qs = parse_qs(urlparse(reg_res.headers["Location"]).query)
+    dev_token = qs.get("dev_token", [None])[0]
+    assert dev_token is not None
 
-    assert reg_res.status_code == 200
+    # 2. Activation du compte via le token reçu par e-mail
+    act_res = client.get(f"/verify-email?token={dev_token}", follow_redirects=True)
+    assert act_res.status_code == 200
 
-    # 2. Vérification que l'utilisateur est maintenant connecté via /api/auth/me
+    # 3. Vérification que l'utilisateur est maintenant connecté via /api/auth/me
     me_res = client.get("/api/auth/me")
     assert me_res.status_code == 200
     data = me_res.get_json()
@@ -310,12 +319,21 @@ def test_http_profile_update_and_org_rename(test_client):
     }, follow_redirects=True)
     assert reg.status_code == 200
 
-    # 2. Accès à la page de profil
+    # 2. Activation du compte créé pour pouvoir se connecter
+    with session_factory() as session:
+        activate_user_account(session, "hakim@universite.dz")
+
+    client.post("/login", data={
+        "email": "hakim@universite.dz",
+        "password": "Password123!",
+    }, follow_redirects=True)
+
+    # 3. Accès à la page de profil
     res_get = client.get("/profile")
     assert res_get.status_code == 200
     assert "Universoté de Constantine" in res_get.data.decode("utf-8")
 
-    # 3. Correction de la faute de frappe
+    # 4. Correction de la faute de frappe
     res_post = client.post("/profile", data={
         "full_name": "Ing. Abdelhakim K.",
         "org_name": "Université de Constantine",
@@ -327,10 +345,70 @@ def test_http_profile_update_and_org_rename(test_client):
     assert "Université de Constantine" in res_post.data.decode("utf-8")
     assert "mis à jour avec succès" in res_post.data.decode("utf-8")
 
-    # 4. Vérification en base de données
+    # 5. Vérification en base de données
     with session_factory() as session:
         user = session.execute(select(User).where(User.email == "hakim@universite.dz")).scalar_one()
         assert user.full_name == "Ing. Abdelhakim K."
         org = user.memberships[0].organization
         assert org.name == "Université de Constantine"
+
+
+def test_email_verification_and_account_activation_flow(test_client):
+    """Vérifie le parcours complet d'inscription, blocage pré-activation, et activation par token."""
+    client, session_factory = test_client
+    email = "nouveau.client@bet-alger.dz"
+    password = "SecurePassword123!"
+
+    # 1. Inscription : compte créé mais inactif
+    reg_resp = client.post("/register", data={
+        "full_name": "Nouveau Client",
+        "org_name": "BET Alger",
+        "email": email,
+        "password": password,
+        "password_confirm": password,
+    })
+    assert reg_resp.status_code == 302
+    assert "/verify-notice" in reg_resp.headers.get("Location", "")
+    from urllib.parse import urlparse, parse_qs
+    qs = parse_qs(urlparse(reg_resp.headers["Location"]).query)
+    token = qs.get("dev_token", [None])[0]
+    assert token is not None
+
+    # 2. Vérification de l'état en base de données
+    with session_factory() as s:
+        user = s.execute(select(User).where(User.email == email)).scalar_one()
+        assert user.is_active is False
+        assert user.email_verified is False
+
+    # 3. Tentative de connexion avant activation -> 403 et message explicite
+    login_fail = client.post("/login", data={
+        "email": email,
+        "password": password,
+    })
+    assert login_fail.status_code == 403
+    assert "pas encore activé" in login_fail.data.decode("utf-8").lower()
+
+    # 4. Tentative avec un token corrompu
+    bad_token_resp = client.get("/verify-email?token=invalid_token_123", follow_redirects=True)
+    assert "invalide ou corrompu" in bad_token_resp.data.decode("utf-8").lower()
+
+    # 5. Activation avec le jeton valide
+    act_resp = client.get(f"/verify-email?token={token}", follow_redirects=True)
+    assert act_resp.status_code == 200
+    assert "validée avec succès" in act_resp.data.decode("utf-8").lower()
+
+    # 6. Vérification en base : le compte est actif et vérifié
+    with session_factory() as s:
+        user = s.execute(select(User).where(User.email == email)).scalar_one()
+        assert user.is_active is True
+        assert user.email_verified is True
+
+    # 7. La connexion fonctionne désormais directement
+    client.get("/logout", follow_redirects=True)
+    login_ok = client.post("/login", data={
+        "email": email,
+        "password": password,
+    }, follow_redirects=True)
+    assert login_ok.status_code == 200
+    assert "Ravi de vous revoir" in login_ok.data.decode("utf-8")
 
