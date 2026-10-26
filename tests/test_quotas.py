@@ -79,6 +79,10 @@ def test_plan_limits_configuration():
     assert dec["max_concurrent_simulations"] == 1
     assert dec["max_projects"] == 3
 
+    trial = get_plan_limits("trial")
+    assert trial["max_nodes"] == 1500
+    assert trial["trial_days"] == 14
+
     pro = get_plan_limits("pro")
     assert pro["max_nodes"] == 1500
     assert pro["max_concurrent_simulations"] == 3
@@ -91,7 +95,7 @@ def test_plan_limits_configuration():
 
 
 def test_network_size_quota_decouverte(quota_env):
-    """Vérifie le blocage des réseaux > 150 nœuds pour le plan Découverte."""
+    """Vérifie le blocage des réseaux > 150 nœuds pour le plan Découverte/Académique."""
     with get_db_session() as session:
         org = session.get(Organization, quota_env["org_dec_id"])
 
@@ -310,7 +314,7 @@ def test_trial_plan_limits_and_expiration():
     assert normalize_plan_name("trial") == "trial"
 
     limits = get_plan_limits("trial")
-    assert limits["max_nodes"] == 150
+    assert limits["max_nodes"] == 1500
     assert limits["max_members"] == 1
     assert limits["can_use_critical_paths"] is True
     assert limits["can_use_energy_sonelgaz"] is False
@@ -330,12 +334,12 @@ def test_trial_plan_limits_and_expiration():
     assert status_active["is_expired"] is False
 
     # Test quota nœuds sur démo active
-    ok_150, _ = check_network_size_quota(active_org, 150)
-    assert ok_150 is True
+    ok_1500, _ = check_network_size_quota(active_org, 1500)
+    assert ok_1500 is True
 
-    ok_151, err_151 = check_network_size_quota(active_org, 151)
-    assert ok_151 is False
-    assert "Version Démo" in err_151 and "150 nœuds" in err_151
+    ok_1501, err_1501 = check_network_size_quota(active_org, 1501)
+    assert ok_1501 is False
+    assert "Version Démo" in err_1501 and "1500 nœuds" in err_1501
 
     # Création d'une organisation dont les 14 jours ont expiré (créée il y a 15 jours)
     expired_org = Organization(

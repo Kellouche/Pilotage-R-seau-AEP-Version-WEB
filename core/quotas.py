@@ -21,7 +21,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
     "trial": {
         "code": "trial",
         "name": "Version Démo (14 jours)",
-        "max_nodes": 150,
+        "max_nodes": 1500,
         "trial_days": 14,
         "max_concurrent_simulations": 1,
         "max_projects": 3,
@@ -199,8 +199,8 @@ def check_network_size_quota(org: Optional[Organization], node_count: int) -> Tu
     if max_nodes is not None and node_count > max_nodes:
         if trial_status["is_trial"]:
             msg = (
-                f"La Version Démo est limitée aux réseaux de 150 nœuds maximum (votre fichier comporte {node_count} nœuds). "
-                f"Pour modéliser des réseaux d'agglomération de grande échelle, veuillez choisir une formule définitive (Bureau d'Études jusqu'à 1 500 nœuds, ou Régies sans limite)."
+                f"La Version Démo est limitée aux réseaux de {max_nodes} nœuds maximum (votre fichier comporte {node_count} nœuds). "
+                f"Pour modéliser des réseaux d'agglomération de grande échelle, veuillez choisir une formule définitive (Régies sans limite)."
             )
         else:
             msg = (

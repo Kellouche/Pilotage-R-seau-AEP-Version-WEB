@@ -102,7 +102,7 @@
                                                 {% if trial_status.is_expired %}
                                                     <span class="text-danger"><i class="fas fa-clock me-1"></i>Expirée (14 jours écoulés)</span>
                                                 {% else %}
-                                                    <i class="fas fa-stopwatch me-1 text-primary"></i>{{ trial_status.days_remaining }} jour(s) restants (limite 150 nœuds)
+                                                    <i class="fas fa-stopwatch me-1 text-primary"></i>{{ trial_status.days_remaining }} jour(s) restants (limite 1 500 nœuds)
                                                 {% endif %}
                                             </span>
                                         {% elif org.billing_plan in ['bet', 'pro'] %}
