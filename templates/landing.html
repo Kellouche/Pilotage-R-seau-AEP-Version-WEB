@@ -172,8 +172,8 @@
                 <a href="{{ url_for('auth.login') }}" class="btn-auth-subtle">
                     Connexion
                 </a>
-                <a href="{{ url_for('auth.register') }}" class="btn-cta-dark">
-                    Essai gratuit
+                <a href="{{ url_for('auth.register', plan='bet') }}" class="btn-cta-dark">
+                    Évaluation BET
                 </a>
             </div>
         </div>
@@ -196,8 +196,8 @@
             </p>
 
             <div class="d-flex justify-content-center gap-3 flex-wrap">
-                <a href="{{ url_for('auth.register') }}" class="btn-cta-dark btn-lg px-4 py-3 fs-6">
-                    Démarrer maintenant <i class="fas fa-arrow-right ms-2"></i>
+                <a href="{{ url_for('auth.register', plan='bet') }}" class="btn-cta-dark btn-lg px-4 py-3 fs-6">
+                    Démarrer l'évaluation BET <i class="fas fa-arrow-right ms-2"></i>
                 </a>
                 <a href="/pricing" class="btn btn-outline-secondary btn-lg px-4 py-3 fw-semibold fs-6">
                     <i class="fas fa-tags me-2"></i> Consulter la grille tarifaire (DA)
