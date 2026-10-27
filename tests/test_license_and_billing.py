@@ -1,0 +1,132 @@
+import io
+import pytest
+from datetime import datetime, timezone
+from app import create_app
+from core.database import get_db_session
+from core.models import User, Organization, PurchaseOrder, Membership
+from core.auth import create_user_with_org
+from core.licensing import generate_license_token, approve_purchase_order, submit_purchase_order
+from core.proforma_generator import generate_proforma_pdf
+
+@pytest.fixture
+def app():
+    app = create_app('testing')
+    return app
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+@pytest.fixture
+def test_user_and_org(app):
+    with get_db_session() as session:
+        now = datetime.now(timezone.utc)
+        test_suffix = now.strftime("%H%M%S%f")
+        email = f"directeur_{test_suffix}@regie.dz"
+        password = "Password123!"
+
+        user, org, _ = create_user_with_org(
+            session=session,
+            email=email,
+            password=password,
+            full_name="Ingénieur Réseau",
+            org_name=f"Régie Test {test_suffix}",
+            role="super_admin",
+            billing_plan="free",
+        )
+        return user.id, org.id, email, password, org.slug
+
+def test_proforma_generator():
+    pdf_bytes = generate_proforma_pdf(
+        org_name="Algérienne Des Eaux - Unité Constantine",
+        contact_name="M. Mokhtar Bouzid",
+        contact_email="m.bouzid@ade.dz",
+        plan="bet",
+        duration_months=12,
+    )
+    assert pdf_bytes is not None
+    assert len(pdf_bytes) > 1000
+    assert pdf_bytes.startswith(b"%PDF")
+
+def test_proforma_download_route(client, test_user_and_org):
+    user_id, org_id, email, password, slug = test_user_and_org
+    # Connect via login
+    login_resp = client.post("/login", data={"email": email, "password": password})
+    assert login_resp.status_code in (200, 302)
+
+    # Test GET proforma download
+    resp = client.get("/organization/license/proforma?target_plan=bet&duration_months=12")
+    assert resp.status_code == 200
+    assert resp.content_type == "application/pdf"
+    assert b"%PDF" in resp.data
+
+    # Test POST proforma download
+    resp_post = client.post("/organization/license/proforma", data={
+        "target_plan": "exploitation",
+        "duration_months": "24",
+    })
+    assert resp_post.status_code == 200
+    assert resp_post.content_type == "application/pdf"
+
+def test_simplified_purchase_order_submission(client, test_user_and_org):
+    user_id, org_id, email, password, slug = test_user_and_org
+    client.post("/login", data={"email": email, "password": password})
+
+    # Submit with minimal required fields (pre-filled contact and org)
+    ref = f"BC-TEST-{datetime.now().strftime('%H%M%S')}"
+    resp = client.post("/organization/license/purchase-order", data={
+        "order_ref": ref,
+        "target_plan": "bet",
+        "duration_months": "12",
+        "document": (io.BytesIO(b"Fake scanned PO PDF content"), "bon_de_commande.pdf"),
+    }, follow_redirects=True)
+
+    assert resp.status_code == 200
+    assert (b"enregistr" in resp.data) or (b"succ" in resp.data)
+
+    with get_db_session() as session:
+        po = session.query(PurchaseOrder).filter_by(order_ref=ref).first()
+        assert po is not None
+        assert po.org_id == org_id
+        assert po.contact_email == email
+        assert po.target_plan == "bet"
+        assert po.duration_months == 12
+
+def test_token_activation_flow(client, test_user_and_org):
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        admin_user = session.get(User, user_id)
+        org = session.get(Organization, org_id)
+
+        # Create approved PO with token
+        po = PurchaseOrder(
+            org_id=org.id,
+            order_ref=f"BC-DIRECT-{datetime.now().strftime('%H%M%S')}",
+            client_type="bet",
+            entity_name=org.name,
+            contact_name=admin_user.full_name,
+            contact_email=admin_user.email,
+            target_plan="bet",
+            duration_months=12,
+            amount_dzd=378000.0,
+            status="pending",
+            license_token=None,
+        )
+        session.add(po)
+        session.commit()
+
+        # Approve PO and generate token
+        approved_po = approve_purchase_order(session, po.id, admin_user)
+        assert approved_po.status == "approved"
+        assert approved_po.license_token is not None
+        assert approved_po.license_token.startswith("HP-LIC-BET-")
+        token_to_activate = approved_po.license_token
+
+    # Login and activate
+    client.post("/login", data={"email": email, "password": password})
+    act_resp = client.post("/organization/license/activate-token", data={
+        "license_token": token_to_activate
+    }, follow_redirects=True)
+    assert act_resp.status_code == 200
+    assert (b"activ" in act_resp.data.lower()) or (b"succ" in act_resp.data.lower())

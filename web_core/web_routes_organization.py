@@ -270,17 +270,17 @@ def submit_po_impl():
         return redirect(url_for("organization.view_license"))
 
     order_ref = request.form.get("order_ref", "").strip()
-    client_type = request.form.get("client_type", "bet").strip().lower()
-    entity_name = request.form.get("entity_name", "").strip()
-    contact_name = request.form.get("contact_name", "").strip()
-    contact_email = request.form.get("contact_email", "").strip()
+    client_type = request.form.get("client_type", "").strip().lower() or "bet"
+    entity_name = request.form.get("entity_name", "").strip() or org.name
+    contact_name = request.form.get("contact_name", "").strip() or getattr(g.actor, "full_name", "") or getattr(g.actor, "email", "")
+    contact_email = request.form.get("contact_email", "").strip() or getattr(g.actor, "email", "")
     contact_phone = request.form.get("contact_phone", "").strip()
     target_plan = request.form.get("target_plan", "bet").strip().lower()
     duration_months = int(request.form.get("duration_months", 12))
     notes = request.form.get("notes", "").strip()
 
-    if not order_ref or not entity_name:
-        flash("Veuillez renseigner la référence du bon de commande et le nom de l'entité.", "warning")
+    if not order_ref:
+        flash("Veuillez renseigner la référence officielle du bon de commande (ex: BC-2026-ADE-014).", "warning")
         return redirect(url_for("organization.view_license"))
 
     # Traitement du fichier scanné (PDF, PNG, JPG)
@@ -322,6 +322,49 @@ def submit_po_impl():
             flash(f"Erreur lors de l'enregistrement : {str(e)}", "danger")
 
     return redirect(url_for("organization.view_license"))
+
+
+@bp_organization.route("/license/proforma", methods=["GET", "POST"])
+def download_proforma():
+    """Génération instantanée d'une Facture Proforma officielle (PDF)."""
+    from core.auth_decorators import require_auth
+    return require_auth(download_proforma_impl)()
+
+
+def download_proforma_impl():
+    org = g.current_org
+    actor = g.actor
+
+    if request.method == "POST":
+        target_plan = request.form.get("target_plan", "bet").strip().lower()
+        duration_months = int(request.form.get("duration_months", 12))
+    else:
+        target_plan = request.args.get("target_plan", "bet").strip().lower()
+        duration_months = int(request.args.get("duration_months", 12))
+
+    from core.proforma_generator import generate_proforma_pdf
+    from datetime import datetime
+
+    now = datetime.now()
+    ref = f"PROFORMA-{now.year}-{now.month:02d}-{now.strftime('%H%M')}"
+    pdf_bytes = generate_proforma_pdf(
+        org_name=org.name,
+        contact_name=getattr(actor, "full_name", "") or getattr(actor, "email", ""),
+        contact_email=getattr(actor, "email", ""),
+        plan=target_plan,
+        duration_months=duration_months,
+        proforma_ref=ref,
+    )
+
+    from flask import send_file
+    import io
+
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"Facture_Proforma_{ref}_{target_plan.upper()}.pdf",
+    )
 
 
 @bp_organization.route("/license/activate-token", methods=["POST"])

@@ -36,3 +36,4 @@ def test_stop_simulation_endpoint(client):
     status_data = status_resp.get_json()
     assert status_data["status"] == "cancelled"
     assert "Arrêt demandé par test" in status_data["message"]
+

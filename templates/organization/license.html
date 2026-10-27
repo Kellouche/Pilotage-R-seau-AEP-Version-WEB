@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Licence & Bons de Commande — HydroPilot SaaS{% endblock %}
+{% block title %}Licence & Facturation — HydroPilot SaaS{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -8,18 +8,21 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
         <div>
             <h2 class="h3 fw-bold text-dark mb-1">
-                <i class="fas fa-file-contract text-primary me-2"></i>Licence & Facturation B2B / B2G
+                <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Licence & Facturation
             </h2>
             <p class="text-muted mb-0 small">
-                Gestion des abonnements sectoriels, bons de commande administratifs (ADE, SEAAL, SEOR) et conventions en Dinars Algériens (DZD).
+                Gestion des abonnements, factures proforma officielles et engagements administratifs en Dinars Algériens (DZD).
             </p>
         </div>
         <div class="mt-3 mt-md-0 d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#proformaModal">
+                <i class="fas fa-file-invoice me-1"></i> Émettre une Facture Proforma
+            </button>
             <a href="{{ url_for('misc.pricing') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-tags me-1"></i> Consulter la grille tarifaire
+                <i class="fas fa-tags me-1"></i> Tarifs & Formules
             </a>
             {% if is_admin_or_owner and can_manage_collaborators %}
-            <a href="{{ url_for('organization.list_collaborators') }}" class="btn btn-outline-primary btn-sm">
+            <a href="{{ url_for('organization.list_collaborators') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="fas fa-users-cog me-1"></i> Collaborateurs
             </a>
             {% endif %}
@@ -52,7 +55,7 @@
                         </span>
                     {% elif summary.is_trial and not summary.is_expired %}
                         <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-1 rounded-pill">
-                            <i class="fas fa-hourglass-half me-1"></i> Version Démo (14 jours)
+                            <i class="fas fa-hourglass-half me-1"></i> Évaluation Gratuite (14 jours)
                         </span>
                     {% else %}
                         <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1 rounded-pill">
@@ -90,7 +93,7 @@
 
                             {% if summary.is_warning %}
                             <div class="alert alert-warning py-2 small mb-0">
-                                <i class="fas fa-clock me-1"></i> Votre licence arrive à échéance sous moins de 30 jours. Pensez à renouveler votre bon de commande administratif.
+                                <i class="fas fa-clock me-1"></i> Votre licence arrive à échéance sous moins de 30 jours. Pensez à renouveler votre bon de commande ou convention.
                             </div>
                             {% endif %}
                         </div>
@@ -134,18 +137,19 @@
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white py-3">
                     <span class="fw-bold text-dark">
-                        <i class="fas fa-key text-warning me-2"></i>Activation par Clé / Token
+                        <i class="fas fa-key text-warning me-2"></i>Activation par Clé / Jeton
                     </span>
                 </div>
                 <div class="card-body d-flex flex-column justify-content-between">
                     <div>
-                        <p class="small text-muted mb-3">
-                            Vous disposez d'un certificat d'activation ou d'une clé délivrée par la commission des marchés ? Saisissez votre jeton ci-dessous pour débloquer immédiatement votre abonnement.
-                        </p>
+                        <div class="alert alert-light border small text-muted p-2 mb-3">
+                            <i class="fas fa-info-circle text-primary me-1"></i>
+                            Votre clé d'activation officielle vous est transmise <strong>par e-mail</strong> dès validation de votre bon de commande ou convention.
+                        </div>
                         <form action="{{ url_for('organization.activate_token') }}" method="POST">
                             <div class="mb-3">
-                                <label for="license_token" class="form-label small fw-semibold text-dark">Clé de Licence Officielle</label>
-                                <input type="text" class="form-control font-monospace form-control-sm text-uppercase" id="license_token" name="license_token" placeholder="HP-LIC-BET-2026-XXXX" required>
+                                <label for="license_token" class="form-label small fw-semibold text-dark">Saisir votre Clé Officielle</label>
+                                <input type="text" class="form-control font-monospace form-control-sm text-uppercase" id="license_token" name="license_token" placeholder="HP-LIC-BET-2026-XXXX" value="{{ request.args.get('token', '') }}" required>
                                 <div class="form-text small">Format : HP-LIC-PLAN-ANNEE-XXXX</div>
                             </div>
                             <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold text-dark">
@@ -154,92 +158,79 @@
                         </form>
                     </div>
 
-                    <div class="mt-3 p-2 bg-light rounded text-center small text-muted">
-                        <i class="fas fa-info-circle me-1"></i> Activation instantanée sans interruption de service.
+                    {% if current_user.is_superadmin %}
+                    <div class="mt-3 pt-2 border-top text-center">
+                        <a href="{{ url_for('admin.list_licenses') }}" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="fas fa-user-shield me-1"></i> Espace SuperAdmin Licences
+                        </a>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Section Formulaire Bon de Commande B2B/B2G -->
+    <!-- Section Formulaire Bon de Commande B2B/B2G Épurée -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
             <div>
                 <span class="fw-bold text-dark h5 mb-0">
-                    <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Soumission d'un Bon de Commande / Engagement Administratif
+                    <i class="fas fa-file-contract text-primary me-2"></i>Soumission d'un Bon de Commande / Engagement
                 </span>
                 <span class="badge bg-primary-subtle text-primary ms-2">B2B / B2G</span>
             </div>
-            <span class="text-muted small">Procédure Marchés Publics Algérie</span>
+            <span class="text-muted small">Procédure Marchés Publics & Entreprises</span>
         </div>
         <div class="card-body">
             <div class="row">
+                <!-- Colonne Gauche : Récapitulatif pré-rempli & Instructions -->
                 <div class="col-lg-4 border-end-lg mb-4 mb-lg-0">
-                    <h6 class="fw-bold text-dark mb-2">Modalités Administratives :</h6>
-                    <p class="small text-muted mb-3">
-                        Ce formulaire s'adresse aux régies publiques (<strong>ADE</strong>, <strong>SEAAL</strong>, <strong>SEOR</strong>), directions de l'hydraulique de wilaya (<strong>DHW</strong>) et bureaux d'études souhaitant contractualiser par bon de commande, lettre de commande ou virement bancaire.
-                    </p>
-                    <div class="p-3 bg-light rounded mb-3">
-                        <span class="small fw-bold text-dark d-block mb-1">Nos coordonnées de facturation :</span>
-                        <div class="small text-muted font-monospace">
-                            HydroPilot Solutions SAS<br>
-                            Compte Bancaire (RIB BNA/BEA)<br>
-                            NIF / NIS / RC disponibles sur devis proforma
+                    <h6 class="fw-bold text-dark mb-3">Informations Contractantes :</h6>
+                    
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <div class="mb-2">
+                            <span class="text-muted small d-block">Organisme client :</span>
+                            <strong class="text-dark">{{ org.name }}</strong>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small d-block">Contact référent :</span>
+                            <span class="text-dark">{{ g.actor.full_name or g.actor.email }}</span>
+                        </div>
+                        <div>
+                            <span class="text-muted small d-block">E-mail de notification :</span>
+                            <span class="text-dark font-monospace small">{{ g.actor.email }}</span>
                         </div>
                     </div>
+
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <span class="small fw-bold text-dark d-block mb-1">Nos coordonnées bancaires & fiscales :</span>
+                        <div class="small text-muted font-monospace" style="font-size: 11px;">
+                            HydroPilot Solutions SAS<br>
+                            RC : 16/00-0987654B20 — NIF : 002016098765432<br>
+                            RIB BNA : 001 00624 0300 000123 45
+                        </div>
+                    </div>
+
                     <div class="d-grid">
-                        <a href="mailto:facturation@hydropilot.local?subject=Demande%20de%20facture%20proforma%20HydroPilot%20SaaS" class="btn btn-outline-secondary btn-sm">
-                            <i class="fas fa-file-download me-1"></i> Demander une facture proforma
-                        </a>
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#proformaModal">
+                            <i class="fas fa-file-invoice me-1"></i> Télécharger d'abord une Proforma (PDF)
+                        </button>
                     </div>
                 </div>
 
+                <!-- Colonne Droite : Formulaire épuré -->
                 <div class="col-lg-8 ps-lg-4">
                     <form action="{{ url_for('organization.submit_po') }}" method="POST" enctype="multipart/form-data">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="order_ref" class="form-label small fw-semibold text-dark">Référence du Bon de Commande / Marché *</label>
-                                <input type="text" class="form-control form-control-sm text-uppercase" id="order_ref" name="order_ref" placeholder="ex: BC-2026-ADE-014" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="client_type" class="form-label small fw-semibold text-dark">Type d'Établissement *</label>
-                                <select class="form-select form-select-sm" id="client_type" name="client_type" required>
-                                    <option value="ade">Algérienne Des Eaux (ADE)</option>
-                                    <option value="seaal">SEAAL (Alger / Tipaza)</option>
-                                    <option value="seor">SEOR (Oran)</option>
-                                    <option value="bet" selected>Bureau d'Études Privé (BET)</option>
-                                    <option value="universite">Université / Laboratoire de recherche</option>
-                                    <option value="autre">Autre établissement public</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-12">
-                                <label for="entity_name" class="form-label small fw-semibold text-dark">Raison Sociale / Entité Contractante *</label>
-                                <input type="text" class="form-control form-control-sm" id="entity_name" name="entity_name" value="{{ org.name }}" required>
-                            </div>
-
-                            <div class="col-md-4">
-                                <label for="contact_name" class="form-label small fw-semibold text-dark">Nom du Responsable</label>
-                                <input type="text" class="form-control form-control-sm" id="contact_name" name="contact_name" placeholder="Ingénieur en chef / Dir. Exploitation">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="contact_email" class="form-label small fw-semibold text-dark">Email de Correspondance</label>
-                                <input type="email" class="form-control form-control-sm" id="contact_email" name="contact_email" placeholder="contact@regie.dz">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="contact_phone" class="form-label small fw-semibold text-dark">Numéro de Téléphone</label>
-                                <input type="tel" class="form-control form-control-sm" id="contact_phone" name="contact_phone" placeholder="0550 XX XX XX">
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="target_plan" class="form-label small fw-semibold text-dark">Formule Demandée *</label>
+                                <label for="target_plan" class="form-label small fw-semibold text-dark">Formule d'Abonnement Souhaitée *</label>
                                 <select class="form-select form-select-sm" id="target_plan" name="target_plan" required>
                                     <option value="bet" {% if org.billing_plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois</option>
-                                    <option value="exploitation" {% if org.billing_plan == 'exploitation' %}selected{% endif %}>Régies & Exploitants (Illimité, Sonelgaz, Astreinte)</option>
+                                    <option value="exploitation" {% if org.billing_plan == 'exploitation' %}selected{% endif %}>Régies & Exploitants (ADE, SEAAL, SEOR)</option>
                                     <option value="education" {% if org.billing_plan == 'education' %}selected{% endif %}>Académique & Recherche (Gratuit)</option>
                                 </select>
                             </div>
+
                             <div class="col-md-6">
                                 <label for="duration_months" class="form-label small fw-semibold text-dark">Durée de l'Engagement *</label>
                                 <select class="form-select form-select-sm" id="duration_months" name="duration_months" required>
@@ -250,17 +241,28 @@
                                 </select>
                             </div>
 
-                            <div class="col-md-12">
-                                <label for="document" class="form-label small fw-semibold text-dark">
-                                    Document scanné du Bon de Commande / Devis signé (PDF, PNG, JPG)
-                                </label>
-                                <input class="form-control form-control-sm" type="file" id="document" name="document" accept=".pdf,.png,.jpg,.jpeg">
-                                <div class="form-text small">Pièce jointe facultative mais fortement recommandée pour accélérer la validation.</div>
+                            <div class="col-md-6">
+                                <label for="order_ref" class="form-label small fw-semibold text-dark">Référence du Bon de Commande / Marché *</label>
+                                <input type="text" class="form-control form-control-sm text-uppercase" id="order_ref" name="order_ref" placeholder="ex: BC-2026-ADE-014 ou ENG-2026/02" required>
+                                <div class="form-text small">Indiquez le numéro officiel figurant sur votre document visé.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="contact_phone" class="form-label small fw-semibold text-dark">Numéro de Téléphone Professionnel</label>
+                                <input type="tel" class="form-control form-control-sm" id="contact_phone" name="contact_phone" placeholder="0550 XX XX XX / 021 XX XX XX">
                             </div>
 
                             <div class="col-md-12">
-                                <label for="notes" class="form-label small fw-semibold text-dark">Instructions particulières / Remarques</label>
-                                <textarea class="form-control form-control-sm" id="notes" name="notes" rows="2" placeholder="Mentionnez ici le numéro de visa financier ou la référence interne..."></textarea>
+                                <label for="document" class="form-label small fw-semibold text-dark">
+                                    Document scanné du Bon de Commande / Devis signé et tamponné (PDF, PNG, JPG) *
+                                </label>
+                                <input class="form-control form-control-sm" type="file" id="document" name="document" accept=".pdf,.png,.jpg,.jpeg" required>
+                                <div class="form-text small">Le fichier faisant foi juridique pour l'activation immédiate de votre organisation.</div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label for="notes" class="form-label small fw-semibold text-dark">Instructions particulières / Visa financier (Optionnel)</label>
+                                <textarea class="form-control form-control-sm" id="notes" name="notes" rows="2" placeholder="Mentionnez ici le numéro de visa de contrôle financier ou toute mention comptable utile..."></textarea>
                             </div>
 
                             <div class="col-md-12 pt-2">
@@ -275,7 +277,7 @@
         </div>
     </div>
 
-    <!-- Section Historique des Commandes -->
+    <!-- Section Historique des Commandes & Factures -->
     <div class="card shadow-sm border-0">
         <div class="card-header bg-white py-3">
             <span class="fw-bold text-dark">
@@ -290,12 +292,11 @@
                         <tr>
                             <th class="ps-3">Date</th>
                             <th>Référence</th>
-                            <th>Entité</th>
                             <th>Formule</th>
                             <th>Durée</th>
                             <th>Montant (DZD)</th>
                             <th>Statut</th>
-                            <th class="pe-3">Clé de Licence</th>
+                            <th class="pe-3">Clé d'Activation</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -303,7 +304,6 @@
                         <tr>
                             <td class="ps-3 small">{{ order.created_at.strftime('%d/%m/%Y') if order.created_at else '-' }}</td>
                             <td><strong class="font-monospace small">{{ order.order_ref }}</strong></td>
-                            <td class="small">{{ order.entity_name }}</td>
                             <td>
                                 <span class="badge bg-secondary-subtle text-secondary border">
                                     {{ order.target_plan|upper }}
@@ -349,5 +349,57 @@
         </div>
     </div>
 </div>
-{% endblock %}
 
+<!-- Modale d'Émission de Facture Proforma en 1 clic -->
+<div class="modal fade" id="proformaModal" tabindex="-1" aria-labelledby="proformaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold" id="proformaModalLabel">
+                    <i class="fas fa-file-invoice me-2"></i>Émettre une Facture Proforma Officielle
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <form action="{{ url_for('organization.download_proforma') }}" method="POST">
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Générez instantanément un devis proforma conforme aux normes algériennes (NIF, NIS, RC, RIB BNA) pour transmission à votre service comptabilité / marchés.
+                    </p>
+
+                    <div class="p-3 bg-light rounded border mb-3 small">
+                        <div><strong>Organisation :</strong> {{ org.name }}</div>
+                        <div><strong>Destinataire :</strong> {{ g.actor.full_name or g.actor.email }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="proforma_plan" class="form-label small fw-semibold text-dark">Formule d'Abonnement</label>
+                        <select class="form-select form-select-sm" id="proforma_plan" name="target_plan">
+                            <option value="bet" selected>Bureau d'Études (BET) — 35 000 DA HT / mois</option>
+                            <option value="exploitation">Régies & Exploitants (Illimité) — 150 000 DA HT / mois</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="proforma_duration" class="form-label small fw-semibold text-dark">Durée d'Engagement</label>
+                        <select class="form-select form-select-sm" id="proforma_duration" name="duration_months">
+                            <option value="6">6 mois</option>
+                            <option value="12" selected>12 mois (Remise annuelle de 10% appliquée)</option>
+                            <option value="24">24 mois (Convention pluriannuelle)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info py-2 small mb-0">
+                        <i class="fas fa-info-circle me-1"></i> Le PDF sera généré et téléchargé directement sur votre poste.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold">
+                        <i class="fas fa-file-download me-1"></i> Générer & Télécharger le PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

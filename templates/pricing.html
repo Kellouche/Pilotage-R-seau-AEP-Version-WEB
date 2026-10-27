@@ -415,9 +415,15 @@
                 <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
                     <div class="p-3 bg-white border rounded shadow-sm text-center">
                         <span class="small text-muted d-block mb-1">Besoin d'un devis pour votre commission ?</span>
-                        <a href="mailto:contact@hydropilot.local?subject=Demande%20de%20devis%20HydroPilot%20SaaS" class="btn btn-sm btn-primary fw-semibold">
-                            <i class="fas fa-envelope me-1"></i> Demander une proforma
+                        {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('organization.view_license') }}" class="btn btn-sm btn-primary fw-semibold">
+                            <i class="fas fa-file-invoice me-1"></i> Émettre une proforma (PDF)
                         </a>
+                        {% else %}
+                        <a href="{{ url_for('auth.login') }}?next={{ url_for('organization.view_license') }}" class="btn btn-sm btn-primary fw-semibold">
+                            <i class="fas fa-file-invoice me-1"></i> Demander une proforma
+                        </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>

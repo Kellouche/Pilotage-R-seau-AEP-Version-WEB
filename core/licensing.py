@@ -203,6 +203,22 @@ def approve_purchase_order(
     session.add(audit)
     session.commit()
 
+    # Expédition automatique de la clé par e-mail au client
+    if order.contact_email:
+        try:
+            from core.mailer import send_license_approved_email
+            send_license_approved_email(
+                to_email=order.contact_email,
+                full_name=order.contact_name,
+                org_name=org.name,
+                order_ref=order.order_ref,
+                plan_name=order.target_plan,
+                duration_months=duration,
+                license_token=token,
+            )
+        except Exception as mail_err:
+            logger.warning("Notification email de licence non envoyée : %s", mail_err)
+
     logger.info(
         "Bon de Commande VALIDÉ : ref=%s org=%s plan=%s valide_jusquau=%s par=%s",
         order.order_ref,
