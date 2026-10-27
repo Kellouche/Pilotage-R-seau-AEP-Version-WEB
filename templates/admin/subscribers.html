@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête avec Navigation Onglets -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 small fw-semibold">
+                    <i class="fas fa-solar-panel me-1"></i> Back-Office Éditeur
+                </span>
+                <h2 class="h3 fw-bold text-dark mb-0">Console Opérateur SaaS</h2>
+            </div>
+            <p class="text-muted mb-0 small">
+                Supervision centralisée du parc des abonnés (ADE, SEAAL, SEOR, BET, Universités), gestion des accès et prolongation des essais.
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Espace Projets
+            </a>
+        </div>
+    </div>
+
+    <!-- Navigation Onglets Back-Office -->
+    <ul class="nav nav-pills mb-4 gap-2 border-bottom pb-3">
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" href="{{ url_for('admin.list_subscribers') }}">
+                <i class="fas fa-building me-2"></i>Parc des Abonnés ({{ total_count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-semibold text-secondary" href="{{ url_for('admin.list_licenses') }}">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Licences
+            </a>
+        </li>
+    </ul>
+
+    <!-- Alertes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Cartes KPI Parc Abonnés -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Total Abonnés</span>
+                    <h3 class="fw-bold text-primary mb-0 mt-1">{{ total_count }}</h3>
+                    <span class="small text-muted">Organisations enregistrées</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Abonnés Payants</span>
+                    <h3 class="fw-bold text-success mb-0 mt-1">{{ count_paying }}</h3>
+                    <span class="small text-muted">Licences BET & Exploitation</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Périodes d'Essai</span>
+                    <h3 class="fw-bold text-info mb-0 mt-1">{{ count_trial }}</h3>
+                    <span class="small text-muted">Démo 14 jours (1 500 nœuds)</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">À Relancer / Expirés</span>
+                    <h3 class="fw-bold text-warning mb-0 mt-1">{{ count_expired }}</h3>
+                    <span class="small text-muted">{{ "{:,.0f}".format(total_dzd).replace(',', ' ') }} DA engagés</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de Recherche et Filtres -->
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-body py-3">
+            <form method="GET" action="{{ url_for('admin.list_subscribers') }}" class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control" placeholder="Rechercher par organisation, slug ou email..." value="{{ search_query }}">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select name="plan" class="form-select form-select-sm">
+                        <option value="all" {% if plan_filter == 'all' %}selected{% endif %}>Tous les plans</option>
+                        <option value="trial" {% if plan_filter == 'trial' %}selected{% endif %}>Version Démo (14j)</option>
+                        <option value="bet" {% if plan_filter == 'bet' %}selected{% endif %}>Bureau d'Études (BET)</option>
+                        <option value="exploitation" {% if plan_filter == 'exploitation' %}selected{% endif %}>Régie / Exploitation</option>
+                        <option value="education" {% if plan_filter == 'education' %}selected{% endif %}>Académique / Recherche</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous statuts</option>
+                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Actif</option>
+                        <option value="trial" {% if status_filter == 'trial' %}selected{% endif %}>En Essai</option>
+                        <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expiré</option>
+                        <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspendu</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filtrer</button>
+                    {% if search_query or plan_filter != 'all' or status_filter != 'all' %}
+                        <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-outline-secondary btn-sm" title="Réinitialiser"><i class="fas fa-times"></i></a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tableau du Parc Abonnés -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            {% if subscribers and subscribers|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Organisation & Contact</th>
+                                <th>Formule</th>
+                                <th>Statut & Échéance</th>
+                                <th>Usage</th>
+                                <th>Inscription</th>
+                                <th class="text-end pe-3">Actions Opérateur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in subscribers %}
+                                {% set org = item.org %}
+                                <tr>
+                                    <td class="ps-3 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3 rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 40px; height: 40px; font-size: 1.1rem;">
+                                                <i class="fas fa-building"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ org.name }}</div>
+                                                <div class="small text-muted">
+                                                    <i class="fas fa-user-circle me-1"></i>{{ item.owner_name }} &bull;
+                                                    <a href="mailto:{{ item.owner_email }}" class="text-decoration-none text-muted">{{ item.owner_email }}</a>
+                                                </div>
+                                                <span class="badge bg-light text-secondary border px-1" style="font-size: 0.65rem;">slug: {{ org.slug }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if item.plan in ['trial', 'demo', 'essai'] %}
+                                            <span class="badge bg-info text-dark">Démo 14j</span>
+                                        {% elif item.plan in ['bet', 'pro'] %}
+                                            <span class="badge bg-primary">Bureau d'Études</span>
+                                        {% elif item.plan in ['exploitation', 'entreprise'] %}
+                                            <span class="badge bg-success">Régie / Exploitation</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Académique</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.effective_status == 'active' %}
+                                            <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2 py-1">
+                                                <i class="fas fa-check-circle me-1"></i>Actif
+                                            </span>
+                                            {% if item.expiry_date %}
+                                                <div class="small text-muted mt-1">
+                                                    Échéance : {{ item.expiry_date.strftime('%d/%m/%Y') }}
+                                                    <span class="badge bg-light text-dark ms-1">({{ item.days_remaining }}j)</span>
+                                                </div>
+                                            {% else %}
+                                                <div class="small text-muted mt-1">Permanent</div>
+                                            {% endif %}
+                                        {% elif item.effective_status == 'trial' %}
+                                            <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-2 py-1">
+                                                <i class="fas fa-clock me-1"></i>En Essai ({{ item.days_remaining }}j)
+                                            </span>
+                                            {% if item.expiry_date %}
+                                                <div class="small text-muted mt-1">Jusqu'au {{ item.expiry_date.strftime('%d/%m/%Y') }}</div>
+                                            {% endif %}
+                                        {% elif item.effective_status == 'expired' %}
+                                            <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-2 py-1">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>Expiré
+                                            </span>
+                                            <div class="small text-danger mt-1">Échéance dépassée</div>
+                                        {% elif item.effective_status == 'suspended' %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger border-opacity-25 px-2 py-1">
+                                                <i class="fas fa-ban me-1"></i>Suspendu
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="small">
+                                            <i class="fas fa-users text-muted me-1"></i><strong>{{ item.members_count }}</strong> coll.
+                                        </div>
+                                        <div class="small text-muted">
+                                            <i class="fas fa-project-diagram text-muted me-1"></i><strong>{{ item.projects_count }}</strong> projets
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="small text-muted">
+                                            {{ org.created_at.strftime('%d/%m/%Y') if org.created_at else '-' }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <!-- Action Rapide : +14j Essai -->
+                                            <form method="POST" action="{{ url_for('admin.extend_subscriber_trial', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Prolonger la période d\'essai de « {{ org.name }} » de 14 jours ?');">
+                                                <input type="hidden" name="days" value="14">
+                                                <button type="submit" class="btn btn-outline-info btn-sm" title="Prolonger l'essai de 14 jours (1 clic)">
+                                                    <i class="fas fa-calendar-plus me-1"></i>+14j
+                                                </button>
+                                            </form>
+
+                                            <!-- Bouton Modal : Modifier la formule -->
+                                            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalPlan{{ org.id }}" title="Changer le plan ou la durée">
+                                                <i class="fas fa-sliders-h"></i>
+                                            </button>
+
+                                            <!-- Basculer Suspension -->
+                                            <form method="POST" action="{{ url_for('admin.toggle_subscriber_status', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Confirmer la modification du statut de « {{ org.name }} » ?');">
+                                                <button type="submit" class="btn {% if item.effective_status == 'suspended' %}btn-outline-success{% else %}btn-outline-danger{% endif %} btn-sm" title="{% if item.effective_status == 'suspended' %}Réactiver l'organisation{% else %}Suspendre l'organisation{% endif %}">
+                                                    <i class="fas {% if item.effective_status == 'suspended' %}fa-play{% else %}fa-pause{% endif %}"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <!-- Modale Modification Formule & Durée -->
+                                        <div class="modal fade text-start" id="modalPlan{{ org.id }}" tabindex="-1" aria-labelledby="modalPlanLabel{{ org.id }}" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content shadow border-0">
+                                                    <form method="POST" action="{{ url_for('admin.change_subscriber_plan', org_id=org.id) }}">
+                                                        <div class="modal-header bg-light">
+                                                            <h5 class="modal-title h6 fw-bold" id="modalPlanLabel{{ org.id }}">
+                                                                <i class="fas fa-sliders-h text-primary me-2"></i>Ajuster l'abonnement : {{ org.name }}
+                                                            </h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <div class="mb-3">
+                                                                <label class="form-label small fw-semibold">Formule cible :</label>
+                                                                <select name="plan" class="form-select form-select-sm">
+                                                                    <option value="bet" {% if item.plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois (15 000 nœuds)</option>
+                                                                    <option value="exploitation" {% if item.plan == 'exploitation' %}selected{% endif %}>Régies & Exploitation (Illimité, Multi-scénarios)</option>
+                                                                    <option value="education" {% if item.plan == 'education' %}selected{% endif %}>Académique & Recherche (Solo, Non-commercial)</option>
+                                                                    <option value="trial" {% if item.plan in ['trial', 'demo', 'essai'] %}selected{% endif %}>Version Démo (1 500 nœuds)</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label small fw-semibold">Statut :</label>
+                                                                <select name="status" class="form-select form-select-sm">
+                                                                    <option value="active" {% if item.status == 'active' %}selected{% endif %}>Actif (Plein accès)</option>
+                                                                    <option value="trial" {% if item.status == 'trial' %}selected{% endif %}>Période d'Essai</option>
+                                                                    <option value="suspended" {% if item.status == 'suspended' %}selected{% endif %}>Suspendu</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <label class="form-label small fw-semibold">Durée de validité (si Actif) :</label>
+                                                                <select name="duration_months" class="form-select form-select-sm">
+                                                                    <option value="1">1 mois</option>
+                                                                    <option value="3">3 mois (Trimestriel)</option>
+                                                                    <option value="6">6 mois (Semestriel)</option>
+                                                                    <option value="12" selected>12 mois (Annuel standard)</option>
+                                                                    <option value="24">24 mois (Bisannuel)</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer bg-light py-2">
+                                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                                            <button type="submit" class="btn btn-sm btn-primary">Enregistrer les modifications</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-5 text-center text-muted">
+                    <i class="fas fa-building fa-3x mb-3 text-secondary opacity-50"></i>
+                    <h5 class="fw-semibold">Aucun abonné ne correspond aux critères</h5>
+                    <p class="small mb-0">Modifiez vos filtres ou effectuez une autre recherche.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

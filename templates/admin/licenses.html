@@ -7,9 +7,12 @@
     <!-- En-tête -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
         <div>
-            <h2 class="h3 fw-bold text-dark mb-1">
-                <i class="fas fa-user-shield text-danger me-2"></i>Administration des Licences B2B / B2G
-            </h2>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 small fw-semibold">
+                    <i class="fas fa-solar-panel me-1"></i> Back-Office Éditeur
+                </span>
+                <h2 class="h3 fw-bold text-dark mb-0">Console Opérateur SaaS</h2>
+            </div>
             <p class="text-muted mb-0 small">
                 Validation administrative des bons de commande, octroi des licences sectorielles (ADE, SEAAL, SEOR, BET) et suivi du chiffre d'affaires DZD.
             </p>
@@ -19,10 +22,24 @@
                 <i class="fas fa-plus-circle me-1"></i> Générer une licence directe
             </button>
             <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-arrow-left me-1"></i> Retour aux projets
+                <i class="fas fa-arrow-left me-1"></i> Espace Projets
             </a>
         </div>
     </div>
+
+    <!-- Navigation Onglets Back-Office -->
+    <ul class="nav nav-pills mb-4 gap-2 border-bottom pb-3">
+        <li class="nav-item">
+            <a class="nav-link fw-semibold text-secondary" href="{{ url_for('admin.list_subscribers') }}">
+                <i class="fas fa-building me-2"></i>Parc des Abonnés
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" href="{{ url_for('admin.list_licenses') }}">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Licences ({{ total_count }})
+            </a>
+        </li>
+    </ul>
 
     <!-- Alertes Flash -->
     {% with messages = get_flashed_messages(with_categories=true) %}

@@ -15,7 +15,7 @@
                 {% endif %}
                 {% if current_role and current_org.billing_plan not in ['trial', 'demo', 'essai'] %}
                     <span class="badge bg-dark bg-opacity-75 ms-1" style="font-size: 0.62rem;">
-                        {% if current_role in ['super_admin', 'owner'] %}Super Admin{% elif current_role == 'admin' %}Admin{% elif current_role == 'engineer' %}Ingénieur{% else %}Observateur{% endif %}
+                        {% if current_role in ['super_admin', 'owner'] %}Directeur (Owner){% elif current_role == 'admin' %}Admin d'Équipe{% elif current_role == 'engineer' %}Ingénieur{% else %}Observateur{% endif %}
                     </span>
                 {% endif %}
             </span>
@@ -39,7 +39,7 @@
                 {% endif %}
                 {% if current_user.is_superadmin %}
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger fw-semibold" href="{{ url_for('admin.list_licenses') }}"><i class="fas fa-user-shield me-2"></i>Admin Licences B2B/B2G</a></li>
+                    <li><a class="dropdown-item text-danger fw-semibold" href="{{ url_for('admin.list_subscribers') }}"><i class="fas fa-solar-panel me-2"></i>Console Éditeur & Abonnés</a></li>
                 {% endif %}
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal"><i class="fas fa-award text-primary me-2"></i>Conception & Paternité</a></li>

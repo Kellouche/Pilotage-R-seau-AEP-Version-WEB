@@ -8,12 +8,14 @@ Conforme à la Roadmap SaaS Phase 3.3 (D6 — Pivot Marché B2B/B2G Dinars Algé
 import io
 import logging
 import mimetypes
+import secrets
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, send_file, g
 from sqlalchemy import select, desc, func
 
 from core.database import get_db_session
-from core.models import PurchaseOrder, Organization, User
+from core.models import PurchaseOrder, Organization, User, Membership, Project
 from core.auth_decorators import require_superadmin, _wants_json
 from core.licensing import (
     approve_purchase_order,
@@ -207,4 +209,274 @@ def create_direct_token():
             flash(f"Licence directe générée avec succès pour '{org.name}' ! Clé : {token}", "success")
 
     return redirect(url_for("admin.list_licenses"))
+
+
+@bp_admin.route("/subscribers", methods=["GET"])
+@require_superadmin
+def list_subscribers():
+    """
+    Tableau de bord SuperAdmin du parc d'abonnés et suivi des organisations clientes.
+    Conforme à la Roadmap SaaS Phase 3.5 (Console Opérateur & Tableau de bord abonnés).
+    """
+    search_query = request.args.get("q", "").strip().lower()
+    plan_filter = request.args.get("plan", "all").strip().lower()
+    status_filter = request.args.get("status", "all").strip().lower()
+
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as session:
+        # Récupération de toutes les organisations
+        orgs = session.execute(
+            select(Organization).order_by(desc(Organization.created_at))
+        ).scalars().all()
+
+        # Récupération de tous les membres pour joindre contacts et rôles
+        memberships = session.execute(
+            select(Membership).join(User)
+        ).scalars().all()
+
+        # Map org_id -> liste des membres et contact principal
+        org_members = {}
+        org_owners = {}
+        for m in memberships:
+            org_members.setdefault(m.org_id, []).append(m)
+            if m.role in ("owner", "admin") and m.org_id not in org_owners:
+                org_owners[m.org_id] = m.user
+
+        # Récupération du nombre de projets actifs par organisation
+        projects_counts = dict(
+            session.execute(
+                select(Project.org_id, func.count(Project.id))
+                .where(Project.is_archived.is_(False))
+                .group_by(Project.org_id)
+            ).all()
+        )
+
+        # Statistiques globales
+        all_orders = session.execute(select(PurchaseOrder)).scalars().all()
+        total_dzd = sum(o.amount_dzd for o in all_orders if o.status == "approved")
+
+        subscribers_data = []
+        count_trial = 0
+        count_paying = 0
+        count_expired = 0
+
+        for org in orgs:
+            owner = org_owners.get(org.id)
+            owner_email = owner.email if owner else (org.billing_email or "Non renseigné")
+            owner_name = owner.full_name if (owner and owner.full_name) else owner_email
+
+            plan = (org.billing_plan or "trial").lower()
+            status = (org.billing_status or "trial").lower()
+
+            # Calcul d'échéance et jours restants
+            valid_until = org.license_valid_until
+            if valid_until and valid_until.tzinfo is None:
+                valid_until = valid_until.replace(tzinfo=timezone.utc)
+
+            is_trial = status == "trial" or plan in ("trial", "demo", "essai")
+
+            if is_trial:
+                if valid_until:
+                    delta = valid_until - now
+                    days_remaining = max(0, delta.days)
+                    is_expired = now > valid_until
+                    exp_date = valid_until
+                else:
+                    c_at = org.created_at
+                    if c_at and c_at.tzinfo is None:
+                        c_at = c_at.replace(tzinfo=timezone.utc)
+                    elapsed = (now - (c_at or now)).days
+                    days_remaining = max(0, 14 - elapsed)
+                    is_expired = days_remaining <= 0
+                    exp_date = (c_at or now) + timedelta(days=14)
+            elif valid_until:
+                delta = valid_until - now
+                days_remaining = max(0, delta.days)
+                is_expired = now > valid_until
+                exp_date = valid_until
+            elif plan in ("education", "academique", "decouverte") and status == "active":
+                days_remaining = 9999
+                is_expired = False
+                exp_date = None
+            else:
+                days_remaining = 0
+                is_expired = True
+                exp_date = None
+
+            # Catégorisation pour compteurs
+            if status == "suspended":
+                effective_status = "suspended"
+            elif is_expired:
+                effective_status = "expired"
+                count_expired += 1
+            elif is_trial:
+                effective_status = "trial"
+                count_trial += 1
+            elif status == "active":
+                effective_status = "active"
+                if plan in ("bet", "exploitation", "pro", "entreprise"):
+                    count_paying += 1
+            else:
+                effective_status = status
+
+            # Filtrage de la liste
+            if plan_filter != "all" and plan != plan_filter:
+                continue
+            if status_filter != "all" and effective_status != status_filter:
+                continue
+            if search_query:
+                q = search_query
+                matches_org = q in (org.name or "").lower() or q in (org.slug or "").lower()
+                matches_owner = q in owner_email.lower() or q in owner_name.lower()
+                if not (matches_org or matches_owner):
+                    continue
+
+            subscribers_data.append({
+                "org": org,
+                "owner_email": owner_email,
+                "owner_name": owner_name,
+                "members_count": len(org_members.get(org.id, [])),
+                "projects_count": projects_counts.get(org.id, 0),
+                "plan": plan,
+                "status": status,
+                "effective_status": effective_status,
+                "days_remaining": days_remaining,
+                "is_expired": is_expired,
+                "expiry_date": exp_date,
+            })
+
+    return render_template(
+        "admin/subscribers.html",
+        subscribers=subscribers_data,
+        total_count=len(orgs),
+        count_trial=count_trial,
+        count_paying=count_paying,
+        count_expired=count_expired,
+        total_dzd=total_dzd,
+        search_query=search_query,
+        plan_filter=plan_filter,
+        status_filter=status_filter,
+    )
+
+
+@bp_admin.route("/subscribers/<org_id>/extend-trial", methods=["POST"])
+@require_superadmin
+def extend_subscriber_trial(org_id):
+    """Prolonge la période d'essai d'une organisation cliente de N jours (défaut: +14j)."""
+    try:
+        days = int(request.form.get("days", 14))
+    except (TypeError, ValueError):
+        days = 14
+
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as session:
+        org = session.get(Organization, org_id)
+        if not org:
+            flash("Organisation introuvable.", "danger")
+            return redirect(url_for("admin.list_subscribers"))
+
+        current_expiry = org.license_valid_until
+        if current_expiry:
+            if current_expiry.tzinfo is None:
+                current_expiry = current_expiry.replace(tzinfo=timezone.utc)
+            base_date = max(now, current_expiry)
+        else:
+            c_at = org.created_at
+            if c_at and c_at.tzinfo is None:
+                c_at = c_at.replace(tzinfo=timezone.utc)
+            initial_expiry = (c_at or now) + timedelta(days=14)
+            base_date = max(now, initial_expiry)
+
+        new_expiry = base_date + timedelta(days=days)
+        org.license_valid_until = new_expiry
+        org.billing_status = "trial"
+        org.updated_at = now
+        session.commit()
+
+        flash(
+            f"La période d'essai de « {org.name} » a été prolongée de {days} jours avec succès ! "
+            f"Nouvelle date d'échéance : {new_expiry.strftime('%d/%m/%Y')}.",
+            "success",
+        )
+
+    if _wants_json():
+        return jsonify({"success": True, "org_id": org_id, "new_expiry": new_expiry.isoformat()})
+    return redirect(url_for("admin.list_subscribers"))
+
+
+@bp_admin.route("/subscribers/<org_id>/change-plan", methods=["POST"])
+@require_superadmin
+def change_subscriber_plan(org_id):
+    """Modifie manuellement la formule et la durée de validité d'une organisation."""
+    target_plan = request.form.get("plan", "bet").strip().lower()
+    target_status = request.form.get("status", "active").strip().lower()
+    try:
+        duration_months = int(request.form.get("duration_months", 12))
+    except (TypeError, ValueError):
+        duration_months = 12
+
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as session:
+        org = session.get(Organization, org_id)
+        if not org:
+            flash("Organisation introuvable.", "danger")
+            return redirect(url_for("admin.list_subscribers"))
+
+        org.billing_plan = target_plan
+        org.billing_status = target_status
+
+        if target_status == "active" and target_plan in ("bet", "exploitation", "pro", "entreprise"):
+            org.license_valid_until = now + timedelta(days=int(duration_months * 30.5))
+        elif target_status == "trial" or target_plan in ("trial", "demo", "essai"):
+            org.license_valid_until = now + timedelta(days=14)
+        elif target_plan in ("education", "academique", "decouverte"):
+            org.license_valid_until = None
+
+        org.updated_at = now
+        session.commit()
+
+        flash(
+            f"Formule de « {org.name} » mise à jour vers {target_plan.upper()} (statut : {target_status}).",
+            "success",
+        )
+
+    if _wants_json():
+        return jsonify({"success": True, "org_id": org_id, "plan": target_plan})
+    return redirect(url_for("admin.list_subscribers"))
+
+
+@bp_admin.route("/subscribers/<org_id>/toggle-status", methods=["POST"])
+@require_superadmin
+def toggle_subscriber_status(org_id):
+    """Bascule le statut d'une organisation (suspension / réactivation)."""
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as session:
+        org = session.get(Organization, org_id)
+        if not org:
+            flash("Organisation introuvable.", "danger")
+            return redirect(url_for("admin.list_subscribers"))
+
+        if org.billing_status == "suspended":
+            if org.billing_plan in ("trial", "demo", "essai"):
+                org.billing_status = "trial"
+            else:
+                org.billing_status = "active"
+            msg = f"L'organisation « {org.name} » a été réactivée avec succès ({org.billing_status})."
+            cat = "success"
+        else:
+            org.billing_status = "suspended"
+            msg = f"L'organisation « {org.name} » a été suspendue temporairement."
+            cat = "warning"
+
+        org.updated_at = now
+        session.commit()
+        flash(msg, cat)
+
+    if _wants_json():
+        return jsonify({"success": True, "org_id": org_id, "status": org.billing_status})
+    return redirect(url_for("admin.list_subscribers"))
 

@@ -249,3 +249,4 @@ def generate_proforma_pdf(
 
     doc.build(story)
     return buffer.getvalue()
+

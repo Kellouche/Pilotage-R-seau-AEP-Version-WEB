@@ -341,13 +341,21 @@ def get_organization_license_summary(session: Session, org: Optional[Organizatio
     days_remaining = 0
 
     if is_trial:
-        created_at = org.created_at or now
-        if created_at.tzinfo is None:
-            created_at = created_at.replace(tzinfo=timezone.utc)
-        elapsed = (now - created_at).days
-        days_remaining = max(0, 14 - elapsed)
-        is_expired = days_remaining <= 0
-        expiry_date = created_at + timedelta(days=14)
+        if valid_until:
+            if valid_until.tzinfo is None:
+                valid_until = valid_until.replace(tzinfo=timezone.utc)
+            delta = valid_until - now
+            days_remaining = max(0, delta.days)
+            is_expired = now > valid_until
+            expiry_date = valid_until
+        else:
+            created_at = org.created_at or now
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
+            elapsed = (now - created_at).days
+            days_remaining = max(0, 14 - elapsed)
+            is_expired = days_remaining <= 0
+            expiry_date = created_at + timedelta(days=14)
     elif valid_until:
         if valid_until.tzinfo is None:
             valid_until = valid_until.replace(tzinfo=timezone.utc)

@@ -183,8 +183,19 @@ def get_trial_status(org: Optional[Organization]) -> Dict[str, Any]:
     if getattr(org, "billing_plan", "") in ("education", "academique", "decouverte") and billing_status == "active":
         return {"is_trial": False, "days_remaining": 9999, "is_expired": False, "total_days": 9999}
 
-    # Cas de la période d'essai (Version Démo 14 jours)
-    if getattr(org, "billing_plan", "") in ("trial", "demo", "essai"):
+    # Cas de la période d'essai (Version Démo 14 jours ou prolongation admin)
+    if getattr(org, "billing_plan", "") in ("trial", "demo", "essai") or billing_status == "trial":
+        if valid_until:
+            if valid_until.tzinfo is None:
+                valid_until = valid_until.replace(tzinfo=timezone.utc)
+            delta = valid_until - now
+            remaining = max(0, delta.days)
+            return {
+                "is_trial": True,
+                "days_remaining": remaining,
+                "is_expired": now > valid_until,
+                "total_days": 14,
+            }
         created_at = getattr(org, "created_at", None)
         if not created_at:
             return {"is_trial": True, "days_remaining": 14, "is_expired": False, "total_days": 14}
