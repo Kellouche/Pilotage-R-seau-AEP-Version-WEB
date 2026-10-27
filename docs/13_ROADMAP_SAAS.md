@@ -6,7 +6,7 @@
 > **Convention** : les cases `[ ]` sont des tâches à cocher ; chaque phase se termine par un
 > **jalon** avec critères d'acceptation mesurables. Tailles de tâches : S (< 1 j), M (1-3 j),
 > L (3-8 j), XL (> 8 j).
-> **Version** : 1.2 — 2026-10-26 (actualisation des livrables Phase 1 à 3, intégration du pivot B2B/B2G DZD, essai 1 500 nœuds et arbitrages techniques).
+> **Version** : 1.3 — 2026-10-27 (actualisation Facturation B2B proforma/BC, clarification hiérarchie SuperAdmin Plateforme vs Tenant Owner, et ajout Section 3.5 Console Opérateur & Tableau de bord abonnés).
 
 ---
 
@@ -378,6 +378,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       en lecture seule portés par `organizations.billing_status`.
 - [x] L (M) **Priorité 1 (B2B/B2G & Marché public)** : Module d'activation manuelle de licence par token/clé
       ou validation en base par l'administrateur (adapté aux bons de commande ADE, SEAAL, SEOR et virements bancaires) — ✅ *réalisé le 2026-10-27* (`core/licensing.py`, `templates/organization/license.html`, console `templates/admin/licenses.html`).
+- [x] M (S) **Génération instantanée de Proforma PDF 1-clic** : Émission de facture proforma officielle conforme aux normes comptables algériennes (ReportLab, montants en DZD, TVA 19%, NIF, NIS, RC, RIB BNA) générée dynamiquement (`core/proforma_generator.py`).
+- [x] M (S) **Soumission épurée de Bon de Commande (BC)** : Formulaire simplifié sans ressaisie (données d'organisation pré-remplies, référence BC et téléversement du bon de commande scanné/signé).
+- [x] S (S) **Notification automatique par email** : Expédition immédiate de la clé d'activation et des instructions de déploiement par email transactionnel dès validation du bon de commande (`core/mailer.py`, `core/licensing.py`).
+- [x] S (S) **Requalification ergonomique UI** : Harmonisation du libellé de navigation en « Licence & Facturation ».
 - [ ] L (L) **Priorité 2 (International / Carte bancaire)** : Intégration Stripe Checkout / Portal
       ou passerelle CIB/Edahabia pour le paiement autonome par carte.
 
@@ -393,6 +397,33 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       ex. `SC2026-Base`) avec un premier rapport déjà calculé — « valeur en < 5 minutes ».
 - [ ] M (S) Brancher `core/whatsapp_notifier.py` pour alertes d'astreinte 24/7 (réservé plan Régie/Exploitation).
 - [ ] S CGU + politique de confidentialité + bandeau consentement ; mentions d'hébergement.
+
+**3.5 Console Opérateur SaaS & Tableau de Bord Abonnés (Back-Office Éditeur)**
+> **Arbitrage d'architecture & modèle de rôles** :
+> 1. **Niveau 1 — Opérateur Plateforme / Éditeur SaaS (`user.is_superadmin = True`)** :
+>    - Accès exclusif à la console de gestion globale `/admin/*` protégé par le décorateur `@require_superadmin`.
+>    - Règle d'invisibilité : tout utilisateur non-superadmin reçoit une erreur HTTP 404 (et non 403) sur l'ensemble de ces routes.
+>    - Pilotage transversal : vision de tous les abonnés, activation des licences multi-entreprises, prolongation d'essais, suivi consolidé du chiffre d'affaires DZD.
+> 2. **Niveau 2 — Rôles Organisation Locataire / Multi-Tenant (`membership.role`)** :
+>    - Les directeurs ou administrateurs des structures clientes (ADE, SEAAL, BET) disposent du rôle `owner` ou `admin` au sein de LEUR organisation (`membership.role = 'owner'`).
+>    - Leur champ d'action est strictement circonscrit à leur tenant : ils n'ont aucun droit de superadmin plateforme (`user.is_superadmin = False`) et aucune visibilité sur les autres abonnés.
+>    - Ils administrent uniquement leur équipe locale (`/team`), leurs projets et leur facturation d'entreprise (`/organization/license`).
+>
+> **Livrables techniques du Tableau de Bord Abonnés** :
+> - [ ] M (M) **Annuaire et suivi du parc abonnés** (`/admin/subscribers`) :
+>       Vue tabulaire consolidée de tous les locataires : Raison sociale, type d'organisation, plan actuel,
+>       statut (`trial`, `active`, `expired`, `suspended`), date d'expiration, jours restants, volume de projets et ingénieurs actifs.
+> - [ ] S (S) **Actions rapides d'exploitation** :
+>       - Bouton « Prolonger l'essai (+14 jours) » sans intervention manuelle en base.
+>       - Sélecteur de mise à niveau / déclassement manuel de plan (`bet`, `exploitation`, `education`).
+>       - Suspension / Réactivation immédiate d'une organisation.
+> - [ ] M (S) **Console unifiée et navigation back-office** :
+>       Intégration d'onglets ergonomiques dans le portail d'administration :
+>       * Onglet 1 : Validation des Bons de Commande & Génération de clés.
+>       * Onglet 2 : Parc & Annuaire des Abonnés.
+>       * Onglet 3 : Indicateurs Business & Suivi des Quotas.
+> - [ ] S (S) **Suite de tests d'étanchéité et d'administration** :
+>       Vérification du blocage 404 pour les comptes clients (même `owner`), validation des prolongations et des mutations de plans (`tests/test_admin_subscribers.py`).
 
 ### Jalon de sortie (acceptation Phase 3) — ✅ VALIDÉ (MVP COMMERCIALISABLE)
 
