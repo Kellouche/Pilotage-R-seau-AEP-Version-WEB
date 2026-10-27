@@ -15,6 +15,88 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 
 
+def amount_to_french_words(amount: float) -> str:
+    """
+    Convertit un montant numérique en dinars algériens en toutes lettres selon les règles
+    grammaticales françaises (norme de facturation algérienne).
+    Exemple : 249900.0 -> 'Deux cent quarante-neuf mille neuf cents Dinars Algériens'
+    """
+    units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
+    teens = ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf']
+    tens = ['', 'dix', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt']
+
+    def _convert_below_hundred(num: int) -> str:
+        if num < 10:
+            return units[num]
+        elif num < 20:
+            return teens[num - 10]
+        else:
+            t = num // 10
+            u = num % 10
+            if t in (7, 9):
+                prefix = tens[t]
+                suffix = teens[u]
+                if t == 7 and u == 1:
+                    return 'soixante-et-onze'
+                return f'{prefix}-{suffix}'
+            else:
+                prefix = tens[t]
+                if u == 0:
+                    return prefix + ('s' if prefix == 'quatre-vingt' else '')
+                elif u == 1 and t != 8:
+                    return f'{prefix}-et-un'
+                else:
+                    return f'{prefix}-{units[u]}'
+
+    def _convert_below_thousand(num: int) -> str:
+        if num < 100:
+            return _convert_below_hundred(num)
+        c = num // 100
+        rem = num % 100
+        c_str = 'cent' if c == 1 else f'{units[c]} cent'
+        if rem == 0:
+            return c_str + ('s' if c > 1 else '')
+        else:
+            return f'{c_str} {_convert_below_hundred(rem)}'
+
+    def _convert_integer(n: int) -> str:
+        if n == 0:
+            return 'zéro'
+        parts = []
+        billions = n // 1000000000
+        n %= 1000000000
+        millions = n // 1000000
+        n %= 1000000
+        thousands = n // 1000
+        rem = n % 1000
+
+        if billions > 0:
+            b_str = 'un milliard' if billions == 1 else f'{_convert_below_thousand(billions)} milliards'
+            parts.append(b_str)
+        if millions > 0:
+            m_str = 'un million' if millions == 1 else f'{_convert_below_thousand(millions)} millions'
+            parts.append(m_str)
+        if thousands > 0:
+            th_str = 'mille' if thousands == 1 else f'{_convert_below_thousand(thousands)} mille'
+            parts.append(th_str)
+        if rem > 0:
+            parts.append(_convert_below_thousand(rem))
+
+        return ' '.join(parts)
+
+    dinars = int(round(amount, 2))
+    centimes = int(round((amount - dinars) * 100))
+    if centimes < 0:
+        centimes = 0
+
+    dinars_words = _convert_integer(dinars)
+    res = dinars_words[0].upper() + dinars_words[1:] + ' Dinars Algériens'
+    if centimes > 0:
+        centimes_words = _convert_integer(centimes)
+        res += f' et {centimes_words} centimes'
+    return res
+
+
 def generate_proforma_pdf(
     org_name: str,
     contact_name: str,
@@ -213,7 +295,9 @@ def generate_proforma_pdf(
     story.append(Spacer(1, 14))
 
     # 6. Arrêté en toutes lettres
-    mention_text = f"Arrêté la présente facture proforma à la somme totale TTC de <b>{total_ttc:,.2f} Dinars Algériens (DZD)</b>.".replace(',', ' ')
+    montant_en_lettres = amount_to_french_words(total_ttc)
+    formatted_numeric = f"{total_ttc:,.2f} DA TTC".replace(',', ' ')
+    mention_text = f"Arrêté la présente facture proforma à la somme totale de : <b>{montant_en_lettres}</b> ({formatted_numeric})."
     story.append(Paragraph(mention_text, normal_style))
     story.append(Spacer(1, 14))
 

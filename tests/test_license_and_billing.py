@@ -6,7 +6,7 @@ from core.database import get_db_session
 from core.models import User, Organization, PurchaseOrder, Membership
 from core.auth import create_user_with_org
 from core.licensing import generate_license_token, approve_purchase_order, submit_purchase_order
-from core.proforma_generator import generate_proforma_pdf
+from core.proforma_generator import generate_proforma_pdf, amount_to_french_words
 
 @pytest.fixture
 def app():
@@ -47,6 +47,21 @@ def test_proforma_generator():
     assert pdf_bytes is not None
     assert len(pdf_bytes) > 1000
     assert pdf_bytes.startswith(b"%PDF")
+
+
+def test_amount_to_french_words():
+    # 249 900 DA (montant TTC BET semestriel avec TVA 19%)
+    words_249900 = amount_to_french_words(249900.0)
+    assert "Deux cent quarante-neuf mille neuf cents Dinars Algériens" in words_249900
+
+    # 35 000 DA
+    words_35000 = amount_to_french_words(35000.0)
+    assert "Trente-cinq mille Dinars Algériens" in words_35000
+
+    # Avec centimes
+    words_cents = amount_to_french_words(41650.50)
+    assert "quarante-et-un mille six cent cinquante" in words_cents.lower()
+    assert "cinquante centimes" in words_cents
 
 def test_proforma_download_route(client, test_user_and_org):
     user_id, org_id, email, password, slug = test_user_and_org
