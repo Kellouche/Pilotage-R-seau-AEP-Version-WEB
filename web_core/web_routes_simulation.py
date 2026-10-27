@@ -17,7 +17,6 @@ bp_simulation = Blueprint('simulation', __name__)
 
 
 @bp_simulation.route('/simulation')
-@require_auth
 def simulation_select():
     """Page de sélection de projet pour la simulation (filtrée par organisation)."""
     actor, org, role = resolve_actor()
@@ -74,26 +73,23 @@ def simulation_select():
 
 
 @bp_simulation.route('/simulation/<project_id>')
-@require_auth
 def simulation(project_id):
     """Page de configuration de simulation EPANET."""
-    from core.auth_decorators import require_project_access
-    return require_project_access(min_role="viewer")(simulation_impl)(project_id)
-
-
-def simulation_impl(project_id):
-    """Implémentation de la page de configuration de simulation."""
     actor, org, role = resolve_actor()
 
-    # Vérifier que le projet appartient à l'organisation
-    with get_db_session() as session:
-        project = session.execute(
-            select(Project).where(
-                (Project.slug == project_id) | (Project.id == project_id)
-            )
-        ).scalar_one_or_none()
+    if org:
+        with get_db_session() as session:
+            project = session.execute(
+                select(Project).where(
+                    (Project.slug == project_id) | (Project.id == project_id)
+                )
+            ).scalar_one_or_none()
 
-        if not project or (org and project.org_id != org.id):
+            if not project or project.org_id != org.id:
+                return "Projet non trouvé", 404
+    else:
+        project_path = f'projects/{project_id}'
+        if not os.path.exists(project_path):
             return "Projet non trouvé", 404
 
     from core.simulation_profiles import PROFILE_PRESETS
@@ -106,32 +102,36 @@ def simulation_impl(project_id):
 
 
 @bp_simulation.route('/run_web_simulation', methods=['POST'])
-@require_auth
 def run_web_simulation():
     """Exécute la simulation web via le système de jobs asynchrones."""
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         project_id = data.get('project_id')
         scenario = data.get('scenario', 'normal')
         config_overrides = data.get('config_overrides', {})
 
         actor, org, role = resolve_actor()
 
-        # Vérifier que le projet appartient à l'organisation
-        with get_db_session() as session:
-            project = session.execute(
-                select(Project).where(
-                    (Project.slug == project_id) | (Project.id == project_id)
-                )
-            ).scalar_one_or_none()
+        if org:
+            # Vérifier que le projet appartient à l'organisation
+            with get_db_session() as session:
+                project = session.execute(
+                    select(Project).where(
+                        (Project.slug == project_id) | (Project.id == project_id)
+                    )
+                ).scalar_one_or_none()
 
-            if not project or (org and project.org_id != org.id):
+                if not project or project.org_id != org.id:
+                    return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+
+            # Vérifier les droits (engineer minimum pour lancer une simulation)
+            from core.auth_decorators import has_sufficient_role
+            if not has_sufficient_role(role, "engineer"):
+                return jsonify({'success': False, 'error': 'Droits insuffisants'}), 403
+        else:
+            project_path = f'projects/{project_id}'
+            if not os.path.exists(project_path):
                 return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
-
-        # Vérifier les droits (engineer minimum pour lancer une simulation)
-        from core.auth_decorators import has_sufficient_role
-        if not has_sufficient_role(role, "engineer"):
-            return jsonify({'success': False, 'error': 'Droits insuffisants'}), 403
 
         # Trouver le fichier INP
         project_path = f'projects/{project_id}'

@@ -22,6 +22,20 @@ logger = logging.getLogger("hydropilot.database")
 
 _engine: Optional[Engine] = None
 _session_factory: Optional[sessionmaker] = None
+_current_db_url: Optional[str] = None
+
+
+def reset_db_engine() -> None:
+    """Réinitialise le moteur singleton pour forcer la reconnexion."""
+    global _engine, _session_factory, _current_db_url
+    if _engine is not None:
+        try:
+            _engine.dispose()
+        except Exception:
+            pass
+    _engine = None
+    _session_factory = None
+    _current_db_url = None
 
 
 def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Engine:
@@ -29,12 +43,21 @@ def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Eng
     Retourne le moteur SQLAlchemy (singleton réutilisable).
     En test/dev sans Postgres actif, permet le repli automatique sur SQLite.
     """
-    global _engine, _session_factory
-    if _engine is not None and url_override is None:
-        return _engine
+    global _engine, _session_factory, _current_db_url
 
     config = get_config()
     db_url = url_override or os.environ.get("DATABASE_URL") or config.get_database_url()
+
+    if _engine is not None and url_override is None and _current_db_url == db_url:
+        return _engine
+
+    if _engine is not None:
+        try:
+            _engine.dispose()
+        except Exception:
+            pass
+        _engine = None
+        _session_factory = None
 
     try:
         # Configuration avec pool_pre_ping pour résilience des connexions
@@ -47,6 +70,7 @@ def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Eng
         with engine.connect():
             pass
         _engine = engine
+        _current_db_url = db_url
         _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
         return _engine
     except Exception as e:
@@ -55,6 +79,7 @@ def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Eng
         fallback_url = "sqlite:///hydropilot_local.db"
         engine = create_engine(fallback_url, echo=echo)
         _engine = engine
+        _current_db_url = fallback_url
         _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
         return _engine
 
@@ -84,9 +109,24 @@ def get_db_session(engine: Optional[Engine] = None) -> Generator[Session, None, 
 
 
 def init_db(engine: Optional[Engine] = None) -> None:
-    """Crée toutes les tables définies dans Base si elles n'existent pas encore."""
+    """Crée toutes les tables définies dans Base si elles n'existent pas encore et applique les ajouts de colonnes."""
     eng = engine or get_db_engine()
     Base.metadata.create_all(bind=eng)
+
+    # Pour SQLite local dev/tests : migration automatique des colonnes manquantes
+    if eng.dialect.name == "sqlite":
+        from sqlalchemy import text
+        with eng.connect() as conn:
+            try:
+                cols = [r[1] for r in conn.execute(text("PRAGMA table_info(organizations)")).fetchall()]
+                if cols and "billing_status" not in cols:
+                    conn.execute(text("ALTER TABLE organizations ADD COLUMN billing_status VARCHAR(50) DEFAULT 'trial'"))
+                if cols and "license_valid_until" not in cols:
+                    conn.execute(text("ALTER TABLE organizations ADD COLUMN license_valid_until DATETIME"))
+                conn.commit()
+            except Exception as e:
+                logger.warning("Migration SQLite auto-colonne non bloquante : %s", e)
+
     logger.info("Schéma de base de données synchronisé.")
 
 

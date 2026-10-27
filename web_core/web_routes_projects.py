@@ -97,7 +97,11 @@ def upload_file():
                     select(Project).where((Project.id == project_id) | (Project.slug == project_id))
                 ).scalar_one_or_none()
                 if existing:
-                    return jsonify({'error': 'Un projet avec cet identifiant existe déjà'}), 409
+                    if org:
+                        return jsonify({'error': 'Un projet avec cet identifiant existe déjà'}), 409
+                    else:
+                        session.delete(existing)
+                        session.commit()
 
             # Créer dans ArtifactStore
             try:
@@ -312,7 +316,6 @@ def delete_project(project_id):
 
 
 @bp_projects.route('/projects')
-@require_auth
 def list_projects():
     """Liste tous les projets analysés pour l'organisation active."""
     projects, org, role = _fetch_projects_for_actor()

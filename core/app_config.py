@@ -164,7 +164,7 @@ def get_config(env_name: Optional[str] = None):
     3. Variable `ENVIRONMENT`
     4. Défaut : 'development'
     """
-    selected_name = env_name or os.environ.get("FLASK_ENV") or os.environ.get("ENVIRONMENT") or "development"
+    selected_name = env_name or os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "development"
     config_cls = CONFIG_MAP.get(selected_name.lower(), DevConfig)
     
     # Valider systématiquement si on est en prod

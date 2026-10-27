@@ -184,7 +184,7 @@ def get_trial_status(org: Optional[Organization]) -> Dict[str, Any]:
         return {"is_trial": False, "days_remaining": 9999, "is_expired": False, "total_days": 9999}
 
     # Cas de la période d'essai (Version Démo 14 jours)
-    if getattr(org, "billing_plan", "") in ("trial", "demo", "essai") or billing_status == "trial":
+    if getattr(org, "billing_plan", "") in ("trial", "demo", "essai"):
         created_at = getattr(org, "created_at", None)
         if not created_at:
             return {"is_trial": True, "days_remaining": 14, "is_expired": False, "total_days": 14}
@@ -223,7 +223,7 @@ def check_network_size_quota(org: Optional[Organization], node_count: int) -> Tu
     if max_nodes is not None and node_count > max_nodes:
         if trial_status["is_trial"]:
             msg = (
-                f"La Version Démo est limitée aux réseaux de {max_nodes} nœuds maximum (votre fichier comporte {node_count} nœuds). "
+                f"Quota dépassé : la Version Démo est limitée aux réseaux de {max_nodes} nœuds maximum (votre fichier comporte {node_count} nœuds). "
                 f"Pour modéliser des réseaux d'agglomération de grande échelle, veuillez choisir une formule définitive (Régies sans limite)."
             )
         else:

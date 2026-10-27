@@ -24,6 +24,9 @@ from core.licensing import (
 @pytest.fixture
 def test_setup():
     """Crée une organisation de test et un superadmin."""
+    from core.database import init_db
+    init_db()
+
     with get_db_session() as session:
         # Créer utilisateur client
         user_client, org_client, _ = create_user_with_org(
@@ -128,7 +131,8 @@ def test_purchase_order_lifecycle(test_setup):
         assert org.billing_plan == "exploitation"
         assert org.billing_status == "active"
         assert org.license_valid_until is not None
-        assert org.license_valid_until > datetime.now(timezone.utc)
+        valid_until_utc = org.license_valid_until.replace(tzinfo=timezone.utc) if org.license_valid_until.tzinfo is None else org.license_valid_until
+        assert valid_until_utc > datetime.now(timezone.utc)
 
         # Synthèse de licence
         summary = get_organization_license_summary(session, org)
@@ -204,3 +208,4 @@ def test_activate_by_token(test_setup):
         # Token inexistant
         fail, fail_msg = activate_license_by_token(session, org_id, "HP-LIC-INVALID-0000")
         assert fail is False
+

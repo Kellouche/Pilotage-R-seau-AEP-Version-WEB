@@ -25,6 +25,15 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _ensure_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    """Garantit qu'un datetime dispose du fuseau horaire UTC (utile notamment avec SQLite)."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def generate_license_token(plan: str, duration_months: int = 12) -> str:
     """
     Génère une clé d'activation officielle et sécurisée.
@@ -259,7 +268,8 @@ def activate_license_by_token(
     if order.status != "approved":
         return False, "Ce bon de commande n'a pas encore été validé par l'administration."
 
-    if order.valid_until and order.valid_until < now:
+    order_valid_until = _ensure_utc(order.valid_until)
+    if order_valid_until and order_valid_until < now:
         return False, "Cette clé de licence a expiré."
 
     org = session.get(Organization, org_id)
