@@ -62,8 +62,10 @@ def favicon():
 
 @bp_misc.route('/')
 def index():
-    """Page d'accueil : vitrine SaaS publique pour les visiteurs, redirection vers /projects pour les membres connectés."""
+    """Page d'accueil : vitrine SaaS publique pour les visiteurs, redirection vers /admin/subscribers pour le superadmin et /projects pour les membres."""
     if current_user.is_authenticated:
+        if getattr(current_user, "is_superadmin", False):
+            return redirect(url_for('admin.list_subscribers'))
         return redirect(url_for('projects.list_projects'))
     return render_template('landing.html')
 

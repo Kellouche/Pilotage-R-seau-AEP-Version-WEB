@@ -155,13 +155,15 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         from core.quotas import get_organization_features, can_access_collaborators, get_trial_status
         try:
             actor, org, role = resolve_actor()
+            is_super = getattr(actor, "is_superadmin", False)
             plan_name = getattr(org, "billing_plan", "trial")
+            t_status = get_trial_status(org) if not is_super else {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 0}
             return {
-                "current_org": org,
-                "current_role": role,
-                "current_features": get_organization_features(org),
-                "can_manage_collaborators": can_access_collaborators(role, plan_name),
-                "trial_status": get_trial_status(org),
+                "current_org": org if not is_super else None,
+                "current_role": role if not is_super else "superadmin",
+                "current_features": get_organization_features(org) if not is_super else {},
+                "can_manage_collaborators": can_access_collaborators(role, plan_name) if not is_super else False,
+                "trial_status": t_status,
             }
         except Exception:
             return {

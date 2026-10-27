@@ -90,6 +90,11 @@ def login():
             next_url = request.args.get("next")
             if next_url and is_safe_url(next_url):
                 return redirect(next_url)
+
+            # Redirection intelligente : l'Éditeur atterrit sur son back-office Abonnés
+            if user.is_superadmin:
+                return redirect(url_for("admin.list_subscribers"))
+
             return redirect(url_for("projects.list_projects"))
 
     return render_template("auth/login.html")
