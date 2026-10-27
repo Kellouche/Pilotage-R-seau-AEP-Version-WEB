@@ -224,9 +224,19 @@
 
                 if (response.ok) {
                     const data = await response.json();
-                    document.querySelector('#simulation-tab').click();
+                    if (window.setSimulationLocked) window.setSimulationLocked(true);
+                    if (window.showMainTab) window.showMainTab('simulation');
+                    
                     document.getElementById('simIdleBlock').style.display = 'none';
+                    const cancelledAlert = document.getElementById('simCancelledAlert');
+                    if (cancelledAlert) cancelledAlert.style.display = 'none';
                     document.getElementById('simRunningBlock').style.display = 'block';
+
+                    const stopBtn = document.getElementById('stopSimBtn');
+                    if (stopBtn) {
+                        stopBtn.disabled = false;
+                        stopBtn.innerHTML = '<i class="fas fa-stop-circle me-2"></i>Arrêter la simulation';
+                    }
                     
                     simulationStartTime = Date.now();
                     simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
@@ -283,18 +293,24 @@
 
                     if (data.status === 'completed') {
                         clearInterval(simulationPolling);
+                        simulationPolling = null;
                         if (simulationTimerInterval) {
                             clearInterval(simulationTimerInterval);
                             simulationTimerInterval = null;
                         }
+                        if (window.setSimulationLocked) window.setSimulationLocked(false);
                         document.getElementById('simRunningBlock').style.display = 'none';
                         
                         // Afficher l'onglet Résultats et son contenu
-                        document.querySelectorAll('#mainTabs .nav-link').forEach(tab => tab.classList.remove('active'));
-                        document.getElementById('results-tab').classList.add('active');
-                        document.getElementById('configPane').style.display = 'none';
-                        document.getElementById('simulationPane').style.display = 'none';
-                        document.getElementById('resultsPane').style.display = 'block';
+                        if (window.showMainTab) {
+                            window.showMainTab('results');
+                        } else {
+                            document.querySelectorAll('#mainTabs .nav-link').forEach(tab => tab.classList.remove('active'));
+                            document.getElementById('results-tab').classList.add('active');
+                            document.getElementById('configPane').style.display = 'none';
+                            document.getElementById('simulationPane').style.display = 'none';
+                            document.getElementById('resultsPane').style.display = 'block';
+                        }
                         
                         // Afficher le message de chargement
                         document.getElementById('noResultsBlock').style.display = 'none';
@@ -306,12 +322,32 @@
                             resultsLoadAttempts = 0;
                             loadResults({ retry: true });
                         }, 500);
-                    } else if (data.status === 'error' || data.status === 'failed') {
+                    } else if (data.status === 'cancelled') {
                         clearInterval(simulationPolling);
+                        simulationPolling = null;
                         if (simulationTimerInterval) {
                             clearInterval(simulationTimerInterval);
                             simulationTimerInterval = null;
                         }
+                        if (window.setSimulationLocked) window.setSimulationLocked(false);
+                        document.getElementById('simRunningBlock').style.display = 'none';
+                        document.getElementById('simIdleBlock').style.display = 'block';
+                        const cancelledAlert = document.getElementById('simCancelledAlert');
+                        if (cancelledAlert) {
+                            const cancelledText = document.getElementById('simCancelledText');
+                            if (cancelledText) {
+                                cancelledText.textContent = data.message || "Simulation arrêtée par l'utilisateur.";
+                            }
+                            cancelledAlert.style.display = 'block';
+                        }
+                    } else if (data.status === 'error' || data.status === 'failed') {
+                        clearInterval(simulationPolling);
+                        simulationPolling = null;
+                        if (simulationTimerInterval) {
+                            clearInterval(simulationTimerInterval);
+                            simulationTimerInterval = null;
+                        }
+                        if (window.setSimulationLocked) window.setSimulationLocked(false);
                         document.getElementById('simStatusText').textContent = 'Erreur: ' + (data.error || 'Erreur inconnue');
                     } else {
                         const progress = data.progress || 0;
@@ -2392,8 +2428,10 @@
             document.getElementById('autoWorkflowBtn').disabled = true;
             document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Screening en cours...';
 
-            // Basculer vers l'onglet Simulation
-            document.querySelector('#simulation-tab').click();
+            // Verrouiller les onglets et basculer vers Simulation
+            if (window.setSimulationLocked) window.setSimulationLocked(true);
+            if (window.showMainTab) window.showMainTab('simulation');
+            else document.querySelector('#simulation-tab').click();
             
             // Masquer simIdleBlock et afficher simRunningBlock avec progression
             document.getElementById('simIdleBlock').style.display = 'none';
@@ -2427,6 +2465,7 @@
                 }
             } catch (error) {
                 console.error('Erreur workflow auto:', error);
+                if (window.setSimulationLocked) window.setSimulationLocked(false);
                 alert('Erreur lors du screening automatique');
                 document.getElementById('simRunningBlock').style.display = 'none';
                 document.getElementById('simIdleBlock').style.display = 'block';
@@ -2468,6 +2507,7 @@
                         
                         // Attendre 1 seconde puis afficher les résultats
                         setTimeout(() => {
+                            if (window.setSimulationLocked) window.setSimulationLocked(false);
                             document.getElementById('simRunningBlock').style.display = 'none';
                             document.getElementById('simIdleBlock').style.display = 'block';
                             
@@ -2479,6 +2519,7 @@
                         }, 1000);
                     } else if (attempts >= maxAttempts) {
                         clearInterval(pollInterval);
+                        if (window.setSimulationLocked) window.setSimulationLocked(false);
                         alert('Timeout: le screening prend trop de temps');
                         document.getElementById('simRunningBlock').style.display = 'none';
                         document.getElementById('simIdleBlock').style.display = 'block';
@@ -3157,7 +3198,91 @@
                 loadResults({ retry: false });
             });
         }
+
+        async function stopSimulation() {
+            if (!confirm('Êtes-vous sûr de vouloir arrêter la simulation en cours ?')) {
+                return;
+            }
+            const stopBtn = document.getElementById('stopSimBtn');
+            if (stopBtn) {
+                stopBtn.disabled = true;
+                stopBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Arrêt en cours...';
+            }
+            try {
+                const response = await fetch(`/stop_simulation/${projectId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: "Simulation arrêtée par l'utilisateur" })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    if (simulationPolling) {
+                        clearInterval(simulationPolling);
+                        simulationPolling = null;
+                    }
+                    if (simulationTimerInterval) {
+                        clearInterval(simulationTimerInterval);
+                        simulationTimerInterval = null;
+                    }
+                    if (window.setSimulationLocked) window.setSimulationLocked(false);
+                    document.getElementById('simRunningBlock').style.display = 'none';
+                    document.getElementById('simIdleBlock').style.display = 'block';
+                    const cancelledAlert = document.getElementById('simCancelledAlert');
+                    if (cancelledAlert) {
+                        const cancelledText = document.getElementById('simCancelledText');
+                        if (cancelledText) {
+                            cancelledText.textContent = data.message || "Simulation arrêtée par l'utilisateur.";
+                        }
+                        cancelledAlert.style.display = 'block';
+                    }
+                } else {
+                    alert(data.error || "Impossible d'arrêter la simulation");
+                    if (stopBtn) {
+                        stopBtn.disabled = false;
+                        stopBtn.innerHTML = '<i class="fas fa-stop-circle me-2"></i>Arrêter la simulation';
+                    }
+                }
+            } catch (err) {
+                console.error('Erreur arrêt simulation:', err);
+                if (window.setSimulationLocked) window.setSimulationLocked(false);
+                document.getElementById('simRunningBlock').style.display = 'none';
+                document.getElementById('simIdleBlock').style.display = 'block';
+            }
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (window.isSimulationRunning) {
+                e.preventDefault();
+                e.returnValue = 'Une simulation est actuellement en cours de calcul.';
+                return e.returnValue;
+            }
+        });
+
+        async function checkInitialSimulationStatus() {
+            try {
+                const response = await fetch(`/simulation_status/${projectId}`);
+                if (!response.ok) return;
+                const data = await response.json();
+                if (data.status === 'running') {
+                    if (window.setSimulationLocked) window.setSimulationLocked(true);
+                    if (window.showMainTab) window.showMainTab('simulation');
+                    document.getElementById('simIdleBlock').style.display = 'none';
+                    document.getElementById('simRunningBlock').style.display = 'block';
+                    const progress = data.progress || 0;
+                    document.getElementById('simProgressBar').style.width = progress + '%';
+                    document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
+                    document.getElementById('simStatusText').textContent = data.message || 'Simulation en cours...';
+                    simulationStartTime = Date.now();
+                    simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
+                    startPolling();
+                }
+            } catch (e) {
+                console.error('Erreur check initial status:', e);
+            }
+        }
+
 checkReadiness();
+checkInitialSimulationStatus();
         initializeProjectUnitsReference();
         seedDailyRows();
     </script>

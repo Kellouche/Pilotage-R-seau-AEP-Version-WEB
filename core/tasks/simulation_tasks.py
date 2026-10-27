@@ -43,6 +43,19 @@ def execute_simulation_task(
         from web_core.web_simulation_pipeline import set_progress_callback, run_web_simulation
 
         def progress_callback(progress: int, message: str):
+            # Vérifier si la simulation a été interrompue/annulée
+            try:
+                status_path = Path(f"projects/{project_id}/simulation_status.json")
+                if status_path.exists():
+                    with open(status_path, "r", encoding="utf-8") as sf:
+                        cur_status = json.load(sf)
+                        if cur_status.get("status") == "cancelled":
+                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
+            except RuntimeError:
+                raise
+            except Exception:
+                pass
+
             update_job_progress(
                 job_id=job_id,
                 progress=progress,
@@ -193,6 +206,9 @@ def execute_simulation_task(
         return summary_kpis
 
     except Exception as e:
+        if "Simulation arrêtée" in str(e):
+            logger.info("Simulation arrêtée par l'utilisateur (job=%s)", job_id)
+            return {"execution_status": "cancelled", "message": "Simulation arrêtée par l'utilisateur"}
         logger.exception("Échec lors de l'exécution de la simulation (job=%s) : %s", job_id, e)
         update_job_progress(
             job_id=job_id,
@@ -229,6 +245,19 @@ def execute_auto_workflow_task(
         from web_core.web_simulation_pipeline import set_progress_callback, run_auto_workflow
 
         def progress_callback(progress: int, message: str):
+            # Vérifier si la simulation a été interrompue/annulée
+            try:
+                status_path = Path(f"projects/{project_id}/simulation_status.json")
+                if status_path.exists():
+                    with open(status_path, "r", encoding="utf-8") as sf:
+                        cur_status = json.load(sf)
+                        if cur_status.get("status") == "cancelled":
+                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
+            except RuntimeError:
+                raise
+            except Exception:
+                pass
+
             update_job_progress(
                 job_id=job_id,
                 progress=progress,
@@ -293,6 +322,19 @@ def execute_detailed_analysis_task(
         from web_core.web_simulation_pipeline import set_progress_callback, run_detailed_analysis
 
         def progress_callback(progress: int, message: str):
+            # Vérifier si la simulation a été interrompue/annulée
+            try:
+                status_path = Path(f"projects/{project_id}/simulation_status.json")
+                if status_path.exists():
+                    with open(status_path, "r", encoding="utf-8") as sf:
+                        cur_status = json.load(sf)
+                        if cur_status.get("status") == "cancelled":
+                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
+            except RuntimeError:
+                raise
+            except Exception:
+                pass
+
             update_job_progress(
                 job_id=job_id,
                 progress=progress,

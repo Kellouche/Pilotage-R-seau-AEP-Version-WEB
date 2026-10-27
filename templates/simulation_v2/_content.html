@@ -1,4 +1,4 @@
-﻿    <div class="container-fluid px-4 py-4">
+    <div class="container-fluid px-4 py-4">
         <div class="config-section">
             <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
                 <li class="nav-item">
@@ -42,7 +42,64 @@
         var simulationPane = document.getElementById('simulationPane');
         var resultsPane = document.getElementById('resultsPane');
         
+        window.isSimulationRunning = false;
+
+        window.setSimulationLocked = function(isLocked) {
+            window.isSimulationRunning = !!isLocked;
+            var configTab = document.getElementById('config-tab');
+            var resultsTab = document.getElementById('results-tab');
+            var launchBtn = document.getElementById('launchSimBtn');
+            var autoBtn = document.getElementById('autoWorkflowBtn');
+
+            if (isLocked) {
+                if (configTab) {
+                    configTab.classList.add('disabled', 'disabled-tab');
+                    configTab.setAttribute('disabled', 'disabled');
+                    configTab.setAttribute('aria-disabled', 'true');
+                    configTab.title = 'Simulation en cours de calcul... Onglet verrouillé';
+                }
+                if (resultsTab) {
+                    resultsTab.classList.add('disabled', 'disabled-tab');
+                    resultsTab.setAttribute('disabled', 'disabled');
+                    resultsTab.setAttribute('aria-disabled', 'true');
+                    resultsTab.title = 'Simulation en cours de calcul... Onglet verrouillé';
+                }
+                if (launchBtn) {
+                    launchBtn.disabled = true;
+                    launchBtn.classList.add('disabled');
+                }
+                if (autoBtn) {
+                    autoBtn.disabled = true;
+                    autoBtn.classList.add('disabled');
+                }
+            } else {
+                if (configTab) {
+                    configTab.classList.remove('disabled', 'disabled-tab');
+                    configTab.removeAttribute('disabled');
+                    configTab.removeAttribute('aria-disabled');
+                    configTab.title = '';
+                }
+                if (resultsTab) {
+                    resultsTab.classList.remove('disabled', 'disabled-tab');
+                    resultsTab.removeAttribute('disabled');
+                    resultsTab.removeAttribute('aria-disabled');
+                    resultsTab.title = '';
+                }
+                if (launchBtn) {
+                    launchBtn.disabled = false;
+                    launchBtn.classList.remove('disabled');
+                }
+                if (autoBtn) {
+                    autoBtn.disabled = false;
+                    autoBtn.classList.remove('disabled');
+                }
+            }
+        };
+
         function showTab(tabName) {
+            if (window.isSimulationRunning && tabName !== 'simulation') {
+                return;
+            }
             tabs.forEach(function(tab) {
                 tab.classList.remove('active');
             });
@@ -62,13 +119,19 @@
                 resultsPane.style.display = 'block';
             }
         }
+
+        window.showMainTab = showTab;
         
         tabs.forEach(function(tab) {
-            tab.addEventListener('click', function() {
+            tab.addEventListener('click', function(e) {
+                if (window.isSimulationRunning && this.id !== 'simulation-tab') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
                 var tabName = this.id.replace('-tab', '');
                 showTab(tabName);
             });
         });
     })();
     </script>
-

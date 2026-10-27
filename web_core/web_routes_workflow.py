@@ -725,6 +725,16 @@ def _register_routes_on(app):
                         readiness_gate=readiness_gate,
                     )
                 except Exception as ex:
+                    if "Simulation arrêtée" in str(ex):
+                        print(f"ℹ️ Simulation interrompue par l'utilisateur: {ex}")
+                        return
+                    try:
+                        with open(f'{project_path}/simulation_status.json', 'r', encoding='utf-8') as rf:
+                            cur_data = json.load(rf)
+                            if cur_data.get('status') == 'cancelled':
+                                return
+                    except Exception:
+                        pass
                     print(f"❌ Erreur simulation worker: {ex}")
                     try:
                         with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
@@ -2056,6 +2066,50 @@ def _register_routes_on(app):
                 'progress': 0,
                 'message': f'Statut temporairement indisponible: {str(e)}'
             })
+
+    @app.route('/stop_simulation/<project_id>', methods=['POST'])
+    def stop_simulation(project_id):
+        """Arrête la simulation en cours pour un projet."""
+        from datetime import datetime, timezone
+        from core.jobs import cancel_job
+
+        reason = "Simulation arrêtée par l'utilisateur"
+        if request.is_json and request.json:
+            reason = request.json.get('reason', reason)
+
+        project_path = Path(f'projects/{project_id}')
+        status_file = project_path / 'simulation_status.json'
+        job_id = None
+
+        if status_file.exists():
+            try:
+                with open(status_file, 'r', encoding='utf-8') as f:
+                    cur_data = json.load(f)
+                    job_id = cur_data.get('job_id')
+            except Exception:
+                cur_data = {}
+        else:
+            cur_data = {}
+
+        if job_id:
+            try:
+                cancel_job(job_id, reason=reason)
+            except Exception:
+                pass
+
+        cur_data['status'] = 'cancelled'
+        cur_data['message'] = reason
+        cur_data['error'] = reason
+        cur_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+
+        try:
+            project_path.mkdir(parents=True, exist_ok=True)
+            with open(status_file, 'w', encoding='utf-8') as f:
+                json.dump(cur_data, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            logger.warning("Échec écriture status_file pour annulation: %s", e)
+
+        return jsonify({'success': True, 'message': reason, 'status': 'cancelled'})
 
     @app.route('/api/jobs/<job_id>')
     def api_get_job(job_id):

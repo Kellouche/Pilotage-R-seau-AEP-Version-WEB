@@ -1,22 +1,41 @@
-﻿<!-- ONGLET SIMULATION -->
+<!-- ONGLET SIMULATION -->
 <!-- État : Simulation en cours -->
-<div class="simulation-running" id="simRunningBlock" style="display: none;">
-    <h4><i class="fas fa-cogs me-2"></i>Simulation en cours</h4>
+<div class="simulation-running text-center py-4" id="simRunningBlock" style="display: none;">
+    <h4 class="mb-3 text-primary"><i class="fas fa-cogs me-2"></i>Simulation en cours de calcul</h4>
     <div id="simulationModeIndicator"></div>
-    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+    <div class="spinner-border text-primary my-3" role="status" style="width: 3.5rem; height: 3.5rem;">
         <span class="visually-hidden">Chargement...</span>
     </div>
-    <div class="status-text mt-3" id="simStatusText">Chargement du réseau et préparation de l'analyse...</div>
-    <div class="progress">
-        <div class="progress-bar" role="progressbar" id="simProgressBar" style="width: 0%">0%</div>
+    <div class="status-text mt-2 fw-semibold fs-6 text-dark" id="simStatusText">Chargement du réseau et préparation de l'analyse...</div>
+    <div class="progress my-3 mx-auto" style="max-width: 550px; height: 24px; border-radius: 12px;">
+        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary fw-bold" role="progressbar" id="simProgressBar" style="width: 0%; font-size: 13px;">0%</div>
     </div>
-    <div class="mt-2 text-muted">
-        <i class="far fa-clock me-1"></i>Temps écoulé: <span id="simTimer">00:00</span>
+    <div class="mt-2 text-muted small">
+        <i class="far fa-clock me-1"></i>Temps écoulé: <span id="simTimer" class="fw-bold">00:00</span>
+    </div>
+
+    <!-- Bouton Arrêter la simulation -->
+    <div class="mt-4 pt-2">
+        <button type="button" class="btn btn-outline-danger btn-lg px-4 shadow-sm" id="stopSimBtn" onclick="stopSimulation()">
+            <i class="fas fa-stop-circle me-2"></i>Arrêter la simulation
+        </button>
     </div>
 </div>
 
 <!-- État : Aucune simulation en cours -->
 <div id="simIdleBlock">
+    <!-- Alerte affichée en cas d'annulation utilisateur -->
+    <div id="simCancelledAlert" class="alert alert-warning alert-dismissible fade show mt-3 shadow-sm border-2 border-warning" style="display: none; border-radius: 10px;">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-ban fs-3 me-3 text-warning"></i>
+            <div class="flex-grow-1">
+                <strong class="d-block mb-1 fs-6">Simulation arrêtée</strong>
+                <span id="simCancelledText">Les calculs ont été interrompus par l'utilisateur. Vous pouvez modifier vos paramètres dans l'onglet Configuration et relancer une simulation.</span>
+            </div>
+            <button type="button" class="btn-close" onclick="document.getElementById('simCancelledAlert').style.display='none'" aria-label="Fermer"></button>
+        </div>
+    </div>
+
     <div class="alert alert-warning">
         <i class="fas fa-info-circle me-2"></i>
         <strong>Aucune simulation en cours.</strong>
