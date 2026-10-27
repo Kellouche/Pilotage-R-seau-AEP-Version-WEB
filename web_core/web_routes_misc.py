@@ -3,10 +3,56 @@
 Routes Flask génériques et redirections legacy (Blueprint).
 """
 
+from datetime import datetime, timezone
 from flask import Blueprint, jsonify, redirect, render_template, url_for
 from flask_login import current_user
+from sqlalchemy import text
+
+from core.database import get_db_session
+from core.storage import get_storage
 
 bp_misc = Blueprint('misc', __name__)
+
+
+@bp_misc.route('/health')
+def health():
+    """Liveness probe : vérifie que le process web tourne et répond."""
+    return jsonify({
+        'status': 'healthy',
+        'service': 'hydropilot',
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    }), 200
+
+
+@bp_misc.route('/ready')
+def ready():
+    """Readiness probe : vérifie que la base de données et le stockage sont opérationnels."""
+    checks = {'database': 'unknown', 'storage': 'unknown'}
+    is_ready = True
+
+    # 1. Test Base de données
+    try:
+        with get_db_session() as session:
+            session.execute(text("SELECT 1"))
+            checks['database'] = 'connected'
+    except Exception as e:
+        checks['database'] = f'error: {str(e)}'
+        is_ready = False
+
+    # 2. Test Stockage
+    try:
+        storage = get_storage()
+        checks['storage'] = storage.__class__.__name__
+    except Exception as e:
+        checks['storage'] = f'error: {str(e)}'
+        is_ready = False
+
+    status_code = 200 if is_ready else 503
+    return jsonify({
+        'status': 'ready' if is_ready else 'degraded',
+        'checks': checks,
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    }), status_code
 
 
 @bp_misc.route('/favicon.ico')

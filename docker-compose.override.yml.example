@@ -1,0 +1,23 @@
+# docker-compose.override.yml.example
+# Copiez ce fichier vers docker-compose.override.yml pour activer le rechargement à chaud (hot-reload) en dev local.
+#
+# cp docker-compose.override.yml.example docker-compose.override.yml
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["flask", "run", "--host=0.0.0.0", "--port=5000", "--debug"]
+    volumes:
+      - .:/app
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+
+  worker:
+    volumes:
+      - .:/app
+    environment:
+      - FLASK_ENV=development
+      - WORKER_POLL_INTERVAL=1.0
