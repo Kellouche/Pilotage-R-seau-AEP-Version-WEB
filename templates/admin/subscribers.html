@@ -3,276 +3,565 @@
 {% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <!-- En-tête avec Navigation Onglets -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 small fw-semibold">
-                    <i class="fas fa-solar-panel me-1"></i> Back-Office Éditeur
-                </span>
-                <h2 class="h3 fw-bold text-dark mb-0">Console Opérateur SaaS</h2>
+<style>
+    /* Styling High-End Console Éditeur SaaS */
+    .admin-hero {
+        background: linear-gradient(135deg, #0b132b 0%, #1c2541 65%, #1e293b 100%);
+        border-radius: 20px;
+        color: #ffffff;
+        padding: 2rem 2.25rem;
+        box-shadow: 0 10px 30px -10px rgba(11, 19, 43, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        position: relative;
+        overflow: hidden;
+    }
+    .admin-hero::before {
+        content: "";
+        position: absolute;
+        top: -60px;
+        right: -60px;
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(14, 165, 233, 0.25) 0%, rgba(14, 165, 233, 0) 70%);
+        pointer-events: none;
+    }
+    .nav-segmented {
+        background: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(8px);
+        padding: 5px;
+        border-radius: 14px;
+        display: inline-flex;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .nav-segmented .nav-link {
+        color: #94a3b8;
+        font-size: 0.88rem;
+        font-weight: 500;
+        padding: 7px 18px;
+        border-radius: 10px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+    }
+    .nav-segmented .nav-link:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.06);
+    }
+    .nav-segmented .nav-link.active {
+        color: #0f172a;
+        background: #ffffff;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .kpi-card-saas {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        padding: 1.35rem 1.5rem;
+        transition: all 0.25s ease;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        height: 100%;
+    }
+    .kpi-card-saas:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.08);
+        border-color: #cbd5e1;
+    }
+    .kpi-icon-pill {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+    }
+    .kpi-number {
+        font-size: 1.85rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        color: #0f172a;
+    }
+    .saas-table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .saas-table thead th {
+        background: #f8fafc;
+        color: #64748b;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        padding: 12px 18px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .saas-table tbody td {
+        padding: 16px 18px;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
+    .saas-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .saas-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+    .monogram-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-transform: uppercase;
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        flex-shrink: 0;
+    }
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+    .pulse-active {
+        background-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+    .pulse-trial {
+        background-color: #0284c7;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+    }
+    .pulse-expired {
+        background-color: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+    .pulse-suspended {
+        background-color: #ef4444;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+    }
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #475569;
+        background: #f1f5f9;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: 1px solid transparent;
+    }
+    .filter-chip:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .filter-chip.active {
+        background: #0f172a;
+        color: #ffffff;
+        font-weight: 600;
+    }
+</style>
+
+<div class="container-fluid px-md-5 py-4">
+    <!-- Hero Header Exécutif SuperAdmin -->
+    <div class="admin-hero mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 px-2 py-1 small fw-semibold">
+                        <i class="fas fa-crown me-1"></i> Console Direction SaaS
+                    </span>
+                    <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-40 px-2 py-1 small">
+                        <span class="pulse-dot pulse-active"></span>Moteur EPANET Connecté
+                    </span>
+                </div>
+                <h1 class="h3 fw-bold mb-1 tracking-tight text-white">Console Opérateur HydroPilot</h1>
+                <p class="text-white-50 mb-0 small" style="max-width: 680px;">
+                    Pilotage stratégique des souscriptions multi-tenants, octroi des licences pour les régies publiques (ADE, SEAAL, SEOR, BET) et suivi du chiffre d'affaires.
+                </p>
             </div>
-            <p class="text-muted mb-0 small">
-                Supervision centralisée du parc des abonnés (ADE, SEAAL, SEOR, BET, Universités), gestion des accès et prolongation des essais.
-            </p>
-        </div>
-        <div class="mt-3 mt-md-0 d-flex gap-2">
-            <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fas fa-arrow-left me-1"></i> Espace Projets
-            </a>
+            
+            <div class="d-flex flex-column align-items-lg-end gap-2">
+                <!-- Segmented Control Navigation -->
+                <div class="nav-segmented">
+                    <a href="{{ url_for('admin.list_subscribers') }}" class="nav-link active">
+                        <i class="fas fa-building me-2"></i>Parc des Abonnés <span class="badge bg-dark text-white ms-2">{{ total_count }}</span>
+                    </a>
+                    <a href="{{ url_for('admin.list_licenses') }}" class="nav-link">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Facturation
+                    </a>
+                </div>
+                <div class="text-white-50 small mt-1">
+                    Connecté en tant que : <strong class="text-white">{{ current_user.email }}</strong>
+                </div>
+            </div>
         </div>
     </div>
-
-    <!-- Navigation Onglets Back-Office -->
-    <ul class="nav nav-pills mb-4 gap-2 border-bottom pb-3">
-        <li class="nav-item">
-            <a class="nav-link active fw-semibold" href="{{ url_for('admin.list_subscribers') }}">
-                <i class="fas fa-building me-2"></i>Parc des Abonnés ({{ total_count }})
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link fw-semibold text-secondary" href="{{ url_for('admin.list_licenses') }}">
-                <i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Licences
-            </a>
-        </li>
-    </ul>
 
     <!-- Alertes Flash -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
-                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
-                    {{ message }}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>{{ message }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                 </div>
             {% endfor %}
         {% endif %}
     {% endwith %}
 
-    <!-- Cartes KPI Parc Abonnés -->
+    <!-- Cartes KPI Modernes Haute-Visibilité -->
     <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
-                <div class="card-body">
-                    <span class="text-muted small text-uppercase fw-semibold d-block">Total Abonnés</span>
-                    <h3 class="fw-bold text-primary mb-0 mt-1">{{ total_count }}</h3>
-                    <span class="small text-muted">Organisations enregistrées</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
-                <div class="card-body">
-                    <span class="text-muted small text-uppercase fw-semibold d-block">Abonnés Payants</span>
-                    <h3 class="fw-bold text-success mb-0 mt-1">{{ count_paying }}</h3>
-                    <span class="small text-muted">Licences BET & Exploitation</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 border-start border-info border-4 h-100">
-                <div class="card-body">
-                    <span class="text-muted small text-uppercase fw-semibold d-block">Périodes d'Essai</span>
-                    <h3 class="fw-bold text-info mb-0 mt-1">{{ count_trial }}</h3>
-                    <span class="small text-muted">Démo 14 jours (1 500 nœuds)</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 border-start border-warning border-4 h-100">
-                <div class="card-body">
-                    <span class="text-muted small text-uppercase fw-semibold d-block">À Relancer / Expirés</span>
-                    <h3 class="fw-bold text-warning mb-0 mt-1">{{ count_expired }}</h3>
-                    <span class="small text-muted">{{ "{:,.0f}".format(total_dzd).replace(',', ' ') }} DA engagés</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Barre de Recherche et Filtres -->
-    <div class="card shadow-sm border-0 mb-4 bg-light">
-        <div class="card-body py-3">
-            <form method="GET" action="{{ url_for('admin.list_subscribers') }}" class="row g-2 align-items-center">
-                <div class="col-md-5">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                        <input type="text" name="q" class="form-control" placeholder="Rechercher par organisation, slug ou email..." value="{{ search_query }}">
+        <!-- Chiffre d'Affaires DZD -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-card-saas">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Revenus Engagés (TTC)</span>
+                    <div class="kpi-icon-pill bg-success bg-opacity-10 text-success">
+                        <i class="fas fa-coins"></i>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <select name="plan" class="form-select form-select-sm">
-                        <option value="all" {% if plan_filter == 'all' %}selected{% endif %}>Tous les plans</option>
-                        <option value="trial" {% if plan_filter == 'trial' %}selected{% endif %}>Version Démo (14j)</option>
-                        <option value="bet" {% if plan_filter == 'bet' %}selected{% endif %}>Bureau d'Études (BET)</option>
-                        <option value="exploitation" {% if plan_filter == 'exploitation' %}selected{% endif %}>Régie / Exploitation</option>
-                        <option value="education" {% if plan_filter == 'education' %}selected{% endif %}>Académique / Recherche</option>
-                    </select>
+                <div class="kpi-number text-success mb-1">
+                    {{ "{:,.0f}".format(total_dzd).replace(',', ' ') }} <span class="fs-6 fw-normal text-muted">DA</span>
                 </div>
-                <div class="col-md-2">
-                    <select name="status" class="form-select form-select-sm">
-                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous statuts</option>
-                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Actif</option>
-                        <option value="trial" {% if status_filter == 'trial' %}selected{% endif %}>En Essai</option>
-                        <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expiré</option>
-                        <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspendu</option>
-                    </select>
+                <div class="small text-muted d-flex align-items-center">
+                    <i class="fas fa-check-circle text-success me-1"></i> Contrats validés par bon de commande
                 </div>
-                <div class="col-md-2 d-flex gap-1">
-                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filtrer</button>
-                    {% if search_query or plan_filter != 'all' or status_filter != 'all' %}
-                        <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-outline-secondary btn-sm" title="Réinitialiser"><i class="fas fa-times"></i></a>
-                    {% endif %}
+            </div>
+        </div>
+
+        <!-- Abonnés Payants -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-card-saas">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Abonnés Payants Actifs</span>
+                    <div class="kpi-icon-pill bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-gem"></i>
+                    </div>
                 </div>
-            </form>
+                <div class="kpi-number text-primary mb-1">
+                    {{ count_paying }}
+                </div>
+                <div class="small text-muted d-flex align-items-center">
+                    <i class="fas fa-building text-primary me-1"></i> Formules BET & Régies Exploitation
+                </div>
+            </div>
+        </div>
+
+        <!-- Périodes d'Essai Démo -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-card-saas">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Périodes d'Évaluation</span>
+                    <div class="kpi-icon-pill bg-info bg-opacity-10 text-info">
+                        <i class="fas fa-stopwatch"></i>
+                    </div>
+                </div>
+                <div class="kpi-number text-info mb-1">
+                    {{ count_trial }}
+                </div>
+                <div class="small text-muted d-flex align-items-center">
+                    <i class="fas fa-clock text-info me-1"></i> Version Démo 14 jours (1 500 nœuds)
+                </div>
+            </div>
+        </div>
+
+        <!-- À Relancer / Expirés -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="kpi-card-saas">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Échéances / À Relancer</span>
+                    <div class="kpi-icon-pill bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+                <div class="kpi-number text-warning mb-1">
+                    {{ count_expired }}
+                </div>
+                <div class="small text-muted d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle text-warning me-1"></i> Essais terminés ou contrats échus
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Tableau du Parc Abonnés -->
-    <div class="card shadow-sm border-0">
+    <!-- Barre de Contrôle : Recherche et Filtres d'Élite -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: #ffffff;">
+        <div class="card-body p-3">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <!-- Champ de Recherche -->
+                <form method="GET" action="{{ url_for('admin.list_subscribers') }}" class="flex-grow-1" style="max-width: 480px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0 ps-3">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" name="q" class="form-control bg-light border-0 py-2" 
+                               placeholder="Rechercher une organisation, un contact ou un email..." 
+                               value="{{ search_query }}">
+                        {% if plan_filter != 'all' %}
+                            <input type="hidden" name="plan" value="{{ plan_filter }}">
+                        {% endif %}
+                        {% if status_filter != 'all' %}
+                            <input type="hidden" name="status" value="{{ status_filter }}">
+                        {% endif %}
+                        <button type="submit" class="btn btn-dark px-3 fw-semibold">Rechercher</button>
+                    </div>
+                </form>
+
+                <!-- Filtres Rapides sous forme de Chips -->
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted fw-semibold me-1">Filtrer par :</span>
+                    <a href="{{ url_for('admin.list_subscribers', q=search_query, plan='all', status='all') }}" 
+                       class="filter-chip {% if plan_filter == 'all' and status_filter == 'all' %}active{% endif %}">
+                        Tous ({{ total_count }})
+                    </a>
+                    <a href="{{ url_for('admin.list_subscribers', q=search_query, plan='bet', status=status_filter) }}" 
+                       class="filter-chip {% if plan_filter == 'bet' %}active{% endif %}">
+                        <i class="fas fa-briefcase me-1 text-primary"></i>BET
+                    </a>
+                    <a href="{{ url_for('admin.list_subscribers', q=search_query, plan='exploitation', status=status_filter) }}" 
+                       class="filter-chip {% if plan_filter == 'exploitation' %}active{% endif %}">
+                        <i class="fas fa-water me-1 text-success"></i>Régies AEP
+                    </a>
+                    <a href="{{ url_for('admin.list_subscribers', q=search_query, plan='trial', status=status_filter) }}" 
+                       class="filter-chip {% if plan_filter == 'trial' %}active{% endif %}">
+                        <i class="fas fa-stopwatch me-1 text-info"></i>En Démo
+                    </a>
+                    <a href="{{ url_for('admin.list_subscribers', q=search_query, plan=plan_filter, status='expired') }}" 
+                       class="filter-chip {% if status_filter == 'expired' %}active{% endif %}">
+                        <i class="fas fa-clock me-1 text-warning"></i>Expirés
+                    </a>
+                    {% if search_query or plan_filter != 'all' or status_filter != 'all' %}
+                        <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-sm btn-outline-danger ms-2" title="Réinitialiser les filtres">
+                            <i class="fas fa-times me-1"></i>Effacer
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Principale du Parc des Abonnés -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background: #ffffff;">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="h6 fw-bold mb-0 text-dark">Répertoire des Organisations Clientes</h5>
+                <small class="text-muted">{{ subscribers|length }} organisation(s) affichée(s) sur un total de {{ total_count }}</small>
+            </div>
+            <div>
+                <a href="{{ url_for('admin.list_licenses') }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                    <i class="fas fa-plus-circle me-1"></i> Créer / Valider une licence
+                </a>
+            </div>
+        </div>
+
         <div class="card-body p-0">
             {% if subscribers and subscribers|length > 0 %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table saas-table align-middle mb-0">
+                        <thead>
                             <tr>
-                                <th class="ps-3">Organisation & Contact</th>
-                                <th>Formule</th>
-                                <th>Statut & Échéance</th>
-                                <th>Usage</th>
-                                <th>Inscription</th>
-                                <th class="text-end pe-3">Actions Opérateur</th>
+                                <th>Organisation & Responsable</th>
+                                <th>Formule Souscrite</th>
+                                <th>Statut & Échéance Contractuelle</th>
+                                <th>Ressources Actives</th>
+                                <th>Date d'Inscription</th>
+                                <th class="text-end">Actions Opérateur</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in subscribers %}
                                 {% set org = item.org %}
+                                {% set name_clean = org.name|trim %}
+                                {% set initial1 = name_clean[0]|upper if name_clean|length > 0 else 'H' %}
+                                {% set initial2 = name_clean[1]|upper if name_clean|length > 1 else 'P' %}
+                                
+                                <!-- Couleur dynamique d'avatar selon le type -->
+                                {% if item.plan in ['exploitation', 'entreprise'] %}
+                                    {% set avatar_grad = 'linear-gradient(135deg, #059669, #10b981)' %}
+                                {% elif item.plan in ['bet', 'pro'] %}
+                                    {% set avatar_grad = 'linear-gradient(135deg, #4f46e5, #6366f1)' %}
+                                {% elif item.plan in ['trial', 'demo', 'essai'] %}
+                                    {% set avatar_grad = 'linear-gradient(135deg, #0284c7, #38bdf8)' %}
+                                {% else %}
+                                    {% set avatar_grad = 'linear-gradient(135deg, #475569, #64748b)' %}
+                                {% endif %}
+
                                 <tr>
-                                    <td class="ps-3 py-3">
+                                    <!-- Organisation & Contact -->
+                                    <td>
                                         <div class="d-flex align-items-center">
-                                            <div class="me-3 rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 40px; height: 40px; font-size: 1.1rem;">
-                                                <i class="fas fa-building"></i>
+                                            <div class="monogram-avatar me-3" style="background: {{ avatar_grad }};">
+                                                {{ initial1 }}{{ initial2 }}
                                             </div>
                                             <div>
-                                                <div class="fw-bold text-dark">{{ org.name }}</div>
-                                                <div class="small text-muted">
-                                                    <i class="fas fa-user-circle me-1"></i>{{ item.owner_name }} &bull;
-                                                    <a href="mailto:{{ item.owner_email }}" class="text-decoration-none text-muted">{{ item.owner_email }}</a>
+                                                <div class="fw-bold text-dark fs-6">{{ org.name }}</div>
+                                                <div class="small text-muted d-flex align-items-center gap-2 mt-1">
+                                                    <span><i class="fas fa-user text-secondary me-1"></i>{{ item.owner_name }}</span>
+                                                    <span>&bull;</span>
+                                                    <a href="mailto:{{ item.owner_email }}" class="text-decoration-none text-muted">
+                                                        <i class="fas fa-envelope text-secondary me-1"></i>{{ item.owner_email }}
+                                                    </a>
                                                 </div>
-                                                <span class="badge bg-light text-secondary border px-1" style="font-size: 0.65rem;">slug: {{ org.slug }}</span>
+                                                <div class="mt-1">
+                                                    <span class="badge bg-light text-secondary border px-2 py-0" style="font-size: 0.68rem; font-family: monospace;">
+                                                        tenant: {{ org.slug }}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                     </td>
+
+                                    <!-- Formule -->
                                     <td>
                                         {% if item.plan in ['trial', 'demo', 'essai'] %}
-                                            <span class="badge bg-info text-dark">Démo 14j</span>
+                                            <span class="badge rounded-pill bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-1 fw-semibold">
+                                                <i class="fas fa-stopwatch me-1"></i>Version Démo (14j)
+                                            </span>
+                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">1 500 nœuds max</div>
                                         {% elif item.plan in ['bet', 'pro'] %}
-                                            <span class="badge bg-primary">Bureau d'Études</span>
+                                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-1 fw-semibold">
+                                                <i class="fas fa-briefcase me-1"></i>Bureau d'Études (BET)
+                                            </span>
+                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">35 000 DA/mois &bull; 15 000 nœuds</div>
                                         {% elif item.plan in ['exploitation', 'entreprise'] %}
-                                            <span class="badge bg-success">Régie / Exploitation</span>
+                                            <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-semibold">
+                                                <i class="fas fa-water me-1"></i>Régies & Exploitation
+                                            </span>
+                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">Réseaux illimités & Multi-scénarios</div>
                                         {% else %}
-                                            <span class="badge bg-secondary">Académique</span>
+                                            <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 px-3 py-1 fw-semibold">
+                                                <i class="fas fa-graduation-cap me-1"></i>Académique & Recherche
+                                            </span>
+                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">Usage universitaire</div>
                                         {% endif %}
                                     </td>
+
+                                    <!-- Statut & Échéance -->
                                     <td>
                                         {% if item.effective_status == 'active' %}
-                                            <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2 py-1">
-                                                <i class="fas fa-check-circle me-1"></i>Actif
+                                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold">
+                                                <span class="pulse-dot pulse-active"></span>Actif
                                             </span>
                                             {% if item.expiry_date %}
                                                 <div class="small text-muted mt-1">
-                                                    Échéance : {{ item.expiry_date.strftime('%d/%m/%Y') }}
-                                                    <span class="badge bg-light text-dark ms-1">({{ item.days_remaining }}j)</span>
+                                                    Échéance : <strong>{{ item.expiry_date.strftime('%d/%m/%Y') }}</strong>
+                                                    <span class="badge bg-light text-dark border ms-1">{{ item.days_remaining }}j restants</span>
                                                 </div>
                                             {% else %}
-                                                <div class="small text-muted mt-1">Permanent</div>
+                                                <div class="small text-muted mt-1"><i class="fas fa-infinity me-1"></i>Illimité permanent</div>
                                             {% endif %}
                                         {% elif item.effective_status == 'trial' %}
-                                            <span class="badge bg-info-subtle text-info border border-info border-opacity-25 px-2 py-1">
-                                                <i class="fas fa-clock me-1"></i>En Essai ({{ item.days_remaining }}j)
+                                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-2 py-1 fw-semibold">
+                                                <span class="pulse-dot pulse-trial"></span>En Évaluation
                                             </span>
-                                            {% if item.expiry_date %}
-                                                <div class="small text-muted mt-1">Jusqu'au {{ item.expiry_date.strftime('%d/%m/%Y') }}</div>
-                                            {% endif %}
+                                            <div class="small text-dark fw-semibold mt-1">
+                                                {{ item.days_remaining }} jour(s) restants
+                                                {% if item.expiry_date %}
+                                                    <span class="text-muted fw-normal">({{ item.expiry_date.strftime('%d/%m') }})</span>
+                                                {% endif %}
+                                            </div>
                                         {% elif item.effective_status == 'expired' %}
-                                            <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-25 px-2 py-1">
-                                                <i class="fas fa-exclamation-triangle me-1"></i>Expiré
+                                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold">
+                                                <span class="pulse-dot pulse-expired"></span>Expiré
                                             </span>
-                                            <div class="small text-danger mt-1">Échéance dépassée</div>
+                                            <div class="small text-danger mt-1 fw-semibold">
+                                                <i class="fas fa-clock me-1"></i>Période close
+                                            </div>
                                         {% elif item.effective_status == 'suspended' %}
-                                            <span class="badge bg-danger-subtle text-danger border border-danger border-opacity-25 px-2 py-1">
-                                                <i class="fas fa-ban me-1"></i>Suspendu
+                                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 fw-semibold">
+                                                <span class="pulse-dot pulse-suspended"></span>Suspendu
                                             </span>
+                                            <div class="small text-muted mt-1">Accès verrouillé</div>
                                         {% endif %}
                                     </td>
+
+                                    <!-- Usage -->
                                     <td>
-                                        <div class="small">
-                                            <i class="fas fa-users text-muted me-1"></i><strong>{{ item.members_count }}</strong> coll.
-                                        </div>
-                                        <div class="small text-muted">
-                                            <i class="fas fa-project-diagram text-muted me-1"></i><strong>{{ item.projects_count }}</strong> projets
+                                        <div class="d-flex flex-column gap-1">
+                                            <span class="small fw-semibold text-dark">
+                                                <i class="fas fa-users text-primary me-1"></i>{{ item.members_count }} collaborateur(s)
+                                            </span>
+                                            <span class="small text-muted">
+                                                <i class="fas fa-layer-group text-secondary me-1"></i>{{ item.projects_count }} réseau(x) créé(s)
+                                            </span>
                                         </div>
                                     </td>
+
+                                    <!-- Inscription -->
                                     <td>
                                         <span class="small text-muted">
                                             {{ org.created_at.strftime('%d/%m/%Y') if org.created_at else '-' }}
                                         </span>
                                     </td>
-                                    <td class="text-end pe-3">
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <!-- Action Rapide : +14j Essai -->
-                                            <form method="POST" action="{{ url_for('admin.extend_subscriber_trial', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Prolonger la période d\'essai de « {{ org.name }} » de 14 jours ?');">
+
+                                    <!-- Actions Opérateur Directes -->
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <!-- Action Rapide 1-Clic : Prolonger Essai de 14 Jours -->
+                                            <form method="POST" action="{{ url_for('admin.extend_subscriber_trial', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Prolonger de 14 jours l\'essai de « {{ org.name }} » ?');">
                                                 <input type="hidden" name="days" value="14">
-                                                <button type="submit" class="btn btn-outline-info btn-sm" title="Prolonger l'essai de 14 jours (1 clic)">
+                                                <button type="submit" class="btn btn-sm btn-outline-info rounded-3 px-2 py-1" title="Prolonger de 14 jours l'essai en 1 clic">
                                                     <i class="fas fa-calendar-plus me-1"></i>+14j
                                                 </button>
                                             </form>
 
-                                            <!-- Bouton Modal : Modifier la formule -->
-                                            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalPlan{{ org.id }}" title="Changer le plan ou la durée">
-                                                <i class="fas fa-sliders-h"></i>
+                                            <!-- Bouton Ajuster Formule & Durée -->
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1" data-bs-toggle="modal" data-bs-target="#modalPlan{{ org.id }}" title="Modifier la formule contractuelle">
+                                                <i class="fas fa-sliders-h me-1"></i>Formule
                                             </button>
 
-                                            <!-- Basculer Suspension -->
-                                            <form method="POST" action="{{ url_for('admin.toggle_subscriber_status', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Confirmer la modification du statut de « {{ org.name }} » ?');">
-                                                <button type="submit" class="btn {% if item.effective_status == 'suspended' %}btn-outline-success{% else %}btn-outline-danger{% endif %} btn-sm" title="{% if item.effective_status == 'suspended' %}Réactiver l'organisation{% else %}Suspendre l'organisation{% endif %}">
-                                                    <i class="fas {% if item.effective_status == 'suspended' %}fa-play{% else %}fa-pause{% endif %}"></i>
+                                            <!-- Bascule Suspension / Activation -->
+                                            <form method="POST" action="{{ url_for('admin.toggle_subscriber_status', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Modifier le statut de « {{ org.name }} » ?');">
+                                                <button type="submit" class="btn btn-sm {% if item.effective_status == 'suspended' %}btn-outline-success{% else %}btn-outline-danger{% endif %} rounded-3 px-2 py-1" title="{% if item.effective_status == 'suspended' %}Réactiver le compte{% else %}Suspendre le compte{% endif %}">
+                                                    <i class="fas {% if item.effective_status == 'suspended' %}fa-play{% else %}fa-ban{% endif %}"></i>
                                                 </button>
                                             </form>
                                         </div>
 
-                                        <!-- Modale Modification Formule & Durée -->
+                                        <!-- Modale d'ajustement Formule & Durée -->
                                         <div class="modal fade text-start" id="modalPlan{{ org.id }}" tabindex="-1" aria-labelledby="modalPlanLabel{{ org.id }}" aria-hidden="true">
                                             <div class="modal-dialog modal-dialog-centered">
-                                                <div class="modal-content shadow border-0">
+                                                <div class="modal-content rounded-4 border-0 shadow-lg">
                                                     <form method="POST" action="{{ url_for('admin.change_subscriber_plan', org_id=org.id) }}">
-                                                        <div class="modal-header bg-light">
-                                                            <h5 class="modal-title h6 fw-bold" id="modalPlanLabel{{ org.id }}">
-                                                                <i class="fas fa-sliders-h text-primary me-2"></i>Ajuster l'abonnement : {{ org.name }}
-                                                            </h5>
+                                                        <div class="modal-header border-bottom py-3 px-4" style="background: #f8fafc;">
+                                                            <div>
+                                                                <h5 class="modal-title h6 fw-bold mb-0 text-dark" id="modalPlanLabel{{ org.id }}">
+                                                                    <i class="fas fa-sliders-h text-primary me-2"></i>Ajustement d'Abonnement
+                                                                </h5>
+                                                                <small class="text-muted">{{ org.name }}</small>
+                                                            </div>
                                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                         </div>
-                                                        <div class="modal-body">
+                                                        <div class="modal-body p-4">
                                                             <div class="mb-3">
-                                                                <label class="form-label small fw-semibold">Formule cible :</label>
-                                                                <select name="plan" class="form-select form-select-sm">
+                                                                <label class="form-label small fw-bold">Formule d'abonnement :</label>
+                                                                <select name="plan" class="form-select form-select-sm py-2">
                                                                     <option value="bet" {% if item.plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois (15 000 nœuds)</option>
-                                                                    <option value="exploitation" {% if item.plan == 'exploitation' %}selected{% endif %}>Régies & Exploitation (Illimité, Multi-scénarios)</option>
+                                                                    <option value="exploitation" {% if item.plan == 'exploitation' %}selected{% endif %}>Régies & Exploitation (Illimité, Multi-scénarios, DRE)</option>
                                                                     <option value="education" {% if item.plan == 'education' %}selected{% endif %}>Académique & Recherche (Solo, Non-commercial)</option>
                                                                     <option value="trial" {% if item.plan in ['trial', 'demo', 'essai'] %}selected{% endif %}>Version Démo (1 500 nœuds)</option>
                                                                 </select>
                                                             </div>
                                                             <div class="mb-3">
-                                                                <label class="form-label small fw-semibold">Statut :</label>
-                                                                <select name="status" class="form-select form-select-sm">
-                                                                    <option value="active" {% if item.status == 'active' %}selected{% endif %}>Actif (Plein accès)</option>
-                                                                    <option value="trial" {% if item.status == 'trial' %}selected{% endif %}>Période d'Essai</option>
-                                                                    <option value="suspended" {% if item.status == 'suspended' %}selected{% endif %}>Suspendu</option>
+                                                                <label class="form-label small fw-bold">Statut opérationnel :</label>
+                                                                <select name="status" class="form-select form-select-sm py-2">
+                                                                    <option value="active" {% if item.status == 'active' %}selected{% endif %}>Actif (Accès total débloqué)</option>
+                                                                    <option value="trial" {% if item.status == 'trial' %}selected{% endif %}>En Essai Évaluation</option>
+                                                                    <option value="suspended" {% if item.status == 'suspended' %}selected{% endif %}>Suspendu temporairement</option>
                                                                 </select>
                                                             </div>
-                                                            <div class="mb-3">
-                                                                <label class="form-label small fw-semibold">Durée de validité (si Actif) :</label>
-                                                                <select name="duration_months" class="form-select form-select-sm">
+                                                            <div class="mb-2">
+                                                                <label class="form-label small fw-bold">Durée d'engagement (si Actif) :</label>
+                                                                <select name="duration_months" class="form-select form-select-sm py-2">
                                                                     <option value="1">1 mois</option>
                                                                     <option value="3">3 mois (Trimestriel)</option>
                                                                     <option value="6">6 mois (Semestriel)</option>
@@ -281,9 +570,11 @@
                                                                 </select>
                                                             </div>
                                                         </div>
-                                                        <div class="modal-footer bg-light py-2">
-                                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                                            <button type="submit" class="btn btn-sm btn-primary">Enregistrer les modifications</button>
+                                                        <div class="modal-footer border-top py-3 px-4 bg-light">
+                                                            <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
+                                                            <button type="submit" class="btn btn-sm btn-primary rounded-3 fw-bold px-3">
+                                                                <i class="fas fa-check me-1"></i>Enregistrer
+                                                            </button>
                                                         </div>
                                                     </form>
                                                 </div>
@@ -297,13 +588,17 @@
                 </div>
             {% else %}
                 <div class="p-5 text-center text-muted">
-                    <i class="fas fa-building fa-3x mb-3 text-secondary opacity-50"></i>
-                    <h5 class="fw-semibold">Aucun abonné ne correspond aux critères</h5>
-                    <p class="small mb-0">Modifiez vos filtres ou effectuez une autre recherche.</p>
+                    <div class="mb-3 text-secondary opacity-50">
+                        <i class="fas fa-building fa-3x"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark">Aucune organisation trouvée</h5>
+                    <p class="small text-muted mb-3">Aucun abonné ne correspond aux critères de recherche actuels.</p>
+                    <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-redo me-1"></i>Réinitialiser la recherche
+                    </a>
                 </div>
             {% endif %}
         </div>
     </div>
 </div>
 {% endblock %}
-
