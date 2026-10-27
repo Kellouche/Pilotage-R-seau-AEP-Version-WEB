@@ -47,7 +47,7 @@ def execute_simulation_task(
                 job_id=job_id,
                 progress=progress,
                 message=message,
-                status="running",
+                status="completed" if progress >= 100 else "running",
                 project_slug=project_id,
             )
 
@@ -233,7 +233,7 @@ def execute_auto_workflow_task(
                 job_id=job_id,
                 progress=progress,
                 message=message,
-                status="running",
+                status="completed" if progress >= 100 else "running",
                 project_slug=project_id,
             )
 
@@ -297,7 +297,7 @@ def execute_detailed_analysis_task(
                 job_id=job_id,
                 progress=progress,
                 message=message,
-                status="running",
+                status="completed" if progress >= 100 else "running",
                 project_slug=project_id,
             )
 

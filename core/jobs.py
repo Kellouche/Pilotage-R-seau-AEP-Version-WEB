@@ -60,13 +60,33 @@ def update_job_progress(
     Met à jour l'état d'un Job en base de données et synchronise le fichier simulation_status.json
     pour assurer une rétro-compatibilité totale avec l'interface web existante.
     """
+    now = _utc_now()
     with get_db_session() as session:
         job = session.get(Job, job_id)
         if not job:
             logger.warning("Tentative de mise à jour d'un job introuvable : %s", job_id)
+            slug = project_slug
+            if slug:
+                project_path = Path(f"projects/{slug}")
+                if project_path.exists():
+                    status_file = project_path / "simulation_status.json"
+                    try:
+                        status_dict = {
+                            "job_id": job_id,
+                            "status": status or "running",
+                            "progress": max(0, min(100, int(progress))) if progress is not None else 0,
+                            "message": str(message) if message is not None else "",
+                            "error": str(error_message) if error_message is not None else None,
+                            "updated_at": now.isoformat(),
+                        }
+                        if result_payload:
+                            status_dict["result"] = result_payload
+                        with open(status_file, "w", encoding="utf-8") as f:
+                            json.dump(status_dict, f, ensure_ascii=False, indent=2)
+                    except Exception as e:
+                        logger.warning("Échec écriture simulation_status.json pour %s : %s", slug, e)
             return None
 
-        now = _utc_now()
         if status:
             job.status = status
 

@@ -233,7 +233,26 @@
                     
                     startPolling();
                 } else {
-                    alert('Erreur lors du lancement de la simulation');
+                    const errData = await response.json().catch(() => ({}));
+                    const errMsg = errData.error || 'Erreur lors du lancement de la simulation';
+                    const alertOverlay = document.createElement('div');
+                    alertOverlay.className = 'alert alert-danger alert-dismissible fade show shadow-lg border-2 border-danger';
+                    alertOverlay.style.cssText = 'position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2050; width: 92%; max-width: 620px; background: #fff; border-radius: 14px; box-shadow: 0 20px 45px rgba(15,23,42,0.35); padding: 20px 24px;';
+                    alertOverlay.innerHTML = `
+                        <div class="d-flex align-items-start">
+                            <div class="me-3 mt-1"><i class="fas fa-exclamation-triangle fs-3 text-danger"></i></div>
+                            <div class="flex-grow-1">
+                                <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">${errData.quota_exceeded ? 'Quota Limite Atteint' : 'Erreur de Lancement'}</h6>
+                                <p class="mb-3 small text-secondary">${errMsg}</p>
+                                <div class="d-flex gap-2 justify-content-end align-items-center pt-2 border-top border-light">
+                                    <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3"><i class="fas fa-tags me-1"></i>Consulter les offres & tarifs</a>
+                                    <button type="button" class="btn btn-sm btn-dark fw-bold px-3" onclick="this.closest('.alert').remove()"><i class="fas fa-times me-1"></i>Fermer</button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close ms-2" onclick="this.closest('.alert').remove()" aria-label="Fermer"></button>
+                        </div>
+                    `;
+                    document.body.appendChild(alertOverlay);
                 }
             } catch (error) {
                 console.error('Erreur:', error);
@@ -287,7 +306,7 @@
                             resultsLoadAttempts = 0;
                             loadResults({ retry: true });
                         }, 500);
-                    } else if (data.status === 'error') {
+                    } else if (data.status === 'error' || data.status === 'failed') {
                         clearInterval(simulationPolling);
                         if (simulationTimerInterval) {
                             clearInterval(simulationTimerInterval);

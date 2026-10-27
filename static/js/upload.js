@@ -256,7 +256,78 @@ function resetResults() {
 }
 
 function showAlert(message, type) {
-    // Create alert
+    const isQuotaOrError = type === 'danger' || (typeof message === 'string' && message.toLowerCase().includes('quota'));
+    
+    // Supprimer les anciennes alertes flottantes s'il y en a
+    document.querySelectorAll('.app-floating-alert').forEach(el => el.remove());
+
+    if (isQuotaOrError) {
+        // 1. Affichage au PREMIER PLAN absolu (z-index 2050 > tout modal Bootstrap)
+        const alertOverlay = document.createElement('div');
+        alertOverlay.className = 'app-floating-alert alert alert-danger alert-dismissible fade show shadow-lg border-2 border-danger';
+        alertOverlay.style.cssText = `
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2050;
+            width: 92%;
+            max-width: 620px;
+            background-color: #ffffff;
+            color: #1e293b;
+            border-radius: 14px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            padding: 20px 24px;
+        `;
+
+        alertOverlay.innerHTML = `
+            <div class="d-flex align-items-start">
+                <div class="me-3 mt-1">
+                    <i class="fas fa-exclamation-triangle fs-3 text-danger"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">
+                        ${message.toLowerCase().includes('quota') ? 'Quota Limite Atteint' : 'Erreur d\'Import / Validation'}
+                    </h6>
+                    <p class="mb-3 small text-secondary" style="line-height: 1.5;">${message}</p>
+                    <div class="d-flex gap-2 justify-content-end align-items-center pt-2 border-top border-light">
+                        <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3">
+                            <i class="fas fa-tags me-1"></i>Consulter les offres & tarifs
+                        </a>
+                        <button type="button" class="btn btn-sm btn-dark fw-bold px-3" onclick="this.closest('.app-floating-alert').remove()">
+                            <i class="fas fa-times me-1"></i>Fermer
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="btn-close ms-2" onclick="this.closest('.app-floating-alert').remove()" aria-label="Fermer"></button>
+            </div>
+        `;
+        document.body.appendChild(alertOverlay);
+
+        // 2. Également injecter l'alerte à l'intérieur du modal d'upload s'il est présent
+        const modalBody = document.querySelector('#uploadModal .modal-body');
+        if (modalBody) {
+            const existingModalAlert = modalBody.querySelector('.modal-quota-alert');
+            if (existingModalAlert) existingModalAlert.remove();
+
+            const modalAlert = document.createElement('div');
+            modalAlert.className = 'modal-quota-alert alert alert-danger alert-dismissible fade show mb-3';
+            modalAlert.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-circle fs-4 me-2"></i>
+                    <div class="small fw-semibold flex-grow-1">${message}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            modalBody.insertBefore(modalAlert, modalBody.firstChild);
+        }
+
+        // IMPORTANT : NE JAMAIS auto-supprimer l'alerte de quota/danger !
+        // L'utilisateur doit pouvoir la lire attentivement et la fermer manuellement.
+        return;
+    }
+
+    // Alertes classiques (succès / info)
     const alertDiv = document.createElement('div');
     alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
     alertDiv.innerHTML = `
@@ -264,7 +335,6 @@ function showAlert(message, type) {
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
     
-    // Add to page
     const container = document.querySelector('.container-fluid') || document.querySelector('.container') || document.body;
     if (container.firstChild) {
         container.insertBefore(alertDiv, container.firstChild);
@@ -272,7 +342,7 @@ function showAlert(message, type) {
         container.appendChild(alertDiv);
     }
     
-    // Auto remove after 5 seconds
+    // Auto remove après 5s pour les alertes de succès uniquement
     setTimeout(() => {
         if (alertDiv && alertDiv.parentNode) {
             alertDiv.parentNode.removeChild(alertDiv);

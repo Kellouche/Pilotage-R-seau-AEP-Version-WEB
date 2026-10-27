@@ -1137,7 +1137,7 @@ class WebSimulationPipeline:
         sim_snapshot["critical_paths_analysis"] = desktop_result.get("critical_paths_analysis", {})
         
         # Mise à jour progression: Graphiques haute résolution
-        if is_high_res_enabled(config_overrides):
+        if is_high_res_enabled(config_overrides or getattr(self, 'config_overrides', {})):
             update_progress(62, "Génération des graphiques haute résolution...")
             try:
                 high_res_results = generate_high_res_outputs(

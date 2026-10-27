@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Générateur de rapports PDF pour HydroPilot
 - Amélioration des graphiques (format A4, lisibilité, lissage)
@@ -488,8 +488,13 @@ def create_pdf_report(
     story.append(Paragraph("Sommaire", heading_style))
     story.append(Spacer(1, 0.3*inch))
     
-    # Lister les fichiers
-    png_files = sorted(output_dir.glob("*.png"))
+    # Lister les fichiers (en évitant les doublons originaux / _improved)
+    raw_pngs = sorted(output_dir.glob("*.png"))
+    improved_stems = {p.stem.replace("_improved", "") for p in raw_pngs if "_improved" in p.stem}
+    png_files = [
+        p for p in raw_pngs
+        if "_improved" in p.stem or p.stem not in improved_stems
+    ]
     csv_files = sorted(output_dir.glob("*.csv"))
     txt_files = sorted(output_dir.glob("*.txt"))
     
@@ -746,11 +751,13 @@ def process_project_outputs(project_path: Path, skip_profiles: bool = False) -> 
     if cartes_dir.exists():
         print(f"\nTraitement du dossier: {cartes_dir}")
         
-        # Améliorer les graphiques (exclure les fichiers déjà améliorés)
+        # Améliorer les graphiques (exclure les fichiers déjà améliorés ou à jour)
         for png in cartes_dir.glob("*.png"):
             if "_improved" in png.stem:
                 continue  # Ignorer les fichiers déjà améliorés
             improved_png = cartes_dir / f"{png.stem}_improved.png"
+            if improved_png.exists() and improved_png.stat().st_mtime >= png.stat().st_mtime:
+                continue
             if improve_map_plot(png, improved_png):
                 print(f"  Graphique amélioré: {improved_png.name}")
         

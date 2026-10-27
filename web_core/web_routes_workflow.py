@@ -659,124 +659,9 @@ def _register_routes_on(app):
             if not payload:
                 payload = dict(data or {})
             
-            print(f"🔍 DEBUG payload brut: {payload}")
-            print(f"🔍 DEBUG keys: {list(payload.keys())}")
-
-            def run_simulation_async():
-                try:
-                    # Envoyer notification WhatsApp AU DEBUT de la simulation
-                    try:
-                        from core.whatsapp_notifier import notify_simulation_start
-                        from core.epanet_interface import charger_reseau
-                        from core.network_inventory import collect_components
-                        
-                        network_stats = {'nodes': 0, 'links': 0}
-                        try:
-                            inp_path = _resolve_inp_path()
-                            wn = charger_reseau(inp_path)
-                            components = collect_components(wn)
-                            network_stats = {
-                                'nodes': len(components.get('nodes', {}).get('all', [])),
-                                'links': len(components.get('links', {}).get('all', []))
-                            }
-                        except Exception as e:
-                            print(f"Network stats error: {e}")
-                        
-                        notify_simulation_start(
-                            project_name=project_id,
-                            project_id=project_id,
-                            scenario=sim_config.get('scenario', 'normal'),
-                            decision_support='indicatif',
-                            network_stats=network_stats
-                        )
-                    except Exception as e:
-                        print(f"WhatsApp notification error: {e}")
-                    
-                    inp_path = _resolve_inp_path()
-                    sim_config = _build_sim_config(payload)
-                    sim_config, doc_thresholds_applied = _apply_document_thresholds(payload, Path(project_path), sim_config)
-
-                    print(f"🔧 Lancement de la simulation asynchrone avec configuration : {sim_config}")
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({'status': 'running', 'progress': 5, 'message': 'Initialisation...'}, f, ensure_ascii=False, indent=2)
-
-                    # Configure le callback de progression
-                    from web_core.web_simulation_pipeline import set_progress_callback
-                    
-                    def progress_update(progress: int, message: str):
-                        """Met à jour le fichier de statut de simulation."""
-                        try:
-                            with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                                json.dump({
-                                    'status': 'running',
-                                    'progress': progress,
-                                    'message': message
-                                }, f, ensure_ascii=False, indent=2)
-                        except Exception:
-                            pass
-                    
-                    set_progress_callback(progress_update)
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({'status': 'running', 'progress': 10, 'message': 'Configuration des paramètres...'}, f, ensure_ascii=False, indent=2)
-
-                    from web_core.web_simulation_pipeline import run_web_simulation
-
-                    results = run_web_simulation(
-                        project_id=project_id,
-                        inp_path=inp_path,
-                        scenario=sim_config.get('scenario', 'normal'),
-                        config_overrides=sim_config
-                    )
-
-                    # Relire les résultats complets depuis le fichier créé par run_web_simulation()
-                    from core.results_manager import load_results
-                    results = load_results(Path(project_path), load_export=False)
-
-                    final_status = {
-                        'status': 'completed',
-                        'progress': 100,
-                        'message': 'Simulation terminée avec succès !',
-                        'results': results,
-                        'document_thresholds_applied': doc_thresholds_applied,
-                    }
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump(final_status, f, ensure_ascii=False, indent=2)
-                    
-                    # Envoyer notification WhatsApp
-                    try:
-                        from core.whatsapp_notifier import notify_simulation_start
-                        network_stats = {'nodes': 0, 'links': 0}
-                        try:
-                            with open(f'{project_path}/results_core.json', 'r') as f:
-                                core_results = json.load(f)
-                                network_stats = {
-                                    'nodes': len(core_results.get('nodes', {})),
-                                    'links': len(core_results.get('links', {}))
-                                }
-                        except:
-                            pass
-                        notify_simulation_start(
-                            project_name=project_id,
-                            project_id=project_id,
-                            scenario=sim_config.get('scenario', 'normal'),
-                            decision_support='indicatif',
-                            network_stats=network_stats
-                        )
-                    except Exception as e:
-                        print(f"Erreur WhatsApp: {e}")
-
-                except Exception as e:
-                    error_status = {
-                        'status': 'error',
-                        'progress': 0,
-                        'message': f'Erreur: {str(e)}',
-                        'error': str(e)
-                    }
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump(error_status, f, ensure_ascii=False, indent=2)
-                    print(f"❌ Erreur simulation: {e}")
+            inp_path = _resolve_inp_path()
+            sim_config = _build_sim_config(payload)
+            sim_config, doc_thresholds_applied = _apply_document_thresholds(payload, Path(project_path), sim_config)
 
             # Enregistrement du Job multi-tenant et contrôle des quotas de simultanéité
             job_id = None
@@ -841,6 +726,17 @@ def _register_routes_on(app):
                     )
                 except Exception as ex:
                     print(f"❌ Erreur simulation worker: {ex}")
+                    try:
+                        with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
+                            json.dump({
+                                'job_id': job_id,
+                                'status': 'failed',
+                                'progress': 0,
+                                'message': f"Erreur de calcul: {str(ex)}",
+                                'error': str(ex)
+                            }, f, ensure_ascii=False, indent=2)
+                    except Exception:
+                        pass
 
             thread = threading.Thread(target=run_simulation_async_task)
             thread.daemon = True

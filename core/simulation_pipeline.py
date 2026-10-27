@@ -999,18 +999,24 @@ def execute_simulation(args, progress_cb=None):
         if pressure_diag:
             persistent_under = pressure_diag.get("persistent_under_nodes", [])
             if persistent_under:
-                critical_nodes = [node.get("node") for node in persistent_under[:10]]  # Top 10
+                critical_nodes = [
+                    node.get("node") if isinstance(node, dict) else (node[0] if isinstance(node, (list, tuple)) else str(node))
+                    for node in persistent_under[:10]
+                ]  # Top 10
                 print(f"[DEBUG] Nœuds critiques depuis persistent_under: {len(critical_nodes)}")
         
-        # Si pas de nœuds persistants, utiliser les nœuds avec les pires pressions depuis final_analysis
+        # Si pas de nœuds persistants, utiliser les 15 pires nœuds avec les pires pressions depuis final_analysis
         if not critical_nodes and final_analysis:
             # Récupérer les nœuds de performance depuis final_analysis
             perf_nodes = final_analysis.get("node_non_conformity", [])
             print(f"[DEBUG] Nœuds non-conformes disponibles: {len(perf_nodes)}")
             if perf_nodes:
-                # Utiliser tous les nœuds non conformes pour l'analyse complète
-                critical_nodes = [node.get("node") for node in perf_nodes]
-                print(f"[DEBUG] Nœuds critiques sélectionnés: {len(critical_nodes)} - {critical_nodes}")
+                # Limiter aux 15 nœuds les plus prioritaires pour une réactivité optimale
+                critical_nodes = [
+                    node.get("node") if isinstance(node, dict) else (node[0] if isinstance(node, (list, tuple)) else str(node))
+                    for node in perf_nodes[:15]
+                ]
+                print(f"[DEBUG] Nœuds critiques sélectionnés (top 15): {len(critical_nodes)} - {critical_nodes}")
         
         # Identifier les sources (réservoirs)
         wn_temp = charger_reseau(args.inp)

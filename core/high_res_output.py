@@ -245,4 +245,6 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     }
 
 def is_high_res_enabled(config: dict) -> bool:
+    if not config or not isinstance(config, dict):
+        return False
     return bool(config.get('genererGraphiquesHauteResolution', False))

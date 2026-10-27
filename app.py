@@ -7,9 +7,11 @@ Point d'entrée principal utilisant l'Application Factory (hydropilot.create_app
 """
 
 import os
+import tempfile
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "matplotlib"))
 
 from dotenv import load_dotenv
 load_dotenv(override=True)
