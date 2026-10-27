@@ -11,10 +11,15 @@
 <body class="bg-light">
 
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-dark {% if current_user.is_authenticated and current_user.is_superadmin %}sticky-top shadow-sm{% else %}bg-primary sticky-top{% endif %}" {% if current_user.is_authenticated and current_user.is_superadmin %}style="background: linear-gradient(90deg, #090e17 0%, #0f172a 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08);"{% endif %}>
         <div class="container">
-            <a class="navbar-brand" href="/">
-                <i class="fas fa-water me-2"></i>HydroPilot
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.list_subscribers') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
+                <i class="fas fa-water me-2 text-info"></i>HydroPilot
+                {% if current_user.is_authenticated and current_user.is_superadmin %}
+                    <span class="badge bg-danger bg-opacity-25 text-white border border-danger border-opacity-50 ms-2 px-2 py-1 small fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">
+                        <i class="fas fa-crown text-warning me-1"></i>Console Éditeur
+                    </span>
+                {% endif %}
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -54,7 +59,7 @@
     </nav>
 
     <!-- Header -->
-    <header class="bg-primary text-white py-4 mb-4 shadow-sm">
+    <header class="{% if current_user.is_superadmin %}bg-dark text-white py-4 mb-4 shadow-sm{% else %}bg-primary text-white py-4 mb-4 shadow-sm{% endif %}" {% if current_user.is_superadmin %}style="background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%) !important;"{% endif %}>
         <div class="container">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
