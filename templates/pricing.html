@@ -123,18 +123,33 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link active" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                    </li>
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/#objectifs">Objectifs Métier</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/pricing">Tarifs & Offres (DA)</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/#securite">Sécurité Multi-Tenant</a>
+                        </li>
+                    {% endif %}
                 </ul>
                 {% include "_navbar_user.html" %}
             </div>
@@ -363,16 +378,6 @@
             </div>
         </div>
     </section>
-
-    <script>
-        // Scroll automatique vers la section tarification au chargement
-        document.addEventListener('DOMContentLoaded', function() {
-            const tarifsSection = document.getElementById('tarifs');
-            if (tarifsSection) {
-                tarifsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
-    </script>
 
     <!-- Section 3 : Modalités de Règlement Spécifiques au Marché Local -->
     <section class="container mb-5">

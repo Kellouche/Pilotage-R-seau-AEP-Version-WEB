@@ -16,6 +16,12 @@
             --hp-gray: #64748b;
             --hp-bg: #f8fafc;
         }
+        html {
+            scroll-behavior: smooth;
+        }
+        section[id] {
+            scroll-margin-top: 80px;
+        }
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             color: var(--hp-dark);
@@ -345,6 +351,65 @@
         </div>
     </section>
 
+    <!-- Section Sécurité & Multi-Tenant -->
+    <section id="securite" class="py-5 bg-white border-top">
+        <div class="container py-4">
+            <div class="text-center mb-5">
+                <span class="text-primary fw-bold text-uppercase small letter-spacing-1">Architecture & Souveraineté</span>
+                <h2 class="h2 fw-bold text-dark mt-1">Sécurité Multi-Tenant & Confidentialité des Données</h2>
+                <p class="text-muted" style="max-width: 720px; margin: 0 auto;">
+                    Vos modèles hydrauliques EPANET <code>.inp</code>, vos scénarios et vos résultats de simulation sont strictement isolés dans un périmètre étanche réservé à votre organisation.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-box h-100 bg-white shadow-sm p-4 rounded-3 border">
+                        <div class="feature-icon bg-primary bg-opacity-10 text-primary mb-3">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Isolation Étanche (ADR-0001)</h5>
+                        <p class="text-muted small mb-0">
+                            Chaque régie ou bureau d'études dispose d'un espace logique indépendant. Aucun croisement de données inter-organisations n'est possible. Les accès non autorisés sont rejetés par une réponse <strong>404 stricte</strong> (règle d'invisibilité).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="feature-box h-100 bg-white shadow-sm p-4 rounded-3 border">
+                        <div class="feature-icon bg-success bg-opacity-10 text-success mb-3">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Stockage Unifié & Souverain</h5>
+                        <p class="text-muted small mb-0">
+                            Gestion unifiée via <code>ArtifactStore</code> (local sécurisé ou S3/MinIO chiffré). Vos réseaux et résultats d'exploitation restent votre propriété exclusive et peuvent être hébergés sur infrastructure souveraine algérienne.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="feature-box h-100 bg-white shadow-sm p-4 rounded-3 border">
+                        <div class="feature-icon bg-warning bg-opacity-10 text-warning mb-3">
+                            <i class="fas fa-user-lock"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Gouvernance RBAC Granulaire</h5>
+                        <p class="text-muted small mb-0">
+                            Rôles hiérarchiques précis (Super-Admin, Administrateur délégué, Ingénieur, Observateur). Protection absolue du Super-Admin fondateur et traçabilité complète de chaque simulation et export technique.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 p-4 rounded-3 bg-light border text-center shadow-sm">
+                <h5 class="fw-bold text-dark mb-2">Besoin d'un déploiement sur votre infrastructure privée (On-Premise) ?</h5>
+                <p class="text-muted small mb-3">HydroPilot est conteneurisé avec Docker et s'intègre directement dans les réseaux fermés et datacenters des régies et ministères.</p>
+                <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-primary btn-sm fw-semibold">
+                    <i class="fas fa-file-contract me-1"></i> Demander une convention d'exploitation
+                </a>
+            </div>
+        </div>
+    </section>
+
     <!-- Footer -->
     <footer class="footer-landing">
         <div class="container text-center">
@@ -352,6 +417,17 @@
                 <a href="/" class="text-white text-decoration-none fw-bold fs-5">
                     <i class="fas fa-water text-primary me-2"></i>HydroPilot SaaS
                 </a>
+            </div>
+            <div class="d-flex justify-content-center gap-3 mb-3 flex-wrap">
+                <a href="#objectifs" class="text-white-50 text-decoration-none small">Objectifs Métier</a>
+                <span class="text-white-50">•</span>
+                <a href="{{ url_for('misc.pricing') }}" class="text-white-50 text-decoration-none small">Tarifs & Offres (DA)</a>
+                <span class="text-white-50">•</span>
+                <a href="#securite" class="text-white-50 text-decoration-none small">Sécurité Multi-Tenant</a>
+                <span class="text-white-50">•</span>
+                <a href="{{ url_for('auth.login') }}" class="text-white-50 text-decoration-none small">Connexion</a>
+                <span class="text-white-50">•</span>
+                <a href="{{ url_for('auth.register', plan='trial') }}" class="text-white-50 text-decoration-none small">Essai Démo (14j)</a>
             </div>
             <p class="small mb-2">Plateforme d'intelligence et d'analyse hydraulique pour l'Alimentation en Eau Potable.</p>
             <p class="small text-white-50 mb-0">&copy; 2026 HydroPilot. Tous droits réservés.</p>

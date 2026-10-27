@@ -409,6 +409,7 @@ def get_pressure_loss_data(project_id):
         return jsonify({'error': str(e)}), 500
 
 
+@bp_outputs.route('/outputs/<project_id>')
 @bp_outputs.route('/outputs_viewer/<project_id>')
 def outputs_viewer(project_id):
     """Visualiseur des outputs (cartes, courbes, rapports)."""

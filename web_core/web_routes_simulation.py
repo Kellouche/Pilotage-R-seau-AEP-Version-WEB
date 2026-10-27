@@ -86,7 +86,10 @@ def simulation(project_id):
             ).scalar_one_or_none()
 
             if not project or project.org_id != org.id:
-                return "Projet non trouvé", 404
+                # Permettre l'accès aux projets de démonstration/tutoriel partagés (ex: 'Test')
+                project_path = f'projects/{project_id}'
+                if not (os.path.exists(project_path) and project_id in ('Test', 'demo', 'sample')):
+                    return "Projet non trouvé", 404
     else:
         project_path = f'projects/{project_id}'
         if not os.path.exists(project_path):

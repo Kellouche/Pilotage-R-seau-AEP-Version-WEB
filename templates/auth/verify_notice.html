@@ -71,7 +71,6 @@
             display: inline-block;
             word-break: break-all;
         }
-        }
     </style>
 </head>
 <body>
@@ -110,6 +109,21 @@
         <p class="text-muted small mb-4">
             Veuillez ouvrir cet e-mail et cliquer sur le lien d'activation afin de certifier votre adresse et démarrer votre évaluation gratuite de <strong>14 jours</strong>. Ce lien est valide pendant <strong>24 heures</strong>.
         </p>
+
+        {% if dev_token %}
+        <div class="alert alert-info border-info text-start p-3 my-3 rounded-3 shadow-sm" style="background-color: #f0f9ff; border: 1px solid #7dd3fc !important;">
+            <div class="d-flex align-items-center mb-2">
+                <i class="fas fa-magic text-primary me-2 fs-5"></i>
+                <strong class="text-dark">Environnement Démonstration / Local</strong>
+            </div>
+            <p class="small text-muted mb-2">
+                En mode démonstration locale, activez directement votre compte en 1 clic sans attendre le serveur d'e-mails :
+            </p>
+            <a href="{{ url_for('auth.verify_email', token=dev_token) }}" class="btn btn-success fw-bold w-100 py-2 shadow-sm">
+                <i class="fas fa-check-circle me-1"></i> Activer immédiatement mon compte Démo (14 jours)
+            </a>
+        </div>
+        {% endif %}
 
         <div class="d-grid gap-2">
             <a href="{{ url_for('auth.resend_verification', email=email) }}" class="btn btn-outline-primary btn-sm">

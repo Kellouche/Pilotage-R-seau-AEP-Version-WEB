@@ -346,13 +346,21 @@ def decision_audit_export(project_id):
     )
 
 
+@bp_report.route('/report_text/<project_id>')
 @bp_report.route('/report/<project_id>/rapports/<path:filename>')
-def view_text_report(project_id, filename):
+def view_text_report(project_id, filename=None):
     """Ouvrir un rapport texte en lecture seule avec retour vers la page rapport."""
     project_root = Path('projects') / project_id
     reports_dir = (project_root / 'reports' / 'rapports').resolve()
     if not reports_dir.exists():
         return 'Dossier de rapports introuvable', 404
+
+    if filename is None:
+        txt_files = sorted(reports_dir.glob('*.txt'), key=lambda p: p.stat().st_mtime, reverse=True)
+        if txt_files:
+            filename = txt_files[0].name
+        else:
+            return redirect(url_for('report.report', project_id=project_id))
 
     if not filename.lower().endswith('.txt'):
         return 'Type de fichier non supporté', 400

@@ -173,6 +173,10 @@ def verify_notice():
     """Page d'information invitant l'utilisateur à vérifier sa boîte mail."""
     email = request.args.get("email", "").strip()
     dev_token = request.args.get("dev_token", "").strip()
+    if not dev_token and email:
+        cfg = current_app.config
+        if cfg.get("DEBUG") or cfg.get("TESTING") or cfg.get("ENVIRONMENT") in ("development", "dev", "testing", "test"):
+            dev_token = generate_activation_token(email, secret_key=cfg.get("SECRET_KEY"))
     return render_template("auth/verify_notice.html", email=email, dev_token=dev_token)
 
 
@@ -276,6 +280,7 @@ def forgot_password():
 
 
 @bp_auth.route("/profile", methods=["GET", "POST"])
+@bp_auth.route("/profile/settings", methods=["GET", "POST"])
 @login_required
 def profile_settings():
     """Gestion du profil utilisateur et modification du nom de l'organisation (correction d'erreurs de saisie)."""
