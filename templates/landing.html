@@ -170,7 +170,7 @@
 
             <div class="d-none d-md-flex align-items-center gap-4">
                 <a href="#objectifs" class="text-decoration-none text-secondary fw-semibold small">Objectifs Métier</a>
-                <a href="/pricing" class="text-decoration-none text-secondary fw-semibold small">Tarifs & Offres (DA)</a>
+                <a href="#tarifs" class="text-decoration-none text-secondary fw-semibold small">Tarifs & Offres (DA)</a>
                 <a href="#securite" class="text-decoration-none text-secondary fw-semibold small">Sécurité Multi-Tenant</a>
             </div>
 
@@ -205,7 +205,7 @@
                 <a href="{{ url_for('auth.register', plan='trial') }}" class="btn-cta-dark btn-lg px-4 py-3 fs-6">
                     Démarrer la démo (14 jours) <i class="fas fa-arrow-right ms-2"></i>
                 </a>
-                <a href="/pricing" class="btn btn-outline-secondary btn-lg px-4 py-3 fw-semibold fs-6">
+                <a href="#tarifs" class="btn btn-outline-secondary btn-lg px-4 py-3 fw-semibold fs-6">
                     <i class="fas fa-tags me-2"></i> Consulter la grille tarifaire (DA)
                 </a>
             </div>
@@ -282,7 +282,7 @@
     </section>
 
     <!-- Section Les 3 Formules Métier -->
-    <section class="py-5">
+    <section id="tarifs" class="py-5">
         <div class="container py-4">
             <div class="text-center mb-5">
                 <span class="text-primary fw-bold text-uppercase small">Modèle Économique & Segmentation</span>
@@ -344,6 +344,47 @@
                         </ul>
                         <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-dark w-100 fw-semibold">
                             Convention Régie
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modalités de Règlement Spécifiques au Marché Local -->
+            <div class="payment-box mt-5 p-4 rounded-3 border bg-white shadow-sm">
+                <div class="row align-items-center">
+                    <div class="col-lg-8">
+                        <h5 class="fw-bold text-dark mb-2">
+                            <i class="fas fa-university text-primary me-2"></i>
+                            Modalités de Règlement & Procédures Administratives en Algérie
+                        </h5>
+                        <p class="text-muted small mb-3">
+                            HydroPilot SaaS intègre nativement les mécanismes comptables et contractuels en vigueur (Dinars Algériens — DA) :
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-file-signature text-primary fs-5 me-2"></i>
+                                    <span class="small"><strong>Bon de Commande</strong><br><span class="text-muted">Marchés & régies publiques</span></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-money-check-alt text-success fs-5 me-2"></i>
+                                    <span class="small"><strong>Virement Bancaire (RIB)</strong><br><span class="text-muted">Comptes bancaires professionnels</span></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-receipt text-warning fs-5 me-2"></i>
+                                    <span class="small"><strong>Facture Proforma & Définitive</strong><br><span class="text-muted">Conformité fiscale & comptable</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 text-lg-end mt-4 mt-lg-0 text-center">
+                        <span class="small text-muted d-block mb-2">Besoin d'un devis pour votre commission ?</span>
+                        <a href="mailto:contact@hydropilot.local?subject=Demande%20de%20devis%20HydroPilot%20SaaS" class="btn btn-sm btn-outline-primary fw-semibold">
+                            <i class="fas fa-envelope me-1"></i> Demander une proforma
                         </a>
                     </div>
                 </div>
@@ -421,7 +462,7 @@
             <div class="d-flex justify-content-center gap-3 mb-3 flex-wrap">
                 <a href="#objectifs" class="text-white-50 text-decoration-none small">Objectifs Métier</a>
                 <span class="text-white-50">•</span>
-                <a href="{{ url_for('misc.pricing') }}" class="text-white-50 text-decoration-none small">Tarifs & Offres (DA)</a>
+                <a href="#tarifs" class="text-white-50 text-decoration-none small">Tarifs & Offres (DA)</a>
                 <span class="text-white-50">•</span>
                 <a href="#securite" class="text-white-50 text-decoration-none small">Sécurité Multi-Tenant</a>
                 <span class="text-white-50">•</span>

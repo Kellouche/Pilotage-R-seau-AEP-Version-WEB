@@ -72,6 +72,8 @@ def index():
 @bp_misc.route('/tarifs')
 def pricing():
     """Page commerciale : Objectifs métier et grille des tarifs en Dinars Algériens (DA)."""
+    if not current_user.is_authenticated:
+        return redirect(url_for('misc.index') + '#tarifs')
     return render_template('pricing.html')
 
 

@@ -35,28 +35,28 @@ def test_landing_page_navigation_links(web_client):
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
 
-    # 1. Vérification des liens de la barre de navigation
+    # 1. Vérification des liens de la barre de navigation (tous restent sur la même page via ancres fluides)
     assert 'href="#objectifs"' in html, "Lien Objectifs Métier manquant"
-    assert 'href="/pricing"' in html, "Lien Tarifs & Offres manquant"
+    assert 'href="#tarifs"' in html, "Lien Tarifs & Offres doit pointer vers l'ancre #tarifs sur la même page"
     assert 'href="#securite"' in html, "Lien Sécurité Multi-Tenant manquant"
     assert 'href="/login"' in html, "Bouton Connexion manquant"
     assert 'plan=trial' in html, "Bouton Démo / Inscription manquant"
 
     # 2. Vérification que les ancres correspondantes existent physiquement dans la page
     assert 'id="objectifs"' in html, "Section #objectifs introuvable dans landing.html"
+    assert 'id="tarifs"' in html, "Section #tarifs introuvable dans landing.html"
     assert 'id="securite"' in html, "Section #securite introuvable dans landing.html"
 
 
 def test_pricing_page_public_navigation(web_client):
-    """Vérifie que la page des tarifs offre une navigation cohérente pour un visiteur anonyme."""
-    resp = web_client.get("/pricing")
+    """Vérifie que la route /pricing redirige de manière fluide vers la section #tarifs de l'accueil pour un visiteur anonyme."""
+    resp = web_client.get("/pricing", follow_redirects=True)
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
 
-    # Doit contenir les liens de retour vers l'accueil et ses sections
-    assert 'href="/"' in html
-    assert 'href="/#objectifs"' in html or 'href="#objectifs"' in html
-    assert 'href="/#securite"' in html or 'href="#securite"' in html
+    # Doit contenir la landing avec la section des tarifs
+    assert 'id="tarifs"' in html
+    assert 'id="objectifs"' in html
     assert "Connexion" in html
 
 
@@ -190,3 +190,4 @@ def test_application_visualizer_and_admin_pages(web_client):
     ]:
         resp = web_client.get(route)
         assert resp.status_code == 200, f"Erreur sur la route {route}: status {resp.status_code}"
+
