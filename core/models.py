@@ -55,6 +55,8 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
     billing_plan: Mapped[str] = mapped_column(String(50), default="decouverte", nullable=False)  # decouverte, pro, entreprise
+    billing_status: Mapped[str] = mapped_column(String(50), default="trial", nullable=False)  # trial, active, suspended, expired
+    license_valid_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     org_type: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # bet, exploitation, education
     billing_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     stripe_customer_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -67,6 +69,7 @@ class Organization(Base):
     projects: Mapped[List["Project"]] = relationship("Project", back_populates="organization", cascade="all, delete-orphan")
     api_keys: Mapped[List["ApiKey"]] = relationship("ApiKey", back_populates="organization", cascade="all, delete-orphan")
     jobs: Mapped[List["Job"]] = relationship("Job", back_populates="organization", cascade="all, delete-orphan")
+    purchase_orders: Mapped[List["PurchaseOrder"]] = relationship("PurchaseOrder", back_populates="organization", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<Organization {self.slug} (plan={self.billing_plan})>"
@@ -263,3 +266,45 @@ class UsageCounter(Base):
     __table_args__ = (
         UniqueConstraint("org_id", "period", "metric", name="uq_usage_counter_org_period_metric"),
     )
+
+
+class PurchaseOrder(Base):
+    """
+    Bon de Commande / Engagement Administratif B2B & Marché Public (ADE, SEAAL, SEOR, BET).
+    Permet la validation manuelle ou semi-automatique des licences HydroPilot SaaS en Dinar Algérien (DZD).
+    Conforme à la Roadmap SaaS Phase 3.3 (D6 — Pivot Marché B2B/B2G DZD).
+    """
+    __tablename__ = "purchase_orders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_gen_uuid)
+    org_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False)
+    order_ref: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)  # ex: "BC-2026-ADE-0042"
+    client_type: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # ade, seaal, seor, bet, universite, autre
+    entity_name: Mapped[str] = mapped_column(String(150), nullable=False)  # ex: "Algérienne Des Eaux - Direction Générale"
+    contact_name: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    contact_email: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    contact_phone: Mapped[str] = mapped_column(String(50), default="", nullable=False)
+    target_plan: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # bet, exploitation, education
+    duration_months: Mapped[int] = mapped_column(Integer, default=12, nullable=False)  # 6, 12, 24, 36 mois
+    amount_dzd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)  # Montant en Dinars Algériens (DZD)
+    status: Mapped[str] = mapped_column(String(50), default="pending", index=True, nullable=False)  # pending, approved, rejected, expired
+    po_document_key: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)  # Clé ArtifactStore du bon de commande scanné
+    license_token: Mapped[Optional[str]] = mapped_column(String(128), unique=True, index=True, nullable=True)  # Clé de licence générée (ex: HP-LIC-BET-...)
+    valid_from: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    admin_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    validated_by_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    validated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now, nullable=False)
+
+    organization: Mapped["Organization"] = relationship("Organization", back_populates="purchase_orders")
+    validator: Mapped[Optional["User"]] = relationship("User", foreign_keys=[validated_by_id])
+
+    __table_args__ = (
+        Index("ix_purchase_order_org_status", "org_id", "status"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<PurchaseOrder {self.order_ref} ({self.entity_name} - {self.target_plan} - {self.status})>"
+

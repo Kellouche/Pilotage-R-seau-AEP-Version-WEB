@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Licence & Bons de Commande — HydroPilot SaaS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
+        <div>
+            <h2 class="h3 fw-bold text-dark mb-1">
+                <i class="fas fa-file-contract text-primary me-2"></i>Licence & Facturation B2B / B2G
+            </h2>
+            <p class="text-muted mb-0 small">
+                Gestion des abonnements sectoriels, bons de commande administratifs (ADE, SEAAL, SEOR) et conventions en Dinars Algériens (DZD).
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{{ url_for('misc.pricing') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-tags me-1"></i> Consulter la grille tarifaire
+            </a>
+            {% if is_admin_or_owner and can_manage_collaborators %}
+            <a href="{{ url_for('organization.list_collaborators') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-users-cog me-1"></i> Collaborateurs
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Alertes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4 mb-4">
+        <!-- Carte Situation Actuelle -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-dark">
+                        <i class="fas fa-shield-alt text-primary me-2"></i>Situation Contractuelle de l'Organisation
+                    </span>
+                    {% if summary.is_active and not summary.is_expired %}
+                        <span class="badge bg-success-subtle text-success border border-success px-3 py-1 rounded-pill">
+                            <i class="fas fa-check-circle me-1"></i> Licence Active
+                        </span>
+                    {% elif summary.is_trial and not summary.is_expired %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-1 rounded-pill">
+                            <i class="fas fa-hourglass-half me-1"></i> Version Démo (14 jours)
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1 rounded-pill">
+                            <i class="fas fa-exclamation-triangle me-1"></i> Expirée / En attente
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-7 border-end-md">
+                            <span class="text-muted small text-uppercase fw-semibold">Organisation</span>
+                            <h4 class="fw-bold text-dark mb-2">{{ org.name }}</h4>
+
+                            <div class="mb-3">
+                                <span class="text-muted small d-block">Formule souscrite :</span>
+                                <span class="h5 fw-bold text-primary">{{ summary.plan_name }}</span>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <div class="p-2 bg-light rounded text-center">
+                                        <span class="text-muted small d-block">Jours restants</span>
+                                        <span class="h5 fw-bold {% if summary.is_warning %}text-warning{% elif summary.is_expired %}text-danger{% else %}text-dark{% endif %}">
+                                            {{ summary.days_remaining }} j
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 bg-light rounded text-center">
+                                        <span class="text-muted small d-block">Échéance</span>
+                                        <span class="h6 fw-bold text-dark">{{ summary.valid_until_str }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if summary.is_warning %}
+                            <div class="alert alert-warning py-2 small mb-0">
+                                <i class="fas fa-clock me-1"></i> Votre licence arrive à échéance sous moins de 30 jours. Pensez à renouveler votre bon de commande administratif.
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-5 ps-md-4 mt-3 mt-md-0">
+                            <span class="text-muted small fw-semibold text-uppercase d-block mb-2">Prestations & Quotas Inclus</span>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    <strong>{{ current_features.plan_name }}</strong>
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    {% if current_features.can_use_critical_paths %}
+                                    Analyse des chemins critiques (Inclus)
+                                    {% else %}
+                                    <span class="text-muted">Chemins critiques (Option BET/Régie)</span>
+                                    {% endif %}
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    {% if current_features.official_reports %}
+                                    Rapports officiels certifiés sans filigrane
+                                    {% else %}
+                                    <span class="text-muted">Rapports avec filigrane démo</span>
+                                    {% endif %}
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Facturation en <strong>Dinars Algériens (DZD)</strong>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carte Clé d'Activation Rapide -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold text-dark">
+                        <i class="fas fa-key text-warning me-2"></i>Activation par Clé / Token
+                    </span>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <p class="small text-muted mb-3">
+                            Vous disposez d'un certificat d'activation ou d'une clé délivrée par la commission des marchés ? Saisissez votre jeton ci-dessous pour débloquer immédiatement votre abonnement.
+                        </p>
+                        <form action="{{ url_for('organization.activate_token') }}" method="POST">
+                            <div class="mb-3">
+                                <label for="license_token" class="form-label small fw-semibold text-dark">Clé de Licence Officielle</label>
+                                <input type="text" class="form-control font-monospace form-control-sm text-uppercase" id="license_token" name="license_token" placeholder="HP-LIC-BET-2026-XXXX" required>
+                                <div class="form-text small">Format : HP-LIC-PLAN-ANNEE-XXXX</div>
+                            </div>
+                            <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold text-dark">
+                                <i class="fas fa-unlock-alt me-1"></i> Activer cette clé
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="mt-3 p-2 bg-light rounded text-center small text-muted">
+                        <i class="fas fa-info-circle me-1"></i> Activation instantanée sans interruption de service.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Formulaire Bon de Commande B2B/B2G -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <span class="fw-bold text-dark h5 mb-0">
+                    <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Soumission d'un Bon de Commande / Engagement Administratif
+                </span>
+                <span class="badge bg-primary-subtle text-primary ms-2">B2B / B2G</span>
+            </div>
+            <span class="text-muted small">Procédure Marchés Publics Algérie</span>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-lg-4 border-end-lg mb-4 mb-lg-0">
+                    <h6 class="fw-bold text-dark mb-2">Modalités Administratives :</h6>
+                    <p class="small text-muted mb-3">
+                        Ce formulaire s'adresse aux régies publiques (<strong>ADE</strong>, <strong>SEAAL</strong>, <strong>SEOR</strong>), directions de l'hydraulique de wilaya (<strong>DHW</strong>) et bureaux d'études souhaitant contractualiser par bon de commande, lettre de commande ou virement bancaire.
+                    </p>
+                    <div class="p-3 bg-light rounded mb-3">
+                        <span class="small fw-bold text-dark d-block mb-1">Nos coordonnées de facturation :</span>
+                        <div class="small text-muted font-monospace">
+                            HydroPilot Solutions SAS<br>
+                            Compte Bancaire (RIB BNA/BEA)<br>
+                            NIF / NIS / RC disponibles sur devis proforma
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <a href="mailto:facturation@hydropilot.local?subject=Demande%20de%20facture%20proforma%20HydroPilot%20SaaS" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-file-download me-1"></i> Demander une facture proforma
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-8 ps-lg-4">
+                    <form action="{{ url_for('organization.submit_po') }}" method="POST" enctype="multipart/form-data">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="order_ref" class="form-label small fw-semibold text-dark">Référence du Bon de Commande / Marché *</label>
+                                <input type="text" class="form-control form-control-sm text-uppercase" id="order_ref" name="order_ref" placeholder="ex: BC-2026-ADE-014" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="client_type" class="form-label small fw-semibold text-dark">Type d'Établissement *</label>
+                                <select class="form-select form-select-sm" id="client_type" name="client_type" required>
+                                    <option value="ade">Algérienne Des Eaux (ADE)</option>
+                                    <option value="seaal">SEAAL (Alger / Tipaza)</option>
+                                    <option value="seor">SEOR (Oran)</option>
+                                    <option value="bet" selected>Bureau d'Études Privé (BET)</option>
+                                    <option value="universite">Université / Laboratoire de recherche</option>
+                                    <option value="autre">Autre établissement public</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label for="entity_name" class="form-label small fw-semibold text-dark">Raison Sociale / Entité Contractante *</label>
+                                <input type="text" class="form-control form-control-sm" id="entity_name" name="entity_name" value="{{ org.name }}" required>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label for="contact_name" class="form-label small fw-semibold text-dark">Nom du Responsable</label>
+                                <input type="text" class="form-control form-control-sm" id="contact_name" name="contact_name" placeholder="Ingénieur en chef / Dir. Exploitation">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="contact_email" class="form-label small fw-semibold text-dark">Email de Correspondance</label>
+                                <input type="email" class="form-control form-control-sm" id="contact_email" name="contact_email" placeholder="contact@regie.dz">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="contact_phone" class="form-label small fw-semibold text-dark">Numéro de Téléphone</label>
+                                <input type="tel" class="form-control form-control-sm" id="contact_phone" name="contact_phone" placeholder="0550 XX XX XX">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="target_plan" class="form-label small fw-semibold text-dark">Formule Demandée *</label>
+                                <select class="form-select form-select-sm" id="target_plan" name="target_plan" required>
+                                    <option value="bet" {% if org.billing_plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois</option>
+                                    <option value="exploitation" {% if org.billing_plan == 'exploitation' %}selected{% endif %}>Régies & Exploitants (Illimité, Sonelgaz, Astreinte)</option>
+                                    <option value="education" {% if org.billing_plan == 'education' %}selected{% endif %}>Académique & Recherche (Gratuit)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="duration_months" class="form-label small fw-semibold text-dark">Durée de l'Engagement *</label>
+                                <select class="form-select form-select-sm" id="duration_months" name="duration_months" required>
+                                    <option value="6">6 mois</option>
+                                    <option value="12" selected>12 mois (Recommandé — Remise annuelle 10%)</option>
+                                    <option value="24">24 mois (Convention pluriannuelle)</option>
+                                    <option value="36">36 mois (Convention pluriannuelle)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label for="document" class="form-label small fw-semibold text-dark">
+                                    Document scanné du Bon de Commande / Devis signé (PDF, PNG, JPG)
+                                </label>
+                                <input class="form-control form-control-sm" type="file" id="document" name="document" accept=".pdf,.png,.jpg,.jpeg">
+                                <div class="form-text small">Pièce jointe facultative mais fortement recommandée pour accélérer la validation.</div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label for="notes" class="form-label small fw-semibold text-dark">Instructions particulières / Remarques</label>
+                                <textarea class="form-control form-control-sm" id="notes" name="notes" rows="2" placeholder="Mentionnez ici le numéro de visa financier ou la référence interne..."></textarea>
+                            </div>
+
+                            <div class="col-md-12 pt-2">
+                                <button type="submit" class="btn btn-primary fw-semibold btn-sm px-4">
+                                    <i class="fas fa-paper-plane me-1"></i> Transmettre le Bon de Commande
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Historique des Commandes -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <span class="fw-bold text-dark">
+                <i class="fas fa-history text-secondary me-2"></i>Historique des Bons de Commande & Licences
+            </span>
+        </div>
+        <div class="card-body p-0">
+            {% if summary.orders and summary.orders|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Date</th>
+                            <th>Référence</th>
+                            <th>Entité</th>
+                            <th>Formule</th>
+                            <th>Durée</th>
+                            <th>Montant (DZD)</th>
+                            <th>Statut</th>
+                            <th class="pe-3">Clé de Licence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in summary.orders %}
+                        <tr>
+                            <td class="ps-3 small">{{ order.created_at.strftime('%d/%m/%Y') if order.created_at else '-' }}</td>
+                            <td><strong class="font-monospace small">{{ order.order_ref }}</strong></td>
+                            <td class="small">{{ order.entity_name }}</td>
+                            <td>
+                                <span class="badge bg-secondary-subtle text-secondary border">
+                                    {{ order.target_plan|upper }}
+                                </span>
+                            </td>
+                            <td class="small">{{ order.duration_months }} mois</td>
+                            <td class="small fw-semibold">{{ "{:,.2f}".format(order.amount_dzd).replace(',', ' ') }} DA</td>
+                            <td>
+                                {% if order.status == 'approved' %}
+                                <span class="badge bg-success-subtle text-success border border-success">
+                                    <i class="fas fa-check me-1"></i> Validé
+                                </span>
+                                {% elif order.status == 'pending' %}
+                                <span class="badge bg-warning-subtle text-warning border border-warning">
+                                    <i class="fas fa-clock me-1"></i> En attente
+                                </span>
+                                {% elif order.status == 'rejected' %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger">
+                                    <i class="fas fa-times me-1"></i> Rejeté
+                                </span>
+                                {% else %}
+                                <span class="badge bg-light text-muted border">{{ order.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="pe-3 font-monospace small">
+                                {% if order.license_token %}
+                                <code>{{ order.license_token }}</code>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted">
+                <i class="fas fa-folder-open fs-2 mb-2 d-block"></i>
+                <p class="mb-0 small">Aucun bon de commande n'a encore été soumis par votre organisation.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

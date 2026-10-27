@@ -182,6 +182,34 @@ def require_feature(feature_name: str) -> Callable:
     return decorator
 
 
+def require_superadmin(view_func: Callable) -> Callable:
+    """
+    Décorateur réservant l'accès aux super-administrateurs de la plateforme HydroPilot SaaS.
+    Règle d'invisibilité : retourne un code HTTP 404 strict si l'utilisateur n'est pas superadmin.
+    """
+    @wraps(view_func)
+    def decorated_view(*args: Any, **kwargs: Any):
+        actor, org, role = resolve_actor()
+        if not actor:
+            if _wants_json():
+                return jsonify({"error": "Non authentifié."}), 401
+            return redirect(url_for("auth.login", next=request.full_path))
+
+        is_super = getattr(actor, "is_superadmin", False)
+        if not is_super:
+            logger.info("Tentative d'accès non autorisé à l'administration par user=%s (404)", getattr(actor, "id", "none"))
+            if _wants_json():
+                return jsonify({"error": "Ressource introuvable."}), 404
+            abort(404)
+
+        g.actor = actor
+        g.current_org = org
+        g.current_role = role
+        return view_func(*args, **kwargs)
+
+    return decorated_view
+
+
 def require_collaborators_access(view_func: Callable) -> Callable:
     """
     Décorateur d'accès à l'espace de gestion des collaborateurs.

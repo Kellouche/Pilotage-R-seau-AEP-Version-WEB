@@ -145,3 +145,4 @@ volumes:
   redis_data:
   minio_data:
   mailpit_data:
+

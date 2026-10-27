@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Administration des Licences B2B/B2G — HydroPilot SaaS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- En-tête -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
+        <div>
+            <h2 class="h3 fw-bold text-dark mb-1">
+                <i class="fas fa-user-shield text-danger me-2"></i>Administration des Licences B2B / B2G
+            </h2>
+            <p class="text-muted mb-0 small">
+                Validation administrative des bons de commande, octroi des licences sectorielles (ADE, SEAAL, SEOR, BET) et suivi du chiffre d'affaires DZD.
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#directTokenModal">
+                <i class="fas fa-plus-circle me-1"></i> Générer une licence directe
+            </button>
+            <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Retour aux projets
+            </a>
+        </div>
+    </div>
+
+    <!-- Alertes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Cartes KPI Administratives -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Montant Engagé (DZD)</span>
+                    <h3 class="fw-bold text-success mb-0 mt-1">{{ "{:,.0f}".format(total_dzd).replace(',', ' ') }} DA</h3>
+                    <span class="small text-muted">Licences B2B/B2G validées</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Bons en Attente</span>
+                    <h3 class="fw-bold text-warning mb-0 mt-1">{{ pending_count }}</h3>
+                    <span class="small text-muted">À valider sous 48h</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Licences Actives</span>
+                    <h3 class="fw-bold text-primary mb-0 mt-1">{{ approved_count }}</h3>
+                    <span class="small text-muted">Contrats en cours</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-secondary border-4 h-100">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Total Dossiers</span>
+                    <h3 class="fw-bold text-dark mb-0 mt-1">{{ total_count }}</h3>
+                    <span class="small text-muted">{{ rejected_count }} refusés</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de Filtrage -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="btn-group btn-group-sm" role="group">
+            <a href="{{ url_for('admin.list_licenses', status='all') }}" class="btn {% if status_filter == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+                Tous ({{ total_count }})
+            </a>
+            <a href="{{ url_for('admin.list_licenses', status='pending') }}" class="btn {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                En attente ({{ pending_count }})
+            </a>
+            <a href="{{ url_for('admin.list_licenses', status='approved') }}" class="btn {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-secondary{% endif %}">
+                Validés ({{ approved_count }})
+            </a>
+            <a href="{{ url_for('admin.list_licenses', status='rejected') }}" class="btn {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %}">
+                Rejetés ({{ rejected_count }})
+            </a>
+        </div>
+    </div>
+
+    <!-- Table Principale des Bons de Commande -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            {% if orders and orders|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Date</th>
+                            <th>Référence BC</th>
+                            <th>Établissement / Contact</th>
+                            <th>Type</th>
+                            <th>Formule</th>
+                            <th>Durée</th>
+                            <th>Montant (DZD)</th>
+                            <th>Justificatif</th>
+                            <th>Statut</th>
+                            <th class="text-end pe-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in orders %}
+                        <tr>
+                            <td class="ps-3 small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at else '-' }}</td>
+                            <td>
+                                <strong class="font-monospace small text-primary">{{ o.order_ref }}</strong>
+                                {% if o.license_token %}
+                                <div class="font-monospace text-muted" style="font-size: 11px;">{{ o.license_token }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong class="d-block text-dark small">{{ o.entity_name }}</strong>
+                                <span class="text-muted small" style="font-size: 11px;">
+                                    {{ o.contact_name }} &bull; {{ o.contact_email }} &bull; {{ o.contact_phone }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border text-uppercase" style="font-size: 11px;">
+                                    {{ o.client_type }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary border border-primary" style="font-size: 11px;">
+                                    {{ o.target_plan|upper }}
+                                </span>
+                            </td>
+                            <td class="small">{{ o.duration_months }} mois</td>
+                            <td class="small fw-bold">{{ "{:,.0f}".format(o.amount_dzd).replace(',', ' ') }} DA</td>
+                            <td>
+                                {% if o.po_document_key %}
+                                <a href="{{ url_for('admin.download_order_document', order_id=o.id) }}" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 12px;">
+                                    <i class="fas fa-file-pdf me-1"></i> Voir pièce
+                                </a>
+                                {% else %}
+                                <span class="text-muted small" style="font-size: 11px;">Sans fichier</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if o.status == 'approved' %}
+                                <span class="badge bg-success text-white px-2 py-1" style="font-size: 11px;">
+                                    <i class="fas fa-check me-1"></i> Validé
+                                </span>
+                                {% elif o.status == 'pending' %}
+                                <span class="badge bg-warning text-dark px-2 py-1" style="font-size: 11px;">
+                                    <i class="fas fa-clock me-1"></i> En attente
+                                </span>
+                                {% elif o.status == 'rejected' %}
+                                <span class="badge bg-danger text-white px-2 py-1" style="font-size: 11px;">
+                                    <i class="fas fa-times me-1"></i> Rejeté
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                {% if o.status == 'pending' %}
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#approveModal{{ o.id }}" title="Valider le bon">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ o.id }}" title="Rejeter">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <span class="text-muted small" style="font-size: 11px;">
+                                    Traité le {{ o.validated_at.strftime('%d/%m/%Y') if o.validated_at else '-' }}
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <!-- Modale Approbation -->
+                        <div class="modal fade" id="approveModal{{ o.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form action="{{ url_for('admin.approve_license', order_id=o.id) }}" method="POST">
+                                        <div class="modal-header bg-success text-white">
+                                            <h5 class="modal-title h6">
+                                                <i class="fas fa-check-circle me-1"></i> Validation du Bon : {{ o.order_ref }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p class="small text-muted mb-3">
+                                                En validant ce dossier, la licence de l'organisation <strong>{{ o.entity_name }}</strong> sera immédiatement activée au plan <strong>{{ o.target_plan|upper }}</strong>.
+                                            </p>
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Durée accordée (mois)</label>
+                                                <input type="number" name="duration_months" class="form-control form-control-sm" value="{{ o.duration_months }}" min="1" max="60" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Notes / Visa Financier</label>
+                                                <textarea name="admin_notes" class="form-control form-control-sm" rows="2" placeholder="N° engagement budgétaire ou référence du virement..."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold">Confirmer et Activer la Licence</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modale Rejet -->
+                        <div class="modal fade" id="rejectModal{{ o.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form action="{{ url_for('admin.reject_license', order_id=o.id) }}" method="POST">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title h6">
+                                                <i class="fas fa-times-circle me-1"></i> Rejet du Bon : {{ o.order_ref }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Motif du rejet (visible par le client)</label>
+                                                <textarea name="reason" class="form-control form-control-sm" rows="3" required placeholder="Précisez pourquoi le bon de commande ne peut être accepté en l'état..."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                            <button type="submit" class="btn btn-sm btn-danger fw-bold">Confirmer le Rejet</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-5 text-center text-muted">
+                <i class="fas fa-inbox fs-1 mb-3 d-block text-secondary"></i>
+                <h5 class="h6 text-dark">Aucun bon de commande dans cette catégorie</h5>
+                <p class="small text-muted mb-0">Tous les dossiers administratifs ont été traités.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modale Génération Directe de Licence -->
+<div class="modal fade" id="directTokenModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('admin.create_direct_token') }}" method="POST">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title h6">
+                        <i class="fas fa-key me-1"></i> Attribution Directe de Licence B2B / B2G
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Organisation Bénéficiaire *</label>
+                        <select name="org_id" class="form-select form-select-sm" required>
+                            <option value="">-- Sélectionner une organisation --</option>
+                            {% for org in organizations %}
+                            <option value="{{ org.id }}">{{ org.name }} ({{ org.slug }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Formule Accordée *</label>
+                            <select name="plan" class="form-select form-select-sm" required>
+                                <option value="bet">Bureau d'Études (BET)</option>
+                                <option value="exploitation">Régies & Exploitants</option>
+                                <option value="education">Académique</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Durée (mois) *</label>
+                            <select name="duration_months" class="form-select form-select-sm" required>
+                                <option value="6">6 mois</option>
+                                <option value="12" selected>12 mois (1 an)</option>
+                                <option value="24">24 mois (2 ans)</option>
+                                <option value="36">36 mois (3 ans)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Référence Marché / Convention</label>
+                        <input type="text" name="order_ref" class="form-control form-control-sm text-uppercase" placeholder="ex: CONV-MINISTERE-2026-01">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Générer et Activer la Licence</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -21,3 +21,4 @@ services:
     environment:
       - FLASK_ENV=development
       - WORKER_POLL_INTERVAL=1.0
+

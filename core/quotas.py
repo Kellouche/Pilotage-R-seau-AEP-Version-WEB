@@ -156,28 +156,52 @@ def check_feature_access(org: Optional[Organization], feature_name: str) -> Tupl
 
 def get_trial_status(org: Optional[Organization]) -> Dict[str, Any]:
     """
-    Retourne le statut de la période d'essai (Version Démo 14 jours) pour une organisation :
+    Retourne le statut de la période d'essai ou de la licence active pour une organisation :
     is_trial, days_remaining, is_expired, total_days.
     """
-    if not org or getattr(org, "billing_plan", "") not in ("trial", "demo", "essai"):
+    if not org:
         return {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 14}
 
-    created_at = getattr(org, "created_at", None)
-    if not created_at:
-        return {"is_trial": True, "days_remaining": 14, "is_expired": False, "total_days": 14}
-
     now = datetime.now(timezone.utc)
-    if created_at.tzinfo is None:
-        created_at = created_at.replace(tzinfo=timezone.utc)
+    billing_status = getattr(org, "billing_status", None)
+    valid_until = getattr(org, "license_valid_until", None)
 
-    elapsed = (now - created_at).days
-    remaining = max(0, 14 - elapsed)
-    return {
-        "is_trial": True,
-        "days_remaining": remaining,
-        "is_expired": remaining <= 0,
-        "total_days": 14,
-    }
+    # Si l'organisation dispose d'une licence B2B/B2G active validée par bon de commande
+    if billing_status == "active" and valid_until:
+        if valid_until.tzinfo is None:
+            valid_until = valid_until.replace(tzinfo=timezone.utc)
+        is_expired = now > valid_until
+        delta = valid_until - now
+        return {
+            "is_trial": False,
+            "days_remaining": max(0, delta.days),
+            "is_expired": is_expired,
+            "total_days": 365,
+        }
+
+    # Cas d'une formule Académique / Éducation permanente
+    if getattr(org, "billing_plan", "") in ("education", "academique", "decouverte") and billing_status == "active":
+        return {"is_trial": False, "days_remaining": 9999, "is_expired": False, "total_days": 9999}
+
+    # Cas de la période d'essai (Version Démo 14 jours)
+    if getattr(org, "billing_plan", "") in ("trial", "demo", "essai") or billing_status == "trial":
+        created_at = getattr(org, "created_at", None)
+        if not created_at:
+            return {"is_trial": True, "days_remaining": 14, "is_expired": False, "total_days": 14}
+
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+
+        elapsed = (now - created_at).days
+        remaining = max(0, 14 - elapsed)
+        return {
+            "is_trial": True,
+            "days_remaining": remaining,
+            "is_expired": remaining <= 0,
+            "total_days": 14,
+        }
+
+    return {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 14}
 
 
 def check_network_size_quota(org: Optional[Organization], node_count: int) -> Tuple[bool, Optional[str]]:

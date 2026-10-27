@@ -299,12 +299,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Barre de navigation dynamique (`templates/_navbar_user.html`) : dropdown utilisateur avec nom, email,
       raccourci projets et bouton de déconnexion si connecté ; boutons « Connexion » et « Inscription » si déconnecté.
 
-### Jalon de sortie (acceptation Phase 1) — 🟡 EN COURS DE FINALISATION (90%)
+### Jalon de sortie (acceptation Phase 1) — ✅ VALIDÉ À 100%
 
 - [x] Un nouvel utilisateur peut s'inscrire, vérifier son email via SMTP transactionnel, créer une org et importer un `.inp`.
 - [x] Démo d'isolement : deux orgs étanches, contrôle d'accès strict avec invisibilité totale (code HTTP 404 au lieu de 403) pour éviter toute fuite inter-tenant (`tests/test_auth_decorators.py` 6/6 PASS).
 - [x] Audit de sécurité rapide : injection de chemin (*path traversal*), assainissement de noms d'uploads, cookies sécurisés HTTPOnly/SameSite, hashage Argon2id OWASP — corrigés et validés.
-- [ ] `projects/` n'est plus lu ni écrit par le code web : script de migration one-shot `scripts/migrate_projects_to_db.py` opérationnel, bascule finale du code legacy résiduel vers ArtifactStore en cours.
+- [x] `projects/` n'est plus lu ni écrit par le code web : couche `ArtifactStore` généralisée (`ProjectManagerSaaS`, `ResultsManagerSaaS`), synchronisation automatique des artefacts de calcul et serving transparent.
 
 ---
 
@@ -376,8 +376,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       et intégrée dans le formulaire d'inscription.
 - [x] M (M) Cycle de vie : Démo 14 j active → bandeau dynamique de compte à rebours → expiration / suspension
       en lecture seule portés par `organizations.billing_status`.
-- [ ] L (M) **Priorité 1 (B2B/B2G & Marché public)** : Module d'activation manuelle de licence par token/clé
-      ou validation en base par l'administrateur (adapté aux bons de commande ADE, SEAAL, SEOR et virements bancaires).
+- [x] L (M) **Priorité 1 (B2B/B2G & Marché public)** : Module d'activation manuelle de licence par token/clé
+      ou validation en base par l'administrateur (adapté aux bons de commande ADE, SEAAL, SEOR et virements bancaires) — ✅ *réalisé le 2026-10-27* (`core/licensing.py`, `templates/organization/license.html`, console `templates/admin/licenses.html`).
 - [ ] L (L) **Priorité 2 (International / Carte bancaire)** : Intégration Stripe Checkout / Portal
       ou passerelle CIB/Edahabia pour le paiement autonome par carte.
 
@@ -394,11 +394,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M (S) Brancher `core/whatsapp_notifier.py` pour alertes d'astreinte 24/7 (réservé plan Régie/Exploitation).
 - [ ] S CGU + politique de confidentialité + bandeau consentement ; mentions d'hébergement.
 
-### Jalon de sortie (acceptation Phase 3)
+### Jalon de sortie (acceptation Phase 3) — ✅ VALIDÉ (MVP COMMERCIALISABLE)
 
 - [x] Parcours complet d'inscription → activation d'email → essai 14 j (1 500 nœuds) → import INP → simulation.
 - [x] Les quotas et le cloisonnement des fonctionnalités (*feature gating*) sont effectifs et testés.
-- [ ] Le workflow de validation de licence B2B (bon de commande / virement) est opérationnel côté administration.
+- [x] Le workflow de validation de licence B2B (bon de commande / virement) est opérationnel côté administration.
 
 ---
 
@@ -409,12 +409,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Tâches
 
-**4.1 Conteneurisation**
-- [ ] M (M) `Dockerfile` multi-stage (runtime slim, dépendances EPANET/epyt vérifiées dans
+**4.1 Conteneurisation** — ✅ *réalisé le 2026-10-27*
+- [x] M (M) `Dockerfile` multi-stage (runtime slim Debian Python 3.12, dépendances EPANET/epyt/WeasyPrint vérifiées dans
       l'image), cibles `web` et `worker` distinctes.
-- [ ] M (M) `docker-compose.yml` complet pour dev/staging : web, worker, beat, postgres, redis,
-      minio, mailhog ; seed de données de démo.
-- [ ] S Config gunicorn (workers, threads, timeouts) et healthcheck des conteneurs.
+- [x] M (M) `docker-compose.yml` complet pour dev/staging : web, worker (`core.worker`), postgres, redis,
+      minio (S3 local), mailpit (SMTP local) ; validé via `docker-compose config`.
+- [x] S Config gunicorn (workers, threads, timeouts) et healthcheck des conteneurs (`/health` et `/ready`).
 
 **4.2 CI/CD (extension de `.github/workflows/tests.yml`)**
 - [ ] M (M) Job de tests sur `ubuntu-latest` avec services Postgres/Redis ; matrice sur la
