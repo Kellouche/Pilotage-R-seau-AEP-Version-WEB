@@ -410,20 +410,20 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 >    - Ils administrent uniquement leur équipe locale (`/team`), leurs projets et leur facturation d'entreprise (`/organization/license`).
 >
 > **Livrables techniques du Tableau de Bord Abonnés** :
-> - [ ] M (M) **Annuaire et suivi du parc abonnés** (`/admin/subscribers`) :
+> - [x] M (M) **Annuaire et suivi du parc abonnés** (`/admin/subscribers`) :
 >       Vue tabulaire consolidée de tous les locataires : Raison sociale, type d'organisation, plan actuel,
->       statut (`trial`, `active`, `expired`, `suspended`), date d'expiration, jours restants, volume de projets et ingénieurs actifs.
-> - [ ] S (S) **Actions rapides d'exploitation** :
+>       statut (`trial`, `active`, `expired`, `suspended`), date d'expiration, jours restants, volume de projets et ingénieurs actifs — ✅ *réalisé le 2026-10-27*.
+> - [x] S (S) **Actions rapides d'exploitation** :
 >       - Bouton « Prolonger l'essai (+14 jours) » sans intervention manuelle en base.
 >       - Sélecteur de mise à niveau / déclassement manuel de plan (`bet`, `exploitation`, `education`).
->       - Suspension / Réactivation immédiate d'une organisation.
-> - [ ] M (S) **Console unifiée et navigation back-office** :
+>       - Suspension / Réactivation immédiate d'une organisation — ✅ *réalisé le 2026-10-27*.
+> - [x] M (S) **Console unifiée et navigation back-office** :
 >       Intégration d'onglets ergonomiques dans le portail d'administration :
 >       * Onglet 1 : Validation des Bons de Commande & Génération de clés.
 >       * Onglet 2 : Parc & Annuaire des Abonnés.
->       * Onglet 3 : Indicateurs Business & Suivi des Quotas.
-> - [ ] S (S) **Suite de tests d'étanchéité et d'administration** :
->       Vérification du blocage 404 pour les comptes clients (même `owner`), validation des prolongations et des mutations de plans (`tests/test_admin_subscribers.py`).
+>       * Onglet 3 : Indicateurs Business & Suivi des Quotas — ✅ *réalisé le 2026-10-27*.
+> - [x] S (S) **Suite de tests d'étanchéité et d'administration** :
+>       Vérification du blocage 404 pour les comptes clients (même `owner`), validation des prolongations et des mutations de plans (`tests/test_admin_subscribers.py` 4/4 PASS) — ✅ *réalisé le 2026-10-27*.
 
 ### Jalon de sortie (acceptation Phase 3) — ✅ VALIDÉ (MVP COMMERCIALISABLE)
 
