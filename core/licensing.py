@@ -139,6 +139,31 @@ def submit_purchase_order(
     return order
 
 
+def _send_license_approved_email_async(
+    to_email: str,
+    full_name: str,
+    org_name: str,
+    order_ref: str,
+    plan_name: str,
+    duration_months: int,
+    license_token: str,
+) -> None:
+    """Envoie l'e-mail officiel avec la clé en tâche de fond non bloquante."""
+    try:
+        from core.mailer import send_license_approved_email
+        send_license_approved_email(
+            to_email=to_email,
+            full_name=full_name,
+            org_name=org_name,
+            order_ref=order_ref,
+            plan_name=plan_name,
+            duration_months=duration_months,
+            license_token=license_token,
+        )
+    except Exception as mail_err:
+        logger.warning("Notification email de licence non envoyée (tâche de fond) : %s", mail_err)
+
+
 def approve_purchase_order(
     session: Session,
     order_id: str,
@@ -203,21 +228,23 @@ def approve_purchase_order(
     session.add(audit)
     session.commit()
 
-    # Expédition automatique de la clé par e-mail au client
+    # Expédition asynchrone non-bloquante de la clé par e-mail au client
     if order.contact_email:
-        try:
-            from core.mailer import send_license_approved_email
-            send_license_approved_email(
-                to_email=order.contact_email,
-                full_name=order.contact_name,
-                org_name=org.name,
-                order_ref=order.order_ref,
-                plan_name=order.target_plan,
-                duration_months=duration,
-                license_token=token,
-            )
-        except Exception as mail_err:
-            logger.warning("Notification email de licence non envoyée : %s", mail_err)
+        import threading
+        email_thread = threading.Thread(
+            target=_send_license_approved_email_async,
+            args=(
+                order.contact_email,
+                order.contact_name,
+                org.name,
+                order.order_ref,
+                order.target_plan,
+                duration,
+                token,
+            ),
+            daemon=True,
+        )
+        email_thread.start()
 
     logger.info(
         "Bon de Commande VALIDÉ : ref=%s org=%s plan=%s valide_jusquau=%s par=%s",

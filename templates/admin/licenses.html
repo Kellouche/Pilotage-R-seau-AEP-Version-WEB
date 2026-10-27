@@ -374,64 +374,6 @@
                                 </td>
                             </tr>
 
-                            <!-- Modale Approbation -->
-                            <div class="modal fade" id="approveModal{{ o.id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content rounded-4 border-0 shadow-lg">
-                                        <form action="{{ url_for('admin.approve_license', order_id=o.id) }}" method="POST">
-                                            <div class="modal-header border-bottom py-3 px-4 bg-success text-white">
-                                                <h5 class="modal-title h6 fw-bold mb-0">
-                                                    <i class="fas fa-check-circle me-1"></i> Validation du Bon : {{ o.order_ref }}
-                                                </h5>
-                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body p-4">
-                                                <p class="small text-muted mb-3">
-                                                    En validant ce dossier, la licence de l'organisation <strong>{{ o.entity_name }}</strong> sera immédiatement activée au plan <strong>{{ o.target_plan|upper }}</strong> et une clé d'activation lui sera expédiée par email.
-                                                </p>
-                                                <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Durée accordée (mois) :</label>
-                                                    <input type="number" name="duration_months" class="form-control form-control-sm py-2" value="{{ o.duration_months }}" min="1" max="60" required>
-                                                </div>
-                                                <div class="mb-2">
-                                                    <label class="form-label small fw-bold">Visa Financier / Notes administratives :</label>
-                                                    <textarea name="admin_notes" class="form-control form-control-sm py-2" rows="2" placeholder="N° engagement budgétaire ou référence du virement..."></textarea>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer border-top py-3 px-4 bg-light">
-                                                <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
-                                                <button type="submit" class="btn btn-sm btn-success rounded-3 fw-bold px-3">Confirmer et Activer la Licence</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Modale Rejet -->
-                            <div class="modal fade" id="rejectModal{{ o.id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content rounded-4 border-0 shadow-lg">
-                                        <form action="{{ url_for('admin.reject_license', order_id=o.id) }}" method="POST">
-                                            <div class="modal-header border-bottom py-3 px-4 bg-danger text-white">
-                                                <h5 class="modal-title h6 fw-bold mb-0">
-                                                    <i class="fas fa-times-circle me-1"></i> Rejet du Dossier : {{ o.order_ref }}
-                                                </h5>
-                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body p-4">
-                                                <div class="mb-2">
-                                                    <label class="form-label small fw-bold">Motif officiel du rejet (visible par le client) :</label>
-                                                    <textarea name="reason" class="form-control form-control-sm py-2" rows="3" required placeholder="Précisez pourquoi le bon de commande ne peut être accepté en l'état..."></textarea>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer border-top py-3 px-4 bg-light">
-                                                <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
-                                                <button type="submit" class="btn btn-sm btn-danger rounded-3 fw-bold px-3">Confirmer le Rejet</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
                             {% endfor %}
                         </tbody>
                     </table>
@@ -448,6 +390,76 @@
         </div>
     </div>
 </div>
+
+<!-- Modales d'Approbation et de Rejet (placées hors table pour conformité HTML5 & Bootstrap) -->
+{% if orders %}
+    {% for o in orders %}
+        {% if o.status == 'pending' %}
+            <!-- Modale Approbation -->
+            <div class="modal fade" id="approveModal{{ o.id }}" tabindex="-1" aria-labelledby="approveModalLabel{{ o.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0 shadow-lg">
+                        <form action="{{ url_for('admin.approve_license', order_id=o.id) }}" method="POST" onsubmit="setTimeout(function(){ var b=document.getElementById('approveSubmitBtn{{ o.id }}'); if(b){ b.disabled=true; b.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span> Activation...'; } }, 10);">
+                            <div class="modal-header border-bottom py-3 px-4 bg-success text-white">
+                                <h5 class="modal-title h6 fw-bold mb-0" id="approveModalLabel{{ o.id }}">
+                                    <i class="fas fa-check-circle me-1"></i> Validation du Bon : {{ o.order_ref }}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <p class="small text-muted mb-3">
+                                    En validant ce dossier, la licence de l'organisation <strong>{{ o.entity_name }}</strong> sera immédiatement activée au plan <strong>{{ o.target_plan|upper }}</strong> et une clé d'activation lui sera expédiée par email.
+                                </p>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Durée accordée (mois) :</label>
+                                    <input type="number" name="duration_months" class="form-control form-control-sm py-2" value="{{ o.duration_months }}" min="1" max="60" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold">Visa Financier / Notes administratives :</label>
+                                    <textarea name="admin_notes" class="form-control form-control-sm py-2" rows="2" placeholder="N° engagement budgétaire ou référence du virement..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-top py-3 px-4 bg-light">
+                                <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" id="approveSubmitBtn{{ o.id }}" class="btn btn-sm btn-success rounded-3 fw-bold px-3">
+                                    <i class="fas fa-check-circle me-1"></i> Confirmer et Activer la Licence
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modale Rejet -->
+            <div class="modal fade" id="rejectModal{{ o.id }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ o.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0 shadow-lg">
+                        <form action="{{ url_for('admin.reject_license', order_id=o.id) }}" method="POST" onsubmit="setTimeout(function(){ var b=document.getElementById('rejectSubmitBtn{{ o.id }}'); if(b){ b.disabled=true; b.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span> Rejet...'; } }, 10);">
+                            <div class="modal-header border-bottom py-3 px-4 bg-danger text-white">
+                                <h5 class="modal-title h6 fw-bold mb-0" id="rejectModalLabel{{ o.id }}">
+                                    <i class="fas fa-times-circle me-1"></i> Rejet du Dossier : {{ o.order_ref }}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold">Motif officiel du rejet (visible par le client) :</label>
+                                    <textarea name="reason" class="form-control form-control-sm py-2" rows="3" required placeholder="Précisez pourquoi le bon de commande ne peut être accepté en l'état..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer border-top py-3 px-4 bg-light">
+                                <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" id="rejectSubmitBtn{{ o.id }}" class="btn btn-sm btn-danger rounded-3 fw-bold px-3">
+                                    <i class="fas fa-times-circle me-1"></i> Confirmer le Rejet
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
 
 <!-- Modale Génération Directe de Licence -->
 <div class="modal fade" id="directTokenModal" tabindex="-1" aria-hidden="true">

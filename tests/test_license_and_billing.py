@@ -145,3 +145,43 @@ def test_token_activation_flow(client, test_user_and_org):
     }, follow_redirects=True)
     assert act_resp.status_code == 200
     assert (b"activ" in act_resp.data.lower()) or (b"succ" in act_resp.data.lower())
+
+
+def test_approve_purchase_order_route_instant_response(client, test_user_and_org):
+    """Vérifie que la route d'approbation d'un bon de commande répond instantanément sans bloquer."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+        po = PurchaseOrder(
+            org_id=org_id,
+            order_ref=f"BC-TEST-ROUTE-{datetime.now().strftime('%H%M%S')}",
+            client_type="bet",
+            entity_name="Test Instante Validation",
+            contact_name="Ingénieur Réseau",
+            contact_email="test.instant@regie.dz",
+            target_plan="bet",
+            duration_months=12,
+            amount_dzd=378000.0,
+            status="pending",
+        )
+        session.add(po)
+        session.commit()
+        po_id = po.id
+
+    client.post("/login", data={"email": email, "password": password})
+    resp = client.post(f"/admin/licenses/{po_id}/approve", data={
+        "duration_months": "12",
+        "admin_notes": "Validation test instantanée",
+    }, follow_redirects=True)
+
+    assert resp.status_code == 200
+    assert b"valid" in resp.data.lower()
+
+    with get_db_session() as session:
+        saved_po = session.get(PurchaseOrder, po_id)
+        assert saved_po.status == "approved"
+        assert saved_po.license_token is not None

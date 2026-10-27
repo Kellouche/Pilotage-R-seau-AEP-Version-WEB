@@ -197,12 +197,12 @@ def send_activation_email(
         msg.attach(part2)
 
         if use_ssl:
-            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=10) as server:
+            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=3) as server:
                 if smtp_user and smtp_password:
                     server.login(smtp_user, smtp_password)
                 server.sendmail(default_sender, [to_email], msg.as_string())
         else:
-            with smtplib.SMTP(smtp_server, smtp_port, timeout=10) as server:
+            with smtplib.SMTP(smtp_server, smtp_port, timeout=3) as server:
                 if use_tls:
                     server.starttls()
                 if smtp_user and smtp_password:
@@ -301,12 +301,12 @@ https://hydropilot.local
         msg.attach(MIMEText(html_content, "html", "utf-8"))
 
         if use_ssl:
-            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=10) as server:
+            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=3) as server:
                 if smtp_user and smtp_password:
                     server.login(smtp_user, smtp_password)
                 server.sendmail(default_sender, [to_email], msg.as_string())
         else:
-            with smtplib.SMTP(smtp_server, smtp_port, timeout=10) as server:
+            with smtplib.SMTP(smtp_server, smtp_port, timeout=3) as server:
                 if use_tls:
                     server.starttls()
                 if smtp_user and smtp_password:
