@@ -88,20 +88,20 @@
         border-collapse: separate;
         border-spacing: 0;
         width: 100%;
-        min-width: 1150px;
     }
     .saas-table thead th {
         background: #f8fafc;
         color: #64748b;
         font-size: 0.72rem;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.05em;
         font-weight: 700;
-        padding: 12px 18px;
+        padding: 10px 12px;
         border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
     }
     .saas-table tbody td {
-        padding: 16px 18px;
+        padding: 12px 12px;
         border-bottom: 1px solid #f1f5f9;
         vertical-align: middle;
     }
@@ -148,7 +148,7 @@
                         Marché Algérien (DZD)
                     </span>
                 </div>
-                <h1 class="h3 fw-bold mb-1 tracking-tight text-white">Bons de Commande & Facturation</h1>
+                <h1 class="h3 fw-bold mb-1 tracking-tight text-white">Administration des Licences B2B — Bons de Commande</h1>
                 <p class="text-white-50 mb-0 small" style="max-width: 680px;">
                     Instruction comptable des engagements de commande (ADE, SEAAL, SEOR, BET), validation des attestations et expédition instantanée des clés d'activation.
                 </p>
@@ -286,87 +286,85 @@
     </div>
 
     <!-- Table Principale des Bons de Commande -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background: #ffffff;">
+    <div class="card border-0 shadow-sm rounded-4" style="background: #ffffff;">
         <div class="card-body p-0">
             {% if orders and orders|length > 0 %}
                 <div class="table-responsive">
                     <table class="table saas-table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th class="text-nowrap" style="width: 95px;">Date</th>
-                                <th class="text-nowrap" style="width: 160px;">Réf. Commande</th>
-                                <th style="min-width: 220px;">Établissement & Contact</th>
-                                <th class="text-nowrap" style="width: 120px;">Formule</th>
-                                <th class="text-nowrap" style="width: 85px;">Durée</th>
-                                <th class="text-nowrap" style="width: 110px;">Montant TTC</th>
-                                <th class="text-nowrap" style="width: 110px;">Pièce</th>
-                                <th class="text-nowrap" style="width: 110px;">Statut</th>
-                                <th class="text-end text-nowrap" style="width: 160px; min-width: 160px;">Actions de Visa</th>
+                                <th class="ps-3" style="width: 155px;">Réf. & Date</th>
+                                <th style="min-width: 220px;">Organisation / Établissement</th>
+                                <th style="width: 135px;">Formule & Durée</th>
+                                <th style="width: 110px;">Montant TTC</th>
+                                <th class="text-center" style="width: 95px;">Pièce</th>
+                                <th class="text-center" style="width: 105px;">Statut</th>
+                                <th class="text-end pe-3" style="width: 145px; min-width: 145px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for o in orders %}
                             <tr>
-                                <td class="small text-muted text-nowrap">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at else '-' }}</td>
-                                <td class="text-nowrap">
-                                    <strong class="font-monospace small text-primary">{{ o.order_ref }}</strong>
+                                <td class="ps-3 text-nowrap">
+                                    <div class="fw-bold font-monospace text-primary small">{{ o.order_ref }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                        <i class="far fa-calendar-alt me-1"></i>{{ o.created_at.strftime('%d/%m/%Y') if o.created_at else '-' }}
+                                    </div>
                                     {% if o.license_token %}
-                                        <div class="font-monospace text-muted mt-1" style="font-size: 0.72rem;">{{ o.license_token }}</div>
+                                        <div class="font-monospace text-secondary mt-1" style="font-size: 0.68rem;" title="Clé d'activation">
+                                            <i class="fas fa-key me-1 text-warning"></i>{{ o.license_token }}
+                                        </div>
                                     {% endif %}
                                 </td>
                                 <td>
                                     <div class="fw-bold text-dark fs-6">{{ o.entity_name }}</div>
-                                    <div class="small text-muted mt-1">
+                                    <div class="small text-muted mt-1 text-truncate" style="max-width: 240px;">
                                         <i class="fas fa-user text-secondary me-1"></i>{{ o.contact_name }} &bull; 
                                         <a href="mailto:{{ o.contact_email }}" class="text-decoration-none text-muted">{{ o.contact_email }}</a>
                                     </div>
                                 </td>
                                 <td class="text-nowrap">
-                                    <div>
-                                        <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.68rem;">
-                                            {{ o.client_type }}
-                                        </span>
+                                    <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 fw-bold" style="font-size: 0.72rem;">
+                                        {{ o.target_plan|upper }}
+                                    </span>
+                                    <span class="small fw-semibold text-dark ms-1" style="font-size: 0.78rem;">
+                                        {{ o.duration_months }} mois
+                                    </span>
+                                    <div class="text-muted text-uppercase" style="font-size: 0.65rem;">
+                                        {{ o.client_type }}
                                     </div>
-                                    <div class="mt-1">
-                                        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-0" style="font-size: 0.72rem;">
-                                            {{ o.target_plan|upper }}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td class="text-nowrap">
-                                    <span class="small fw-semibold text-dark">{{ o.duration_months }} mois</span>
                                 </td>
                                 <td class="text-nowrap">
                                     <span class="small fw-bold text-success">{{ "{:,.0f}".format(o.amount_dzd).replace(',', ' ') }} DA</span>
                                 </td>
-                                <td class="text-nowrap">
+                                <td class="text-center text-nowrap">
                                     {% if o.po_document_key %}
-                                        <a href="{{ url_for('admin.download_order_document', order_id=o.id) }}" class="btn btn-sm btn-outline-primary rounded-3 py-1 px-2 text-nowrap" style="font-size: 0.8rem;">
-                                            <i class="fas fa-file-pdf me-1"></i> Voir pièce
+                                        <a href="{{ url_for('admin.download_order_document', order_id=o.id) }}" class="btn btn-sm btn-outline-primary rounded-3 py-1 px-2 text-nowrap" style="font-size: 0.75rem;">
+                                            <i class="fas fa-file-pdf me-1"></i>Voir pièce
                                         </a>
                                     {% else %}
                                         <span class="text-muted small text-nowrap" style="font-size: 0.75rem;">Sans fichier</span>
                                     {% endif %}
                                 </td>
-                                <td class="text-nowrap">
+                                <td class="text-center text-nowrap">
                                     {% if o.status == 'approved' %}
                                         <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
-                                            <i class="fas fa-check me-1"></i> Validé
+                                            <i class="fas fa-check me-1"></i>Validé
                                         </span>
                                     {% elif o.status == 'pending' %}
                                         <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
-                                            <i class="fas fa-clock me-1"></i> En attente
+                                            <i class="fas fa-clock me-1"></i>En attente
                                         </span>
                                     {% elif o.status == 'rejected' %}
                                         <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
-                                            <i class="fas fa-times me-1"></i> Rejeté
+                                            <i class="fas fa-times me-1"></i>Rejeté
                                         </span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end text-nowrap" style="min-width: 160px; width: 160px;">
+                                <td class="text-end text-nowrap pe-3" style="min-width: 145px; width: 145px;">
                                     {% if o.status == 'pending' %}
                                         <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                            <button type="button" class="btn btn-sm btn-success rounded-3 px-2 py-1 fw-bold text-nowrap" data-bs-toggle="modal" data-bs-target="#approveModal{{ o.id }}" title="Valider le bon de commande">
+                                            <button type="button" class="btn btn-sm btn-success rounded-3 px-2 py-1 fw-bold text-nowrap shadow-sm" data-bs-toggle="modal" data-bs-target="#approveModal{{ o.id }}" title="Valider le bon de commande">
                                                 <i class="fas fa-check me-1"></i>Valider
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1 text-nowrap" data-bs-toggle="modal" data-bs-target="#rejectModal{{ o.id }}" title="Rejeter">
@@ -374,7 +372,7 @@
                                             </button>
                                         </div>
                                     {% else %}
-                                        <span class="badge bg-light text-secondary border px-2 py-1 text-nowrap" style="font-size: 0.75rem;">
+                                        <span class="badge bg-light text-secondary border px-2 py-1 text-nowrap" style="font-size: 0.72rem;">
                                             <i class="fas fa-check-circle text-success me-1"></i>Traité le {{ o.validated_at.strftime('%d/%m/%Y') if o.validated_at else '-' }}
                                         </span>
                                     {% endif %}
