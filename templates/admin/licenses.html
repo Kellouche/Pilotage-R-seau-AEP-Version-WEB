@@ -87,6 +87,8 @@
     .saas-table {
         border-collapse: separate;
         border-spacing: 0;
+        width: 100%;
+        min-width: 1150px;
     }
     .saas-table thead th {
         background: #f8fafc;
@@ -291,22 +293,22 @@
                     <table class="table saas-table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Réf. Bon de Commande</th>
-                                <th>Établissement & Contact</th>
-                                <th>Type & Formule</th>
-                                <th>Durée</th>
-                                <th>Montant TTC</th>
-                                <th>Pièce Justificative</th>
-                                <th>Statut</th>
-                                <th class="text-end">Actions de Visa</th>
+                                <th class="text-nowrap" style="width: 95px;">Date</th>
+                                <th class="text-nowrap" style="width: 160px;">Réf. Commande</th>
+                                <th style="min-width: 220px;">Établissement & Contact</th>
+                                <th class="text-nowrap" style="width: 120px;">Formule</th>
+                                <th class="text-nowrap" style="width: 85px;">Durée</th>
+                                <th class="text-nowrap" style="width: 110px;">Montant TTC</th>
+                                <th class="text-nowrap" style="width: 110px;">Pièce</th>
+                                <th class="text-nowrap" style="width: 110px;">Statut</th>
+                                <th class="text-end text-nowrap" style="width: 160px; min-width: 160px;">Actions de Visa</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for o in orders %}
                             <tr>
-                                <td class="small text-muted">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at else '-' }}</td>
-                                <td>
+                                <td class="small text-muted text-nowrap">{{ o.created_at.strftime('%d/%m/%Y') if o.created_at else '-' }}</td>
+                                <td class="text-nowrap">
                                     <strong class="font-monospace small text-primary">{{ o.order_ref }}</strong>
                                     {% if o.license_token %}
                                         <div class="font-monospace text-muted mt-1" style="font-size: 0.72rem;">{{ o.license_token }}</div>
@@ -319,7 +321,7 @@
                                         <a href="mailto:{{ o.contact_email }}" class="text-decoration-none text-muted">{{ o.contact_email }}</a>
                                     </div>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <div>
                                         <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.68rem;">
                                             {{ o.client_type }}
@@ -331,49 +333,49 @@
                                         </span>
                                     </div>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <span class="small fw-semibold text-dark">{{ o.duration_months }} mois</span>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     <span class="small fw-bold text-success">{{ "{:,.0f}".format(o.amount_dzd).replace(',', ' ') }} DA</span>
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     {% if o.po_document_key %}
-                                        <a href="{{ url_for('admin.download_order_document', order_id=o.id) }}" class="btn btn-sm btn-outline-primary rounded-3 py-1 px-2" style="font-size: 0.8rem;">
+                                        <a href="{{ url_for('admin.download_order_document', order_id=o.id) }}" class="btn btn-sm btn-outline-primary rounded-3 py-1 px-2 text-nowrap" style="font-size: 0.8rem;">
                                             <i class="fas fa-file-pdf me-1"></i> Voir pièce
                                         </a>
                                     {% else %}
-                                        <span class="text-muted small" style="font-size: 0.75rem;">Sans fichier</span>
+                                        <span class="text-muted small text-nowrap" style="font-size: 0.75rem;">Sans fichier</span>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td class="text-nowrap">
                                     {% if o.status == 'approved' %}
-                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold">
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
                                             <i class="fas fa-check me-1"></i> Validé
                                         </span>
                                     {% elif o.status == 'pending' %}
-                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold">
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
                                             <i class="fas fa-clock me-1"></i> En attente
                                         </span>
                                     {% elif o.status == 'rejected' %}
-                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 fw-semibold">
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 fw-semibold text-nowrap">
                                             <i class="fas fa-times me-1"></i> Rejeté
                                         </span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap" style="min-width: 160px; width: 160px;">
                                     {% if o.status == 'pending' %}
-                                        <div class="d-inline-flex gap-1">
-                                            <button type="button" class="btn btn-sm btn-success rounded-3 px-2 py-1" data-bs-toggle="modal" data-bs-target="#approveModal{{ o.id }}" title="Valider le bon de commande">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                            <button type="button" class="btn btn-sm btn-success rounded-3 px-2 py-1 fw-bold text-nowrap" data-bs-toggle="modal" data-bs-target="#approveModal{{ o.id }}" title="Valider le bon de commande">
                                                 <i class="fas fa-check me-1"></i>Valider
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1" data-bs-toggle="modal" data-bs-target="#rejectModal{{ o.id }}" title="Rejeter">
+                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1 text-nowrap" data-bs-toggle="modal" data-bs-target="#rejectModal{{ o.id }}" title="Rejeter">
                                                 <i class="fas fa-times"></i>
                                             </button>
                                         </div>
                                     {% else %}
-                                        <span class="text-muted small" style="font-size: 0.75rem;">
-                                            Traité le {{ o.validated_at.strftime('%d/%m/%Y') if o.validated_at else '-' }}
+                                        <span class="badge bg-light text-secondary border px-2 py-1 text-nowrap" style="font-size: 0.75rem;">
+                                            <i class="fas fa-check-circle text-success me-1"></i>Traité le {{ o.validated_at.strftime('%d/%m/%Y') if o.validated_at else '-' }}
                                         </span>
                                     {% endif %}
                                 </td>
