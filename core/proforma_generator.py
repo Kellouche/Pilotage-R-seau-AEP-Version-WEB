@@ -334,3 +334,160 @@ def generate_proforma_pdf(
     doc.build(story)
     return buffer.getvalue()
 
+
+
+def generate_purchase_order_pdf(order) -> bytes:
+    """
+    Génère un document PDF officiel attestant du Bon de Commande / Engagement Budgétaire
+    pour une organisation abonnée (utilisé pour prévisualisation et archivage).
+    """
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=1.5 * cm,
+        rightMargin=1.5 * cm,
+        topMargin=1.5 * cm,
+        bottomMargin=1.5 * cm,
+    )
+
+    styles = getSampleStyleSheet()
+
+    bold_style = ParagraphStyle(
+        'POBoldText',
+        parent=styles['Normal'],
+        fontSize=9,
+        fontName='Helvetica-Bold',
+        textColor=colors.HexColor('#1e293b'),
+    )
+    normal_style = ParagraphStyle(
+        'PONormalText',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#334155'),
+        leading=13,
+    )
+    title_style = ParagraphStyle(
+        'POTitle',
+        parent=styles['Normal'],
+        fontSize=14,
+        fontName='Helvetica-Bold',
+        textColor=colors.HexColor('#0f172a'),
+        alignment=1,
+        spaceAfter=15,
+    )
+
+    story = []
+
+    order_ref = getattr(order, 'order_ref', 'BC-OFFICIEL')
+    entity_name = getattr(order, 'entity_name', 'Client HydroPilot')
+    contact_name = getattr(order, 'contact_name', '') or 'Direction Technique'
+    contact_email = getattr(order, 'contact_email', '') or 'contact@client.dz'
+    target_plan = getattr(order, 'target_plan', 'bet').upper()
+    duration_months = getattr(order, 'duration_months', 12)
+    amount_dzd = float(getattr(order, 'amount_dzd', 0.0) or 0.0)
+    created_at = getattr(order, 'created_at', datetime.now())
+    created_str = created_at.strftime('%d/%m/%Y') if hasattr(created_at, 'strftime') else str(created_at)
+    status_str = getattr(order, 'status', 'approved').upper()
+    token = getattr(order, 'license_token', None)
+
+    # 1. En-tête officiel
+    header_data = [
+        [
+            Paragraph(
+                "<b>RÉPUBLIQUE ALGÉRIENNE DÉMOCRATIQUE ET POPULAIRE</b><br/>"
+                "<b>ÉTABLISSEMENT CONTRACTANT / SOUSCRIPTEUR</b><br/>"
+                f"<b>{entity_name}</b><br/>"
+                f"Contact responsable : {contact_name} ({contact_email})",
+                normal_style
+            ),
+            Paragraph(
+                f"<b>BON DE COMMANDE ADMINISTRATIF</b><br/>"
+                f"Réf. Engagement : <font color='#0284c7'><b>{order_ref}</b></font><br/>"
+                f"Date d'émission : <b>{created_str}</b><br/>"
+                f"Statut d'instruction : <b>{status_str}</b>",
+                normal_style
+            )
+        ]
+    ]
+    t_header = Table(header_data, colWidths=[10 * cm, 8 * cm])
+    t_header.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+    ]))
+    story.append(t_header)
+    story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#0284c7'), spaceAfter=14))
+
+    # 2. Titre central
+    story.append(Paragraph(f"ENGAGEMENT DE COMMANDE — LICENCE HYDROPILOT SAAS", title_style))
+
+    # 3. Tableau des prestations
+    table_data = [
+        [
+            Paragraph("<b>Désignation de la Souscription</b>", bold_style),
+            Paragraph("<b>Formule</b>", bold_style),
+            Paragraph("<b>Période</b>", bold_style),
+            Paragraph("<b>Montant TTC</b>", bold_style),
+        ],
+        [
+            Paragraph(
+                f"Abonnement SaaS HydroPilot Réseau AEP<br/>"
+                f"<font size='8' color='#64748b'>Calculs hydrauliques, conformité DRE, simulations illimitées.</font>",
+                normal_style
+            ),
+            Paragraph(f"<b>{target_plan}</b>", normal_style),
+            Paragraph(f"<b>{duration_months} mois</b>", normal_style),
+            Paragraph(f"<b>{amount_dzd:,.0f} DA</b>".replace(',', ' '), bold_style),
+        ]
+    ]
+    main_table = Table(table_data, colWidths=[9 * cm, 3 * cm, 3 * cm, 3 * cm])
+    main_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f1f5f9')),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    story.append(main_table)
+    story.append(Spacer(1, 14))
+
+    # 4. Montant en toutes lettres
+    montant_lettres = amount_to_french_words(amount_dzd)
+    story.append(Paragraph(f"Montant total engagé : <b>{montant_lettres}</b> ({amount_dzd:,.0f} DA).", normal_style))
+    story.append(Spacer(1, 14))
+
+    # 5. Clé d'activation si existante
+    if token:
+        token_data = [[
+            Paragraph(f"<b>CLÉ OFFICIELLE D'ACTIVATION ATTRIBUÉE :</b><br/><font size='10' face='Courier-Bold' color='#0f766e'>{token}</font>", normal_style)
+        ]]
+        t_token = Table(token_data, colWidths=[18 * cm])
+        t_token.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f0fdf4')),
+            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#16a34a')),
+            ('TOPPADDING', (0, 0), (-1, -1), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+            ('LEFTPADDING', (0, 0), (-1, -1), 10),
+        ]))
+        story.append(t_token)
+        story.append(Spacer(1, 14))
+
+    # 6. Cachet et visa
+    visa_data = [
+        [
+            Paragraph("<b>Visa de l'Ordonnateur / Client</b><br/><br/><br/><i>Cachet et signature autorisée</i>", normal_style),
+            Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><br/><i>Conforme pour exécution et déploiement</i>", normal_style)
+        ]
+    ]
+    t_visa = Table(visa_data, colWidths=[9 * cm, 9 * cm])
+    t_visa.setStyle(TableStyle([
+        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f8fafc')),
+        ('TOPPADDING', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 16),
+        ('LEFTPADDING', (0, 0), (-1, -1), 10),
+    ]))
+    story.append(t_visa)
+
+    doc.build(story)
+    return buffer.getvalue()

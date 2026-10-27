@@ -93,7 +93,7 @@ def test_simplified_purchase_order_submission(client, test_user_and_org):
         "order_ref": ref,
         "target_plan": "bet",
         "duration_months": "12",
-        "document": (io.BytesIO(b"Fake scanned PO PDF content"), "bon_de_commande.pdf"),
+        "document": (io.BytesIO(b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 595 842]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000052 00000 n\n00000000101 00000 n\ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n178\n%%EOF\n"), "bon_de_commande.pdf"),
     }, follow_redirects=True)
 
     assert resp.status_code == 200

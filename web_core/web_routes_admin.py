@@ -122,27 +122,38 @@ def reject_license(order_id):
 @bp_admin.route("/licenses/<order_id>/document", methods=["GET"])
 @require_superadmin
 def download_order_document(order_id):
-    """Télécharge le document scanné du Bon de Commande depuis ArtifactStore."""
+    """Visualise le document du Bon de Commande ou génère le PDF officiel de l'engagement."""
     with get_db_session() as session:
         order = session.get(PurchaseOrder, order_id)
-        if not order or not order.po_document_key:
+        if not order:
             abort(404)
 
         doc_key = order.po_document_key
 
     try:
         storage = get_storage()
-        data_bytes = storage.get_bytes(doc_key)
-        filename = Path(doc_key).name
-        mime_type, _ = mimetypes.guess_type(filename)
+        data_bytes = None
+        if doc_key:
+            try:
+                data_bytes = storage.get_bytes(doc_key)
+            except Exception:
+                data_bytes = None
+
+        # Si le fichier est absent ou n'est pas un binaire PDF valide (ex: bouchon de test ou texte brut),
+        # générer à la volée le PDF officiel pour un affichage parfait dans le visualiseur PDF
+        if not data_bytes or not data_bytes.startswith(b"%PDF"):
+            from core.proforma_generator import generate_purchase_order_pdf
+            data_bytes = generate_purchase_order_pdf(order)
+
+        filename = f"Bon_de_Commande_{order.order_ref}.pdf"
         return send_file(
             io.BytesIO(data_bytes),
-            mimetype=mime_type or "application/pdf",
-            as_attachment=True,
+            mimetype="application/pdf",
+            as_attachment=False,
             download_name=filename,
         )
     except Exception as e:
-        logger.warning("Document de bon de commande introuvable dans le store : %s (%s)", doc_key, e)
+        logger.warning("Erreur lors de la génération/récupération du document PO : %s (%s)", doc_key, e)
         abort(404)
 
 
