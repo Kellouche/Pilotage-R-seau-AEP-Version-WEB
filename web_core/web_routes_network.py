@@ -4,12 +4,17 @@ Routes Flask pour l'accès aux données réseau (INP) et chemins critiques (Blue
 Utilise core.inp_parser pour le parsing des fichiers INP.
 """
 
+import logging
 from pathlib import Path
 from flask import Blueprint, jsonify
 
 from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
+from core.auth_decorators import resolve_actor
+from core.project_manager_saas import get_project_manager_saas
+
+logger = logging.getLogger(__name__)
 
 bp_network = Blueprint('network', __name__)
 
@@ -18,7 +23,36 @@ bp_network = Blueprint('network', __name__)
 def get_network_data(project_id):
     """Parser le fichier INP et retourner les données du réseau pour la carte."""
     try:
+        actor, org, role = resolve_actor()
         inp_path = find_inp_file(project_id)
+
+        # Si pas trouvé en filesystem et org présente, essayer ArtifactStore
+        temp_inp_path = None
+        if not inp_path and org:
+            project_manager = get_project_manager_saas()
+            try:
+                # Chercher le fichier INP dans ArtifactStore
+                artifact_keys = project_manager.list_project_artifacts(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    prefix="data/",
+                )
+                inp_keys = [k for k in artifact_keys if k.endswith('.inp')]
+                if inp_keys:
+                    # Télécharger temporairement pour parsing
+                    import tempfile
+                    inp_bytes = project_manager.get_project_artifact(
+                        org_id=str(org.id),
+                        project_id=project_id,
+                        artifact_path=inp_keys[0],
+                    )
+                    with tempfile.NamedTemporaryFile(mode='wb', suffix='.inp', delete=False) as tmp:
+                        tmp.write(inp_bytes)
+                        temp_inp_path = Path(tmp.name)
+                        inp_path = temp_inp_path
+            except Exception as e:
+                logger.warning(f"Récupération INP depuis ArtifactStore échouée: {e}")
+
         if not inp_path:
             return jsonify({'error': 'Fichier INP non trouvé'}), 404
 
@@ -34,6 +68,13 @@ def get_network_data(project_id):
         normalize_coordinates(nodes, coordinates)
         stats = get_network_stats(nodes, links)
 
+        # Nettoyer le fichier temporaire si créé
+        if temp_inp_path and temp_inp_path.exists():
+            try:
+                temp_inp_path.unlink()
+            except Exception:
+                pass
+
         return jsonify({
             'success': True,
             'nodes': nodes,
@@ -43,6 +84,12 @@ def get_network_data(project_id):
         })
 
     except Exception as e:
+        # Nettoyer le fichier temporaire en cas d'erreur
+        if 'temp_inp_path' in locals() and temp_inp_path and temp_inp_path.exists():
+            try:
+                temp_inp_path.unlink()
+            except Exception:
+                pass
         return jsonify({'error': f'Erreur parsing INP: {str(e)}'}), 500
 
 
@@ -77,6 +124,24 @@ def get_critical_paths_list(project_id):
 def get_simulation_results(project_id):
     """Retourne les résultats de simulation pour les graphiques de dispersion."""
     try:
+        actor, org, role = resolve_actor()
+
+        # Essayer ArtifactStore si organisation présente
+        if org:
+            from core.results_manager_saas import get_results_manager_saas
+            results_manager = get_results_manager_saas()
+            try:
+                results = results_manager.load_results(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    load_export=False,
+                )
+                return jsonify({'success': True, 'simulation': results.get('simulation', {})})
+            except ResultsNotFoundError:
+                # Fallback vers filesystem local
+                pass
+
+        # Fallback rétro-compatible filesystem
         project_path = Path(f'projects/{project_id}')
         try:
             results = load_results(project_path, load_export=False)

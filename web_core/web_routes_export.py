@@ -11,6 +11,12 @@ from pathlib import Path
 from flask import Blueprint, jsonify, request, Response
 
 from core.results_manager import load_results, ResultsNotFoundError, RESULTS_CORE_FILE
+from core.auth_decorators import resolve_actor
+from core.results_manager_saas import get_results_manager_saas
+from core.project_manager_saas import get_project_manager_saas
+from core.database import get_db_session
+from core.models import Project
+from sqlalchemy import select
 
 bp_export = Blueprint('export', __name__)
 
@@ -127,16 +133,37 @@ def export_csv_data(project_id):
         if not file_path:
             return jsonify({'success': False, 'error': 'Chemin requis'}), 400
 
-        project_path = Path(f'projects/{project_id}')
-        results_file = project_path / RESULTS_CORE_FILE
-        trace_file = project_path / 'graphiques_300_dpi' / 'graph_trace.json'
+        actor, org, role = resolve_actor()
+        target_org_id = str(org.id) if org and getattr(org, 'id', None) else None
+        if not target_org_id:
+            try:
+                with get_db_session() as session:
+                    proj = session.execute(
+                        select(Project).where((Project.slug == project_id) | (Project.id == project_id))
+                    ).scalar_one_or_none()
+                    if proj and proj.org_id:
+                        target_org_id = str(proj.org_id)
+            except Exception:
+                pass
 
-        if not results_file.exists():
-            results_file = project_path / 'results.json'
+        results = None
+        if target_org_id:
+            try:
+                res_mgr = get_results_manager_saas()
+                results = res_mgr.load_results(target_org_id, project_id, load_export=True)
+            except Exception:
+                results = None
+
+        project_path = Path(f'projects/{project_id}')
+        if not results:
+            results_file = project_path / RESULTS_CORE_FILE
             if not results_file.exists():
-                return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
-        
-        results = load_results(project_path, load_export=True)
+                results_file = project_path / 'results.json'
+                if not results_file.exists():
+                    return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
+            results = load_results(project_path, load_export=True)
+
+        trace_file = project_path / 'graphiques_300_dpi' / 'graph_trace.json'
         sim = results.get('simulation', {})
         analysis = results.get('analysis', {})
         filename_only = Path(file_path).name

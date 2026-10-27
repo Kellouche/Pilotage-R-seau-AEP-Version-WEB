@@ -8,37 +8,93 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, render_template, request
 
+from core.auth_decorators import require_auth, resolve_actor
+from core.database import get_db_session
+from core.models import Project
+from sqlalchemy import select
+
 bp_simulation = Blueprint('simulation', __name__)
 
 
 @bp_simulation.route('/simulation')
+@require_auth
 def simulation_select():
-    """Page de sélection de projet pour la simulation."""
+    """Page de sélection de projet pour la simulation (filtrée par organisation)."""
+    actor, org, role = resolve_actor()
     projects = []
-    projects_dir = 'projects'
-    if os.path.exists(projects_dir):
-        for name in os.listdir(projects_dir):
-            project_path = os.path.join(projects_dir, name)
-            if os.path.isdir(project_path):
-                results_file = os.path.join(project_path, 'results.json')
-                data_dir = os.path.join(project_path, 'data')
-                inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
+
+    if org:
+        # Récupérer les projets depuis la base multi-tenant
+        with get_db_session() as session:
+            db_projects = session.execute(
+                select(Project).where(Project.org_id == org.id).order_by(Project.created_at.desc())
+            ).scalars().all()
+
+            for p in db_projects:
+                project_id = p.slug or p.id
+                project_path = f'projects/{project_id}'
+                has_results = False
+                inp_file = None
+
+                # Vérifier le filesystem pour compatibilité
+                if os.path.exists(project_path):
+                    results_file = os.path.join(project_path, 'results.json')
+                    data_dir = os.path.join(project_path, 'data')
+                    inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
+                    has_results = os.path.exists(results_file)
+                    inp_file = inp_files[0] if inp_files else None
+
                 projects.append({
-                    'name': name,
-                    'date': os.path.getmtime(project_path) if os.path.exists(project_path) else 0,
-                    'has_results': os.path.exists(results_file),
-                    'inp_file': inp_files[0] if inp_files else None
+                    'name': p.name,
+                    'id': project_id,
+                    'date': p.created_at.timestamp() if p.created_at else 0,
+                    'has_results': has_results,
+                    'inp_file': inp_file
                 })
+    else:
+        # Fallback pour développement local non partitionné
+        projects_dir = 'projects'
+        if os.path.exists(projects_dir):
+            for name in os.listdir(projects_dir):
+                project_path = os.path.join(projects_dir, name)
+                if os.path.isdir(project_path):
+                    results_file = os.path.join(project_path, 'results.json')
+                    data_dir = os.path.join(project_path, 'data')
+                    inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
+                    projects.append({
+                        'name': name,
+                        'id': name,
+                        'date': os.path.getmtime(project_path) if os.path.exists(project_path) else 0,
+                        'has_results': os.path.exists(results_file),
+                        'inp_file': inp_files[0] if inp_files else None
+                    })
+
     projects.sort(key=lambda x: x['date'], reverse=True)
     return render_template('simulation_select.html', projects=projects)
 
 
 @bp_simulation.route('/simulation/<project_id>')
+@require_auth
 def simulation(project_id):
     """Page de configuration de simulation EPANET."""
-    project_path = f'projects/{project_id}'
-    if not os.path.exists(project_path):
-        return "Projet non trouvé", 404
+    from core.auth_decorators import require_project_access
+    return require_project_access(min_role="viewer")(simulation_impl)(project_id)
+
+
+def simulation_impl(project_id):
+    """Implémentation de la page de configuration de simulation."""
+    actor, org, role = resolve_actor()
+
+    # Vérifier que le projet appartient à l'organisation
+    with get_db_session() as session:
+        project = session.execute(
+            select(Project).where(
+                (Project.slug == project_id) | (Project.id == project_id)
+            )
+        ).scalar_one_or_none()
+
+        if not project or (org and project.org_id != org.id):
+            return "Projet non trouvé", 404
 
     from core.simulation_profiles import PROFILE_PRESETS
 
@@ -50,63 +106,86 @@ def simulation(project_id):
 
 
 @bp_simulation.route('/run_web_simulation', methods=['POST'])
+@require_auth
 def run_web_simulation():
-    """Exécute la simulation web complète avec pipeline desktop."""
+    """Exécute la simulation web via le système de jobs asynchrones."""
     try:
         data = request.get_json()
         project_id = data.get('project_id')
         scenario = data.get('scenario', 'normal')
         config_overrides = data.get('config_overrides', {})
 
+        actor, org, role = resolve_actor()
+
+        # Vérifier que le projet appartient à l'organisation
+        with get_db_session() as session:
+            project = session.execute(
+                select(Project).where(
+                    (Project.slug == project_id) | (Project.id == project_id)
+                )
+            ).scalar_one_or_none()
+
+            if not project or (org and project.org_id != org.id):
+                return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+
+        # Vérifier les droits (engineer minimum pour lancer une simulation)
+        from core.auth_decorators import has_sufficient_role
+        if not has_sufficient_role(role, "engineer"):
+            return jsonify({'success': False, 'error': 'Droits insuffisants'}), 403
+
+        # Trouver le fichier INP
         project_path = f'projects/{project_id}'
-        if not os.path.exists(project_path):
-            return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+        inp_path = None
+        if os.path.exists(project_path):
+            data_dir = os.path.join(project_path, 'data')
+            if os.path.exists(data_dir):
+                inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
+                if inp_files:
+                    inp_path = os.path.join(data_dir, inp_files[0])
 
-        inp_path = f'{project_path}/data/{os.listdir(f"{project_path}/data")[0]}'
+        if not inp_path:
+            return jsonify({'success': False, 'error': 'Fichier INP non trouvé'}), 404
 
-        network_stats = {"nodes": 0, "links": 0}
+        # Créer un job asynchrone au lieu d'exécuter synchronously
+        from core.jobs import create_job
+        from core.tasks import execute_simulation_task
+
+        with get_db_session() as session:
+            job = create_job(
+                session=session,
+                org_id=str(org.id) if org else None,
+                project_id=project_id,
+                job_type="simulation",
+                payload={
+                    "scenario": scenario,
+                    "config_overrides": config_overrides,
+                    "inp_path": inp_path,
+                }
+            )
+
+        # Lancer le task asynchrone (en dev, exécute synchronously pour simplifier)
+        # En production, utiliser Celery/RQ
         try:
-            from core.epanet_interface import charger_reseau
-            wn = charger_reseau(inp_path)
-            from core.network_inventory import collect_components
-            components = collect_components(wn)
-            network_stats = {
-                "nodes": len(components.get("nodes", {}).get("all", [])),
-                "links": len(components.get("links", {}).get("all", [])),
-            }
-        except Exception:
-            pass
-        
-        decision_support = "indicatif"
-        try:
-            from core.decision_readiness import evaluate_data_readiness
-            readiness = evaluate_data_readiness(project_id)
-            decision_support = "décisionnel" if readiness.get("status") != "indicatif_uniquement" else "indicatif"
-        except Exception:
-            pass
-
-        from core.whatsapp_notifier import notify_simulation_start
-        notify_simulation_start(
-            project_name=project_id,
-            project_id=project_id,
-            scenario=scenario,
-            decision_support=decision_support,
-            network_stats=network_stats,
-        )
-
-        from web_core.web_simulation_pipeline import run_web_simulation as run_pipeline
-
-        results = run_pipeline(
-            project_id=project_id,
-            inp_path=inp_path,
-            scenario=scenario,
-            config_overrides=config_overrides
-        )
+            execute_simulation_task(
+                job_id=job.id,
+                project_id=project_id,
+                inp_path=inp_path,
+                scenario=scenario,
+                config_overrides=config_overrides,
+            )
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return jsonify({
+                'success': False,
+                'error': f'Erreur de simulation: {str(e)}'
+            }), 500
 
         return jsonify({
             'success': True,
-            'message': f'Simulation web {scenario} terminée avec succès',
-            'results': results
+            'message': f'Simulation lancée (job_id: {job.id})',
+            'job_id': job.id,
+            'status': job.status
         })
 
     except Exception as e:

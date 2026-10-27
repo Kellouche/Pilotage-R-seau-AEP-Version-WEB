@@ -156,6 +156,7 @@
                         HydroPilot SaaS transforme vos fichiers de modélisation EPANET (<code>.inp</code>) en tableaux de bord décisionnels,
                         en audits réglementaires de pression et en stratégies d'économie d'énergie pour stations de pompage.
                     </p>
+                    {% if not current_user.is_authenticated %}
                     <div class="d-flex justify-content-center gap-3">
                         <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-4 fw-semibold text-primary shadow-sm">
                             <i class="fas fa-user-plus me-2"></i> Créer un compte gratuit
@@ -164,6 +165,13 @@
                             <i class="fas fa-sign-in-alt me-2"></i> Connexion
                         </a>
                     </div>
+                    {% else %}
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="/projects" class="btn btn-light btn-lg px-4 fw-semibold text-primary shadow-sm">
+                            <i class="fas fa-folder me-2"></i> Mes Projets
+                        </a>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -228,7 +236,7 @@
     </section>
 
     <!-- Section 2 : Grille Tarifaire Métier en Dinars Algériens (DA) -->
-    <section class="container mb-5">
+    <section id="tarifs" class="container mb-5">
         <div class="text-center mb-4">
             <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-1 rounded-pill fw-bold text-uppercase mb-2">
                 Offres Métier & Tarifs Locaux (Dinar Algérien — DA)
@@ -265,9 +273,15 @@
                             <li class="text-muted"><i class="fas fa-times text-danger"></i> <span>Alertes WhatsApp astreinte (Inactif)</span></li>
                         </ul>
                     </div>
+                    {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='education') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
                         Créer Espace Académique
                     </a>
+                    {% else %}
+                    <a href="/projects" class="btn btn-outline-secondary w-100 fw-semibold py-2">
+                        Voir Mes Projets
+                    </a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -299,9 +313,15 @@
                             <li class="text-muted"><i class="fas fa-times text-secondary"></i> <span>Alertes WhatsApp astreinte (Réservé Exploitant)</span></li>
                         </ul>
                     </div>
+                    {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='bet') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
                         Souscrire Offre Bureau d'Études
                     </a>
+                    {% else %}
+                    <a href="/projects" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
+                        Voir Mes Projets
+                    </a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -330,13 +350,29 @@
                             <li><i class="fas fa-check text-success"></i> <span>Accompagnement, formation sur site & calage de modèle</span></li>
                         </ul>
                     </div>
+                    {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
                         Contacter pour Convention Régie
                     </a>
+                    {% else %}
+                    <a href="/projects" class="btn btn-outline-dark w-100 fw-semibold py-2">
+                        Voir Mes Projets
+                    </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </section>
+
+    <script>
+        // Scroll automatique vers la section tarification au chargement
+        document.addEventListener('DOMContentLoaded', function() {
+            const tarifsSection = document.getElementById('tarifs');
+            if (tarifsSection) {
+                tarifsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    </script>
 
     <!-- Section 3 : Modalités de Règlement Spécifiques au Marché Local -->
     <section class="container mb-5">

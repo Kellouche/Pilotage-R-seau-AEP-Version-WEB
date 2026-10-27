@@ -6,13 +6,19 @@ Routes Flask pour la gestion des projets HydroPilot (Blueprint).
 from datetime import datetime
 from pathlib import Path
 import json
+import logging
 import os
 import shutil
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 
+logger = logging.getLogger(__name__)
+
 from core.project_manager import create_project
 from core.results_manager import load_results, ResultsNotFoundError
+from core.project_manager_saas import get_project_manager_saas
+from core.results_manager_saas import get_results_manager_saas
+from core.auth_decorators import require_auth
 
 bp_projects = Blueprint('projects', __name__)
 
@@ -70,34 +76,67 @@ def upload_file():
             if not allowed_proj:
                 return jsonify({'error': err_proj, 'quota_exceeded': 'max_projects'}), 403
 
-        project_dir = create_project(raw_project_name, temp_path)
-        project_id = project_dir.name
+        # Utiliser le gestionnaire SaaS avec ArtifactStore
+        project_manager = get_project_manager_saas()
+        # Générer un slug sécurisé à partir du nom du projet
+        from core.project_manager import _safe_project_name
+        project_id = _safe_project_name(raw_project_name)
 
-        # Enregistrement multi-tenant dans la base de données
-        with get_db_session() as session:
-            target_org_id = org.id if org else None
-            if not target_org_id:
+        # Créer le projet avec ArtifactStore
+        target_org_id = org.id if org else None
+        if not target_org_id:
+            with get_db_session() as session:
                 default_org = session.execute(select(Organization).limit(1)).scalar_one_or_none()
                 if default_org:
                     target_org_id = default_org.id
 
-            if target_org_id:
+        if target_org_id:
+            # Vérifier si le projet existe déjà
+            with get_db_session() as session:
                 existing = session.execute(
                     select(Project).where((Project.id == project_id) | (Project.slug == project_id))
                 ).scalar_one_or_none()
-                if not existing:
-                    db_proj = Project(
-                        id=project_id,
-                        name=raw_project_name,
-                        slug=project_id,
-                        org_id=target_org_id,
-                        created_by_id=getattr(actor, 'id', None) if actor else None,
-                        source_inp_key=clean_filename,
-                        nodes_count=len(nodes) if 'nodes' in locals() else 0,
-                        pipes_count=len(links) if 'links' in locals() else 0,
-                    )
-                    session.add(db_proj)
-                    session.commit()
+                if existing:
+                    return jsonify({'error': 'Un projet avec cet identifiant existe déjà'}), 409
+
+            # Créer dans ArtifactStore
+            try:
+                project_manager.create_project(
+                    org_id=str(target_org_id),
+                    project_id=project_id,
+                    project_name=raw_project_name,
+                    inp_source_path=Path(temp_path),
+                    nodes_count=len(nodes) if 'nodes' in locals() else 0,
+                    pipes_count=len(links) if 'links' in locals() else 0,
+                )
+            except Exception as e:
+                return jsonify({'error': f'Erreur lors de la création du projet: {str(e)}'}), 500
+
+            # Double écriture temporaire pour rétro-compatibilité (Phase 1)
+            # À supprimer une fois toutes les routes migrées vers ArtifactStore
+            try:
+                project_dir = create_project(raw_project_name, temp_path)
+            except Exception as e:
+                logger.warning(f"Double écriture filesystem échouée (non bloquant): {e}")
+
+            # Enregistrrement en base de données
+            with get_db_session() as session:
+                db_proj = Project(
+                    id=project_id,
+                    name=raw_project_name,
+                    slug=project_id,
+                    org_id=target_org_id,
+                    created_by_id=getattr(actor, 'id', None) if actor else None,
+                    source_inp_key=f"{target_org_id}/{project_id}/data/{clean_filename}",
+                    nodes_count=len(nodes) if 'nodes' in locals() else 0,
+                    pipes_count=len(links) if 'links' in locals() else 0,
+                )
+                session.add(db_proj)
+                session.commit()
+        else:
+            # Fallback rétro-compatible pour développement local
+            project_dir = create_project(raw_project_name, temp_path)
+            project_id = project_dir.name
 
         return jsonify({
             'success': True,
@@ -131,19 +170,32 @@ def _fetch_projects_for_actor():
                 select(Project).where(Project.org_id == org.id).order_by(Project.created_at.desc())
             ).scalars().all()
 
+            results_manager = get_results_manager_saas()
+
             for p in db_projects:
                 project_id = p.slug or p.id
-                project_path = os.path.join(projects_dir, project_id)
                 status = getattr(p, 'status', 'NEW') or 'NEW'
                 date = p.created_at.strftime('%Y-%m-%d %H:%M:%S') if p.created_at else ''
 
-                if os.path.exists(project_path):
-                    try:
-                        results = load_results(Path(project_path), load_export=False)
-                        status = results.get('summary', {}).get('overall_status', status)
-                        date = results.get('project_info', {}).get('timestamp', date)
-                    except ResultsNotFoundError:
-                        pass
+                # Essayer de charger les résultats depuis ArtifactStore
+                try:
+                    results = results_manager.load_results(
+                        org_id=str(org.id),
+                        project_id=project_id,
+                        load_export=False,
+                    )
+                    status = results.get('summary', {}).get('overall_status', status)
+                    date = results.get('project_info', {}).get('timestamp', date)
+                except ResultsNotFoundError:
+                    # Fallback: essayer le filesystem local
+                    project_path = os.path.join(projects_dir, project_id)
+                    if os.path.exists(project_path):
+                        try:
+                            results = load_results(Path(project_path), load_export=False)
+                            status = results.get('summary', {}).get('overall_status', status)
+                            date = results.get('project_info', {}).get('timestamp', date)
+                        except ResultsNotFoundError:
+                            pass
 
                 projects.append({
                     'id': project_id,
@@ -188,30 +240,57 @@ def _fetch_projects_for_actor():
 def delete_project(project_id):
     """Supprime un projet et tous ses fichiers."""
     try:
-        project_path = f'projects/{project_id}'
-
-        if not os.path.exists(project_path):
-            return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+        actor, org, role = resolve_actor()
 
         # Libérer les handles de fichiers EPANET / epyt ouverts
         import gc
         gc.collect()
 
-        def _remove_readonly(func, path, excinfo):
-            import time
-            time.sleep(0.05)
-            try:
-                os.chmod(path, 0o777)
-                func(path)
-            except Exception:
-                pass
+        # Suppression depuis ArtifactStore si organisation présente
+        if org:
+            project_manager = get_project_manager_saas()
+            deleted = project_manager.delete_project(org_id=str(org.id), project_id=project_id)
 
-        try:
-            shutil.rmtree(project_path, onexc=_remove_readonly)
-        except TypeError:
-            shutil.rmtree(project_path, onerror=_remove_readonly)
-        except Exception:
-            shutil.rmtree(project_path, ignore_errors=True)
+            if not deleted:
+                # Fallback: essayer de supprimer depuis le filesystem local
+                project_path = f'projects/{project_id}'
+                if os.path.exists(project_path):
+                    def _remove_readonly(func, path, excinfo):
+                        import time
+                        time.sleep(0.05)
+                        try:
+                            os.chmod(path, 0o777)
+                            func(path)
+                        except Exception:
+                            pass
+
+                    try:
+                        shutil.rmtree(project_path, onexc=_remove_readonly)
+                    except TypeError:
+                        shutil.rmtree(project_path, onerror=_remove_readonly)
+                    except Exception:
+                        shutil.rmtree(project_path, ignore_errors=True)
+        else:
+            # Fallback rétro-compatible pour développement local
+            project_path = f'projects/{project_id}'
+            if not os.path.exists(project_path):
+                return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+
+            def _remove_readonly(func, path, excinfo):
+                import time
+                time.sleep(0.05)
+                try:
+                    os.chmod(path, 0o777)
+                    func(path)
+                except Exception:
+                    pass
+
+            try:
+                shutil.rmtree(project_path, onexc=_remove_readonly)
+            except TypeError:
+                shutil.rmtree(project_path, onerror=_remove_readonly)
+            except Exception:
+                shutil.rmtree(project_path, ignore_errors=True)
 
         # Suppression cohérente en base de données
         with get_db_session() as session:
@@ -233,6 +312,7 @@ def delete_project(project_id):
 
 
 @bp_projects.route('/projects')
+@require_auth
 def list_projects():
     """Liste tous les projets analysés pour l'organisation active."""
     projects, org, role = _fetch_projects_for_actor()
@@ -250,11 +330,28 @@ def projects_list():
 @require_project_access(min_role="viewer")
 def load_project(project_id):
     """Charge un projet existant."""
-    project_path = f'projects/{project_id}'
-    if not os.path.exists(project_path):
-        return jsonify({'error': 'Projet non trouvé'}), 404
+    actor, org, role = resolve_actor()
 
     try:
+        # Essayer ArtifactStore si organisation présente
+        if org:
+            results_manager = get_results_manager_saas()
+            try:
+                results = results_manager.load_results(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    load_export=True,
+                )
+                return jsonify({'success': True, 'results': results})
+            except ResultsNotFoundError:
+                # Fallback vers filesystem local
+                pass
+
+        # Fallback rétro-compatible filesystem
+        project_path = f'projects/{project_id}'
+        if not os.path.exists(project_path):
+            return jsonify({'error': 'Projet non trouvé'}), 404
+
         results = load_results(Path(project_path), load_export=True)
         return jsonify({'success': True, 'results': results})
     except Exception as e:
@@ -266,8 +363,24 @@ def load_project(project_id):
 def get_project_results(project_id):
     """Retourne les résultats complets d'un projet."""
     try:
-        project_path = Path(f'projects/{project_id}')
+        actor, org, role = resolve_actor()
 
+        # Essayer ArtifactStore si organisation présente
+        if org:
+            results_manager = get_results_manager_saas()
+            try:
+                results = results_manager.load_results(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    load_export=True,
+                )
+                return jsonify(results)
+            except ResultsNotFoundError:
+                # Fallback vers filesystem local
+                pass
+
+        # Fallback rétro-compatible filesystem
+        project_path = Path(f'projects/{project_id}')
         try:
             results = load_results(project_path, load_export=True)
         except ResultsNotFoundError:
@@ -284,10 +397,8 @@ def get_project_results(project_id):
 def save_scenario(project_id):
     """Sauvegarde un scénario de simulation."""
     try:
+        actor, org, role = resolve_actor()
         data = request.get_json()
-
-        scenarios_dir = f'projects/{project_id}/scenarios'
-        os.makedirs(scenarios_dir, exist_ok=True)
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         scenario_name = (
@@ -296,7 +407,6 @@ def save_scenario(project_id):
             .replace('/', '_')
             .replace('\\', '_')
         )
-        scenario_path = f'{scenarios_dir}/{scenario_name}.json'
 
         config_keys = [
             'pressureMin', 'pressureMax', 'velocityMin', 'velocityMax',
@@ -320,8 +430,33 @@ def save_scenario(project_id):
             'config': config,
         }
 
-        with open(scenario_path, 'w', encoding='utf-8') as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        # Stocker dans ArtifactStore si organisation présente
+        if org:
+            project_manager = get_project_manager_saas()
+            scenario_key = f"scenarios/{scenario_name}.json"
+            try:
+                project_manager.put_project_artifact(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    artifact_path=scenario_key,
+                    data=json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8"),
+                    content_type="application/json",
+                )
+            except Exception as e:
+                logger.warning(f"Stockage ArtifactStore échoué (fallback filesystem): {e}")
+                # Fallback vers filesystem
+                scenarios_dir = f'projects/{project_id}/scenarios'
+                os.makedirs(scenarios_dir, exist_ok=True)
+                scenario_path = f'{scenarios_dir}/{scenario_name}.json'
+                with open(scenario_path, 'w', encoding='utf-8') as f:
+                    json.dump(payload, f, indent=2, ensure_ascii=False)
+        else:
+            # Fallback rétro-compatible filesystem
+            scenarios_dir = f'projects/{project_id}/scenarios'
+            os.makedirs(scenarios_dir, exist_ok=True)
+            scenario_path = f'{scenarios_dir}/{scenario_name}.json'
+            with open(scenario_path, 'w', encoding='utf-8') as f:
+                json.dump(payload, f, indent=2, ensure_ascii=False)
 
         return jsonify({
             'success': True,
@@ -340,33 +475,71 @@ def save_scenario(project_id):
 def list_scenarios(project_id):
     """Liste tous les scénarios disponibles pour un projet."""
     try:
-        scenarios_dir = f'projects/{project_id}/scenarios'
-
-        if not os.path.exists(scenarios_dir):
-            return jsonify([])
-
+        actor, org, role = resolve_actor()
         scenarios = []
-        for file_path in os.listdir(scenarios_dir):
-            if file_path.endswith('.json'):
-                scenario_path = f'{scenarios_dir}/{file_path}'
-                with open(scenario_path, 'r', encoding='utf-8') as f:
-                    scenario_data = json.load(f)
-                    if isinstance(scenario_data, dict) and 'config' in scenario_data:
-                        scenario_name = str(scenario_data.get('name') or file_path[:-5])
-                        scenario_config = dict(scenario_data.get('config', {}) or {})
-                        scenario_desc = str(scenario_data.get('description', '') or '')
-                    else:
-                        scenario_name = file_path[:-5]
-                        scenario_config = dict(scenario_data or {})
-                        scenario_desc = str(scenario_data.get('description', '') if isinstance(scenario_data, dict) else '')
-                    scenarios.append({
-                        'name': scenario_name,
-                        'description': scenario_desc,
-                        'config': scenario_config,
-                        'created_at': os.path.getmtime(scenario_path)
-                    })
 
-        scenarios.sort(key=lambda x: x['created_at'], reverse=True)
+        # Essayer ArtifactStore si organisation présente
+        if org:
+            project_manager = get_project_manager_saas()
+            try:
+                scenario_keys = project_manager.list_project_artifacts(
+                    org_id=str(org.id),
+                    project_id=project_id,
+                    prefix="scenarios/",
+                )
+                for key in scenario_keys:
+                    if key.endswith('.json'):
+                        try:
+                            data_bytes = project_manager.get_project_artifact(
+                                org_id=str(org.id),
+                                project_id=project_id,
+                                artifact_path=key,
+                            )
+                            scenario_data = json.loads(data_bytes.decode("utf-8"))
+                            if isinstance(scenario_data, dict) and 'config' in scenario_data:
+                                scenario_name = str(scenario_data.get('name') or key[:-5])
+                                scenario_config = dict(scenario_data.get('config', {}) or {})
+                                scenario_desc = str(scenario_data.get('description', '') or '')
+                            else:
+                                scenario_name = key[:-5]
+                                scenario_config = dict(scenario_data or {})
+                                scenario_desc = str(scenario_data.get('description', '') if isinstance(scenario_data, dict) else '')
+                            scenarios.append({
+                                'name': scenario_name,
+                                'description': scenario_desc,
+                                'config': scenario_config,
+                                'created_at': scenario_data.get('created_at', datetime.now().isoformat())
+                            })
+                        except Exception as e:
+                            logger.warning(f"Erreur lecture scénario {key}: {e}")
+            except Exception as e:
+                logger.warning(f"Listing ArtifactStore échoué (fallback filesystem): {e}")
+
+        # Fallback vers filesystem local
+        if not scenarios:
+            scenarios_dir = f'projects/{project_id}/scenarios'
+            if os.path.exists(scenarios_dir):
+                for file_path in os.listdir(scenarios_dir):
+                    if file_path.endswith('.json'):
+                        scenario_path = f'{scenarios_dir}/{file_path}'
+                        with open(scenario_path, 'r', encoding='utf-8') as f:
+                            scenario_data = json.load(f)
+                            if isinstance(scenario_data, dict) and 'config' in scenario_data:
+                                scenario_name = str(scenario_data.get('name') or file_path[:-5])
+                                scenario_config = dict(scenario_data.get('config', {}) or {})
+                                scenario_desc = str(scenario_data.get('description', '') or '')
+                            else:
+                                scenario_name = file_path[:-5]
+                                scenario_config = dict(scenario_data or {})
+                                scenario_desc = str(scenario_data.get('description', '') if isinstance(scenario_data, dict) else '')
+                            scenarios.append({
+                                'name': scenario_name,
+                                'description': scenario_desc,
+                                'config': scenario_config,
+                                'created_at': os.path.getmtime(scenario_path)
+                            })
+
+        scenarios.sort(key=lambda x: str(x.get('created_at', '')), reverse=True)
 
         return jsonify(scenarios)
 

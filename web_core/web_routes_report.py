@@ -1,25 +1,65 @@
 from datetime import datetime
 from pathlib import Path
 import json
+import logging
 
 from flask import Blueprint, Response, current_app, jsonify, render_template, request, send_file, url_for
+from sqlalchemy import select
 
 from core.decision_intelligence import append_field_feedback
 from core.results_manager import load_results, ResultsNotFoundError
+from core.auth_decorators import resolve_actor
+from core.results_manager_saas import get_results_manager_saas
+from core.database import get_db_session
+from core.models import Project
+
+logger = logging.getLogger(__name__)
 
 bp_report = Blueprint('report', __name__)
 
 
+def _load_project_results(project_id: str, load_export: bool = False):
+    """Charge les résultats depuis ArtifactStore avec fallback sur le filesystem."""
+    actor, org, role = resolve_actor()
+    res_mgr = get_results_manager_saas()
+
+    target_org_id = str(org.id) if org and getattr(org, 'id', None) else None
+    if not target_org_id:
+        try:
+            with get_db_session() as session:
+                proj = session.execute(
+                    select(Project).where((Project.slug == project_id) | (Project.id == project_id))
+                ).scalar_one_or_none()
+                if proj and proj.org_id:
+                    target_org_id = str(proj.org_id)
+        except Exception:
+            pass
+
+    if target_org_id:
+        try:
+            return res_mgr.load_results(target_org_id, project_id, load_export=load_export)
+        except ResultsNotFoundError:
+            pass
+        except Exception as e:
+            logger.warning("Échec lecture ArtifactStore (%s/%s) : %s", target_org_id, project_id, e)
+
+    # Fallback filesystem
+    project_path = Path(f'projects/{project_id}')
+    if project_path.exists():
+        return load_results(project_path, load_export=load_export)
+
+    raise ResultsNotFoundError(f"Résultats introuvables pour {project_id}")
+
+
 @bp_report.route('/dashboard/<project_id>')
 def dashboard(project_id):
-    """Tableau de bord pour un projet analysé"""
-    project_path = f'projects/{project_id}'
-    if not Path(project_path).exists():
-        return 'Projet non trouvé', 404
-
+    """Tableau de bord pour un projet analysé (ArtifactStore avec fallback)."""
     try:
-        results = load_results(Path(project_path), load_export=False)
+        results = _load_project_results(project_id, load_export=False)
     except ResultsNotFoundError:
+        return render_template('dashboard.html', results={}, project_id=project_id)
+    except Exception as e:
+        logger.warning("Erreur dashboard projet %s: %s", project_id, e)
         return render_template('dashboard.html', results={}, project_id=project_id)
 
     return render_template('dashboard.html', results=results, project_id=project_id)
@@ -28,23 +68,21 @@ def dashboard(project_id):
 @bp_report.route('/project_dashboard/<project_id>')
 def project_dashboard(project_id):
     """Tableau de bord KPI avancé pour un projet."""
-    project_path = Path('projects') / project_id
-    if not project_path.exists():
-        return 'Projet non trouvé', 404
     return render_template('project_dashboard.html', project_id=project_id)
 
 
 @bp_report.route('/report/<project_id>')
 def report(project_id):
-    """Rapport unifié pour un projet"""
-    project_path = f'projects/{project_id}'
-    if not Path(project_path).exists():
-        return 'Projet non trouvé', 404
-
+    """Rapport unifié pour un projet (ArtifactStore avec fallback)."""
     try:
-        results = load_results(Path(project_path), load_export=False)
+        results = _load_project_results(project_id, load_export=False)
     except ResultsNotFoundError:
         results = {}
+    except Exception as e:
+        logger.warning("Erreur rapport projet %s: %s", project_id, e)
+        results = {}
+
+    project_path = f'projects/{project_id}'
 
     reports_dir = Path(project_path) / 'reports' / 'rapports'
     report_files = []
