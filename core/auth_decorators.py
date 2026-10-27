@@ -58,6 +58,10 @@ def resolve_actor() -> Tuple[Optional[Any], Optional[Organization], Optional[str
 
     # 2. Vérification session Flask-Login
     if current_user and current_user.is_authenticated:
+        # Cas exclusif : l'Opérateur Plateforme / SuperAdmin n'est rattaché à aucun locataire client
+        if getattr(current_user, "is_superadmin", False):
+            return current_user, None, "superadmin"
+
         # L'utilisateur connecté possède une ou plusieurs organisations
         with get_db_session() as session:
             user = session.get(User, current_user.get_id())

@@ -344,16 +344,20 @@ def profile_settings():
                 user.password_hash = hash_password(password)
 
             session.commit()
-            flash("Vos informations et le nom de votre organisation ont été mis à jour avec succès !", "success")
+            if getattr(user, "is_superadmin", False):
+                flash("Vos identifiants Super-Administrateur ont été mis à jour avec succès !", "success")
+            else:
+                flash("Vos informations et le nom de votre organisation ont été mis à jour avec succès !", "success")
             return redirect(url_for("auth.profile_settings"))
 
         # GET: afficher le template
-        trial_status = get_trial_status(current_org)
+        is_super = getattr(user, "is_superadmin", False)
+        trial_status = get_trial_status(current_org) if not is_super else {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 0}
         return render_template(
             "auth/profile.html",
             user=user,
-            org=current_org,
-            role=role,
+            org=current_org if not is_super else None,
+            role=role if not is_super else "superadmin",
             trial_status=trial_status
         )
 

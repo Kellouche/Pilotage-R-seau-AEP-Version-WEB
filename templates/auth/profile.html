@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mon Profil & Organisation — HydroPilot SaaS</title>
+    <title>{% if current_user.is_superadmin %}Mon Compte SuperAdmin — HydroPilot SaaS{% else %}Mon Profil & Organisation — HydroPilot SaaS{% endif %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
@@ -21,18 +21,32 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                    </li>
+                    {% if current_user.is_authenticated and current_user.is_superadmin %}
+                        <!-- Espace Opérateur SaaS / Éditeur Plateforme -->
+                        <li class="nav-item">
+                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_subscribers') }}">
+                                <i class="fas fa-building me-1 text-info"></i> Parc des Abonnés
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_licenses') }}">
+                                <i class="fas fa-file-invoice-dollar me-1 text-warning"></i> Bons de Commande & Licences
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                        </li>
+                    {% endif %}
                 </ul>
                 {% include "_navbar_user.html" %}
             </div>
@@ -44,13 +58,24 @@
         <div class="container">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h1 class="h4 mb-1"><i class="fas fa-user-cog me-2"></i>Mon Profil & Espace de Travail</h1>
-                    <p class="mb-0 text-white-50 small">Modifiez vos informations personnelles et le nom de votre organisation.</p>
+                    {% if current_user.is_superadmin %}
+                        <h1 class="h4 mb-1"><i class="fas fa-user-shield me-2 text-warning"></i>Mon Compte — Éditeur Plateforme</h1>
+                        <p class="mb-0 text-white-50 small">Gestion de vos identifiants d'accès au Back-Office HydroPilot SaaS.</p>
+                    {% else %}
+                        <h1 class="h4 mb-1"><i class="fas fa-user-cog me-2"></i>Mon Profil & Espace de Travail</h1>
+                        <p class="mb-0 text-white-50 small">Modifiez vos informations personnelles et le nom de votre organisation.</p>
+                    {% endif %}
                 </div>
                 <div>
-                    <a href="/projects" class="btn btn-outline-light btn-sm">
-                        <i class="fas fa-arrow-left me-1"></i> Retour aux projets
-                    </a>
+                    {% if current_user.is_superadmin %}
+                        <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i> Retour à la Console
+                        </a>
+                    {% else %}
+                        <a href="/projects" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i> Retour aux projets
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -75,15 +100,15 @@
 
                 <form method="POST" action="{{ url_for('auth.profile_settings') }}">
                     
-                    <!-- 1. Organisation / Espace de travail -->
-                    <div class="card shadow-sm border-0 mb-4 rounded-3">
-                        <div class="card-header bg-white py-3 border-bottom">
-                            <h5 class="card-title mb-0 fw-bold text-dark">
-                                <i class="fas fa-building text-primary me-2"></i>Espace de Travail / Organisation
-                            </h5>
-                        </div>
-                        <div class="card-body p-4">
-                            {% if org %}
+                    <!-- 1. Organisation / Espace de travail (Réservé aux Clients Locataires) -->
+                    {% if org and not current_user.is_superadmin %}
+                        <div class="card shadow-sm border-0 mb-4 rounded-3">
+                            <div class="card-header bg-white py-3 border-bottom">
+                                <h5 class="card-title mb-0 fw-bold text-dark">
+                                    <i class="fas fa-building text-primary me-2"></i>Espace de Travail / Organisation
+                                </h5>
+                            </div>
+                            <div class="card-body p-4">
                                 <div class="mb-3">
                                     <label for="org_name" class="form-label fw-bold">Nom de l'organisation ou de l'établissement</label>
                                     <input type="text" class="form-control" id="org_name" name="org_name"
@@ -120,26 +145,35 @@
                                         <i class="fas fa-tags me-1"></i>Choisir une formule
                                     </a>
                                 </div>
-                            {% endif %}
+                            </div>
                         </div>
-                    </div>
+                    {% endif %}
 
                     <!-- 2. Profil Utilisateur -->
                     <div class="card shadow-sm border-0 mb-4 rounded-3">
-                        <div class="card-header bg-white py-3 border-bottom">
+                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
                             <h5 class="card-title mb-0 fw-bold text-dark">
-                                <i class="fas fa-user-circle text-primary me-2"></i>Profil Personnel
+                                {% if current_user.is_superadmin %}
+                                    <i class="fas fa-shield-alt text-warning me-2"></i>Identifiants Super-Administrateur Plateforme
+                                {% else %}
+                                    <i class="fas fa-user-circle text-primary me-2"></i>Profil Personnel
+                                {% endif %}
                             </h5>
+                            {% if current_user.is_superadmin %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 small">
+                                    <i class="fas fa-crown me-1"></i> Accès Total Éditeur
+                                </span>
+                            {% endif %}
                         </div>
                         <div class="card-body p-4">
                             <div class="mb-3">
                                 <label for="full_name" class="form-label fw-bold">Nom et Prénom</label>
                                 <input type="text" class="form-control" id="full_name" name="full_name"
-                                       value="{{ user.full_name or '' }}" placeholder="Ex: Ing. Abdelhakim K." required>
+                                       value="{{ user.full_name or '' }}" placeholder="Ex: Dr Abdelhakim Kellouche" required>
                             </div>
 
                             <div class="mb-3">
-                                <label for="email" class="form-label fw-bold">Adresse Email</label>
+                                <label for="email" class="form-label fw-bold">Adresse Email de connexion</label>
                                 <input type="email" class="form-control" id="email" name="email"
                                        value="{{ user.email }}" required>
                             </div>
@@ -150,7 +184,7 @@
                     <div class="card shadow-sm border-0 mb-4 rounded-3">
                         <div class="card-header bg-white py-3 border-bottom">
                             <h5 class="card-title mb-0 fw-bold text-dark">
-                                <i class="fas fa-shield-alt text-primary me-2"></i>Sécurité & Mot de Passe <span class="text-muted fw-normal small">(Laisser vide si inchangé)</span>
+                                <i class="fas fa-key text-primary me-2"></i>Sécurité & Mot de Passe <span class="text-muted fw-normal small">(Laisser vide si inchangé)</span>
                             </h5>
                         </div>
                         <div class="card-body p-4">
@@ -172,7 +206,11 @@
 
                     <!-- Bouton de validation -->
                     <div class="d-flex justify-content-end gap-2 mb-5">
-                        <a href="/projects" class="btn btn-secondary px-4">Annuler</a>
+                        {% if current_user.is_superadmin %}
+                            <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-secondary px-4">Annuler</a>
+                        {% else %}
+                            <a href="/projects" class="btn btn-secondary px-4">Annuler</a>
+                        {% endif %}
                         <button type="submit" class="btn btn-primary px-4 fw-bold">
                             <i class="fas fa-save me-1"></i> Enregistrer les modifications
                         </button>
@@ -180,76 +218,76 @@
 
                 </form>
 
-                <!-- 4. Zone de Danger : Clôture du compte / Désinscription -->
-                <div class="card border-danger shadow-sm rounded-3">
-                    <div class="card-header bg-danger bg-opacity-10 py-3 border-danger">
-                        <h5 class="card-title mb-0 fw-bold text-danger">
-                            <i class="fas fa-exclamation-triangle me-2"></i>Zone de Danger — Clôture du compte & Désinscription
-                        </h5>
-                    </div>
-                    <div class="card-body p-4">
-                        <p class="text-secondary mb-3">
-                            Vous pouvez supprimer définitivement votre compte utilisateur et vos données associées à tout moment.
-                            Cette action est <strong>irréversible</strong> et supprimera l'ensemble de vos projets hydrauliques, simulations, fichiers de configuration réseau et adhésions.
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <div>
-                                <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Conformité RGPD & Sécurité des données</small>
+                <!-- 4. Zone de Danger : Réservée aux clients uniquement -->
+                {% if not current_user.is_superadmin %}
+                    <div class="card border-danger shadow-sm rounded-3">
+                        <div class="card-header bg-danger bg-opacity-10 py-3 border-danger">
+                            <h5 class="card-title mb-0 fw-bold text-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Zone de Danger — Clôture du compte & Désinscription
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-secondary mb-3">
+                                Vous pouvez supprimer définitivement votre compte utilisateur et vos données associées à tout moment.
+                                Cette action est <strong>irréversible</strong> et supprimera l'ensemble de vos projets hydrauliques, simulations, fichiers de configuration réseau et adhésions.
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Conformité RGPD & Sécurité des données</small>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                    <i class="fas fa-trash-alt me-1"></i> Clôturer mon compte définitivement
+                                </button>
                             </div>
-                            <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
-                                <i class="fas fa-trash-alt me-1"></i> Clôturer mon compte définitivement
-                            </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Modal de confirmation de clôture -->
-                <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content rounded-3 border-0 shadow">
-                            <div class="modal-header bg-danger text-white">
-                                <h5 class="modal-title fw-bold" id="deleteAccountModalLabel">
-                                    <i class="fas fa-exclamation-triangle me-2"></i>Confirmation de suppression définitive
-                                </h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                            </div>
-                            <form method="POST" action="{{ url_for('auth.delete_account') }}">
+                    <!-- Modal de confirmation de clôture -->
+                    <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content rounded-3 border-0 shadow">
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title fw-bold" id="deleteAccountModalLabel">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>Confirmation de suppression définitive
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                </div>
                                 <div class="modal-body p-4">
-                                    <div class="alert alert-warning text-dark small mb-3">
+                                    <p class="text-secondary">
+                                        Êtes-vous absolument certain de vouloir supprimer votre compte utilisateur pour <strong>{{ user.email }}</strong> ?
+                                    </p>
+                                    <div class="alert alert-warning small">
                                         <i class="fas fa-info-circle me-1"></i>
-                                        Cette opération est <strong>immédiate et définitive</strong>. Toutes vos données pour l'adresse <strong>{{ user.email }}</strong> seront purgées.
+                                        Cette action supprimera l'accès à tous vos projets sur l'espace <strong>{{ org.name if org else 'HydroPilot' }}</strong>.
                                     </div>
-
-                                    <div class="mb-3">
-                                        <label for="confirmation_text" class="form-label fw-bold small">
-                                            Pour confirmer, tapez le mot <span class="text-danger">SUPPRIMER</span> :
-                                        </label>
-                                        <input type="text" class="form-control" id="confirmation_text" name="confirmation_text"
-                                               placeholder="SUPPRIMER" required autocomplete="off">
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="delete_password" class="form-label fw-bold small">
-                                            Votre mot de passe actuel :
-                                        </label>
-                                        <input type="password" class="form-control" id="delete_password" name="password"
-                                               placeholder="••••••••" required autocomplete="current-password">
-                                    </div>
+                                    <form method="POST" action="{{ url_for('auth.delete_account') }}">
+                                        <div class="mb-3">
+                                            <label for="delete_confirm_password" class="form-label small fw-bold">Saisissez votre mot de passe pour confirmer :</label>
+                                            <input type="password" class="form-control" id="delete_confirm_password" name="password" required>
+                                        </div>
+                                        <div class="d-flex justify-content-end gap-2 mt-4">
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                                            <button type="submit" class="btn btn-danger btn-sm fw-bold">
+                                                <i class="fas fa-trash-alt me-1"></i> Supprimer définitivement
+                                            </button>
+                                        </div>
+                                    </form>
                                 </div>
-                                <div class="modal-footer bg-light">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                    <button type="submit" class="btn btn-danger fw-bold">
-                                        <i class="fas fa-trash-alt me-1"></i> Supprimer définitivement
-                                    </button>
-                                </div>
-                            </form>
+                            </div>
                         </div>
                     </div>
-                </div>
+                {% endif %}
 
             </div>
         </div>
     </main>
+
+    <!-- Footer compact -->
+    <footer class="bg-white border-top py-3 mt-auto text-center text-muted small">
+        <div class="container">
+            <span>&copy; 2026 HydroPilot SaaS — Conception scientifique : <strong>Dr Abdelhakim KELLOUCHE</strong></span>
+        </div>
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

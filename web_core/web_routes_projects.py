@@ -318,6 +318,9 @@ def delete_project(project_id):
 @bp_projects.route('/projects')
 def list_projects():
     """Liste tous les projets analysés pour l'organisation active."""
+    if current_user.is_authenticated and getattr(current_user, "is_superadmin", False):
+        return redirect(url_for("admin.list_subscribers"))
+
     projects, org, role = _fetch_projects_for_actor()
     return render_template('projects.html', projects=projects, current_org=org, current_role=role)
 
