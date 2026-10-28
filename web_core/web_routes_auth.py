@@ -116,30 +116,54 @@ def register():
         email = request.form.get("email", "").strip().lower()
         org_name = request.form.get("org_name", "").strip()
         org_type = request.form.get("org_type", "bet").strip().lower()
-        if org_type not in ("bet", "exploitation", "education"):
+        phone = request.form.get("phone", "").strip()
+        academic_status = request.form.get("academic_status", "").strip()
+        dept_or_service = request.form.get("dept_or_service", "").strip()
+        rc_number = request.form.get("rc_number", "").strip()
+
+        # Enrichissement contextuel du profil selon la formule
+        if selected_plan == "education":
+            org_type = "education"
+            if academic_status and academic_status not in full_name:
+                full_name = f"{full_name} ({academic_status})"
+            if not org_name:
+                org_name = "Établissement universitaire"
+        elif selected_plan in ("bet", "pro"):
             org_type = "bet"
+            if not org_name:
+                org_name = "Bureau d'études"
+        elif selected_plan in ("exploitation", "entreprise"):
+            org_type = "exploitation"
+            if dept_or_service and dept_or_service not in org_name:
+                org_name = f"{org_name} - {dept_or_service}" if org_name else dept_or_service
+            if not org_name:
+                org_name = "Régie d'exploitation AEP"
+        else:
+            if org_type not in ("bet", "exploitation", "education"):
+                org_type = "bet"
+
         password = request.form.get("password", "")
         password_confirm = request.form.get("password_confirm", "")
 
         # Validations basiques
         if not email or not password:
-            flash("L'email et le mot de passe sont obligatoires.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
+            flash("L'adresse email et le mot de passe sont obligatoires.", "warning")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan, phone=phone, academic_status=academic_status, dept_or_service=dept_or_service, rc_number=rc_number), 400
 
         if len(password) < 8:
             flash("Le mot de passe doit comporter au moins 8 caractères.", "warning")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan, phone=phone, academic_status=academic_status, dept_or_service=dept_or_service, rc_number=rc_number), 400
 
         if password != password_confirm:
             flash("Les deux mots de passe ne correspondent pas.", "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan, phone=phone, academic_status=academic_status, dept_or_service=dept_or_service, rc_number=rc_number), 400
 
         if selected_plan == "education" and not is_academic_email(email):
             flash(
-                "L'offre Académique & Recherche est strictement réservée aux étudiants, chercheurs et enseignants universitaires munis d'une adresse email institutionnelle (ex: @univ-*.dz, @*.edu, @*.ac.*). Pour une utilisation générale, veuillez vous inscrire avec la Version Démo.",
+                "L'offre Éducation et recherche est strictement réservée aux étudiants, chercheurs et enseignants universitaires munis d'une adresse email institutionnelle (ex : @univ-*.dz, @*.edu, @*.ac.*). Pour une utilisation générale, veuillez vous inscrire avec la Version démo.",
                 "warning",
             )
-            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan, phone=phone, academic_status=academic_status, dept_or_service=dept_or_service, rc_number=rc_number), 400
 
         try:
             with get_db_session() as session:

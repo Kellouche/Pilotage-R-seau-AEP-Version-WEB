@@ -21,7 +21,7 @@
             background: #ffffff;
             border-radius: 16px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-            max-width: 580px;
+            max-width: 620px;
             width: 100%;
             overflow: hidden;
             border: none;
@@ -69,6 +69,10 @@
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(13, 110, 253, 0.35);
         }
+        .plan-badge-pill {
+            font-size: 0.72rem;
+            letter-spacing: 0.3px;
+        }
     </style>
 </head>
 <body>
@@ -79,137 +83,305 @@
             <i class="fas fa-water"></i>
         </div>
         <h3 class="fw-bold mb-1" style="color: #084298;">Créer un compte HydroPilot</h3>
-        <p class="text-muted small mb-0">Espace de travail d'ingénierie & d'exploitation des réseaux AEP</p>
+        <p class="text-muted small mb-0">Espace de travail d'ingénierie et d'exploitation des réseaux AEP</p>
     </div>
 
     <div class="auth-body">
-        <!-- Flash messages -->
+        <!-- Messages d'alerte / Flash -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
-                        <small>{{ message }}</small>
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show rounded-3 small" role="alert">
+                        <i class="fas fa-info-circle me-1"></i> {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                     </div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
 
-        <form method="POST" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="plan" value="{{ selected_plan or 'trial' }}">
-
-            {% if selected_plan in ['trial', 'demo', 'essai'] %}
-                <div class="card border-0 mb-3" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 10px;">
-                    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center me-2">
-                            <div class="me-3 text-primary" style="font-size: 1.3rem;">
-                                <i class="fas fa-stopwatch"></i>
-                            </div>
-                            <div>
-                                <div class="fw-bold text-dark small">Formule : Version Démo (14 jours d'essai gratuit)</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Accès complet au moteur EPANET — Réseaux jusqu'à 1 500 nœuds sans engagement</div>
-                            </div>
-                        </div>
-                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-primary text-nowrap" style="font-size: 0.8rem;">
-                            Voir offres
-                        </a>
-                    </div>
-                </div>
-            {% elif selected_plan in ['bet', 'pro'] %}
-                <div class="card border-0 mb-3" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 10px;">
-                    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center me-2">
-                            <div class="me-3 text-primary" style="font-size: 1.3rem;">
-                                <i class="fas fa-drafting-compass"></i>
-                            </div>
-                            <div>
-                                <div class="fw-bold text-dark small">Formule : Bureau d'Études — BET (35 000 DA/mois)</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Calculs hydrauliques, chemins critiques & rapports DRE officiels</div>
-                            </div>
-                        </div>
-                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-primary text-nowrap" style="font-size: 0.8rem;">
-                            Changer
-                        </a>
-                    </div>
-                </div>
-            {% elif selected_plan in ['exploitation', 'entreprise'] %}
-                <div class="card border-0 mb-3" style="background-color: #f0fdf4; border: 1px solid #bbf7d0 !important; border-radius: 10px;">
-                    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center me-2">
-                            <div class="me-3 text-success" style="font-size: 1.3rem;">
-                                <i class="fas fa-water"></i>
-                            </div>
-                            <div>
-                                <div class="fw-bold text-dark small">Formule : Régies & Exploitants AEP</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Optimisation énergétique pompage, sectorisation DMA & alertes d'astreinte</div>
-                            </div>
-                        </div>
-                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-success text-nowrap" style="font-size: 0.8rem;">
-                            Changer
-                        </a>
-                    </div>
-                </div>
-            {% else %}
-                <div class="card border-0 mb-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0 !important; border-radius: 10px;">
-                    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center me-2">
-                            <div class="me-3 text-secondary" style="font-size: 1.3rem;">
+        <!-- Bannière contextuelle spécifique à l'offre choisie -->
+        {% if selected_plan == 'education' %}
+            <div class="card border-0 mb-4" style="background-color: #f8fafc; border: 1px solid #cbd5e1 !important; border-radius: 12px;">
+                <div class="card-body py-3 px-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center">
+                            <div class="me-2 text-secondary" style="font-size: 1.4rem;">
                                 <i class="fas fa-graduation-cap"></i>
                             </div>
                             <div>
-                                <div class="fw-bold text-dark small">Formule : Académique & Recherche</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Usage strictement universitaire & étudiant (rapports filigranés)</div>
+                                <span class="fw-bold text-dark small">Formule : Éducation et recherche universitaire</span>
+                                <span class="badge bg-secondary ms-1 plan-badge-pill">Gratuit permanent</span>
                             </div>
                         </div>
-                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-secondary text-nowrap" style="font-size: 0.8rem;">
-                            Changer
+                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-secondary text-nowrap" style="font-size: 0.78rem;">
+                            Changer d'offre
                         </a>
+                    </div>
+                    <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-0" style="font-size: 0.8rem; background-color: #eff6ff;">
+                        <i class="fas fa-shield-alt text-primary me-1"></i>
+                        <strong>Contrôle académique :</strong> Pour préserver la gratuité de cette offre sans vérification payante par SMS, l'inscription est réservée aux adresses universitaires reconnues (<code>@univ-*.dz</code>, <code>@esi.dz</code>, <code>@*.edu</code>, etc.). Plafonné à <strong>3 projets simultanés</strong>.
+                    </div>
+                </div>
+            </div>
+        {% elif selected_plan in ['bet', 'pro'] %}
+            <div class="card border-0 mb-4" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 12px;">
+                <div class="card-body py-3 px-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center me-2">
+                            <div class="me-3 text-primary" style="font-size: 1.4rem;">
+                                <i class="fas fa-drafting-compass"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark small">
+                                    Formule : Bureau d'études (BET)
+                                    <span class="badge bg-primary ms-1 plan-badge-pill">35 000 DA / mois</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Calculs hydrauliques, chemins critiques, rapports officiels sans filigrane et facturation en Dinars (DZD).</div>
+                            </div>
+                        </div>
+                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-primary text-nowrap" style="font-size: 0.78rem;">
+                            Changer d'offre
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% elif selected_plan in ['exploitation', 'entreprise'] %}
+            <div class="card border-0 mb-4" style="background-color: #f0fdf4; border: 1px solid #bbf7d0 !important; border-radius: 12px;">
+                <div class="card-body py-3 px-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center me-2">
+                            <div class="me-3 text-success" style="font-size: 1.4rem;">
+                                <i class="fas fa-water"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark small">
+                                    Formule : Régies et exploitants AEP
+                                    <span class="badge bg-success ms-1 plan-badge-pill">Convention régie</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Pour l'ADE, SEAAL, SEOR et régies publiques. Optimisation énergétique de pompage et paiement sur mandat administratif.</div>
+                            </div>
+                        </div>
+                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-success text-nowrap" style="font-size: 0.78rem;">
+                            Changer d'offre
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="card border-0 mb-4" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 12px;">
+                <div class="card-body py-3 px-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center me-2">
+                            <div class="me-3 text-primary" style="font-size: 1.4rem;">
+                                <i class="fas fa-stopwatch"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark small">
+                                    Formule : Version Démo (14 jours d'évaluation)
+                                    <span class="badge bg-info text-dark ms-1 plan-badge-pill">Gratuit sans engagement</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Accès complet au moteur EPANET — Réseaux jusqu'à 1 500 nœuds sans carte bancaire.</div>
+                            </div>
+                        </div>
+                        <a href="/pricing#tarifs" class="btn btn-sm btn-outline-primary text-nowrap" style="font-size: 0.78rem;">
+                            Consulter les offres
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <input type="hidden" name="plan" value="{{ selected_plan or 'trial' }}">
+
+            <!-- 1. Champs spécifiques : ÉDUCATION & RECHERCHE -->
+            {% if selected_plan == 'education' %}
+                <input type="hidden" name="org_type" value="education">
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-user-graduate me-1"></i> Nom et prénom de l'étudiant ou chercheur
+                    </label>
+                    <input type="text" class="form-control" id="full_name" name="full_name"
+                           placeholder="Ex : Dr Amine Rahmouni ou Sara Benali" value="{{ full_name or '' }}" required autofocus>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="academic_status" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-id-card me-1"></i> Statut académique
+                        </label>
+                        <select class="form-select" id="academic_status" name="academic_status" required>
+                            <option value="Étudiant Master" {% if academic_status == 'Étudiant Master' %}selected{% endif %}>Étudiant (Master / PFE Ingénieur)</option>
+                            <option value="Doctorant" {% if academic_status == 'Doctorant' %}selected{% endif %}>Doctorant / Chercheur</option>
+                            <option value="Enseignant-Chercheur" {% if academic_status == 'Enseignant-Chercheur' %}selected{% endif %}>Enseignant-chercheur</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="org_name" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-university me-1"></i> Université ou laboratoire
+                        </label>
+                        <input type="text" class="form-control" id="org_name" name="org_name"
+                               placeholder="Ex : Université de Tlemcen, USTHB..." value="{{ org_name or '' }}" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-envelope-open-text me-1 text-primary"></i> Adresse email universitaire institutionnelle
+                    </label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           placeholder="prenom.nom@univ-tlemcen.dz ou etudiant@esi.dz" value="{{ email or '' }}" required>
+                    <div class="form-text small text-muted" style="font-size: 0.78rem;">
+                        <i class="fas fa-check-circle text-success me-1"></i> Domaines acceptés : <code>@univ-*.dz</code>, <code>@esi.dz</code>, <code>@usthb.dz</code>, <code>@*.edu</code>, <code>@*.ac.*</code>
+                    </div>
+                </div>
+
+            <!-- 2. Champs spécifiques : BUREAU D'ÉTUDES (BET) -->
+            {% elif selected_plan in ['bet', 'pro'] %}
+                <input type="hidden" name="org_type" value="bet">
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-user-tie me-1"></i> Nom et prénom du responsable ou ingénieur
+                    </label>
+                    <input type="text" class="form-control" id="full_name" name="full_name"
+                           placeholder="Ex : Ing. Abdelhakim Kellouche" value="{{ full_name or '' }}" required autofocus>
+                </div>
+
+                <div class="mb-3">
+                    <label for="org_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-building me-1"></i> Raison sociale du bureau d'études
+                    </label>
+                    <input type="text" class="form-control" id="org_name" name="org_name"
+                           placeholder="Ex : SARL Hydra Conseil, BET Eau et Environnement" value="{{ org_name or '' }}" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-phone me-1"></i> Téléphone professionnel
+                        </label>
+                        <input type="tel" class="form-control" id="phone" name="phone"
+                               placeholder="Ex : 0550 12 34 56" value="{{ phone or '' }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="rc_number" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-receipt me-1"></i> N° Registre de Commerce / NIF
+                        </label>
+                        <input type="text" class="form-control" id="rc_number" name="rc_number"
+                               placeholder="Pour facture proforma en Dinars" value="{{ rc_number or '' }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-envelope me-1"></i> Adresse email professionnelle du bureau d'études
+                    </label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           placeholder="contact@bet-conseil.dz" value="{{ email or '' }}" required>
+                    <div class="form-text small text-muted" style="font-size: 0.78rem;">
+                        Cette adresse recevra votre facture proforma en Dinars (DZD) et les clés de vos collaborateurs.
+                    </div>
+                </div>
+
+            <!-- 3. Champs spécifiques : RÉGIES ET EXPLOITANTS -->
+            {% elif selected_plan in ['exploitation', 'entreprise'] %}
+                <input type="hidden" name="org_type" value="exploitation">
+
+                <div class="mb-3">
+                    <label for="full_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-user-cog me-1"></i> Nom et fonction du responsable d'exploitation
+                    </label>
+                    <input type="text" class="form-control" id="full_name" name="full_name"
+                           placeholder="Ex : M. Mourad Mansouri - Chef de département AEP" value="{{ full_name or '' }}" required autofocus>
+                </div>
+
+                <div class="mb-3">
+                    <label for="org_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-water me-1"></i> Régie, unité ou direction publique
+                    </label>
+                    <input type="text" class="form-control" id="org_name" name="org_name"
+                           placeholder="Ex : Algérienne Des Eaux - Unité Constantine, SEAAL..." value="{{ org_name or '' }}" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="dept_or_service" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-sitemap me-1"></i> Direction ou service technique
+                        </label>
+                        <input type="text" class="form-control" id="dept_or_service" name="dept_or_service"
+                               placeholder="Ex : Direction de l'exploitation, Dép. AEP" value="{{ dept_or_service or '' }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="phone" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-phone-alt me-1"></i> Téléphone de service
+                        </label>
+                        <input type="tel" class="form-control" id="phone" name="phone"
+                               placeholder="Ex : 031 99 88 77" value="{{ phone or '' }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-envelope me-1"></i> Adresse email de service de la régie
+                    </label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           placeholder="direction.technique@ade.dz" value="{{ email or '' }}" required>
+                    <div class="form-text small text-muted" style="font-size: 0.78rem;">
+                        Permet la transmission directe de la convention administrative et de la facture proforma officielle.
+                    </div>
+                </div>
+
+            <!-- 4. Champs universels : VERSION DÉMO (14 jours) -->
+            {% else %}
+                <div class="mb-3">
+                    <label for="full_name" class="form-label small fw-semibold text-secondary">
+                        <i class="fas fa-user me-1"></i> Nom complet
+                    </label>
+                    <input type="text" class="form-control" id="full_name" name="full_name"
+                           placeholder="Ex : Ing. Abdelhakim Kellouche" value="{{ full_name or '' }}" required autofocus>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="org_type" class="form-label small fw-semibold text-secondary">
+                            <i class="fas fa-layer-group me-1"></i> Type d'organisme
+                        </label>
+                        <select class="form-select" id="org_type" name="org_type" required>
+                            <option value="bet" {% if selected_org_type == 'bet' or not selected_org_type %}selected{% endif %}>
+                                Bureau d'études (BET)
+                            </option>
+                            <option value="exploitation" {% if selected_org_type == 'exploitation' %}selected{% endif %}>
+                                Régie ou exploitant (ADE, SEAAL...)
+                            </option>
+                            <option value="education" {% if selected_org_type == 'education' %}selected{% endif %}>
+                                Étudiant / Chercheur (Université)
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="org_name" class="form-label small fw-semibold text-secondary" id="label_org_name">
+                            <i class="fas fa-building me-1"></i> Nom de votre structure
+                        </label>
+                        <input type="text" class="form-control" id="org_name" name="org_name"
+                               placeholder="Ex : BET Hydraulique, ADE Alger, etc." value="{{ org_name or '' }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label small fw-semibold text-secondary" id="label_email">
+                        <i class="fas fa-envelope me-1"></i> Adresse email professionnelle ou académique
+                    </label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           placeholder="nom@entreprise.com ou etudiant@univ.dz" value="{{ email or '' }}" required>
+                    <div class="form-text small text-muted" id="hint_email" style="font-size: 0.78rem;">
+                        Accès immédiat de 14 jours sans carte bancaire ni engagement.
                     </div>
                 </div>
             {% endif %}
 
-            <div class="mb-3">
-                <label for="full_name" class="form-label small fw-semibold text-secondary">
-                    <i class="fas fa-user me-1"></i> Nom complet
-                </label>
-                <input type="text" class="form-control" id="full_name" name="full_name"
-                       placeholder="Ing. Abdelhakim K." value="{{ full_name or '' }}" required autofocus>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="org_type" class="form-label small fw-semibold text-secondary">
-                        <i class="fas fa-layer-group me-1"></i> Type d'organisme
-                    </label>
-                    <select class="form-select" id="org_type" name="org_type" required>
-                        <option value="bet" {% if selected_org_type == 'bet' or not selected_org_type %}selected{% endif %}>
-                            Bureau d'Études (BET)
-                        </option>
-                        <option value="exploitation" {% if selected_org_type == 'exploitation' %}selected{% endif %}>
-                            Régie ou Exploitant (ADE, SEAAL...)
-                        </option>
-                        <option value="education" {% if selected_org_type == 'education' %}selected{% endif %}>
-                            Étudiant / Chercheur (Université, Recherche)
-                        </option>
-                    </select>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label for="org_name" class="form-label small fw-semibold text-secondary">
-                        <i class="fas fa-building me-1"></i> Nom de votre structure
-                    </label>
-                    <input type="text" class="form-control" id="org_name" name="org_name"
-                           placeholder="Ex: BET Hydraulique, ADE Alger, etc." value="{{ org_name or '' }}">
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <label for="email" class="form-label small fw-semibold text-secondary">
-                    <i class="fas fa-envelope me-1"></i> Adresse Email Professionnelle
-                </label>
-                <input type="email" class="form-control" id="email" name="email"
-                       placeholder="nom@entreprise.com" value="{{ email or '' }}" required>
-            </div>
-
+            <!-- Mot de passe et confirmation (Communs et sécurisés) -->
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label for="password" class="form-label small fw-semibold text-secondary">
@@ -236,10 +408,19 @@
                     </div>
                 </div>
             </div>
-            <div class="form-text small mb-4">Minimum 8 caractères (chiffrement sécurisé).</div>
+            <div class="form-text small mb-4">Minimum 8 caractères (chiffrement de sécurité).</div>
 
+            <!-- Bouton d'action contextuel -->
             <button type="submit" class="btn btn-primary btn-auth-primary w-100 text-white shadow-sm mb-2">
-                <i class="fas fa-rocket me-2"></i> Créer mon espace de travail
+                {% if selected_plan == 'education' %}
+                    <i class="fas fa-graduation-cap me-2"></i> Activer mon accès universitaire gratuit
+                {% elif selected_plan in ['bet', 'pro'] %}
+                    <i class="fas fa-drafting-compass me-2"></i> Créer mon espace Bureau d'études
+                {% elif selected_plan in ['exploitation', 'entreprise'] %}
+                    <i class="fas fa-file-signature me-2"></i> Demander l'ouverture d'espace régie
+                {% else %}
+                    <i class="fas fa-rocket me-2"></i> Démarrer mon essai gratuit de 14 jours
+                {% endif %}
             </button>
         </form>
     </div>
@@ -254,6 +435,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    // Bascule d'affichage mot de passe
     function setupPasswordToggle(inputId, toggleBtnId) {
         const input = document.getElementById(inputId);
         const btn = document.getElementById(toggleBtnId);
@@ -269,6 +451,39 @@
     }
     setupPasswordToggle('password', 'togglePassword');
     setupPasswordToggle('password_confirm', 'togglePasswordConfirm');
+
+    // Adaptation dynamique des libellés dans le cas de la Version Démo
+    const orgTypeSelect = document.getElementById('org_type');
+    const labelOrgName = document.getElementById('label_org_name');
+    const inputOrgName = document.getElementById('org_name');
+    const labelEmail = document.getElementById('label_email');
+    const inputEmail = document.getElementById('email');
+    const hintEmail = document.getElementById('hint_email');
+
+    if (orgTypeSelect && labelOrgName && inputOrgName) {
+        orgTypeSelect.addEventListener('change', function() {
+            const val = this.value;
+            if (val === 'education') {
+                labelOrgName.innerHTML = '<i class="fas fa-university me-1"></i> Université ou laboratoire';
+                inputOrgName.placeholder = 'Ex : Université de Tlemcen, USTHB...';
+                if (labelEmail) labelEmail.innerHTML = '<i class="fas fa-envelope-open-text me-1 text-primary"></i> Adresse email universitaire (.univ-*.dz...)';
+                if (inputEmail) inputEmail.placeholder = 'etudiant@univ-tlemcen.dz';
+                if (hintEmail) hintEmail.innerHTML = '<span class="text-primary"><i class="fas fa-info-circle me-1"></i> Adresse institutionnelle académique recommandée.</span>';
+            } else if (val === 'exploitation') {
+                labelOrgName.innerHTML = '<i class="fas fa-water me-1"></i> Régie ou unité d\'exploitation';
+                inputOrgName.placeholder = 'Ex : Algérienne Des Eaux - Unité Oran, SEAAL...';
+                if (labelEmail) labelEmail.innerHTML = '<i class="fas fa-envelope me-1"></i> Adresse email de service';
+                if (inputEmail) inputEmail.placeholder = 'exploitation@ade.dz';
+                if (hintEmail) hintEmail.innerHTML = 'Accès d\'évaluation pour équipes de régie et distribution.';
+            } else {
+                labelOrgName.innerHTML = '<i class="fas fa-building me-1"></i> Raison sociale du bureau d\'études';
+                inputOrgName.placeholder = 'Ex : SARL Hydra Conseil, BET Hydraulique...';
+                if (labelEmail) labelEmail.innerHTML = '<i class="fas fa-envelope me-1"></i> Adresse email professionnelle';
+                if (inputEmail) inputEmail.placeholder = 'contact@bet-conseil.dz';
+                if (hintEmail) hintEmail.innerHTML = 'Accès d\'évaluation pour ingénieurs-conseils et concepteurs.';
+            }
+        });
+    }
 </script>
 </body>
 </html>

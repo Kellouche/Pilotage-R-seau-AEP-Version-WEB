@@ -195,7 +195,7 @@
     <!-- Section 1 : Les 4 Objectifs Métier du SaaS -->
     <section class="container mb-5">
         <div class="text-center mb-4">
-            <h2 class="h3 fw-bold text-dark">Quatre Objectifs Opérationnels pour Exploitants & Bureaux d'Études</h2>
+            <h2 class="h3 fw-bold text-dark">Quatre objectifs opérationnels pour exploitants et bureaux d'études</h2>
             <p class="text-muted">Des indicateurs quantifiés au service de la performance hydraulique et économique.</p>
         </div>
 
@@ -205,7 +205,7 @@
                     <div class="feature-icon-box bg-primary bg-opacity-10 text-primary">
                         <i class="fas fa-tachometer-alt"></i>
                     </div>
-                    <h5 class="fw-bold text-dark mb-2">Conformité Pression</h5>
+                    <h5 class="fw-bold text-dark mb-2">Conformité de pression</h5>
                     <p class="text-muted small mb-0">
                         Vérification automatique de la plage réglementaire <strong>20 à 70 mCE</strong>. Localisation instantanée des nœuds en sous-pression et des zones exposées aux fuites par surpression.
                     </p>
@@ -217,7 +217,7 @@
                     <div class="feature-icon-box bg-success bg-opacity-10 text-success">
                         <i class="fas fa-bolt"></i>
                     </div>
-                    <h5 class="fw-bold text-dark mb-2">Efficacité Énergétique</h5>
+                    <h5 class="fw-bold text-dark mb-2">Efficacité énergétique</h5>
                     <p class="text-muted small mb-0">
                         Optimisation des plages de consigne et réduction des cycles de démarrage pompe. Suivi de l'énergie spécifique consommée par mètre cube d'eau distribué (kWh/m³).
                     </p>
@@ -229,7 +229,7 @@
                     <div class="feature-icon-box bg-warning bg-opacity-10 text-dark">
                         <i class="fas fa-file-invoice"></i>
                     </div>
-                    <h5 class="fw-bold text-dark mb-2">Aide à la Décision</h5>
+                    <h5 class="fw-bold text-dark mb-2">Aide à la décision</h5>
                     <p class="text-muted small mb-0">
                         Génération automatique d'audits hydrauliques complets : rapports techniques pour exploitants de terrain et synthèses exécutives pour directeurs et décideurs.
                     </p>
@@ -241,7 +241,7 @@
                     <div class="feature-icon-box bg-info bg-opacity-10 text-info">
                         <i class="fas fa-shield-alt"></i>
                     </div>
-                    <h5 class="fw-bold text-dark mb-2">Isolation Multi-Tenant</h5>
+                    <h5 class="fw-bold text-dark mb-2">Espaces de travail dédiés et étanches</h5>
                     <p class="text-muted small mb-0">
                         Cloisonnement étanche de chaque régie ou bureau d'études. Vos fichiers <code>.inp</code>, scénarios et résultats d'exploitation restent strictement confidentiels et protégés.
                     </p>
@@ -254,7 +254,7 @@
     <section id="tarifs" class="container mb-5">
         <div class="text-center mb-4">
             <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-1 rounded-pill fw-bold text-uppercase mb-2">
-                Offres Métier & Tarifs Locaux (Dinar Algérien — DA)
+                Offres métier et tarifs locaux (Dinars algériens — DA)
             </span>
             <h2 class="h2 fw-bold text-dark">Une tarification rigoureusement alignée sur vos objectifs métier</h2>
             <p class="text-muted">Des fonctionnalités cloisonnées selon les responsabilités réelles : Recherche, Ingénierie ou Exploitation 24/7.</p>
@@ -266,7 +266,7 @@
                 <div class="pricing-card">
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <h4 class="fw-bold text-dark mb-0">Académique & Recherche</h4>
+                            <h4 class="fw-bold text-dark mb-0">Académique et recherche</h4>
                             <span class="badge bg-secondary">Éducation</span>
                         </div>
                         <p class="text-muted small mb-3">Étudiants, doctorants, universités et laboratoires de recherche hydraulique.</p>
@@ -290,7 +290,7 @@
                     </div>
                     {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='education') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
-                        Créer Espace Académique
+                        Choisir l'offre Académique
                     </a>
                     {% else %}
                     <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
@@ -303,10 +303,10 @@
             <!-- 2. Profil Bureau d'Études (BET / Ingénierie) - Recommandé -->
             <div class="col-lg-4 col-md-6">
                 <div class="pricing-card featured">
-                    <div class="popular-badge">Recommandé Bureaux d'Études</div>
+                    <div class="popular-badge">Recommandé aux bureaux d'études</div>
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <h4 class="fw-bold text-primary mb-0">Bureau d'Études (BET)</h4>
+                            <h4 class="fw-bold text-primary mb-0">Bureau d'études (BET)</h4>
                             <span class="badge bg-primary">Ingénierie</span>
                         </div>
                         <p class="text-muted small mb-3">Cabinets d'ingénierie-conseil, concepteurs et bureaux d'études AEP.</p>
@@ -319,8 +319,8 @@
                         <hr>
                         <ul class="feature-list">
                             <li><i class="fas fa-check text-primary"></i> <span><strong>Rapports d'ingénierie certifiés</strong> (Dossiers officiels sans filigrane)</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Analyse avancée des <strong>chemins critiques</strong> & conduites limitantes</span></li>
-                            <li><i class="fas fa-check text-primary"></i> <span>Dimensionnement & scénarios <strong>défense incendie</strong></span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Analyse avancée des <strong>chemins critiques</strong> et conduites limitantes</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span>Dimensionnement et scénarios <strong>défense incendie</strong></span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>Réseaux jusqu'à <strong>1 500 nœuds</strong> (25 projets)</span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>Jusqu'à <strong>5 collaborateurs</strong> (Ingénieurs d'études)</span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>3 simulations de réseaux en parallèle</span></li>
@@ -330,7 +330,7 @@
                     </div>
                     {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='bet') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
-                        Souscrire Offre Bureau d'Études
+                        Choisir l'offre Bureau d'études
                     </a>
                     {% else %}
                     <a href="{{ url_for('organization.view_license') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
@@ -345,29 +345,29 @@
                 <div class="pricing-card">
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <h4 class="fw-bold text-dark mb-0">Régies & Exploitants AEP</h4>
+                            <h4 class="fw-bold text-dark mb-0">Régies et exploitants AEP</h4>
                             <span class="badge bg-success">Exploitation 24/7</span>
                         </div>
                         <p class="text-muted small mb-3">Entreprises de gestion des eaux et régies communales.</p>
                         <div class="mb-3">
-                            <span class="price-tag" style="font-size: 1.8rem;">Sur Consultation</span>
-                            <div class="price-period">Bon de Commande Public / Convention</div>
+                            <span class="price-tag" style="font-size: 1.8rem;">Sur consultation</span>
+                            <div class="price-period">Bon de commande public ou convention</div>
                         </div>
                         <div class="small text-muted mb-2">Tarification annuelle adaptée au périmètre du réseau</div>
                         <hr>
                         <ul class="feature-list">
-                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Optimisation Énergétique du Pompage</strong> (Pointe/Pleine/Creuse)</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Optimisation énergétique du pompage</strong> (Pointe/Pleine/Creuse)</span></li>
                             <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Alertes d'astreinte WhatsApp</strong> (Casses & pressions)</span></li>
-                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Sectorisation (DMA)</strong> & suivi des rendements</span></li>
-                            <li><i class="fas fa-star text-warning"></i> <span><strong>Simulation coupure de vannes</strong> & continuité de service</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span><strong>Nombre de nœuds & projets illimité</strong></span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Exclusif : Sectorisation (DMA)</strong> et suivi des rendements</span></li>
+                            <li><i class="fas fa-star text-warning"></i> <span><strong>Simulation coupure de vannes</strong> et continuité de service</span></li>
+                            <li><i class="fas fa-check text-success"></i> <span><strong>Nombre de nœuds et projets illimité</strong></span></li>
                             <li><i class="fas fa-check text-success"></i> <span>Comptes collaborateurs illimités par agence</span></li>
-                            <li><i class="fas fa-check text-success"></i> <span>Accompagnement, formation sur site & calage de modèle</span></li>
+                            <li><i class="fas fa-check text-success"></i> <span>Accompagnement, formation sur site et calage de modèle</span></li>
                         </ul>
                     </div>
                     {% if not current_user.is_authenticated %}
                     <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
-                        Contacter pour Convention Régie
+                        Demander une convention régie
                     </a>
                     {% else %}
                     <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
@@ -386,7 +386,7 @@
                 <div class="col-lg-8">
                     <h4 class="fw-bold text-dark mb-2">
                         <i class="fas fa-university text-primary me-2"></i>
-                        Modalités de Règlement & Procédures Administratives
+                        Modalités de règlement et procédures administratives
                     </h4>
                     <p class="text-muted mb-3">
                         HydroPilot SaaS intègre nativement les mécanismes comptables et contractuels en vigueur en Algérie :
@@ -395,19 +395,19 @@
                         <div class="col-md-4">
                             <div class="d-flex align-items-center">
                                 <i class="fas fa-file-signature text-primary fs-4 me-2"></i>
-                                <span class="small"><strong>Bon de Commande</strong><br>Marchés & régies publiques</span>
+                                <span class="small"><strong>Bon de commande</strong><br>Marchés et régies publiques</span>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="d-flex align-items-center">
                                 <i class="fas fa-money-check-alt text-success fs-4 me-2"></i>
-                                <span class="small"><strong>Virement Bancaire (RIB)</strong><br>Comptes bancaires professionnels</span>
+                                <span class="small"><strong>Virement bancaire (RIB)</strong><br>Comptes bancaires professionnels</span>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="d-flex align-items-center">
                                 <i class="fas fa-receipt text-warning fs-4 me-2"></i>
-                                <span class="small"><strong>Facture Proforma & Définitive</strong><br>Conformité fiscale & comptable</span>
+                                <span class="small"><strong>Facture proforma et définitive</strong><br>Conformité fiscale et comptable</span>
                             </div>
                         </div>
                     </div>
@@ -430,11 +430,11 @@
         </div>
     </section>
 
-    <!-- Section 4 : Questions Fréquentes (FAQ) -->
+    <!-- Section 4 : Questions fréquentes (FAQ) -->
     <section class="container mb-5">
         <div class="row justify-content-center">
             <div class="col-lg-9">
-                <h3 class="fw-bold text-dark text-center mb-4">Questions Fréquentes</h3>
+                <h3 class="fw-bold text-dark text-center mb-4">Questions fréquentes</h3>
                 
                 <div class="accordion shadow-sm" id="faqAccordion">
                     <div class="accordion-item">

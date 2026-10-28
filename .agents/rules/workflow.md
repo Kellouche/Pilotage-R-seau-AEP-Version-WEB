@@ -13,3 +13,9 @@
 
 ## 3. Tests Réels Utilisateur
 - Toutes les fonctionnalités doivent être validées par des tests automatisés, puis soumises au test direct de l'utilisateur dans son navigateur réel (aucune simulation abstraite).
+
+## 4. Typographie et Pureté de la Langue Française
+- **Respecter scrupuleusement les règles de la typographie française :**
+  1. Seule la première lettre d'un titre, sous-titre, bouton, champ ou libellé prend une majuscule (Sentence case). Ne jamais appliquer la casse anglaise ("Title Case" où chaque mot débute par une majuscule).
+  2. Remplacer systématiquement l'esperluette anglaise « & » par la conjonction française « et » dans les phrases et titres rédigés (ex: *Tarifs et offres*, *Sécurité et confidentialité*, *Éducation et recherche*).
+  3. Seuls les noms propres (ex: *Algérie*, *Tlemcen*), les sigles officiels (ex: *EPANET*, *ADE*, *SEAAL*, *BET*, *DA*, *DZD*) et les noms d'organismes conservent leurs majuscules.
