@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Module core.proforma_generator : Génération des factures proforma officielles en PDF.
-Conforme aux normes B2B / B2G en Algérie (Dinars Algériens - DZD) pour les régies (ADE, SEAAL, SEOR),
+Conforme aux normes B2B / B2G en Algérie (Dinars Algériens - DZD) pour les entreprises de gestion des eaux et régies communales,
 directions de l'hydraulique et bureaux d'études techniques (BET).
 """
 
@@ -224,9 +224,9 @@ def generate_proforma_pdf(
     # 3. Détail des Prestations (Uniquement formules professionnelles marchandes)
     clean_plan = plan.lower().strip()
     if clean_plan in ("exploitation", "entreprise", "regie"):
-        plan_label = "Abonnement HydroPilot Exploitation & Régies Publiques (Illimité)"
+        plan_label = "Abonnement HydroPilot Entreprises de Gestion des Eaux & Régies Communales (Illimité)"
         plan_desc = (
-            "Accès illimité pour régie publique d'eau (ADE, SEAAL, SEOR, DRE). "
+            "Accès illimité pour entreprise de gestion des eaux et régies communales. "
             "Modélisation dynamique multi-scénarios, diagnostic pression/énergie, optimisation Sonelgaz, "
             "calcul des chemins critiques, rapports d'audit certifiés sans filigrane, télégestion temps réel."
         )
@@ -458,7 +458,7 @@ def generate_purchase_order_pdf(order) -> bytes:
         [
             Paragraph(
                 f"Abonnement SaaS HydroPilot Réseau AEP<br/>"
-                f"<font size='8' color='#64748b'>Calculs hydrauliques, conformité DRE, simulations illimitées.</font>",
+                f"<font size='8' color='#64748b'>Calculs hydrauliques, conformité technique réglementaire, simulations illimitées.</font>",
                 normal_style
             ),
             Paragraph(f"<b>{target_plan}</b>", normal_style),

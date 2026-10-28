@@ -342,7 +342,7 @@ def send_proforma_email():
             org_name=org_name,
             doc_type=doc_type,
             doc_ref=ref,
-            plan_name="Bureau d'Études (BET)" if target_plan == "bet" else "Régies d'Exploitation (ADE/SEAAL)",
+            plan_name="Bureau d'Études (BET)" if target_plan == "bet" else "Entreprise de gestion des eaux et régies communales",
             duration_months=duration_months,
             pdf_bytes=pdf_bytes,
             custom_subject=custom_subject,

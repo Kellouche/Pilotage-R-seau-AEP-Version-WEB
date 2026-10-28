@@ -559,7 +559,7 @@
 
                             <div class="mb-3" id="div_custom_org">
                                 <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
-                                <input type="text" name="org_name" id="modal_org_name" class="form-control form-control-sm" placeholder="ex: ADE Direction Régionale Chlef ou BET Hydraulique" oninput="updateDocPreview()">
+                                <input type="text" name="org_name" id="modal_org_name" class="form-control form-control-sm" placeholder="ex: Entreprise de gestion des eaux ou BET Hydraulique" oninput="updateDocPreview()">
                             </div>
 
                             <div class="row g-2 mb-3">
@@ -579,7 +579,7 @@
                                     <label class="form-label small fw-bold">Formule Commerciale :</label>
                                     <select name="target_plan" id="modal_target_plan" class="form-select form-select-sm" onchange="updateDocPreview(); updateEmailDraft();" required>
                                         <option value="bet" selected>Bureau d'Études (35 000 DA/m)</option>
-                                        <option value="exploitation">Régie Exploitation (75 000 DA/m)</option>
+                                        <option value="exploitation">Entreprise de gestion des eaux et régies communales (75 000 DA/m)</option>
                                     </select>
                                 </div>
                                 <div class="col-5">
@@ -685,7 +685,7 @@
                             <label class="form-label small fw-bold">Formule :</label>
                             <select name="plan" class="form-select form-select-sm" required>
                                 <option value="bet" selected>BET (35 000 DA/m)</option>
-                                <option value="exploitation">Régie Exploitation (75 000 DA/m)</option>
+                                <option value="exploitation">Entreprise de gestion des eaux et régies communales (75 000 DA/m)</option>
                             </select>
                         </div>
                         <div class="col-6">
@@ -852,7 +852,7 @@
         const docTypeLabel = isDevis ? "Devis Estimatif" : "Facture Proforma";
         const orgName = document.getElementById('modal_org_name').value || "votre organisme";
         const contact = document.getElementById('modal_contact_name').value || "Madame, Monsieur";
-        const plan = document.getElementById('modal_target_plan').value === "bet" ? "Bureau d'Études (BET)" : "Régies d'Exploitation (ADE, SEAAL, SEOR)";
+        const plan = document.getElementById('modal_target_plan').value === "bet" ? "Bureau d'Études (BET)" : "Entreprise de gestion des eaux et régies communales";
         const duration = document.getElementById('modal_duration_months').value;
 
         // Subject
