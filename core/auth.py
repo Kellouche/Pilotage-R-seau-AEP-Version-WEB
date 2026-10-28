@@ -66,6 +66,41 @@ def slugify(text: str) -> str:
     return slug or f"org-{secrets.token_hex(4)}"
 
 
+def is_academic_email(email: str) -> bool:
+    """
+    Vérifie si une adresse e-mail appartient à un domaine académique ou universitaire reconnu.
+    Interdit formellement les adresses de messagerie grand public génériques pour l'offre éducation.
+    """
+    if not email or "@" not in email:
+        return False
+    domain = email.strip().lower().split("@")[1]
+
+    # Domaines génériques grand public interdits formellement pour l'offre éducation
+    generic_domains = (
+        "gmail.com", "yahoo.com", "yahoo.fr", "hotmail.com", "hotmail.fr",
+        "outlook.com", "outlook.fr", "live.com", "live.fr", "icloud.com",
+        "proton.me", "protonmail.com", "yandex.com", "mail.ru", "gmx.com",
+        "zoho.com", "aol.com", "free.fr", "orange.fr", "sfr.fr"
+    )
+    if domain in generic_domains:
+        return False
+
+    # Extensions académiques
+    academic_extensions = (
+        ".edu", ".edu.dz", ".ac.dz", ".univ.dz", ".ac.uk", ".edu.fr",
+        ".ac.fr", ".edu.ma", ".edu.tn"
+    )
+    if any(domain.endswith(ext) for ext in academic_extensions):
+        return True
+
+    # Préfixes/Mots-clés universitaires dans le domaine (ex: univ-tlemcen.dz, usthb.dz)
+    academic_keywords = (
+        "univ-", "univ.", "ens-", "ens.", "esi-", "esi.", "polytech", "usthb", "enp-", "enp.",
+        "cerist", "cder", "recherche", "algeria-edu"
+    )
+    return any(kw in domain for kw in academic_keywords)
+
+
 def generate_api_key(prefix_label: str = "hp_live") -> Tuple[str, str, str]:
     """
     Génère une clé d'API sécurisée.

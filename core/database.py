@@ -123,6 +123,12 @@ def init_db(engine: Optional[Engine] = None) -> None:
                     conn.execute(text("ALTER TABLE organizations ADD COLUMN billing_status VARCHAR(50) DEFAULT 'trial'"))
                 if cols and "license_valid_until" not in cols:
                     conn.execute(text("ALTER TABLE organizations ADD COLUMN license_valid_until DATETIME"))
+
+                cols_po = [r[1] for r in conn.execute(text("PRAGMA table_info(purchase_orders)")).fetchall()]
+                if cols_po and "activated_at" not in cols_po:
+                    conn.execute(text("ALTER TABLE purchase_orders ADD COLUMN activated_at DATETIME"))
+                if cols_po and "activation_deadline" not in cols_po:
+                    conn.execute(text("ALTER TABLE purchase_orders ADD COLUMN activation_deadline DATETIME"))
                 conn.commit()
             except Exception as e:
                 logger.warning("Migration SQLite auto-colonne non bloquante : %s", e)

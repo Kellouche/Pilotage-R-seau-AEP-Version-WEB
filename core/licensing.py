@@ -199,10 +199,12 @@ def approve_purchase_order(
     order.valid_until = valid_until
     order.validated_by_id = admin_user.id
     order.validated_at = now
+    order.activation_deadline = now + timedelta(days=30)
+    order.activated_at = None
     if notes:
         order.admin_notes = f"{order.admin_notes or ''}\n[Validation {now.strftime('%Y-%m-%d %H:%M')}] {notes}".strip()
 
-    # Mise à jour immédiate de l'organisation
+    # Mise à jour de l'organisation
     org.billing_plan = order.target_plan
     org.billing_status = "active"
     org.license_valid_until = valid_until
@@ -312,16 +314,26 @@ def activate_license_by_token(
         return False, "Ce bon de commande n'a pas encore été validé par l'administration."
 
     order_valid_until = _ensure_utc(order.valid_until)
-    if order_valid_until and order_valid_until < now:
+    if order_valid_until and order_valid_until < now and order.activated_at:
         return False, "Cette clé de licence a expiré."
 
     org = session.get(Organization, org_id)
     if not org:
         return False, "Organisation introuvable."
 
+    # Déclenchement de l'activation : calcul de la validité réelle à partir de l'activation effective
+    if order.activated_at is None:
+        order.activated_at = now
+        order.valid_from = now
+        duration_days = int(order.duration_months * 30.5)
+        valid_until = now + timedelta(days=duration_days)
+        order.valid_until = valid_until
+    else:
+        valid_until = order.valid_until
+
     org.billing_plan = order.target_plan
     org.billing_status = "active"
-    org.license_valid_until = order.valid_until
+    org.license_valid_until = valid_until
     org.updated_at = now
 
     session.add(
@@ -399,6 +411,12 @@ def get_organization_license_summary(session: Session, org: Optional[Organizatio
         select(PurchaseOrder).where(PurchaseOrder.org_id == org.id).order_by(desc(PurchaseOrder.created_at))
     ).scalars().all()
 
+    # Bon de commande approuvé dont la clé est transmise mais pas encore activée
+    pending_activation = next(
+        (o for o in orders if o.status == "approved" and o.license_token and not o.activated_at),
+        None
+    )
+
     return {
         "plan_code": plan_limits.get("code", org.billing_plan),
         "plan_name": plan_limits.get("name", "Formule inconnue"),
@@ -411,5 +429,6 @@ def get_organization_license_summary(session: Session, org: Optional[Organizatio
         "valid_until": expiry_date,
         "valid_until_str": expiry_date.strftime("%d/%m/%Y") if expiry_date else "Illimitée",
         "orders": orders,
+        "pending_activation_order": pending_activation,
     }
 

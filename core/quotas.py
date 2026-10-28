@@ -264,10 +264,16 @@ def check_projects_count_quota(session: Session, org: Optional[Organization]) ->
         ).scalar() or 0
 
         if current_count >= max_projects:
-            msg = (
-                f"Nombre maximum de projets atteint pour la formule « {plan['name']} » ({current_count}/{max_projects}). "
-                f"Veuillez archiver un projet existant ou souscrire à une formule supérieure (BET ou Régies)."
-            )
+            if plan.get("code") == "education":
+                msg = (
+                    f"Limite de 3 projets simultanés atteinte pour l'offre « Académique & Recherche » ({current_count}/{max_projects}). "
+                    f"Veuillez supprimer un projet d'études existant pour en libérer l'emplacement, ou souscrire à l'offre Bureau d'Études (BET)."
+                )
+            else:
+                msg = (
+                    f"Nombre maximum de projets atteint pour la formule « {plan['name']} » ({current_count}/{max_projects}). "
+                    f"Veuillez archiver un projet existant ou souscrire à une formule supérieure (BET ou Régies)."
+                )
             return False, msg
 
     return True, None

@@ -30,6 +30,26 @@
     </div>
 
 
+    {% if summary.pending_activation_order %}
+    <div class="alert alert-success d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3 rounded-3 shadow-sm border border-success mb-4" style="background: #f0fdf4;">
+        <div class="mb-2 mb-md-0">
+            <h6 class="fw-bold text-success mb-1">
+                <i class="fas fa-key me-2"></i>Votre Bon de Commande a été validé ! Votre clé officielle est disponible.
+            </h6>
+            <div class="small text-muted">
+                Clé reçue : <code class="fw-bold fs-6 text-dark bg-white px-2 py-0.5 border rounded">{{ summary.pending_activation_order.license_token }}</code>
+                <span class="ms-2">• Votre abonnement de {{ summary.pending_activation_order.duration_months }} mois démarrera dès votre clic d'activation.</span>
+            </div>
+        </div>
+        <form action="{{ url_for('organization.activate_token') }}" method="POST" class="d-inline">
+            <input type="hidden" name="license_token" value="{{ summary.pending_activation_order.license_token }}">
+            <button type="submit" class="btn btn-success fw-bold text-nowrap shadow-sm px-3 py-2">
+                <i class="fas fa-rocket me-1.5"></i> Activer ma licence maintenant
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
     <div class="row g-4 mb-4">
         <!-- Carte Situation Actuelle -->
         <div class="col-lg-8">
@@ -302,9 +322,15 @@
                             <td class="small fw-semibold">{{ "{:,.2f}".format(order.amount_dzd).replace(',', ' ') }} DA</td>
                             <td>
                                 {% if order.status == 'approved' %}
-                                <span class="badge bg-success-subtle text-success border border-success">
-                                    <i class="fas fa-check me-1"></i> Validé
-                                </span>
+                                    {% if order.activated_at %}
+                                    <span class="badge bg-success-subtle text-success border border-success">
+                                        <i class="fas fa-check-circle me-1"></i> Active ({{ order.activated_at.strftime('%d/%m/%Y') }})
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning">
+                                        <i class="fas fa-paper-plane me-1"></i> Clé reçue (Non activée)
+                                    </span>
+                                    {% endif %}
                                 {% elif order.status == 'pending' %}
                                 <span class="badge bg-warning-subtle text-warning border border-warning">
                                     <i class="fas fa-clock me-1"></i> En attente
@@ -320,6 +346,14 @@
                             <td class="pe-3 font-monospace small">
                                 {% if order.license_token %}
                                 <code>{{ order.license_token }}</code>
+                                {% if order.status == 'approved' and not order.activated_at %}
+                                <form action="{{ url_for('organization.activate_token') }}" method="POST" class="d-inline ms-1">
+                                    <input type="hidden" name="license_token" value="{{ order.license_token }}">
+                                    <button type="submit" class="btn btn-sm btn-success py-0 px-2 fw-bold" style="font-size: 0.72rem;">
+                                        <i class="fas fa-rocket me-1"></i>Activer
+                                    </button>
+                                </form>
+                                {% endif %}
                                 {% else %}
                                 <span class="text-muted">—</span>
                                 {% endif %}

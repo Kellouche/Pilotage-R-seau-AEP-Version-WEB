@@ -337,9 +337,15 @@
                                 </td>
                                 <td class="text-center text-nowrap" style="width: 85px;">
                                     {% if o.status == 'approved' %}
+                                        {% if o.activated_at %}
                                         <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold text-nowrap" style="font-size: 0.70rem;">
-                                            <i class="fas fa-check me-1"></i>Validé
+                                            <i class="fas fa-check-double me-1"></i>Active ({{ o.activated_at.strftime('%d/%m') }})
                                         </span>
+                                        {% else %}
+                                        <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold text-nowrap" style="font-size: 0.70rem;">
+                                            <i class="fas fa-paper-plane me-1"></i>Clé envoyée
+                                        </span>
+                                        {% endif %}
                                     {% elif o.status == 'pending' %}
                                         <span class="badge bg-warning bg-opacity-15 text-dark border border-warning border-opacity-50 px-2 py-1 fw-semibold text-nowrap" style="font-size: 0.70rem;">
                                             <i class="fas fa-clock text-warning me-1"></i>Attente

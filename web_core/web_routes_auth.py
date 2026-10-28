@@ -34,6 +34,7 @@ from core.auth import (
     verify_password,
     delete_user_account,
     delete_unverified_registration,
+    is_academic_email,
 )
 from core.mailer import (
     generate_activation_token,
@@ -131,6 +132,13 @@ def register():
 
         if password != password_confirm:
             flash("Les deux mots de passe ne correspondent pas.", "danger")
+            return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
+
+        if selected_plan == "education" and not is_academic_email(email):
+            flash(
+                "L'offre Académique & Recherche est strictement réservée aux étudiants, chercheurs et enseignants universitaires munis d'une adresse email institutionnelle (ex: @univ-*.dz, @*.edu, @*.ac.*). Pour une utilisation générale, veuillez vous inscrire avec la Version Démo.",
+                "warning",
+            )
             return render_template("auth/register.html", full_name=full_name, email=email, org_name=org_name, selected_org_type=org_type, selected_plan=selected_plan), 400
 
         try:

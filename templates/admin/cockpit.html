@@ -352,7 +352,15 @@
                                     {% endif %}
                                 </div>
                                 <div class="mt-1">
-                                    {% if item.effective_status == 'active' %}
+                                    {% if item.latest_po and item.latest_po.status == 'approved' and not item.latest_po.activated_at %}
+                                        <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 rounded-pill small" title="Clé transmise au client — En attente du premier clic d'activation (délai max 30j)">
+                                            <i class="fas fa-paper-plane me-1"></i>Clé transmise (Non activée)
+                                        </span>
+                                    {% elif item.latest_po and item.latest_po.status == 'approved' and item.latest_po.activated_at %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill small" title="Activée par le client le {{ item.latest_po.activated_at.strftime('%d/%m/%Y à %H:%M') }}">
+                                            <i class="fas fa-check-circle me-1"></i>Licence active (Activée le {{ item.latest_po.activated_at.strftime('%d/%m/%Y') }})
+                                        </span>
+                                    {% elif item.effective_status == 'active' %}
                                         <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill small">
                                             <i class="fas fa-check-circle me-1"></i>Actif
                                         </span>
@@ -408,8 +416,18 @@
                                     <a href="{{ url_for('admin.download_order_document', order_id=item.latest_po.id) }}" target="_blank" class="btn btn-sm btn-light border py-1 px-2.5 rounded-3 text-muted">
                                         <i class="fas fa-file-pdf me-1 text-danger"></i> {{ item.latest_po.order_ref }}
                                     </a>
-                                    <div class="text-muted mt-0.5" style="font-size: 0.72rem;">
-                                        {{ item.latest_po.status|capitalize }}
+                                    <div class="mt-0.5">
+                                        {% if item.latest_po.status == 'approved' and item.latest_po.activated_at %}
+                                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.68rem;">
+                                                <i class="fas fa-check-double me-1"></i>Activée le {{ item.latest_po.activated_at.strftime('%d/%m') }}
+                                            </span>
+                                        {% elif item.latest_po.status == 'approved' %}
+                                            <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25" style="font-size: 0.68rem;">
+                                                <i class="fas fa-paper-plane me-1"></i>Clé transmise
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted" style="font-size: 0.72rem;">{{ item.latest_po.status|capitalize }}</span>
+                                        {% endif %}
                                     </div>
                                 {% else %}
                                     <span class="text-muted small fst-italic">Aucun document</span>
