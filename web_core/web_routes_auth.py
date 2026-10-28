@@ -93,7 +93,7 @@ def login():
 
             # Redirection intelligente : l'Éditeur atterrit sur son back-office Abonnés
             if user.is_superadmin:
-                return redirect(url_for("admin.list_subscribers"))
+                return redirect(url_for("admin.cockpit"))
 
             return redirect(url_for("projects.list_projects"))
 

@@ -12,7 +12,7 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="/">
+            <a class="navbar-brand" href="{{ url_for('admin.cockpit') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
                 <i class="fas fa-water me-2"></i>HydroPilot
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -20,31 +20,20 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    {% if current_user.is_authenticated and current_user.is_superadmin %}
-                        <!-- Espace Opérateur SaaS / Éditeur Plateforme -->
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_subscribers') }}">
-                                <i class="fas fa-building me-1 text-info"></i> Parc des Abonnés
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_licenses') }}">
-                                <i class="fas fa-file-invoice-dollar me-1 text-warning"></i> Bons de Commande & Licences
-                            </a>
-                        </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                        </li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_superadmin %}
+                            <!-- SuperAdmin : aucune option hors-profil -->
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link active" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                            </li>
+                        {% endif %}
                     {% endif %}
                 </ul>
                 {% include "_navbar_user.html" %}

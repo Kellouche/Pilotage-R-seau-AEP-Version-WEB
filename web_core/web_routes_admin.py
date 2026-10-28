@@ -365,7 +365,10 @@ def send_proforma_email():
 @bp_admin.route("/licenses", methods=["GET"])
 @require_superadmin
 def list_licenses():
-    """Tableau de bord SuperAdmin des bons de commande et licences B2B/B2G."""
+    """Tableau de bord unifié Cockpit Commercial."""
+    return cockpit()
+
+def _legacy_list_licenses():
     status_filter = request.args.get("status", "all").strip().lower()
 
     with get_db_session() as session:
@@ -623,10 +626,10 @@ def create_direct_token():
 @bp_admin.route("/subscribers", methods=["GET"])
 @require_superadmin
 def list_subscribers():
-    """
-    Tableau de bord SuperAdmin du parc d'abonnés et suivi des organisations clientes.
-    Conforme à la Roadmap SaaS Phase 3.5 (Console Opérateur & Tableau de bord abonnés).
-    """
+    """Tableau de bord unifié Cockpit Commercial."""
+    return cockpit()
+
+def _legacy_list_subscribers():
     search_query = request.args.get("q", "").strip().lower()
     plan_filter = request.args.get("plan", "all").strip().lower()
     status_filter = request.args.get("status", "all").strip().lower()

@@ -13,44 +13,28 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark {% if current_user.is_authenticated and current_user.is_superadmin %}sticky-top shadow-sm{% else %}bg-primary sticky-top{% endif %}" {% if current_user.is_authenticated and current_user.is_superadmin %}style="background: linear-gradient(90deg, #090e17 0%, #0f172a 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08);"{% endif %}>
         <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.list_subscribers') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.cockpit') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
                 <i class="fas fa-water me-2 text-info"></i>HydroPilot
-                {% if current_user.is_authenticated and current_user.is_superadmin %}
-                    <span class="badge bg-danger bg-opacity-25 text-white border border-danger border-opacity-50 ms-2 px-2 py-1 small fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                        <i class="fas fa-crown text-warning me-1"></i>Console Éditeur
-                    </span>
-                {% endif %}
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    {% if current_user.is_authenticated and current_user.is_superadmin %}
-                        <!-- Espace Opérateur SaaS / Éditeur Plateforme -->
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_subscribers') }}">
-                                <i class="fas fa-building me-1 text-info"></i> Parc des Abonnés
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link fw-semibold" href="{{ url_for('admin.list_licenses') }}">
-                                <i class="fas fa-file-invoice-dollar me-1 text-warning"></i> Bons de Commande & Licences
-                            </a>
-                        </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                        </li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_superadmin %}
+                            <!-- SuperAdmin : aucune option hors-profil -->
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                            </li>
+                        {% endif %}
                     {% endif %}
                 </ul>
                 {% include "_navbar_user.html" %}
@@ -73,8 +57,8 @@
                 </div>
                 <div>
                     {% if current_user.is_superadmin %}
-                        <a href="{{ url_for('admin.list_subscribers') }}" class="btn btn-outline-light btn-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Retour à la Console
+                        <a href="{{ url_for('admin.cockpit') }}" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i> Retour au Cockpit
                         </a>
                     {% else %}
                         <a href="/projects" class="btn btn-outline-light btn-sm">

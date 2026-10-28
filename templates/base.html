@@ -23,23 +23,28 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    {% if current_user.is_authenticated and not current_user.is_superadmin %}
-                        <!-- Espace Client / Locataire Multi-Tenant -->
-                        <li class="nav-item">
-                            <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
-                        </li>
-                        {% if can_manage_collaborators %}
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_superadmin %}
+                            <!-- SuperAdmin : aucune option superflue ou hors-profil dans la barre horizontale -->
+                        {% else %}
+                            <!-- Espace Client / Locataire Multi-Tenant -->
                             <li class="nav-item">
-                                <a class="nav-link" href="/organization/collaborators"><i class="fas fa-users-cog me-1"></i> Collaborateurs</a>
+                                <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
+                            </li>
+                            {% if can_manage_collaborators %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/organization/collaborators"><i class="fas fa-users-cog me-1"></i> Collaborateurs</a>
+                                </li>
+                            {% endif %}
                         {% endif %}
                     {% else %}
+                        <!-- Visiteurs non connectés uniquement -->
                         <li class="nav-item">
                             <a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Accueil</a>
                         </li>

@@ -32,9 +32,7 @@
                 {% if current_user.is_superadmin %}
                     <li><span class="dropdown-item-text text-danger small fw-semibold"><i class="fas fa-user-shield me-1"></i> Super-Administrateur Plateforme</span></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item fw-semibold text-primary" href="{{ url_for('admin.list_subscribers') }}"><i class="fas fa-building me-2"></i>Parc des Abonnés</a></li>
-                    <li><a class="dropdown-item fw-semibold text-warning" href="{{ url_for('admin.list_licenses') }}"><i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Licences</a></li>
-                    <li><a class="dropdown-item fw-semibold text-info" href="{{ url_for('admin.list_licenses') }}?open=proforma"><i class="fas fa-file-invoice me-2"></i>Émettre Proforma / Devis</a></li>
+                    <li><a class="dropdown-item fw-semibold text-primary" href="{{ url_for('admin.cockpit') }}"><i class="fas fa-compass me-2 text-info"></i>Cockpit Commercial 360°</a></li>
                     <li><a class="dropdown-item" href="{{ url_for('auth.profile_settings') }}"><i class="fas fa-user-cog me-2"></i>Mon Compte SuperAdmin</a></li>
                 {% else %}
                     {% if current_org %}
