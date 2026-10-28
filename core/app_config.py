@@ -103,12 +103,18 @@ class DevConfig(BaseConfig):
 
 
 class TestConfig(BaseConfig):
-    """Configuration pour la suite de tests automatisés."""
+    """Configuration pour la suite de tests automatisés (isolée en mémoire vive)."""
     ENVIRONMENT = "testing"
     DEBUG = False
     TESTING = True
     # En test, on utilise un chemin d'upload isolé
     UPLOAD_FOLDER = "tests/fixtures/uploads"
+    # Base de données isolée en mémoire vive (ne pollue jamais la base de travail/production)
+    DATABASE_URL = "sqlite:///:memory:"
+
+    @classmethod
+    def get_database_url(cls) -> str:
+        return "sqlite:///:memory:"
 
 
 class StagingConfig(BaseConfig):

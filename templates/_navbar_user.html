@@ -1,5 +1,15 @@
 {% if current_user.is_authenticated %}
     <div class="d-flex align-items-center">
+        <!-- Badge Environnement (Local vs Production) -->
+        {% if app_env == "production" %}
+            <span class="badge bg-success bg-opacity-75 text-white border px-2 py-1 me-2 shadow-sm d-none d-sm-inline-flex align-items-center" style="font-size: 0.72rem;" title="HydroPilot SaaS Hébergé en Production Cloud">
+                <i class="fas fa-globe me-1"></i> EN LIGNE
+            </span>
+        {% else %}
+            <span class="badge bg-warning text-dark border px-2 py-1 me-2 shadow-sm d-none d-sm-inline-flex align-items-center" style="font-size: 0.72rem;" title="HydroPilot en cours de développement local (sur votre machine)">
+                <i class="fas fa-tools me-1"></i> DEV LOCAL
+            </span>
+        {% endif %}
         {% if not current_user.is_superadmin and current_org %}
             <!-- Badge Client Locataire (Tenant) -->
             <span class="badge bg-light text-dark border px-2 py-1 me-2 shadow-sm d-flex align-items-center" title="Organisation active (Tenant)">
