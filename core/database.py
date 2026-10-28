@@ -133,6 +133,44 @@ def init_db(engine: Optional[Engine] = None) -> None:
             except Exception as e:
                 logger.warning("Migration SQLite auto-colonne non bloquante : %s", e)
 
+    # Initialisation automatique du compte SuperAdmin initial en production (si aucun superadmin n'existe)
+    try:
+        from core.auth import hash_password
+        from core.models import User
+        from sqlalchemy import select
+        admin_email = os.environ.get("ADMIN_EMAIL", "kellouche@test-hydropilot.com").strip().lower()
+        admin_password = os.environ.get("ADMIN_PASSWORD", "Admin2026!")
+        admin_name = os.environ.get("ADMIN_NAME", "Dr Kellouche").strip()
+
+        with Session(bind=eng) as session:
+            superadmin_exists = session.execute(
+                select(User).where(User.is_superadmin.is_(True))
+            ).scalars().first()
+
+            if not superadmin_exists:
+                existing_user = session.execute(
+                    select(User).where(User.email == admin_email)
+                ).scalar_one_or_none()
+
+                if existing_user:
+                    existing_user.is_superadmin = True
+                    existing_user.is_active = True
+                    existing_user.email_verified = True
+                else:
+                    new_admin = User(
+                        email=admin_email,
+                        password_hash=hash_password(admin_password),
+                        full_name=admin_name,
+                        is_superadmin=True,
+                        is_active=True,
+                        email_verified=True,
+                    )
+                    session.add(new_admin)
+                session.commit()
+                logger.info("Compte SuperAdmin initial vérifié/créé : %s", admin_email)
+    except Exception as e:
+        logger.warning("Vérification du compte superadmin initial ignorée : %s", e)
+
     logger.info("Schéma de base de données synchronisé.")
 
 

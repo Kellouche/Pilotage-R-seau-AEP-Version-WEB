@@ -46,12 +46,6 @@ EXPOSE 5000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:5000/health || exit 1
 
-# Commande par défaut (serveur web Gunicorn)
-CMD ["gunicorn", "hydropilot:create_app('production')", \
-     "--bind", "0.0.0.0:5000", \
-     "--workers", "4", \
-     "--threads", "2", \
-     "--timeout", "120", \
-     "--access-logfile", "-", \
-     "--error-logfile", "-"]
+# Commande par défaut (serveur web Gunicorn adapté aux plateformes cloud et conteneurs)
+CMD ["sh", "-c", "exec gunicorn \"hydropilot:create_app('production')\" --bind 0.0.0.0:${PORT:-5000} --workers 2 --threads 2 --timeout 120 --access-logfile - --error-logfile -"]
 
