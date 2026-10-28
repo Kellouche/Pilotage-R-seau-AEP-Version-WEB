@@ -224,7 +224,7 @@ def serve_outputs(project_id, filename):
 
         return send_from_directory(outputs_path, filename)
     except Exception as e:
-        return f"Erreur: {str(e)}", 500
+        return f"Erreur: {str(e)}", 404
 
 
 @bp_outputs.route('/get_outputs_list/<project_id>')

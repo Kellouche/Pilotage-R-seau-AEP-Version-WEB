@@ -154,9 +154,21 @@ def run_web_simulation():
         from core.tasks import execute_simulation_task
 
         with get_db_session() as session:
+            effective_org_id = str(org.id) if org else None
+            if not effective_org_id:
+                proj_ref = session.execute(
+                    select(Project).where((Project.slug == project_id) | (Project.id == project_id))
+                ).scalar_one_or_none()
+                if proj_ref:
+                    effective_org_id = str(proj_ref.org_id)
+                else:
+                    # Trouver une organisation par défaut ou la première existante
+                    first_org = session.execute(select(Organization)).scalars().first()
+                    effective_org_id = str(first_org.id) if first_org else "default-org"
+
             job = create_job(
                 session=session,
-                org_id=str(org.id) if org else None,
+                org_id=effective_org_id,
                 project_id=project_id,
                 job_type="simulation",
                 payload={

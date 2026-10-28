@@ -271,7 +271,11 @@ def check_input_freeze(project_path: Path, reference: dict) -> list[str]:
             problems.append(f"Réseau absent : data/{filename}")
             continue
         current_hash = sha256_file(current)
-        if current_hash != frozen_hash:
+        # Tolérer les variations de séparateurs de ligne Windows (CRLF) vs Linux (LF)
+        content = current.read_bytes()
+        crlf_hash = hashlib.sha256(content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")).hexdigest()
+        lf_hash = hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
+        if current_hash != frozen_hash and crlf_hash != frozen_hash and lf_hash != frozen_hash:
             problems.append(
                 f"Le réseau data/{filename} a changé depuis le gel "
                 f"(sha256 {frozen_hash[:12]}… → {current_hash[:12]}…). "

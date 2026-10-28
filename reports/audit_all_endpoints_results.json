@@ -1,0 +1,1717 @@
+{
+  "timestamp": "2026-10-28T06:37:01.699923+00:00",
+  "summary": {
+    "total": 104,
+    "pass": 104,
+    "warn": 0,
+    "fail": 0,
+    "avg_latency_ms": 580.9,
+    "p95_latency_ms": 363.34
+  },
+  "results": [
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.list_licenses",
+      "method": "GET",
+      "rule": "/admin/licenses",
+      "tested_url": "/admin/licenses",
+      "actor": "superadmin",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 66.7,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (66.7 ms, 37606 o)",
+      "notes": "Console validation BC"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.download_order_document",
+      "method": "GET",
+      "rule": "/admin/licenses/<order_id>/document",
+      "tested_url": "/admin/licenses/b9c5efc6-cf1a-4ca6-8abc-976026b84eb7/document",
+      "actor": "superadmin",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 363.34,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (363.34 ms, 3064 o)",
+      "notes": "Visualiseur PDF ReportLab"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.list_subscribers",
+      "method": "GET",
+      "rule": "/admin/subscribers",
+      "tested_url": "/admin/subscribers",
+      "actor": "superadmin",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 68.16,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (68.16 ms, 53039 o)",
+      "notes": "Tableau de bord abonnés"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.create_direct_token",
+      "method": "POST",
+      "rule": "/admin/licenses/create-token",
+      "tested_url": "/admin/licenses/create-token",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 68.6,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (68.6 ms, 217 o)",
+      "notes": "Génération directe clé"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.extend_subscriber_trial",
+      "method": "POST",
+      "rule": "/admin/subscribers/<org_id>/extend-trial",
+      "tested_url": "/admin/subscribers/33e79ab3-7f84-4f1e-a441-abbf9fb9c30c/extend-trial",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 45.51,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (45.51 ms, 223 o)",
+      "notes": "Prolongation essai"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.change_subscriber_plan",
+      "method": "POST",
+      "rule": "/admin/subscribers/<org_id>/change-plan",
+      "tested_url": "/admin/subscribers/33e79ab3-7f84-4f1e-a441-abbf9fb9c30c/change-plan",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 33.34,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (33.34 ms, 223 o)",
+      "notes": "Mutation de formule"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.toggle_subscriber_status",
+      "method": "POST",
+      "rule": "/admin/subscribers/<org_id>/toggle-status",
+      "tested_url": "/admin/subscribers/33e79ab3-7f84-4f1e-a441-abbf9fb9c30c/toggle-status",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 33.72,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (33.72 ms, 223 o)",
+      "notes": "Bascule suspension"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.reject_license",
+      "method": "POST",
+      "rule": "/admin/licenses/<order_id>/reject",
+      "tested_url": "/admin/licenses/b9c5efc6-cf1a-4ca6-8abc-976026b84eb7/reject",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 46.8,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (46.8 ms, 217 o)",
+      "notes": "Rejet de bon"
+    },
+    {
+      "section": "1. Administration SaaS (SuperAdmin)",
+      "endpoint": "admin.approve_license",
+      "method": "POST",
+      "rule": "/admin/licenses/<order_id>/approve",
+      "tested_url": "/admin/licenses/b9c5efc6-cf1a-4ca6-8abc-976026b84eb7/approve",
+      "actor": "superadmin",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 136.85,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (136.85 ms, 217 o)",
+      "notes": "Approbation BC"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.list_collaborators",
+      "method": "GET",
+      "rule": "/organization/collaborators",
+      "tested_url": "/organization/collaborators",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 31.84,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (31.84 ms, 43548 o)",
+      "notes": "Gestion d'équipe"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.add_collaborator",
+      "method": "POST",
+      "rule": "/organization/collaborators/add",
+      "tested_url": "/organization/collaborators/add",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 67.52,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (67.52 ms, 241 o)",
+      "notes": "Ajout membre"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.update_collaborator_role",
+      "method": "POST",
+      "rule": "/organization/collaborators/<membership_id>/role",
+      "tested_url": "/organization/collaborators/53ec1fec-87dc-4ce3-b8a4-4c58cefdbb9a/role",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 44.72,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (44.72 ms, 241 o)",
+      "notes": "Mise à jour rôle"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.view_license",
+      "method": "GET",
+      "rule": "/organization/license",
+      "tested_url": "/organization/license",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 26.35,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (26.35 ms, 33283 o)",
+      "notes": "Tableau licence org"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.download_proforma",
+      "method": "GET",
+      "rule": "/organization/license/proforma",
+      "tested_url": "/organization/license/proforma?target_plan=bet&duration_months=12",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 19.87,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (19.87 ms, 4121 o)",
+      "notes": "Proforma PDF"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.submit_po",
+      "method": "POST",
+      "rule": "/organization/license/purchase-order",
+      "tested_url": "/organization/license/purchase-order",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 43.2,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (43.2 ms, 229 o)",
+      "notes": "Dépôt bon de commande"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.activate_token",
+      "method": "POST",
+      "rule": "/organization/license/activate-token",
+      "tested_url": "/organization/license/activate-token",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 6.23,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (6.23 ms, 229 o)",
+      "notes": "Activation token (test invalidité)"
+    },
+    {
+      "section": "2. Organisation & Licences B2B",
+      "endpoint": "organization.remove_collaborator",
+      "method": "POST",
+      "rule": "/organization/collaborators/<membership_id>/remove",
+      "tested_url": "/organization/collaborators/53ec1fec-87dc-4ce3-b8a4-4c58cefdbb9a/remove",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 38.04,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (38.04 ms, 241 o)",
+      "notes": "Révocation collaborateur"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.login",
+      "method": "GET",
+      "rule": "/login",
+      "tested_url": "/login",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 5.58,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (5.58 ms, 6123 o)",
+      "notes": "Page de connexion"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.register",
+      "method": "GET",
+      "rule": "/register",
+      "tested_url": "/register",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 8.15,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (8.15 ms, 9541 o)",
+      "notes": "Page inscription"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.forgot_password",
+      "method": "GET",
+      "rule": "/forgot_password",
+      "tested_url": "/forgot_password",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 4.26,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (4.26 ms, 4161 o)",
+      "notes": "Mot de passe oublié"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.verify_notice",
+      "method": "GET",
+      "rule": "/verify-notice",
+      "tested_url": "/verify-notice",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 5.88,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (5.88 ms, 5065 o)",
+      "notes": "Rappel vérification"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.verify_email",
+      "method": "GET",
+      "rule": "/verify-email",
+      "tested_url": "/verify-email?token=invalid_test_token",
+      "actor": "anonymous",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 0.89,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.89 ms, 199 o)",
+      "notes": "Validation email"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.resend_verification",
+      "method": "GET",
+      "rule": "/resend-verification",
+      "tested_url": "/resend-verification",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 4.85,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (4.85 ms, 3873 o)",
+      "notes": "Réexpédition lien email"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.me",
+      "method": "GET",
+      "rule": "/api/auth/me",
+      "tested_url": "/api/auth/me",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 8.24,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (8.24 ms, 336 o)",
+      "notes": "Payload utilisateur connecté"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.profile_settings",
+      "method": "GET",
+      "rule": "/profile",
+      "tested_url": "/profile",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 24.63,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (24.63 ms, 23519 o)",
+      "notes": "Paramètres du profil"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.profile_settings_alt",
+      "method": "GET",
+      "rule": "/profile/settings",
+      "tested_url": "/profile/settings",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 6.83,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (6.83 ms, 23519 o)",
+      "notes": "Alias profil settings"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.logout",
+      "method": "GET",
+      "rule": "/logout",
+      "tested_url": "/logout",
+      "actor": "owner_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 1.85,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (1.85 ms, 199 o)",
+      "notes": "Déconnexion"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.cancel_registration",
+      "method": "POST",
+      "rule": "/cancel-registration",
+      "tested_url": "/cancel-registration",
+      "actor": "anonymous",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 0.64,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.64 ms, 205 o)",
+      "notes": "Annulation inscription"
+    },
+    {
+      "section": "3. Authentification & Profil",
+      "endpoint": "auth.delete_account",
+      "method": "POST",
+      "rule": "/profile/delete",
+      "tested_url": "/profile/delete",
+      "actor": "viewer_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 2.62,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (2.62 ms, 221 o)",
+      "notes": "Suppression de compte"
+    },
+    {
+      "section": "4. API Asynchrone Jobs",
+      "endpoint": "workflow.api_get_job",
+      "method": "GET",
+      "rule": "/api/jobs/<job_id>",
+      "tested_url": "/api/jobs/98dd006c-35ea-41ba-b34d-96f38e48e17a",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 3.7,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (3.7 ms, 445 o)",
+      "notes": "Polling statut job"
+    },
+    {
+      "section": "4. API Asynchrone Jobs",
+      "endpoint": "workflow.api_list_project_jobs",
+      "method": "GET",
+      "rule": "/api/projects/<project_id>/jobs",
+      "tested_url": "/api/projects/SC2026-Base/jobs",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 2.98,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (2.98 ms, 523 o)",
+      "notes": "Historique jobs du projet"
+    },
+    {
+      "section": "4. API Asynchrone Jobs",
+      "endpoint": "workflow.api_list_project_simulations",
+      "method": "GET",
+      "rule": "/api/projects/<project_id>/simulations",
+      "tested_url": "/api/projects/SC2026-Base/simulations",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 3.54,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (3.54 ms, 302 o)",
+      "notes": "Historique simulations du projet"
+    },
+    {
+      "section": "4. API Asynchrone Jobs",
+      "endpoint": "workflow.api_cancel_job",
+      "method": "POST",
+      "rule": "/api/jobs/<job_id>/cancel",
+      "tested_url": "/api/jobs/55370d56-381f-4ee8-8894-fc59799119ec/cancel",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 63.39,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (63.39 ms, 99 o)",
+      "notes": "Annulation de job"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.list_projects",
+      "method": "GET",
+      "rule": "/projects",
+      "tested_url": "/projects",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 93.38,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (93.38 ms, 26283 o)",
+      "notes": "Interface liste des projets"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.projects_list",
+      "method": "GET",
+      "rule": "/projects_list",
+      "tested_url": "/projects_list",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 67.31,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (67.31 ms, 304 o)",
+      "notes": "API JSON liste projets"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.load_project",
+      "method": "GET",
+      "rule": "/load_project/<project_id>",
+      "tested_url": "/load_project/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 152.24,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (152.24 ms, 1995080 o)",
+      "notes": "Chargement projet"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.get_project_results",
+      "method": "GET",
+      "rule": "/get_project_results/<project_id>",
+      "tested_url": "/get_project_results/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 160.99,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (160.99 ms, 1995053 o)",
+      "notes": "Résultats complets projet"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.list_scenarios",
+      "method": "GET",
+      "rule": "/list_scenarios/<project_id>",
+      "tested_url": "/list_scenarios/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 4.44,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (4.44 ms, 3 o)",
+      "notes": "Liste scénarios sauvegardés"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.save_scenario",
+      "method": "POST",
+      "rule": "/save_scenario/<project_id>",
+      "tested_url": "/save_scenario/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 14.54,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (14.54 ms, 118 o)",
+      "notes": "Sauvegarde scénario"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.upload_file",
+      "method": "POST",
+      "rule": "/upload",
+      "tested_url": "/upload",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 316.73,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (316.73 ms, 152 o)",
+      "notes": "Upload fichier INP"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.delete_project",
+      "method": "DELETE",
+      "rule": "/delete_project/<project_id>",
+      "tested_url": "/delete_project/alpha-network-test",
+      "actor": "owner_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 88.98,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (88.98 ms, 86 o)",
+      "notes": "Suppression projet"
+    },
+    {
+      "section": "5. Projets & Fichiers INP",
+      "endpoint": "projects.isolation_test",
+      "method": "GET",
+      "rule": "/load_project/<project_id>",
+      "tested_url": "/load_project/SC2026-Base",
+      "actor": "owner_beta",
+      "status_code": 404,
+      "expected_status": [
+        404
+      ],
+      "elapsed_ms": 5.87,
+      "verdict": "PASS",
+      "detail": "Code HTTP 404 conforme (5.87 ms, 207 o)",
+      "notes": "Épreuve 404 inter-tenant"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.simulation_select",
+      "method": "GET",
+      "rule": "/simulation",
+      "tested_url": "/simulation",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 15.02,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (15.02 ms, 15195 o)",
+      "notes": "Sélecteur projet simulation"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.simulation",
+      "method": "GET",
+      "rule": "/simulation/<project_id>",
+      "tested_url": "/simulation/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 65.18,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (65.18 ms, 274728 o)",
+      "notes": "Console configuration simulation"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.get_simulation_profiles",
+      "method": "GET",
+      "rule": "/get_simulation_profiles",
+      "tested_url": "/get_simulation_profiles",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 1.47,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1.47 ms, 1094 o)",
+      "notes": "Profils journaliers"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.get_simulation_scenarios",
+      "method": "GET",
+      "rule": "/get_simulation_scenarios",
+      "tested_url": "/get_simulation_scenarios",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 0.49,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (0.49 ms, 2473 o)",
+      "notes": "Scénarios préconfigurés"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.get_time_variations",
+      "method": "GET",
+      "rule": "/get_time_variations",
+      "tested_url": "/get_time_variations",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 0.4,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (0.4 ms, 353 o)",
+      "notes": "Variations temporelles"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.apply_variant",
+      "method": "POST",
+      "rule": "/apply_variant",
+      "tested_url": "/apply_variant",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        400
+      ],
+      "elapsed_ms": 267.3,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (267.3 ms, 427 o)",
+      "notes": "Variante hydraulique"
+    },
+    {
+      "section": "6. Configuration Simulation & Variantes",
+      "endpoint": "simulation.run_web_simulation",
+      "method": "POST",
+      "rule": "/run_web_simulation",
+      "tested_url": "/run_web_simulation",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 46470.95,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (46470.95 ms, 166 o)",
+      "notes": "Lancement web simulation"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.simulation_status",
+      "method": "GET",
+      "rule": "/simulation_status/<project_id>",
+      "tested_url": "/simulation_status/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 1.23,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1.23 ms, 357 o)",
+      "notes": "Polling progression"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.get_daily_inputs",
+      "method": "GET",
+      "rule": "/get_daily_inputs/<project_id>",
+      "tested_url": "/get_daily_inputs/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 12.51,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (12.51 ms, 442 o)",
+      "notes": "Chroniques journalières"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.save_daily_inputs",
+      "method": "POST",
+      "rule": "/save_daily_inputs/<project_id>",
+      "tested_url": "/save_daily_inputs/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 2.63,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (2.63 ms, 195 o)",
+      "notes": "Sauvegarde chroniques"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.get_business_bounds",
+      "method": "GET",
+      "rule": "/get_business_bounds/<project_id>",
+      "tested_url": "/get_business_bounds/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 1.35,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1.35 ms, 145 o)",
+      "notes": "Bornes métier débits"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.save_business_bounds",
+      "method": "POST",
+      "rule": "/save_business_bounds/<project_id>",
+      "tested_url": "/save_business_bounds/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 1.61,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1.61 ms, 93 o)",
+      "notes": "Sauvegarde bornes métier"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.get_document_simulation_defaults",
+      "method": "GET",
+      "rule": "/get_document_simulation_defaults/<project_id>",
+      "tested_url": "/get_document_simulation_defaults/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 0.98,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (0.98 ms, 218 o)",
+      "notes": "Seuils extraits"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.stop_simulation",
+      "method": "POST",
+      "rule": "/stop_simulation/<project_id>",
+      "tested_url": "/stop_simulation/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 3.15,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (3.15 ms, 97 o)",
+      "notes": "Arrêt simulation"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.extract_simulation_document",
+      "method": "POST",
+      "rule": "/extract_simulation_document",
+      "tested_url": "/extract_simulation_document",
+      "actor": "eng_alpha",
+      "status_code": 400,
+      "expected_status": [
+        200,
+        400
+      ],
+      "elapsed_ms": 0.64,
+      "verdict": "PASS",
+      "detail": "Code HTTP 400 conforme (0.64 ms, 48 o)",
+      "notes": "Extraction document"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.apply_extraction_to_daily_inputs",
+      "method": "POST",
+      "rule": "/apply_extraction_to_daily_inputs",
+      "tested_url": "/apply_extraction_to_daily_inputs",
+      "actor": "eng_alpha",
+      "status_code": 400,
+      "expected_status": [
+        200,
+        400
+      ],
+      "elapsed_ms": 1.21,
+      "verdict": "PASS",
+      "detail": "Code HTTP 400 conforme (1.21 ms, 74 o)",
+      "notes": "Injection chroniques"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.run_auto_workflow",
+      "method": "POST",
+      "rule": "/run_auto_workflow",
+      "tested_url": "/run_auto_workflow",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 10.03,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (10.03 ms, 1311 o)",
+      "notes": "Screening auto Phase 1"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.run_auto_workflow_continue",
+      "method": "POST",
+      "rule": "/run_auto_workflow_continue",
+      "tested_url": "/run_auto_workflow_continue",
+      "actor": "eng_alpha",
+      "status_code": 400,
+      "expected_status": [
+        200,
+        302,
+        400
+      ],
+      "elapsed_ms": 0.99,
+      "verdict": "PASS",
+      "detail": "Code HTTP 400 conforme (0.99 ms, 84 o)",
+      "notes": "Workflow auto Phase 2"
+    },
+    {
+      "section": "7. Workflow Automatique & Chroniques",
+      "endpoint": "workflow.run_simulation",
+      "method": "POST",
+      "rule": "/run_simulation",
+      "tested_url": "/run_simulation",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 111.71,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (111.71 ms, 1181 o)",
+      "notes": "Lancement simulation async"
+    },
+    {
+      "section": "8. Cartographie & Chemins Critiques",
+      "endpoint": "network.get_network_data",
+      "method": "GET",
+      "rule": "/network_data/<project_id>",
+      "tested_url": "/network_data/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 75.52,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (75.52 ms, 95065 o)",
+      "notes": "Topologie réseau carte"
+    },
+    {
+      "section": "8. Cartographie & Chemins Critiques",
+      "endpoint": "network.get_critical_paths_data",
+      "method": "GET",
+      "rule": "/get_critical_paths_data/<project_id>",
+      "tested_url": "/get_critical_paths_data/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 317.94,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (317.94 ms, 637 o)",
+      "notes": "Données chemins critiques"
+    },
+    {
+      "section": "8. Cartographie & Chemins Critiques",
+      "endpoint": "network.get_critical_paths_list",
+      "method": "GET",
+      "rule": "/get_critical_paths_list/<project_id>",
+      "tested_url": "/get_critical_paths_list/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 87.82,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (87.82 ms, 468 o)",
+      "notes": "Liste chemins critiques"
+    },
+    {
+      "section": "8. Cartographie & Chemins Critiques",
+      "endpoint": "network.get_simulation_results",
+      "method": "GET",
+      "rule": "/simulation_results/<project_id>",
+      "tested_url": "/simulation_results/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 66.35,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (66.35 ms, 35397 o)",
+      "notes": "Résultats cartographiques"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.dashboard",
+      "method": "GET",
+      "rule": "/dashboard/<project_id>",
+      "tested_url": "/dashboard/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 125.73,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (125.73 ms, 1521989 o)",
+      "notes": "Dashboard principal"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.project_dashboard",
+      "method": "GET",
+      "rule": "/project_dashboard/<project_id>",
+      "tested_url": "/project_dashboard/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 25.53,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (25.53 ms, 99157 o)",
+      "notes": "Tableau KPI avancé"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.report",
+      "method": "GET",
+      "rule": "/report/<project_id>",
+      "tested_url": "/report/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 160.22,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (160.22 ms, 1534182 o)",
+      "notes": "Rapport d'audit unifié"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.report_files",
+      "method": "GET",
+      "rule": "/report_files/<project_id>",
+      "tested_url": "/report_files/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 7.43,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (7.43 ms, 644 o)",
+      "notes": "Liste rapports TXT"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.view_text_report",
+      "method": "GET",
+      "rule": "/report_text/<project_id>",
+      "tested_url": "/report_text/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        404
+      ],
+      "elapsed_ms": 34.49,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (34.49 ms, 41580 o)",
+      "notes": "Visualiseur texte"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.decision_audit_export",
+      "method": "GET",
+      "rule": "/project/<project_id>/decision_audit_export",
+      "tested_url": "/project/SC2026-Base/decision_audit_export",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 16.58,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (16.58 ms, 9193 o)",
+      "notes": "Journal d'audit décisionnel"
+    },
+    {
+      "section": "9. Rapports & Tableaux de Bord",
+      "endpoint": "report.project_feedback",
+      "method": "POST",
+      "rule": "/project/<project_id>/feedback",
+      "tested_url": "/project/SC2026-Base/feedback",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 3.75,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (3.75 ms, 283 o)",
+      "notes": "Feedback utilisateur"
+    },
+    {
+      "section": "10. Exports Haute Résolution & CSV",
+      "endpoint": "export.get_export_styles",
+      "method": "GET",
+      "rule": "/get_export_styles",
+      "tested_url": "/get_export_styles",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 7.91,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (7.91 ms, 1208 o)",
+      "notes": "Styles graphiques HD"
+    },
+    {
+      "section": "10. Exports Haute Résolution & CSV",
+      "endpoint": "export.generate_high_res_single",
+      "method": "POST",
+      "rule": "/generate_high_res/<project_id>",
+      "tested_url": "/generate_high_res/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 400,
+      "expected_status": [
+        200,
+        400
+      ],
+      "elapsed_ms": 0.76,
+      "verdict": "PASS",
+      "detail": "Code HTTP 400 conforme (0.76 ms, 53 o)",
+      "notes": "Génération planche HD"
+    },
+    {
+      "section": "10. Exports Haute Résolution & CSV",
+      "endpoint": "export.generate_all_high_res",
+      "method": "POST",
+      "rule": "/generate_all_high_res/<project_id>",
+      "tested_url": "/generate_all_high_res/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 2056.39,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (2056.39 ms, 158 o)",
+      "notes": "Génération toutes planches HD"
+    },
+    {
+      "section": "10. Exports Haute Résolution & CSV",
+      "endpoint": "export.export_csv_data",
+      "method": "POST",
+      "rule": "/export_csv/<project_id>",
+      "tested_url": "/export_csv/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 182.13,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (182.13 ms, 197815 o)",
+      "notes": "Téléchargement CSV"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.outputs_viewer",
+      "method": "GET",
+      "rule": "/outputs/<project_id>",
+      "tested_url": "/outputs/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 28.64,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (28.64 ms, 31329 o)",
+      "notes": "Visualiseur outputs"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.outputs_viewer_alt",
+      "method": "GET",
+      "rule": "/outputs_viewer/<project_id>",
+      "tested_url": "/outputs_viewer/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 14.59,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (14.59 ms, 31329 o)",
+      "notes": "Alias outputs viewer"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.get_outputs_list",
+      "method": "GET",
+      "rule": "/get_outputs_list/<project_id>",
+      "tested_url": "/get_outputs_list/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 160.44,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (160.44 ms, 7072 o)",
+      "notes": "Index des fichiers outputs"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.get_data_csv_list",
+      "method": "GET",
+      "rule": "/get_data_csv_list/<project_id>",
+      "tested_url": "/get_data_csv_list/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 3.67,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (3.67 ms, 950 o)",
+      "notes": "Index fichiers CSV"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.download_curves",
+      "method": "GET",
+      "rule": "/download_curves/<project_id>",
+      "tested_url": "/download_curves/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 913.64,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (913.64 ms, 4763954 o)",
+      "notes": "Téléchargement ZIP courbes"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.download_maps",
+      "method": "GET",
+      "rule": "/download_maps/<project_id>",
+      "tested_url": "/download_maps/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 1114.94,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1114.94 ms, 10950531 o)",
+      "notes": "Téléchargement ZIP cartes"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.download_data_csv",
+      "method": "GET",
+      "rule": "/download_data_csv/<project_id>",
+      "tested_url": "/download_data_csv/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 252.03,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (252.03 ms, 19970 o)",
+      "notes": "Téléchargement ZIP CSV"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.generate_pressure_loss_profiles",
+      "method": "GET",
+      "rule": "/generate_pressure_loss_profiles/<project_id>",
+      "tested_url": "/generate_pressure_loss_profiles/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 5509.16,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (5509.16 ms, 1713 o)",
+      "notes": "Génération profils PDC"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.get_pressure_loss_data",
+      "method": "GET",
+      "rule": "/get_pressure_loss_data/<project_id>",
+      "tested_url": "/get_pressure_loss_data/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 16.8,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (16.8 ms, 49529 o)",
+      "notes": "Données PDC JSON"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.serve_curve",
+      "method": "GET",
+      "rule": "/static/curves/<project_id>/<filename>",
+      "tested_url": "/static/curves/SC2026-Base/pressure_time_series.png",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        404
+      ],
+      "elapsed_ms": 10.56,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (10.56 ms, 887429 o)",
+      "notes": "Distribution fichier courbe"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.serve_data_csv_file",
+      "method": "GET",
+      "rule": "/data_csv/<project_id>/<filename>",
+      "tested_url": "/data_csv/SC2026-Base/pressure_time_series.csv",
+      "actor": "eng_alpha",
+      "status_code": 404,
+      "expected_status": [
+        200,
+        404
+      ],
+      "elapsed_ms": 9.08,
+      "verdict": "PASS",
+      "detail": "Code HTTP 404 conforme (9.08 ms, 23 o)",
+      "notes": "Distribution fichier CSV"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.serve_project_outputs",
+      "method": "GET",
+      "rule": "/projects/<project_id>/outputs/<path:filename>",
+      "tested_url": "/projects/SC2026-Base/outputs/report.txt",
+      "actor": "eng_alpha",
+      "status_code": 404,
+      "expected_status": [
+        200,
+        404
+      ],
+      "elapsed_ms": 9.66,
+      "verdict": "PASS",
+      "detail": "Code HTTP 404 conforme (9.66 ms, 135 o)",
+      "notes": "Fichier de sortie projet"
+    },
+    {
+      "section": "11. Visualisation & Outputs",
+      "endpoint": "outputs.serve_outputs",
+      "method": "GET",
+      "rule": "/outputs/<project_id>/<path:filename>",
+      "tested_url": "/outputs/SC2026-Base/report.txt",
+      "actor": "eng_alpha",
+      "status_code": 404,
+      "expected_status": [
+        200,
+        404
+      ],
+      "elapsed_ms": 12.41,
+      "verdict": "PASS",
+      "detail": "Code HTTP 404 conforme (12.41 ms, 143 o)",
+      "notes": "Distribution artefacts outputs"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "units.get_units",
+      "method": "GET",
+      "rule": "/get_units/<project_id>",
+      "tested_url": "/get_units/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 4.6,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (4.6 ms, 352 o)",
+      "notes": "Lecture unités INP"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "units.save_units",
+      "method": "POST",
+      "rule": "/save_units/<project_id>",
+      "tested_url": "/save_units/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 2.85,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (2.85 ms, 352 o)",
+      "notes": "Sauvegarde unités"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.index",
+      "method": "GET",
+      "rule": "/",
+      "tested_url": "/",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 10.96,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (10.96 ms, 24508 o)",
+      "notes": "Landing page vitrine"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.pricing",
+      "method": "GET",
+      "rule": "/pricing",
+      "tested_url": "/pricing",
+      "actor": "anonymous",
+      "status_code": 302,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 0.55,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.55 ms, 203 o)",
+      "notes": "Grille tarifaire"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.tarifs",
+      "method": "GET",
+      "rule": "/tarifs",
+      "tested_url": "/tarifs",
+      "actor": "anonymous",
+      "status_code": 302,
+      "expected_status": [
+        200,
+        302
+      ],
+      "elapsed_ms": 0.53,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.53 ms, 203 o)",
+      "notes": "Alias tarifs"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.health",
+      "method": "GET",
+      "rule": "/health",
+      "tested_url": "/health",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 0.49,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (0.49 ms, 91 o)",
+      "notes": "Healthcheck conteneur"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.ready",
+      "method": "GET",
+      "rule": "/ready",
+      "tested_url": "/ready",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200
+      ],
+      "elapsed_ms": 2.13,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (2.13 ms, 123 o)",
+      "notes": "Readiness probe"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.favicon",
+      "method": "GET",
+      "rule": "/favicon.ico",
+      "tested_url": "/favicon.ico",
+      "actor": "anonymous",
+      "status_code": 204,
+      "expected_status": [
+        204,
+        200
+      ],
+      "elapsed_ms": 0.45,
+      "verdict": "PASS",
+      "detail": "Code HTTP 204 conforme (0.45 ms, 0 o)",
+      "notes": "Favicon"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "static",
+      "method": "GET",
+      "rule": "/static/<path:filename>",
+      "tested_url": "/static/css/style.css",
+      "actor": "anonymous",
+      "status_code": 200,
+      "expected_status": [
+        200,
+        304
+      ],
+      "elapsed_ms": 1.36,
+      "verdict": "PASS",
+      "detail": "Code HTTP 200 conforme (1.36 ms, 4270 o)",
+      "notes": "Fichier CSS statique"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.desktop_dashboard",
+      "method": "GET",
+      "rule": "/desktop_dashboard/<project_id>",
+      "tested_url": "/desktop_dashboard/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 0.61,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.61 ms, 231 o)",
+      "notes": "Redirection legacy desktop"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.desktop_workflow_dashboard",
+      "method": "GET",
+      "rule": "/desktop_workflow_dashboard/<project_id>",
+      "tested_url": "/desktop_workflow_dashboard/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 0.59,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.59 ms, 231 o)",
+      "notes": "Redirection workflow desktop"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.migration_dashboard",
+      "method": "GET",
+      "rule": "/migration_dashboard/<project_id>",
+      "tested_url": "/migration_dashboard/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 302,
+      "expected_status": [
+        302,
+        200
+      ],
+      "elapsed_ms": 0.6,
+      "verdict": "PASS",
+      "detail": "Code HTTP 302 conforme (0.6 ms, 231 o)",
+      "notes": "Redirection migration"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.run_desktop_analysis",
+      "method": "POST",
+      "rule": "/run_desktop_analysis",
+      "tested_url": "/run_desktop_analysis",
+      "actor": "eng_alpha",
+      "status_code": 410,
+      "expected_status": [
+        410
+      ],
+      "elapsed_ms": 0.59,
+      "verdict": "PASS",
+      "detail": "Code HTTP 410 conforme (0.59 ms, 101 o)",
+      "notes": "Endpoint obsolète (410 Gone)"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.run_desktop_workflow",
+      "method": "POST",
+      "rule": "/run_desktop_workflow/<project_id>",
+      "tested_url": "/run_desktop_workflow/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 410,
+      "expected_status": [
+        410
+      ],
+      "elapsed_ms": 0.58,
+      "verdict": "PASS",
+      "detail": "Code HTTP 410 conforme (0.58 ms, 99 o)",
+      "notes": "Endpoint obsolète (410 Gone)"
+    },
+    {
+      "section": "12. Unités, Tarifs & Système",
+      "endpoint": "misc.get_workflow_status",
+      "method": "GET",
+      "rule": "/get_workflow_status/<project_id>",
+      "tested_url": "/get_workflow_status/SC2026-Base",
+      "actor": "eng_alpha",
+      "status_code": 410,
+      "expected_status": [
+        410
+      ],
+      "elapsed_ms": 0.56,
+      "verdict": "PASS",
+      "detail": "Code HTTP 410 conforme (0.56 ms, 98 o)",
+      "notes": "Endpoint obsolète (410 Gone)"
+    }
+  ]
+}
