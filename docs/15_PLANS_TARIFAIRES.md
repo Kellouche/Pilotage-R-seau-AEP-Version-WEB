@@ -21,10 +21,10 @@ HydroPilot n'adopte pas une tarification purement informatique basée sur des vo
 
 ### 2.0 Version Démo (Accès d'Évaluation Neutre)
 Pour permettre à tout nouvel utilisateur de découvrir la puissance du moteur sans friction d'auto-classification prématurée, une **Version Démo** est activée par défaut :
-* **Durée** : **14 jours** à compter de l'inscription.
-* **Taille de réseau** : **150 nœuds** maximum.
+* **Durée** : **14 jours** à compter de l'inscription (prolongeable par l'administrateur de plateforme).
+* **Taille de réseau** : **1 500 nœuds** maximum (calibré pour tester de véritables réseaux sectorisés DMA réels).
 * **Fonctionnalités incluses** : Moteur EPANET 2.2 complet, cartographie interactive, diagnostic de pression (plage 20 à 70 mCE), calcul des chemins critiques.
-* **Issue de l'essai** : À l'issue des 14 jours ou pour les réseaux > 150 nœuds, l'utilisateur est invité à choisir sa formule définitive parmi les 3 profils ci-dessous :
+* **Issue de l'essai** : À l'issue des 14 jours ou pour les besoins de production avancés, l'utilisateur est invité à choisir sa formule définitive parmi les 3 profils ci-dessous :
 
 ### 2.1 Matrice des Formules Définitives
 

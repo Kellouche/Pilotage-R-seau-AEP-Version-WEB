@@ -1,28 +1,32 @@
-# ADR 0006 — Facturation Stripe et paiement sur facture pour les grands comptes
+# ADR 0006 — Facturation B2B/B2G DZD (Bons de Commande, Proforma) et Paiement en Ligne
 
 - **Décision feuille de route :** D6
-- **Statut :** Acceptée
-- **Date :** 2026-10-25
+- **Statut :** Acceptée (Amendée le 2026-10-27 suite au pivot B2B/B2G Dinars Algériens)
+- **Date :** 2026-10-25 (Mise à jour : 2026-10-27)
 
 ## Contexte
 
-La version commerciale doit gérer les abonnements en ligne, tout en acceptant les pratiques des collectivités et clients publics qui peuvent exiger devis, bon de commande et facture. Le MVP pilote doit néanmoins rester réalisable sans intégration de paiement.
+La commercialisation de la plateforme HydroPilot cible principalement les régies publiques d'eau (ADE, SEAAL, SEOR) et les bureaux d'études hydrauliques (BET). Dans ce contexte sectoriel et géographique (Dinar Algérien - DZD), l'achat de logiciel d'entreprise passe impérativement par des procédures de marchés publics, des factures proforma certifiées et des bons de commande administratifs avec engagement et virement bancaire.
 
 ## Décision
 
-**Stripe Checkout et Customer Portal** sont retenus pour la facturation self-service de la phase 3. Les webhooks sont traités de manière idempotente et pilotent le cycle d'essai, d'activation, d'impayé et de suspension.
+1. **Priorité 1 — Circuit B2B/B2G & Marché Public (DZD) :**
+   - Émission instantanée de factures proforma PDF réglementaires (TVA 19%, NIF, NIS, RC, RIB bancaire BNA).
+   - Dépôt de bon de commande administratif signé/scanné par l'organisation cliente.
+   - Validation officielle dans la Console Opérateur SaaS SuperAdmin (`/admin/licenses`) avec génération automatique de clés d'activation sécurisées (`HP-LIC-...`).
+   - Notification asynchrone par email avec instructions et clé de licence.
+   - Outils d'exploitation du parc abonnés : prolongation d'essai (+14j), surclassement manuel, suspension/réactivation.
 
-Le plan Entreprise prend également en charge le **paiement sur facture**, avec activation manuelle par l'administration interne. Pour le premier client pilote du MVP, un essai manuel et une facturation B2B classique sur devis suffisent ; Stripe n'est pas un prérequis du jalon MVP technique.
+2. **Priorité 2 — Self-service par carte bancaire (Différée) :**
+   - Stripe Checkout ou passerelle locale CIB/Edahabia pour le paiement autonome instantané par carte, activable dans un second temps sans impacter le déploiement commercial B2B.
 
 ## Alternatives écartées
 
-- **Paddle :** intéressant comme marchand de record, mais moins aligné avec le besoin de combiner self-service et gestion B2B personnalisée.
-- **Facturation exclusivement manuelle :** acceptable pour le pilote, insuffisante pour l'autonomie commerciale visée.
-- **Paiement en ligne obligatoire dès le MVP :** rejeté pour ne pas retarder le premier pilote.
+- **Paiement Stripe exclusif :** inadapté aux régies publiques et aux entreprises locales n'ayant pas de carte bancaire internationale pour des abonnements institutionnels en devises.
+- **Facturation 100% manuelle sans outil :** rejetée au profit d'un workflow intégré dans la console opérateur (traçabilité, PDF viewer officiel, audits logs).
 
 ## Conséquences
 
-- Les secrets et webhooks Stripe seront configurés uniquement par variables d'environnement.
-- Les montants et droits effectifs seront déterminés côté serveur, jamais à partir du navigateur.
-- La suspension et l'archivage devront préserver les données selon la politique de rétention.
-- Les tests devront couvrir les doublons de webhooks, les impayés et le changement de plan.
+- Les montants officiels sont modélisés en Dinar Algérien (DZD).
+- Les licences sont matérialisées par des jetons infalsifiables reliés à l'organisation cliente.
+- L'administration de plateforme dispose d'un tableau de bord de pilotage du chiffre d'affaires consolidé et des échéances contractuelles.
