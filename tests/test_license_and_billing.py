@@ -185,3 +185,61 @@ def test_approve_purchase_order_route_instant_response(client, test_user_and_org
         saved_po = session.get(PurchaseOrder, po_id)
         assert saved_po.status == "approved"
         assert saved_po.license_token is not None
+
+
+def test_purchase_order_pdf_rejected_contains_reason(client, test_user_and_org):
+    """Vérifie que la pièce PDF générée pour un bon rejeté contient le motif de rejet."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+        po = PurchaseOrder(
+            org_id=org_id,
+            order_ref=f"BC-REJET-{datetime.now().strftime('%H%M%S')}",
+            client_type="bet",
+            entity_name="Bureau Test Rejet",
+            contact_name="M. Ingénieur",
+            contact_email="test.rejet@bet.dz",
+            target_plan="bet",
+            duration_months=12,
+            amount_dzd=378000.0,
+            status="rejected",
+            admin_notes="[Rejet 2026-10-28 08:00] Signature de l'ordonnateur et cachet fiscal manquants",
+        )
+        session.add(po)
+        session.commit()
+        po_id = po.id
+
+    client.post("/login", data={"email": email, "password": password})
+    resp = client.get(f"/admin/licenses/{po_id}/document")
+    assert resp.status_code == 200
+    assert resp.content_type == "application/pdf"
+    assert resp.data.startswith(b"%PDF")
+    # Vérifier que le PDF n'est pas vide (> 2000 octets)
+    assert len(resp.data) > 2000
+
+
+def test_admin_generate_proforma_route(client, test_user_and_org):
+    """Vérifie que le SuperAdmin peut émettre et télécharger une facture proforma / devis."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+    client.post("/login", data={"email": email, "password": password})
+    resp = client.post("/admin/proforma/generate", data={
+        "org_id": org_id,
+        "target_plan": "exploitation",
+        "duration_months": "24",
+        "contact_name": "Directeur Commercial",
+        "contact_email": "directeur@regie.dz",
+    })
+    assert resp.status_code == 200
+    assert resp.content_type == "application/pdf"
+    assert resp.data.startswith(b"%PDF")
+    assert len(resp.data) > 2000

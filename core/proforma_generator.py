@@ -340,6 +340,7 @@ def generate_purchase_order_pdf(order) -> bytes:
     """
     Génère un document PDF officiel attestant du Bon de Commande / Engagement Budgétaire
     pour une organisation abonnée (utilisé pour prévisualisation et archivage).
+    Prend en compte l'état d'approbation ou de rejet avec motif explicatif officiel.
     """
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -387,9 +388,16 @@ def generate_purchase_order_pdf(order) -> bytes:
     duration_months = getattr(order, 'duration_months', 12)
     amount_dzd = float(getattr(order, 'amount_dzd', 0.0) or 0.0)
     created_at = getattr(order, 'created_at', datetime.now())
-    created_str = created_at.strftime('%d/%m/%Y') if hasattr(created_at, 'strftime') else str(created_at)
-    status_str = getattr(order, 'status', 'approved').upper()
+    created_str = created_at.strftime('%d/%m/%Y') if hasattr(created_at, 'strftime') and created_at else str(created_at)
+    status_raw = str(getattr(order, 'status', 'approved')).lower()
     token = getattr(order, 'license_token', None)
+
+    if status_raw == 'approved':
+        status_display = "<font color='#16a34a'><b>VALIDÉ / CONFORME</b></font>"
+    elif status_raw == 'rejected':
+        status_display = "<font color='#dc2626'><b>REJETÉ / NON CONFORME</b></font>"
+    else:
+        status_display = "<font color='#d97706'><b>EN ATTENTE D'INSTRUCTION</b></font>"
 
     # 1. En-tête officiel
     header_data = [
@@ -405,7 +413,7 @@ def generate_purchase_order_pdf(order) -> bytes:
                 f"<b>BON DE COMMANDE ADMINISTRATIF</b><br/>"
                 f"Réf. Engagement : <font color='#0284c7'><b>{order_ref}</b></font><br/>"
                 f"Date d'émission : <b>{created_str}</b><br/>"
-                f"Statut d'instruction : <b>{status_str}</b>",
+                f"Statut d'instruction : {status_display}",
                 normal_style
             )
         ]
@@ -419,7 +427,7 @@ def generate_purchase_order_pdf(order) -> bytes:
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#0284c7'), spaceAfter=14))
 
     # 2. Titre central
-    story.append(Paragraph(f"ENGAGEMENT DE COMMANDE — LICENCE HYDROPILOT SAAS", title_style))
+    story.append(Paragraph("ENGAGEMENT DE COMMANDE — LICENCE HYDROPILOT SAAS", title_style))
 
     # 3. Tableau des prestations
     table_data = [
@@ -456,8 +464,36 @@ def generate_purchase_order_pdf(order) -> bytes:
     story.append(Paragraph(f"Montant total engagé : <b>{montant_lettres}</b> ({amount_dzd:,.0f} DA).", normal_style))
     story.append(Spacer(1, 14))
 
-    # 5. Clé d'activation si existante
-    if token:
+    # 5. Bloc de REJET avec Motif Officiel si statut rejeté
+    if status_raw == 'rejected':
+        admin_notes = getattr(order, 'admin_notes', '') or 'Dossier non conforme aux exigences administratives ou signature manquante.'
+        validated_at = getattr(order, 'validated_at', None)
+        date_rejet = validated_at.strftime('%d/%m/%Y à %H:%M') if hasattr(validated_at, 'strftime') and validated_at else created_str
+
+        rejection_data = [[
+            Paragraph(
+                f"<font color='#991b1b' size='11'><b>DÉCISION DU CONTRÔLE ADMINISTRATIF : DOSSIER REJETÉ</b></font><br/>"
+                f"<font size='8' color='#7f1d1d'>Date de notification du rejet : <b>{date_rejet}</b></font><br/><br/>"
+                f"<b>MOTIF OFFICIEL DU REJET :</b><br/>"
+                f"<font size='9' color='#0f172a'><i>« {admin_notes} »</i></font><br/><br/>"
+                f"<font size='8' color='#64748b'><b>Recommandation :</b> Le bon de commande n'a pas pu être validé en l'état. Veuillez corriger les remarques mentionnées ci-dessus et soumettre un nouveau document signé et visé.</font>",
+                normal_style
+            )
+        ]]
+        t_rejection = Table(rejection_data, colWidths=[18 * cm])
+        t_rejection.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fef2f2')),
+            ('BOX', (0, 0), (-1, -1), 1.5, colors.HexColor('#ef4444')),
+            ('TOPPADDING', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+            ('LEFTPADDING', (0, 0), (-1, -1), 12),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+        ]))
+        story.append(t_rejection)
+        story.append(Spacer(1, 14))
+
+    # 6. Clé d'activation si existante (dossier approuvé)
+    elif token:
         token_data = [[
             Paragraph(f"<b>CLÉ OFFICIELLE D'ACTIVATION ATTRIBUÉE :</b><br/><font size='10' face='Courier-Bold' color='#0f766e'>{token}</font>", normal_style)
         ]]
@@ -472,11 +508,18 @@ def generate_purchase_order_pdf(order) -> bytes:
         story.append(t_token)
         story.append(Spacer(1, 14))
 
-    # 6. Cachet et visa
+    # 7. Cachet et visa
+    if status_raw == 'rejected':
+        visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#dc2626'><b>DOSSIER NON VALIDÉ / REJETÉ</b></font><br/><br/><i>Motif notifié à l'organisme souscripteur</i>", normal_style)
+    elif status_raw == 'approved':
+        visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#16a34a'><b>DOSSIER CONFORME & APPROUVÉ</b></font><br/><br/><i>Conforme pour exécution et déploiement</i>", normal_style)
+    else:
+        visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#d97706'><b>EN COURS D'INSTRUCTION</b></font><br/><br/><i>En attente du visa administratif</i>", normal_style)
+
     visa_data = [
         [
             Paragraph("<b>Visa de l'Ordonnateur / Client</b><br/><br/><br/><i>Cachet et signature autorisée</i>", normal_style),
-            Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><br/><i>Conforme pour exécution et déploiement</i>", normal_style)
+            visa_right
         ]
     ]
     t_visa = Table(visa_data, colWidths=[9 * cm, 9 * cm])

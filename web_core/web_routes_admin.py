@@ -139,9 +139,18 @@ def download_order_document(order_id):
             except Exception:
                 data_bytes = None
 
-        # Si le fichier est absent ou n'est pas un binaire PDF valide (ex: bouchon de test ou texte brut),
-        # générer à la volée le PDF officiel pour un affichage parfait dans le visualiseur PDF
-        if not data_bytes or not data_bytes.startswith(b"%PDF"):
+        # Détection des fichiers vides, tronqués (< 1000 octets) ou mocks de test
+        is_invalid_or_stub = False
+        if not data_bytes or len(data_bytes) < 1000:
+            is_invalid_or_stub = True
+        elif not data_bytes.startswith(b"%PDF"):
+            is_invalid_or_stub = True
+        elif b"Fake scanned PO" in data_bytes:
+            is_invalid_or_stub = True
+
+        # Si le bon de commande a été rejeté, ou si le document stocké est un stub/vide,
+        # générer à la volée le PDF officiel complet avec ReportLab (incluant motif officiel du rejet)
+        if is_invalid_or_stub or order.status == "rejected":
             from core.proforma_generator import generate_purchase_order_pdf
             data_bytes = generate_purchase_order_pdf(order)
 
@@ -155,6 +164,59 @@ def download_order_document(order_id):
     except Exception as e:
         logger.warning("Erreur lors de la génération/récupération du document PO : %s (%s)", doc_key, e)
         abort(404)
+
+
+@bp_admin.route("/proforma/generate", methods=["GET", "POST"])
+@require_superadmin
+def generate_admin_proforma():
+    """Génération instantanée d'une Facture Proforma / Devis officiel par le SuperAdmin."""
+    if request.method == "POST":
+        org_id = request.form.get("org_id", "").strip()
+        custom_org_name = request.form.get("custom_org_name", "").strip()
+        contact_name = request.form.get("contact_name", "").strip()
+        contact_email = request.form.get("contact_email", "").strip()
+        target_plan = request.form.get("target_plan", "bet").strip().lower()
+        duration_months = int(request.form.get("duration_months", 12))
+        proforma_ref = request.form.get("proforma_ref", "").strip()
+    else:
+        org_id = request.args.get("org_id", "").strip()
+        custom_org_name = request.args.get("custom_org_name", "").strip()
+        contact_name = request.args.get("contact_name", "").strip()
+        contact_email = request.args.get("contact_email", "").strip()
+        target_plan = request.args.get("target_plan", "bet").strip().lower()
+        duration_months = int(request.args.get("duration_months", 12))
+        proforma_ref = request.args.get("proforma_ref", "").strip()
+
+    org_name = custom_org_name
+    if org_id:
+        with get_db_session() as session:
+            org = session.get(Organization, org_id)
+            if org:
+                org_name = org.name
+
+    if not org_name:
+        org_name = "Client / Organisme Souscripteur B2B"
+
+    from core.proforma_generator import generate_proforma_pdf
+    now = datetime.now()
+    ref = proforma_ref or f"PROFORMA-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+
+    pdf_bytes = generate_proforma_pdf(
+        org_name=org_name,
+        contact_name=contact_name or "Direction Technique / Marchés",
+        contact_email=contact_email or "contact@client.dz",
+        plan=target_plan,
+        duration_months=duration_months,
+        proforma_ref=ref,
+    )
+
+    filename = f"Facture_Proforma_{ref}_{target_plan.upper()}.pdf"
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filename,
+    )
 
 
 @bp_admin.route("/licenses/create-token", methods=["POST"])

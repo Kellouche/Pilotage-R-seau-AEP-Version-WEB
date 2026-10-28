@@ -1,12 +1,6 @@
 {% if current_user.is_authenticated %}
     <div class="d-flex align-items-center">
-        {% if current_user.is_superadmin %}
-            <!-- Badge Éditeur Plateforme (SaaS SuperAdmin) -->
-            <span class="badge bg-danger bg-opacity-25 text-white border border-danger border-opacity-50 px-2 py-1 me-2 shadow-sm d-flex align-items-center" title="Session Éditeur Plateforme">
-                <i class="fas fa-shield-alt text-warning me-1"></i>
-                <span class="fw-semibold">Éditeur Plateforme</span>
-            </span>
-        {% elif current_org %}
+        {% if not current_user.is_superadmin and current_org %}
             <!-- Badge Client Locataire (Tenant) -->
             <span class="badge bg-light text-dark border px-2 py-1 me-2 shadow-sm d-flex align-items-center" title="Organisation active (Tenant)">
                 <i class="fas fa-building text-primary me-1"></i>
@@ -40,6 +34,7 @@
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item fw-semibold text-primary" href="{{ url_for('admin.list_subscribers') }}"><i class="fas fa-building me-2"></i>Parc des Abonnés</a></li>
                     <li><a class="dropdown-item fw-semibold text-warning" href="{{ url_for('admin.list_licenses') }}"><i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Licences</a></li>
+                    <li><a class="dropdown-item fw-semibold text-info" href="{{ url_for('admin.list_licenses') }}?open=proforma"><i class="fas fa-file-invoice me-2"></i>Émettre Proforma / Devis</a></li>
                     <li><a class="dropdown-item" href="{{ url_for('auth.profile_settings') }}"><i class="fas fa-user-cog me-2"></i>Mon Compte SuperAdmin</a></li>
                 {% else %}
                     {% if current_org %}

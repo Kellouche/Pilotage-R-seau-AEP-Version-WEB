@@ -16,11 +16,7 @@
         <div class="{% if current_user.is_authenticated and current_user.is_superadmin %}container-fluid px-3 px-xl-4{% else %}container{% endif %}">
             <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.list_subscribers') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
                 <i class="fas fa-water me-2 text-info"></i>HydroPilot
-                {% if current_user.is_authenticated and current_user.is_superadmin %}
-                    <span class="badge bg-danger bg-opacity-25 text-white border border-danger border-opacity-50 ms-2 px-2 py-1 small fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                        <i class="fas fa-crown text-warning me-1"></i>Console Éditeur
-                    </span>
-                {% endif %}
+                
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>

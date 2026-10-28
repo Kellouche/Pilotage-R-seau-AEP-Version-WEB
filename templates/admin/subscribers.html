@@ -1,6 +1,80 @@
 {% extends "base.html" %}
 
-{% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot{% endblock %}
+{% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot
+<!-- Modale Émission d'une Facture Proforma / Devis Officiel par SuperAdmin -->
+<div class="modal fade" id="adminProformaModal" tabindex="-1" aria-labelledby="adminProformaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <form action="{{ url_for('admin.generate_admin_proforma') }}" method="POST" target="_blank">
+                <div class="modal-header border-bottom py-3 px-4 bg-info text-white" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;">
+                    <h5 class="modal-title h6 fw-bold mb-0 text-white" id="adminProformaModalLabel">
+                        <i class="fas fa-file-invoice me-2"></i> Émettre une Facture Proforma / Devis Officiel
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Générez instantanément un devis / facture proforma officiel au format PDF (conforme aux normes comptables et fiscales algériennes : RC, NIF, NIS, RIB BNA, montant en toutes lettres).
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Organisation abonnée :</label>
+                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
+                            <option value="">-- Autre / Nouveau Prospect (saisie libre) --</option>
+                            {% for item in subscribers %}
+                                <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3" id="custom_sub_org_div">
+                        <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
+                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: ADE Direction Régionale Chlef ou BET Hydraulique...">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Contact Responsable :</label>
+                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur Technique">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Email de transmission :</label>
+                            <input type="email" name="contact_email" class="form-control form-control-sm py-2" placeholder="direction@client.dz">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Formule d'Abonnement :</label>
+                            <select name="target_plan" class="form-select form-select-sm py-2" required>
+                                <option value="bet" selected>BET (35 000 DA/m - 15k nœuds)</option>
+                                <option value="exploitation">Régies & Exploitation (Illimité)</option>
+                                <option value="education">Académique & Recherche</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Durée d'Engagement :</label>
+                            <select name="duration_months" class="form-select form-select-sm py-2" required>
+                                <option value="6">6 mois (Semestriel)</option>
+                                <option value="12" selected>12 mois (Annuel standard)</option>
+                                <option value="24">24 mois (Bisannuel)</option>
+                                <option value="36">36 mois (3 ans)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Référence personnalisée (optionnelle) :</label>
+                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-ADE-01">
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-3 px-4 bg-light">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-sm btn-info text-white rounded-3 fw-bold px-3" style="background-color: #0284c7; border-color: #0284c7;">
+                        <i class="fas fa-file-pdf me-1"></i> Générer et Télécharger la Proforma (PDF)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
 
 {% block content %}
 <style>
@@ -358,7 +432,10 @@
                 <h5 class="h6 fw-bold mb-0 text-dark">Répertoire des Organisations Clientes</h5>
                 <small class="text-muted">{{ subscribers|length }} organisation(s) affichée(s) sur un total de {{ total_count }}</small>
             </div>
-            <div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-info fw-semibold" data-bs-toggle="modal" data-bs-target="#adminProformaModal">
+                    <i class="fas fa-file-invoice me-1"></i> Émettre Proforma / Devis
+                </button>
                 <a href="{{ url_for('admin.list_licenses') }}" class="btn btn-sm btn-outline-primary fw-semibold">
                     <i class="fas fa-plus-circle me-1"></i> Créer / Valider une licence
                 </a>
@@ -610,4 +687,78 @@
                                         </div>
     {% endfor %}
 {% endif %}
+
+<!-- Modale Émission d'une Facture Proforma / Devis Officiel par SuperAdmin -->
+<div class="modal fade" id="adminProformaModal" tabindex="-1" aria-labelledby="adminProformaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <form action="{{ url_for('admin.generate_admin_proforma') }}" method="POST" target="_blank">
+                <div class="modal-header border-bottom py-3 px-4 bg-info text-white" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;">
+                    <h5 class="modal-title h6 fw-bold mb-0 text-white" id="adminProformaModalLabel">
+                        <i class="fas fa-file-invoice me-2"></i> Émettre une Facture Proforma / Devis Officiel
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">
+                        Générez instantanément un devis / facture proforma officiel au format PDF (conforme aux normes comptables et fiscales algériennes : RC, NIF, NIS, RIB BNA, montant en toutes lettres).
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Organisation abonnée :</label>
+                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
+                            <option value="">-- Autre / Nouveau Prospect (saisie libre) --</option>
+                            {% for item in subscribers %}
+                                <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3" id="custom_sub_org_div">
+                        <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
+                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: ADE Direction Régionale Chlef ou BET Hydraulique...">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Contact Responsable :</label>
+                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur Technique">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Email de transmission :</label>
+                            <input type="email" name="contact_email" class="form-control form-control-sm py-2" placeholder="direction@client.dz">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Formule d'Abonnement :</label>
+                            <select name="target_plan" class="form-select form-select-sm py-2" required>
+                                <option value="bet" selected>BET (35 000 DA/m - 15k nœuds)</option>
+                                <option value="exploitation">Régies & Exploitation (Illimité)</option>
+                                <option value="education">Académique & Recherche</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Durée d'Engagement :</label>
+                            <select name="duration_months" class="form-select form-select-sm py-2" required>
+                                <option value="6">6 mois (Semestriel)</option>
+                                <option value="12" selected>12 mois (Annuel standard)</option>
+                                <option value="24">24 mois (Bisannuel)</option>
+                                <option value="36">36 mois (3 ans)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Référence personnalisée (optionnelle) :</label>
+                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-ADE-01">
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-3 px-4 bg-light">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-3" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-sm btn-info text-white rounded-3 fw-bold px-3" style="background-color: #0284c7; border-color: #0284c7;">
+                        <i class="fas fa-file-pdf me-1"></i> Générer et Télécharger la Proforma (PDF)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
+
