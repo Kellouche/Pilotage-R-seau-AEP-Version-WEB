@@ -61,7 +61,7 @@ def cockpit():
         org_owners = {}
         for m in memberships:
             org_members.setdefault(m.org_id, []).append(m)
-            if m.role in ("owner", "admin") and m.org_id not in org_owners:
+            if m.role in ("owner", "admin", "super_admin") and m.org_id not in org_owners:
                 org_owners[m.org_id] = m.user
 
         # Nombre de projets
@@ -96,9 +96,31 @@ def cockpit():
         count_expired = 0
 
         for org in orgs:
+            orders_for_org = org_orders.get(org.id, [])
+            latest_po = orders_for_org[0] if orders_for_org else None
+            pending_po = next((o for o in orders_for_org if o.status == "pending"), None)
+
             owner = org_owners.get(org.id)
-            owner_email = owner.email if owner else (org.billing_email or "Non renseigné")
-            owner_name = owner.full_name if (owner and owner.full_name) else owner_email
+            if not owner and org_members.get(org.id):
+                owner = org_members[org.id][0].user
+
+            owner_email = (
+                owner.email
+                if (owner and owner.email)
+                else (
+                    org.billing_email
+                    or (latest_po.contact_email if latest_po and latest_po.contact_email else None)
+                    or "Non renseigné"
+                )
+            )
+            owner_name = (
+                owner.full_name
+                if (owner and owner.full_name)
+                else (
+                    (latest_po.contact_name if latest_po and latest_po.contact_name else None)
+                    or (owner_email if owner_email != "Non renseigné" else "Non renseigné")
+                )
+            )
 
             plan = (org.billing_plan or "trial").lower()
             status = (org.billing_status or "trial").lower()
@@ -157,10 +179,7 @@ def cockpit():
             else:
                 effective_status = status
 
-            # Dernier bon de commande pour cette organisation
-            orders_for_org = org_orders.get(org.id, [])
-            latest_po = orders_for_org[0] if orders_for_org else None
-            pending_po = next((o for o in orders_for_org if o.status == "pending"), None)
+            # Dernier bon de commande pour cette organisation (déjà calculé)
 
             # Filtrage selon le pipeline
             if stage_filter == "pending" and not pending_po:

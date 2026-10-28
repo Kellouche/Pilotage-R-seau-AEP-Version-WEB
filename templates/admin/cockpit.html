@@ -445,10 +445,16 @@
                                         </button>
                                     {% endif %}
 
-                                    <!-- Émettre Devis / Proforma pour cet organisme -->
-                                    <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-dark fw-semibold rounded-3" title="Émettre un Devis ou Facture Proforma" onclick="openCommercialModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.owner_email|escape }}', 'devis')">
-                                        <i class="fas fa-file-invoice text-primary me-1"></i> Devis/Proforma
-                                    </button>
+                                    <!-- Émettre Devis / Proforma ou Renouveler selon le statut -->
+                                    {% if item.effective_status == 'active' %}
+                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-muted fw-semibold rounded-3" title="Anticiper le renouvellement de la licence ou émettre un devis d'avenant" onclick="openCommercialModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.owner_email|escape }}', 'proforma')">
+                                            <i class="fas fa-redo text-info me-1"></i> Renouveler / Proforma
+                                        </button>
+                                    {% else %}
+                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-dark fw-semibold rounded-3" title="Émettre un Devis ou une Facture Proforma pour ce prospect" onclick="openCommercialModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.owner_email|escape }}', 'devis')">
+                                            <i class="fas fa-file-invoice text-primary me-1"></i> Devis/Proforma
+                                        </button>
+                                    {% endif %}
 
                                     <!-- Prolongation d'essai rapide +14j -->
                                     {% if item.effective_status in ('trial', 'expired') %}
