@@ -131,7 +131,7 @@
                             <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link active" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
+                            <a class="nav-link active" href="#tarifs"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
@@ -293,8 +293,8 @@
                         Créer Espace Académique
                     </a>
                     {% else %}
-                    <a href="/projects" class="btn btn-outline-secondary w-100 fw-semibold py-2">
-                        Voir Mes Projets
+                    <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-secondary w-100 fw-semibold py-2">
+                        <i class="fas fa-file-invoice me-1"></i> Choisir cette offre (Devis / Proforma)
                     </a>
                     {% endif %}
                 </div>
@@ -318,7 +318,7 @@
                         <div class="small text-muted mb-2">ou <strong>350 000 DA / an</strong> (2 mois offerts)</div>
                         <hr>
                         <ul class="feature-list">
-                            <li><i class="fas fa-check text-primary"></i> <span><strong>Rapports d'ingénierie certifiés</strong> (Dossier DRE sans filigrane)</span></li>
+                            <li><i class="fas fa-check text-primary"></i> <span><strong>Rapports d'ingénierie certifiés</strong> (Dossiers officiels sans filigrane)</span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>Analyse avancée des <strong>chemins critiques</strong> & conduites limitantes</span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>Dimensionnement & scénarios <strong>défense incendie</strong></span></li>
                             <li><i class="fas fa-check text-primary"></i> <span>Réseaux jusqu'à <strong>1 500 nœuds</strong> (25 projets)</span></li>
@@ -333,8 +333,8 @@
                         Souscrire Offre Bureau d'Études
                     </a>
                     {% else %}
-                    <a href="/projects" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
-                        Voir Mes Projets
+                    <a href="{{ url_for('organization.view_license') }}" class="btn btn-primary w-100 fw-bold py-2 shadow-sm">
+                        <i class="fas fa-file-invoice me-1"></i> Choisir cette offre (Devis / Proforma)
                     </a>
                     {% endif %}
                 </div>
@@ -348,7 +348,7 @@
                             <h4 class="fw-bold text-dark mb-0">Régies & Exploitants AEP</h4>
                             <span class="badge bg-success">Exploitation 24/7</span>
                         </div>
-                        <p class="text-muted small mb-3">ADE (Unités & Directions), SEAAL, SEOR, SEACO et Régies communales.</p>
+                        <p class="text-muted small mb-3">Entreprises de gestion des eaux et régies communales.</p>
                         <div class="mb-3">
                             <span class="price-tag" style="font-size: 1.8rem;">Sur Consultation</span>
                             <div class="price-period">Bon de Commande Public / Convention</div>
@@ -370,8 +370,8 @@
                         Contacter pour Convention Régie
                     </a>
                     {% else %}
-                    <a href="/projects" class="btn btn-outline-dark w-100 fw-semibold py-2">
-                        Voir Mes Projets
+                    <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-dark w-100 fw-semibold py-2">
+                        <i class="fas fa-file-invoice me-1"></i> Choisir cette offre (Devis / Proforma)
                     </a>
                     {% endif %}
                 </div>

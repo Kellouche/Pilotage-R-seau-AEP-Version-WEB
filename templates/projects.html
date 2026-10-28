@@ -28,7 +28,7 @@
                                 <a class="nav-link active" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="/pricing"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
+                                <a class="nav-link" href="/pricing#tarifs"><i class="fas fa-tags me-1"></i> Tarifs & Offres</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
@@ -83,10 +83,10 @@
                 <div class="alert alert-warning py-2 px-3 mb-4 d-flex align-items-center justify-content-between rounded-3 border-0 shadow-sm" style="background: #fef3c7; color: #92400e;">
                     <div>
                         <i class="fas fa-exclamation-triangle me-2 text-warning fs-5"></i>
-                        <strong>Période d'évaluation terminée</strong> — Vos 14 jours d'essai de la Version Démo sont écoulés. Veuillez choisir votre formule définitive pour continuer vos simulations.
+                        <strong>Période d'évaluation terminée</strong> — Vos 14 jours d'essai de la Version Démo sont écoulés. Veuillez choisir une offre pour continuer vos simulations.
                     </div>
-                    <a href="/pricing" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap ms-3">
-                        <i class="fas fa-tags me-1"></i> Choisir une formule
+                    <a href="/pricing#tarifs" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap ms-3">
+                        <i class="fas fa-tags me-1"></i> Choisir une offre
                     </a>
                 </div>
             {% else %}
@@ -95,8 +95,8 @@
                         <i class="fas fa-stopwatch me-2 text-primary fs-5"></i>
                         <strong>Version Démo active</strong> — Il vous reste <strong>{{ trial_status.days_remaining }} jour{% if trial_status.days_remaining > 1 %}s{% endif %}</strong> d'évaluation gratuite (réseaux jusqu'à 1 500 nœuds).
                     </div>
-                    <a href="/pricing" class="btn btn-sm btn-primary text-nowrap ms-3">
-                        <i class="fas fa-check-circle me-1"></i> Choisir une formule définitive
+                    <a href="/pricing#tarifs" class="btn btn-sm btn-primary text-nowrap ms-3">
+                        <i class="fas fa-check-circle me-1"></i> Choisir une offre
                     </a>
                 </div>
             {% endif %}

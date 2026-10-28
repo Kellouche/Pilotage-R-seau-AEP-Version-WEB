@@ -18,7 +18,7 @@
             <button type="button" class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#proformaModal">
                 <i class="fas fa-file-invoice me-1"></i> Émettre une Facture Proforma
             </button>
-            <a href="{{ url_for('misc.pricing') }}" class="btn btn-outline-secondary btn-sm">
+            <a href="{{ url_for('misc.pricing') }}#tarifs" class="btn btn-outline-secondary btn-sm">
                 <i class="fas fa-tags me-1"></i> Tarifs & Formules
             </a>
             {% if is_admin_or_owner and can_manage_collaborators %}
@@ -215,7 +215,7 @@
                                 <label for="target_plan" class="form-label small fw-semibold text-dark">Formule d'Abonnement Souhaitée *</label>
                                 <select class="form-select form-select-sm" id="target_plan" name="target_plan" required>
                                     <option value="bet" {% if org.billing_plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois</option>
-                                    <option value="exploitation" {% if org.billing_plan == 'exploitation' %}selected{% endif %}>Régies & Exploitants (ADE, SEAAL, SEOR)</option>
+                                    <option value="exploitation" {% if org.billing_plan == 'exploitation' %}selected{% endif %}>Entreprises de gestion des eaux et régies communales</option>
                                     <option value="education" {% if org.billing_plan == 'education' %}selected{% endif %}>Académique & Recherche (Gratuit)</option>
                                 </select>
                             </div>
