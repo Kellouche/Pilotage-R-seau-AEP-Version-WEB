@@ -158,7 +158,7 @@
                                     Formule : Régies et exploitants AEP
                                     <span class="badge bg-success ms-1 plan-badge-pill">Convention régie</span>
                                 </div>
-                                <div class="text-muted" style="font-size: 0.78rem;">Pour l'ADE, SEAAL, SEOR et régies publiques. Optimisation énergétique de pompage et paiement sur mandat administratif.</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Pour les entreprises de gestion des eaux et régies communales. Optimisation énergétique de pompage et paiement sur mandat administratif.</div>
                             </div>
                         </div>
                         <a href="/pricing#tarifs" class="btn btn-sm btn-outline-success text-nowrap" style="font-size: 0.78rem;">
@@ -299,10 +299,10 @@
 
                 <div class="mb-3">
                     <label for="org_name" class="form-label small fw-semibold text-secondary">
-                        <i class="fas fa-water me-1"></i> Régie, unité ou direction publique
+                        <i class="fas fa-water me-1"></i> Entreprise de gestion des eaux ou régie communale
                     </label>
                     <input type="text" class="form-control" id="org_name" name="org_name"
-                           placeholder="Ex : Algérienne Des Eaux - Unité Constantine, SEAAL..." value="{{ org_name or '' }}" required>
+                           placeholder="Ex : Régie autonome des eaux, Entreprise de distribution..." value="{{ org_name or '' }}" required>
                 </div>
 
                 <div class="row">
@@ -327,7 +327,7 @@
                         <i class="fas fa-envelope me-1"></i> Adresse email de service de la régie
                     </label>
                     <input type="email" class="form-control" id="email" name="email"
-                           placeholder="direction.technique@ade.dz" value="{{ email or '' }}" required>
+                           placeholder="direction.technique@regie-eaux.dz" value="{{ email or '' }}" required>
                     <div class="form-text small text-muted" style="font-size: 0.78rem;">
                         Permet la transmission directe de la convention administrative et de la facture proforma officielle.
                     </div>
@@ -353,7 +353,7 @@
                                 Bureau d'études (BET)
                             </option>
                             <option value="exploitation" {% if selected_org_type == 'exploitation' %}selected{% endif %}>
-                                Régie ou exploitant (ADE, SEAAL...)
+                                Entreprise de gestion des eaux ou régie communale
                             </option>
                             <option value="education" {% if selected_org_type == 'education' %}selected{% endif %}>
                                 Étudiant / Chercheur (Université)
@@ -365,7 +365,7 @@
                             <i class="fas fa-building me-1"></i> Nom de votre structure
                         </label>
                         <input type="text" class="form-control" id="org_name" name="org_name"
-                               placeholder="Ex : BET Hydraulique, ADE Alger, etc." value="{{ org_name or '' }}">
+                               placeholder="Ex : BET Hydraulique, Régie des eaux..." value="{{ org_name or '' }}">
                     </div>
                 </div>
 
@@ -470,10 +470,10 @@
                 if (inputEmail) inputEmail.placeholder = 'etudiant@univ-tlemcen.dz';
                 if (hintEmail) hintEmail.innerHTML = '<span class="text-primary"><i class="fas fa-info-circle me-1"></i> Adresse institutionnelle académique recommandée.</span>';
             } else if (val === 'exploitation') {
-                labelOrgName.innerHTML = '<i class="fas fa-water me-1"></i> Régie ou unité d\'exploitation';
-                inputOrgName.placeholder = 'Ex : Algérienne Des Eaux - Unité Oran, SEAAL...';
+                labelOrgName.innerHTML = '<i class="fas fa-water me-1"></i> Entreprise de gestion des eaux ou régie';
+                inputOrgName.placeholder = 'Ex : Entreprise de distribution des eaux, Régie communale...';
                 if (labelEmail) labelEmail.innerHTML = '<i class="fas fa-envelope me-1"></i> Adresse email de service';
-                if (inputEmail) inputEmail.placeholder = 'exploitation@ade.dz';
+                if (inputEmail) inputEmail.placeholder = 'direction@regie-eaux.dz';
                 if (hintEmail) hintEmail.innerHTML = 'Accès d\'évaluation pour équipes de régie et distribution.';
             } else {
                 labelOrgName.innerHTML = '<i class="fas fa-building me-1"></i> Raison sociale du bureau d\'études';

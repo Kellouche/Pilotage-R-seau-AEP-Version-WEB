@@ -270,7 +270,7 @@ class UsageCounter(Base):
 
 class PurchaseOrder(Base):
     """
-    Bon de Commande / Engagement Administratif B2B & Marché Public (ADE, SEAAL, SEOR, BET).
+    Bon de Commande / Engagement Administratif B2B & Marché Public (entreprises de gestion des eaux, régies communales, BET).
     Permet la validation manuelle ou semi-automatique des licences HydroPilot SaaS en Dinar Algérien (DZD).
     Conforme à la Roadmap SaaS Phase 3.3 (D6 — Pivot Marché B2B/B2G DZD).
     """
@@ -278,9 +278,9 @@ class PurchaseOrder(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_gen_uuid)
     org_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False)
-    order_ref: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)  # ex: "BC-2026-ADE-0042"
-    client_type: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # ade, seaal, seor, bet, universite, autre
-    entity_name: Mapped[str] = mapped_column(String(150), nullable=False)  # ex: "Algérienne Des Eaux - Direction Générale"
+    order_ref: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)  # ex: "BC-2026-REGIE-0042"
+    client_type: Mapped[str] = mapped_column(String(50), default="bet", nullable=False)  # regie, bet, universite, autre
+    entity_name: Mapped[str] = mapped_column(String(150), nullable=False)  # ex: "Régie autonome des eaux - Direction Générale"
     contact_name: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     contact_email: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     contact_phone: Mapped[str] = mapped_column(String(50), default="", nullable=False)

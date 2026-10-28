@@ -2,7 +2,7 @@
 """
 Module core.licensing : Gestion du cycle de vie des licences B2B / B2G et validation des bons de commande.
 Conforme à la Roadmap SaaS Phase 3.3 (D6 — Pivot Marché B2B/B2G Dinars Algériens).
-Adapté aux régies publiques (ADE, SEAAL, SEOR), BETs et conventions universitaires.
+Adapté aux entreprises de gestion des eaux, régies communales, BET et conventions universitaires.
 """
 
 from datetime import datetime, timezone, timedelta
