@@ -171,7 +171,7 @@
             <div class="d-none d-md-flex align-items-center gap-4">
                 <a href="#objectifs" class="text-decoration-none text-secondary fw-semibold small">Objectifs Métier</a>
                 <a href="#tarifs" class="text-decoration-none text-secondary fw-semibold small">Tarifs & Offres (DA)</a>
-                <a href="#securite" class="text-decoration-none text-secondary fw-semibold small">Sécurité Multi-Tenant</a>
+                <a href="#securite" class="text-decoration-none text-secondary fw-semibold small">Sécurité & Confidentialité</a>
             </div>
 
             <div class="d-flex align-items-center gap-2">
@@ -213,7 +213,7 @@
             <div class="trust-proof">
                 <i class="fas fa-check-circle text-success me-1"></i> Sans carte bancaire
                 <span class="mx-2">•</span>
-                <i class="fas fa-shield-alt text-primary me-1"></i> Isolation multi-tenant étanche
+                <i class="fas fa-shield-alt text-primary me-1"></i> Espaces de travail 100% isolés
                 <span class="mx-2">•</span>
                 <i class="fas fa-bolt text-warning me-1"></i> Moteur certifié EPANET 2.2
             </div>
@@ -398,14 +398,14 @@
         </div>
     </section>
 
-    <!-- Section Sécurité & Multi-Tenant -->
+    <!-- Section Sécurité & Confidentialité -->
     <section id="securite" class="py-5 bg-white border-top">
         <div class="container py-4">
             <div class="text-center mb-5">
-                <span class="text-primary fw-bold text-uppercase small letter-spacing-1">Architecture & Souveraineté</span>
-                <h2 class="h2 fw-bold text-dark mt-1">Sécurité Multi-Tenant & Confidentialité des Données</h2>
+                <span class="text-primary fw-bold text-uppercase small letter-spacing-1">Confidentialité & Protection</span>
+                <h2 class="h2 fw-bold text-dark mt-1">Sécurité et Confidentialité de Vos Données</h2>
                 <p class="text-muted" style="max-width: 720px; margin: 0 auto;">
-                    Vos modèles hydrauliques EPANET <code>.inp</code>, vos scénarios et vos résultats de simulation sont strictement isolés dans un périmètre étanche réservé à votre organisation.
+                    Vos modèles hydrauliques EPANET <code>.inp</code>, vos scénarios et vos résultats de simulation sont strictement protégés dans un espace privatif réservé à votre organisation.
                 </p>
             </div>
 
@@ -415,9 +415,9 @@
                         <div class="feature-icon bg-primary bg-opacity-10 text-primary mb-3">
                             <i class="fas fa-shield-alt"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-2">Isolation Étanche (ADR-0001)</h5>
+                        <h5 class="fw-bold text-dark mb-2">Espaces de Travail 100% Dédiés</h5>
                         <p class="text-muted small mb-0">
-                            Chaque régie ou bureau d'études dispose d'un espace logique indépendant. Aucun croisement de données inter-organisations n'est possible. Les accès non autorisés sont rejetés par une réponse <strong>404 stricte</strong> (règle d'invisibilité).
+                            Chaque régie, bureau d'études ou laboratoire dispose d'un espace privatif strictement isolé. Vos fichiers de réseau, calculs et rapports ne sont jamais partagés : seules les personnes autorisées par votre organisation y ont accès.
                         </p>
                     </div>
                 </div>
@@ -427,9 +427,9 @@
                         <div class="feature-icon bg-success bg-opacity-10 text-success mb-3">
                             <i class="fas fa-database"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-2">Stockage Unifié & Souverain</h5>
+                        <h5 class="fw-bold text-dark mb-2">Données Chiffrées & Propriété Exclusive</h5>
                         <p class="text-muted small mb-0">
-                            Gestion unifiée via <code>ArtifactStore</code> (local sécurisé ou S3/MinIO chiffré). Vos réseaux et résultats d'exploitation restent votre propriété exclusive et peuvent être hébergés sur infrastructure souveraine algérienne.
+                            Vos modélisations de réseau et résultats d'exploitation restent votre propriété intellectuelle exclusive. Vos données sont chiffrées, sauvegardées en lieu sûr et peuvent être hébergées localement en Algérie.
                         </p>
                     </div>
                 </div>
@@ -439,17 +439,17 @@
                         <div class="feature-icon bg-warning bg-opacity-10 text-warning mb-3">
                             <i class="fas fa-user-lock"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-2">Gouvernance RBAC Granulaire</h5>
+                        <h5 class="fw-bold text-dark mb-2">Gestion Simple des Accès d'Équipe</h5>
                         <p class="text-muted small mb-0">
-                            Rôles hiérarchiques précis (Super-Admin, Administrateur délégué, Ingénieur, Observateur). Protection absolue du Super-Admin fondateur et traçabilité complète de chaque simulation et export technique.
+                            Attribuez facilement le rôle adéquat à chaque collaborateur (Directeur, Chef de projet, Ingénieur de calcul ou Observateur). Vous gardez le contrôle total sur qui peut créer, modifier ou consulter vos projets.
                         </p>
                     </div>
                 </div>
             </div>
 
             <div class="mt-5 p-4 rounded-3 bg-light border text-center shadow-sm">
-                <h5 class="fw-bold text-dark mb-2">Besoin d'un déploiement sur votre infrastructure privée (On-Premise) ?</h5>
-                <p class="text-muted small mb-3">HydroPilot est conteneurisé avec Docker et s'intègre directement dans les réseaux fermés et datacenters des régies et ministères.</p>
+                <h5 class="fw-bold text-dark mb-2">Besoin d'une installation sur vos propres serveurs (Sur site) ?</h5>
+                <p class="text-muted small mb-3">HydroPilot s'installe facilement sur les serveurs internes de votre régie, entreprise ou ministère pour une autonomie et une confidentialité totales.</p>
                 <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-primary btn-sm fw-semibold">
                     <i class="fas fa-file-contract me-1"></i> Demander une convention d'exploitation
                 </a>
@@ -470,7 +470,7 @@
                 <span class="text-white-50">•</span>
                 <a href="#tarifs" class="text-white-50 text-decoration-none small">Tarifs & Offres (DA)</a>
                 <span class="text-white-50">•</span>
-                <a href="#securite" class="text-white-50 text-decoration-none small">Sécurité Multi-Tenant</a>
+                <a href="#securite" class="text-white-50 text-decoration-none small">Sécurité & Confidentialité</a>
                 <span class="text-white-50">•</span>
                 <a href="{{ url_for('auth.login') }}" class="text-white-50 text-decoration-none small">Connexion</a>
                 <span class="text-white-50">•</span>
