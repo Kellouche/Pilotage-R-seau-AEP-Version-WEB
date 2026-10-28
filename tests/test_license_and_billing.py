@@ -243,3 +243,122 @@ def test_admin_generate_proforma_route(client, test_user_and_org):
     assert resp.content_type == "application/pdf"
     assert resp.data.startswith(b"%PDF")
     assert len(resp.data) > 2000
+
+
+def test_cockpit_view_and_filtering(client, test_user_and_org):
+    """Vérifie l'accès au Cockpit Commercial 360°, ses métriques et son filtrage."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    # Non superadmin -> 404 strict
+    client.post("/login", data={"email": email, "password": password})
+    resp_anon = client.get("/admin/cockpit")
+    assert resp_anon.status_code == 404
+
+    # Superadmin -> 200
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+    resp = client.get("/admin/cockpit")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Cockpit Commercial" in html
+    assert "Bons de Commande" in html
+    assert "Abonnés Actifs" in html
+
+    # Test alias route /admin/
+    resp_root = client.get("/admin/")
+    assert resp_root.status_code == 200
+
+    # Test filtering
+    resp_filtered = client.get("/admin/cockpit?stage=pending")
+    assert resp_filtered.status_code == 200
+
+
+def test_quick_approve_purchase_order_1_click(client, test_user_and_org):
+    """Vérifie la validation d'un bon de commande en 1 clic depuis le Cockpit."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+        po = PurchaseOrder(
+            org_id=org_id,
+            order_ref=f"BC-1CLIC-{datetime.now().strftime('%H%M%S')}",
+            client_type="bet",
+            entity_name="Bureau Hydraulique 1-Clic",
+            contact_name="Directeur Études",
+            contact_email="direction@bet-clic.dz",
+            target_plan="bet",
+            duration_months=12,
+            amount_dzd=378000.0,
+            status="pending",
+        )
+        session.add(po)
+        session.commit()
+        po_id = po.id
+
+    client.post("/login", data={"email": email, "password": password})
+    resp = client.post(f"/admin/licenses/{po_id}/quick-approve", follow_redirects=True)
+    assert resp.status_code == 200
+    assert "Validation 1-clic réussie" in resp.data.decode("utf-8")
+
+    with get_db_session() as session:
+        saved_po = session.get(PurchaseOrder, po_id)
+        assert saved_po.status == "approved"
+        assert saved_po.license_token is not None
+        assert "HP-LIC-BET-" in saved_po.license_token
+
+
+def test_proforma_live_preview_stream(client, test_user_and_org):
+    """Vérifie la route de prévisualisation live du PDF (stream inline)."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+    client.post("/login", data={"email": email, "password": password})
+    # Streaming devis
+    resp_devis = client.get(f"/admin/proforma/stream?doc_type=devis&org_id={org_id}&target_plan=bet&duration_months=12")
+    assert resp_devis.status_code == 200
+    assert resp_devis.content_type == "application/pdf"
+    assert resp_devis.data.startswith(b"%PDF")
+    assert len(resp_devis.data) > 2000
+
+    # Streaming proforma
+    resp_proforma = client.get(f"/admin/proforma/stream?doc_type=proforma&custom_org_name=ADE+Direction+Generale&target_plan=exploitation&duration_months=24")
+    assert resp_proforma.status_code == 200
+    assert resp_proforma.content_type == "application/pdf"
+    assert resp_proforma.data.startswith(b"%PDF")
+    assert len(resp_proforma.data) > 2000
+
+
+def test_send_proforma_email_route(client, test_user_and_org):
+    """Vérifie l'expédition automatique du devis/proforma par email avec pièce PDF."""
+    user_id, org_id, email, password, slug = test_user_and_org
+
+    with get_db_session() as session:
+        user = session.get(User, user_id)
+        user.is_superadmin = True
+        session.commit()
+
+    client.post("/login", data={"email": email, "password": password})
+    resp = client.post("/admin/proforma/send-email", data={
+        "to_email": "directeur.marches@ade.dz",
+        "contact_name": "M. Directeur des Marchés",
+        "org_name": "Algérienne des Eaux - Unité Centrale",
+        "doc_type": "devis",
+        "target_plan": "exploitation",
+        "duration_months": "12",
+        "custom_subject": "HydroPilot - Devis Test Unitaire",
+        "custom_message": "Veuillez trouver ci-joint votre devis.",
+    }, follow_redirects=True)
+
+    assert resp.status_code == 200
+    assert "envoyé avec succès par e-mail" in resp.data.decode("utf-8")
+

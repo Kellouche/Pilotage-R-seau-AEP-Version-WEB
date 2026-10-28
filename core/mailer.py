@@ -9,6 +9,7 @@ Gère :
 
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.mime.application import MIMEApplication
 import logging
 import os
 import smtplib
@@ -317,4 +318,97 @@ https://hydropilot.local
         return True, "sent"
     except Exception as e:
         logger.error("Échec envoi e-mail de licence à %s : %s", to_email, e)
+        return False, str(e)
+
+
+def send_commercial_quote_email(
+    to_email: str,
+    full_name: str,
+    org_name: str,
+    doc_type: str,
+    doc_ref: str,
+    plan_name: str,
+    duration_months: int,
+    pdf_bytes: bytes,
+    custom_subject: Optional[str] = None,
+    custom_message: Optional[str] = None,
+) -> Tuple[bool, str]:
+    """
+    Transmet un Devis ou une Facture Proforma officielle en PDF au client par e-mail.
+    """
+    to_email = to_email.strip().lower()
+    clean_type = "Devis Estimatif" if "devis" in doc_type.lower() else "Facture Proforma"
+    subject = custom_subject or f"HydroPilot Solutions — {clean_type} Officiel ({doc_ref})"
+    default_sender = os.environ.get("MAIL_DEFAULT_SENDER", "HydroPilot Solutions <kelloucheaeh@gmail.com>")
+
+    default_body = f"""Bonjour {full_name or 'Madame, Monsieur'},
+
+Veuillez trouver ci-joint votre {clean_type} officiel n° {doc_ref} pour l'organisme {org_name}.
+
+Détails de la proposition :
+- Formule : {plan_name.upper()}
+- Durée d'engagement : {duration_months} mois
+- Validité de l'offre : 60 jours calendaires
+
+Pour valider cette souscription et déverrouiller votre accès plateforme :
+1. Renvoyer le document joint revêtu de votre signature / visa.
+2. Ou transmettre votre Bon de Commande administratif correspondant.
+
+Nous restons à votre entière disposition pour tout complément technique ou financier.
+
+Bien cordialement,
+Dr Abdelhakim KELLOUCHE
+HydroPilot Solutions — Direction Commerciale & Relations Marchés
+contact@hydropilot.local
+"""
+    body_text = custom_message.strip() if custom_message and custom_message.strip() else default_body
+
+    smtp_server = os.environ.get("MAIL_SERVER") or os.environ.get("SMTP_HOST")
+    smtp_port = int(os.environ.get("MAIL_PORT") or os.environ.get("SMTP_PORT") or 587)
+    smtp_user = os.environ.get("MAIL_USERNAME") or os.environ.get("SMTP_USER")
+    smtp_password = os.environ.get("MAIL_PASSWORD") or os.environ.get("SMTP_PASSWORD")
+    use_tls = os.environ.get("MAIL_USE_TLS", "true").lower() in ("true", "1", "yes")
+    use_ssl = os.environ.get("MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
+
+    if not smtp_server or not smtp_user:
+        logger.info(
+            "[DEV/TEST EMAIL] Destinataire: %s | Type: %s | Réf: %s | PDF: %d octets",
+            to_email,
+            clean_type,
+            doc_ref,
+            len(pdf_bytes),
+        )
+        return True, "dev_logged"
+
+    try:
+        from email.mime.multipart import MIMEMultipart
+        msg = MIMEMultipart()
+        msg["Subject"] = subject
+        msg["From"] = default_sender
+        msg["To"] = to_email
+
+        msg.attach(MIMEText(body_text, "plain", "utf-8"))
+
+        pdf_attachment = MIMEApplication(pdf_bytes, _subtype="pdf")
+        filename = f"{clean_type.replace(' ', '_')}_{doc_ref}.pdf"
+        pdf_attachment.add_header("Content-Disposition", "attachment", filename=filename)
+        msg.attach(pdf_attachment)
+
+        if use_ssl:
+            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=3) as server:
+                if smtp_user and smtp_password:
+                    server.login(smtp_user, smtp_password)
+                server.sendmail(default_sender, [to_email], msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_server, smtp_port, timeout=3) as server:
+                if use_tls:
+                    server.starttls()
+                if smtp_user and smtp_password:
+                    server.login(smtp_user, smtp_password)
+                server.sendmail(default_sender, [to_email], msg.as_string())
+
+        logger.info("E-mail commercial (%s) avec PDF expédié à %s", clean_type, to_email)
+        return True, "sent"
+    except Exception as e:
+        logger.error("Échec expédition e-mail commercial à %s : %s", to_email, e)
         return False, str(e)

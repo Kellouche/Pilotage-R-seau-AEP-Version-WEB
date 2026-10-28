@@ -104,17 +104,19 @@ def generate_proforma_pdf(
     plan: str = "bet",
     duration_months: int = 12,
     proforma_ref: Optional[str] = None,
+    doc_type: str = "proforma",
 ) -> bytes:
     """
-    Génère le document PDF d'une Facture Proforma officielle.
+    Génère le document PDF officiel d'un Devis ou d'une Facture Proforma.
 
     Args:
-        org_name: Raison sociale de l'organisation cliente.
+        org_name: Raison sociale de l'organisation cliente ou prospect.
         contact_name: Nom du responsable ou contact administratif.
         contact_email: Email de contact.
-        plan: Formule demandée ('bet', 'exploitation', 'education').
-        duration_months: Durée d'engagement (6, 12, 24, 36).
+        plan: Formule demandée ('bet' ou 'exploitation').
+        duration_months: Durée d'engagement (6, 12, 24, 36 mois).
         proforma_ref: Référence personnalisée optionnelle.
+        doc_type: 'devis' ou 'proforma' (définit l'en-tête et les mentions juridiques).
 
     Returns:
         Octets bruts du fichier PDF.
@@ -149,7 +151,12 @@ def generate_proforma_pdf(
     story = []
 
     now = datetime.now()
-    ref = proforma_ref or f"PROFORMA-{now.year}-{now.month:02d}-{now.strftime('%H%M')}"
+    clean_type = "devis" if "devis" in doc_type.lower() else "proforma"
+    prefix = "DEV" if clean_type == "devis" else "PROFORMA"
+    ref = proforma_ref or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+
+    doc_title = "DEVIS ESTIMATIF OFFICIEL" if clean_type == "devis" else "FACTURE PROFORMA"
+    doc_badge_color = "#0284c7" if clean_type == "devis" else "#0369a1"
 
     # 1. En-tête : Informations Légales HydroPilot & Référence
     header_data = [
@@ -163,7 +170,7 @@ def generate_proforma_pdf(
                 normal_style
             ),
             Paragraph(
-                f"<font color='#0369a1' size='14'><b>FACTURE PROFORMA</b></font><br/>"
+                f"<font color='{doc_badge_color}' size='14'><b>{doc_title}</b></font><br/>"
                 f"<b>N° Réf :</b> <font color='#0f172a'><b>{ref}</b></font><br/>"
                 f"<b>Date d'émission :</b> {now.strftime('%d/%m/%Y')}<br/>"
                 f"<b>Validité de l'offre :</b> 60 jours calendaires",
@@ -180,6 +187,7 @@ def generate_proforma_pdf(
     story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#0284c7'), spaceAfter=14, spaceBefore=4))
 
     # 2. Bloc Client & Modalités
+    delivery_mode = "Bon pour Accord sur devis ou Bon de Commande" if clean_type == "devis" else "Bon de Commande Administratif ou Virement Bancaire"
     client_data = [
         [
             Paragraph("<b>CLIENT / ORGANISATION DESTINATAIRE :</b>", bold_style),
@@ -193,9 +201,9 @@ def generate_proforma_pdf(
                 normal_style
             ),
             Paragraph(
-                "Mode : Bon de Commande Administratif ou Virement Bancaire<br/>"
+                f"Mode : {delivery_mode}<br/>"
                 "Devise : Dinars Algériens (DZD / DA)<br/>"
-                "Délai d'activation : Immédiat à réception du Bon de Commande",
+                "Délai d'activation : Immédiat à validation administrative",
                 normal_style
             )
         ]
@@ -213,24 +221,21 @@ def generate_proforma_pdf(
     story.append(client_table)
     story.append(Spacer(1, 14))
 
-    # 3. Détail des Prestations
+    # 3. Détail des Prestations (Uniquement formules professionnelles marchandes)
     clean_plan = plan.lower().strip()
-    if clean_plan == "exploitation":
+    if clean_plan in ("exploitation", "entreprise", "regie"):
         plan_label = "Abonnement HydroPilot Exploitation & Régies Publiques (Illimité)"
         plan_desc = (
-            "Accès illimité pour régie publique d'eau (ADE, SEAAL, SEOR). "
+            "Accès illimité pour régie publique d'eau (ADE, SEAAL, SEOR, DRE). "
             "Modélisation dynamique multi-scénarios, diagnostic pression/énergie, optimisation Sonelgaz, "
             "calcul des chemins critiques, rapports d'audit certifiés sans filigrane, télégestion temps réel."
         )
-        monthly_ht = 150000.0
-    elif clean_plan == "education":
-        plan_label = "Abonnement HydroPilot Académique & Recherche"
-        plan_desc = "Accès conventionné laboratoires universitaires et enseignement supérieur AEP."
-        monthly_ht = 0.0
+        monthly_ht = 75000.0
     else:
+        # Formule BET par défaut
         plan_label = "Abonnement HydroPilot Bureau d'Études Techniques (BET)"
         plan_desc = (
-            "Formule professionnelle pour bureaux d'études et ingénierie AEP. "
+            "Formule professionnelle pour bureaux d'études et ingénierie AEP (jusqu'à 15 000 nœuds). "
             "Diagnostics hydrauliques complets, profils de chute de pression, calcul des branches critiques, "
             "exports EPANET et fiches de synthèse décisionnelle."
         )
@@ -297,26 +302,40 @@ def generate_proforma_pdf(
     # 6. Arrêté en toutes lettres
     montant_en_lettres = amount_to_french_words(total_ttc)
     formatted_numeric = f"{total_ttc:,.2f} DA TTC".replace(',', ' ')
-    mention_text = f"Arrêté la présente facture proforma à la somme totale de : <b>{montant_en_lettres}</b> ({formatted_numeric})."
+    doc_nom = "le présent devis estimatif" if clean_type == "devis" else "la présente facture proforma"
+    mention_text = f"Arrêté {doc_nom} à la somme totale de : <b>{montant_en_lettres}</b> ({formatted_numeric})."
     story.append(Paragraph(mention_text, normal_style))
     story.append(Spacer(1, 14))
 
     # 7. Instructions pour l'engagement & Signature
+    if clean_type == "devis":
+        footer_instructions = (
+            "<b>Procédure de Validation du Devis :</b><br/>"
+            "1. Pour acceptation, apposer la mention manuscrite « Bon pour Accord », date, cachet et signature.<br/>"
+            "2. Retourner l'exemplaire signé ou établir votre Bon de Commande avec la référence <b>" + ref + "</b>.<br/>"
+            "3. Dès transmission, votre accès illimité et votre clé de licence sont activés."
+        )
+        footer_sign = (
+            "<b>Pour acceptation du Devis :</b><br/>"
+            "<i>Mention manuscrite « Bon pour Accord », cachet et signature autorisée</i>"
+        )
+    else:
+        footer_instructions = (
+            "<b>Procédure d'Engagement & Souscription :</b><br/>"
+            "1. Établir votre Bon de Commande administratif en mentionnant la référence <b>" + ref + "</b>.<br/>"
+            "2. Transmettre le document scanné visé et tamponné sur votre portail <i>Licence & Facturation</i>.<br/>"
+            "3. Dès réception, votre licence officielle et votre clé d'activation sont activées immédiatement."
+        )
+        footer_sign = (
+            "<b>Pour HydroPilot Solutions SAS</b><br/>"
+            "Direction Commerciale & Relations Marchés<br/><br/>"
+            "<i>Document officiel proforma établi pour valoir ce que de droit.</i>"
+        )
+
     footer_data = [
         [
-            Paragraph(
-                "<b>Procédure d'Engagement & Souscription :</b><br/>"
-                "1. Établir votre Bon de Commande administratif en mentionnant la référence <b>" + ref + "</b>.<br/>"
-                "2. Transmettre le document scanné visé et tamponné sur votre portail <i>Licence & Facturation</i>.<br/>"
-                "3. Dès réception, votre licence officielle et votre clé d'activation sont activées immédiatement.",
-                normal_style
-            ),
-            Paragraph(
-                "<b>Pour HydroPilot Solutions SAS</b><br/>"
-                "Direction Commerciale & Relations Marchés<br/><br/>"
-                "<i>Document officiel proforma établi pour valoir ce que de droit.</i>",
-                normal_style
-            )
+            Paragraph(footer_instructions, normal_style),
+            Paragraph(footer_sign, normal_style)
         ]
     ]
     footer_table = Table(footer_data, colWidths=[11 * cm, 7 * cm])
@@ -333,7 +352,6 @@ def generate_proforma_pdf(
 
     doc.build(story)
     return buffer.getvalue()
-
 
 
 def generate_purchase_order_pdf(order) -> bytes:

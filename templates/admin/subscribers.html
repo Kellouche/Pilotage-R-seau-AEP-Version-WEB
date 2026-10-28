@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot
+{% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot{% endblock %}
+
+{% block content %}
 <!-- Modale Émission d'une Facture Proforma / Devis Officiel par SuperAdmin -->
 <div class="modal fade" id="adminProformaModal" tabindex="-1" aria-labelledby="adminProformaModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -73,10 +75,6 @@
         </div>
     </div>
 </div>
-{% endblock %}
-
-
-{% block content %}
 <style>
     /* Styling High-End Console Éditeur SaaS */
     .admin-hero {

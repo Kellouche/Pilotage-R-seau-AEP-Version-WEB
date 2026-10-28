@@ -9,6 +9,7 @@ import io
 import logging
 import mimetypes
 import secrets
+import threading
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, send_file, g
@@ -28,6 +29,337 @@ from core.storage import get_storage
 logger = logging.getLogger("hydropilot.admin")
 
 bp_admin = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+
+
+@bp_admin.route("/", methods=["GET"])
+@bp_admin.route("/cockpit", methods=["GET"])
+@require_superadmin
+def cockpit():
+    """
+    Cockpit Commercial 360° : Pilotage unifié du parc d'abonnés, des bons de commande,
+    des licences et des devis/proformas.
+    """
+    search_query = request.args.get("q", "").strip().lower()
+    stage_filter = request.args.get("stage", "all").strip().lower()
+
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as session:
+        # Récupération de toutes les organisations
+        orgs = session.execute(
+            select(Organization).order_by(desc(Organization.created_at))
+        ).scalars().all()
+
+        # Membres et propriétaires
+        memberships = session.execute(
+            select(Membership).join(User)
+        ).scalars().all()
+
+        org_members = {}
+        org_owners = {}
+        for m in memberships:
+            org_members.setdefault(m.org_id, []).append(m)
+            if m.role in ("owner", "admin") and m.org_id not in org_owners:
+                org_owners[m.org_id] = m.user
+
+        # Nombre de projets
+        projects_counts = dict(
+            session.execute(
+                select(Project.org_id, func.count(Project.id))
+                .where(Project.is_archived.is_(False))
+                .group_by(Project.org_id)
+            ).all()
+        )
+
+        # Tous les bons de commande
+        all_orders = session.execute(
+            select(PurchaseOrder).order_by(desc(PurchaseOrder.created_at))
+        ).scalars().all()
+
+        # Map org_id -> list of purchase orders
+        org_orders = {}
+        for o in all_orders:
+            org_orders.setdefault(o.org_id, []).append(o)
+
+        # Calcul des métriques globales
+        total_dzd = sum(o.amount_dzd for o in all_orders if o.status == "approved")
+        pending_orders = [o for o in all_orders if o.status == "pending"]
+        approved_orders = [o for o in all_orders if o.status == "approved"]
+        rejected_orders = [o for o in all_orders if o.status == "rejected"]
+
+        clients_data = []
+        count_trial = 0
+        count_paying = 0
+        count_expiring = 0
+        count_expired = 0
+
+        for org in orgs:
+            owner = org_owners.get(org.id)
+            owner_email = owner.email if owner else (org.billing_email or "Non renseigné")
+            owner_name = owner.full_name if (owner and owner.full_name) else owner_email
+
+            plan = (org.billing_plan or "trial").lower()
+            status = (org.billing_status or "trial").lower()
+
+            valid_until = org.license_valid_until
+            if valid_until and valid_until.tzinfo is None:
+                valid_until = valid_until.replace(tzinfo=timezone.utc)
+
+            is_trial = status == "trial" or plan in ("trial", "demo", "essai")
+
+            if is_trial:
+                if valid_until:
+                    delta = valid_until - now
+                    days_remaining = max(0, delta.days)
+                    is_expired = now > valid_until
+                    exp_date = valid_until
+                else:
+                    c_at = org.created_at
+                    if c_at and c_at.tzinfo is None:
+                        c_at = c_at.replace(tzinfo=timezone.utc)
+                    elapsed = (now - (c_at or now)).days
+                    days_remaining = max(0, 14 - elapsed)
+                    is_expired = days_remaining <= 0
+                    exp_date = (c_at or now) + timedelta(days=14)
+            elif valid_until:
+                delta = valid_until - now
+                days_remaining = max(0, delta.days)
+                is_expired = now > valid_until
+                exp_date = valid_until
+            elif plan in ("education", "academique", "decouverte") and status == "active":
+                days_remaining = 9999
+                is_expired = False
+                exp_date = None
+            else:
+                days_remaining = 0
+                is_expired = True
+                exp_date = None
+
+            # Catégorisation pour compteurs
+            is_expiring = not is_expired and 0 < days_remaining <= 30 and not is_trial
+
+            if status == "suspended":
+                effective_status = "suspended"
+            elif is_expired:
+                effective_status = "expired"
+                count_expired += 1
+            elif is_trial:
+                effective_status = "trial"
+                count_trial += 1
+            elif status == "active":
+                effective_status = "active"
+                if plan in ("bet", "exploitation", "pro", "entreprise"):
+                    count_paying += 1
+                    if is_expiring:
+                        count_expiring += 1
+            else:
+                effective_status = status
+
+            # Dernier bon de commande pour cette organisation
+            orders_for_org = org_orders.get(org.id, [])
+            latest_po = orders_for_org[0] if orders_for_org else None
+            pending_po = next((o for o in orders_for_org if o.status == "pending"), None)
+
+            # Filtrage selon le pipeline
+            if stage_filter == "pending" and not pending_po:
+                continue
+            elif stage_filter == "active" and effective_status != "active":
+                continue
+            elif stage_filter == "expiring" and not is_expiring:
+                continue
+            elif stage_filter == "trial" and effective_status != "trial":
+                continue
+
+            # Recherche textuelle
+            if search_query:
+                q = search_query
+                matches_org = q in (org.name or "").lower() or q in (org.slug or "").lower()
+                matches_owner = q in owner_email.lower() or q in owner_name.lower()
+                matches_po = False
+                if latest_po:
+                    matches_po = q in (latest_po.order_ref or "").lower() or bool(latest_po.license_token and q in latest_po.license_token.lower())
+                if not (matches_org or matches_owner or matches_po):
+                    continue
+
+            clients_data.append({
+                "org": org,
+                "owner_email": owner_email,
+                "owner_name": owner_name,
+                "members_count": len(org_members.get(org.id, [])),
+                "projects_count": projects_counts.get(org.id, 0),
+                "plan": plan,
+                "status": status,
+                "effective_status": effective_status,
+                "days_remaining": days_remaining,
+                "is_expired": is_expired,
+                "is_expiring": is_expiring,
+                "expiry_date": exp_date,
+                "latest_po": latest_po,
+                "pending_po": pending_po,
+                "orders_count": len(orders_for_org),
+            })
+
+    return render_template(
+        "admin/cockpit.html",
+        clients=clients_data,
+        pending_orders=pending_orders,
+        approved_orders=approved_orders,
+        rejected_orders=rejected_orders,
+        all_orders=all_orders,
+        total_dzd=total_dzd,
+        count_pending=len(pending_orders),
+        count_paying=count_paying,
+        count_expiring=count_expiring,
+        count_trial=count_trial,
+        count_expired=count_expired,
+        total_clients=len(orgs),
+        search_query=search_query,
+        stage_filter=stage_filter,
+        organizations=orgs,
+    )
+
+
+@bp_admin.route("/licenses/<order_id>/quick-approve", methods=["POST"])
+@require_superadmin
+def quick_approve_license(order_id):
+    """Validation instantanée en 1 clic d'un bon de commande."""
+    with get_db_session() as session:
+        admin_user = session.get(User, g.actor.id)
+        try:
+            order = approve_purchase_order(
+                session=session,
+                order_id=order_id,
+                admin_user=admin_user,
+                notes="Validation instantanée 1-clic depuis le Cockpit Commercial.",
+            )
+            flash(
+                f"Validation 1-clic réussie ! Le bon '{order.order_ref}' a été approuvé et la licence ({order.target_plan.upper()}) activée pour '{order.entity_name}'.",
+                "success"
+            )
+        except Exception as e:
+            logger.exception("Échec de la validation 1-clic : %s", e)
+            flash(f"Erreur lors de la validation 1-clic : {str(e)}", "danger")
+
+    if _wants_json():
+        return jsonify({"success": True, "order_id": order_id})
+    return redirect(request.referrer or url_for("admin.cockpit"))
+
+
+@bp_admin.route("/proforma/stream", methods=["GET"])
+@require_superadmin
+def stream_proforma_pdf():
+    """Prévisualisation interactive en direct du Devis ou de la Facture Proforma."""
+    org_id = request.args.get("org_id", "").strip()
+    custom_org_name = request.args.get("custom_org_name", "").strip()
+    contact_name = request.args.get("contact_name", "").strip()
+    contact_email = request.args.get("contact_email", "").strip()
+    target_plan = request.args.get("target_plan", "bet").strip().lower()
+    doc_type = request.args.get("doc_type", "devis").strip().lower()
+    try:
+        duration_months = int(request.args.get("duration_months", 12))
+    except (TypeError, ValueError):
+        duration_months = 12
+    proforma_ref = request.args.get("proforma_ref", "").strip()
+
+    org_name = custom_org_name
+    if org_id:
+        with get_db_session() as session:
+            org = session.get(Organization, org_id)
+            if org:
+                org_name = org.name
+
+    if not org_name:
+        org_name = "Client / Organisme Souscripteur B2B"
+
+    from core.proforma_generator import generate_proforma_pdf
+    now = datetime.now()
+    prefix = "DEV" if "devis" in doc_type else "PROFORMA"
+    ref = proforma_ref or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+
+    pdf_bytes = generate_proforma_pdf(
+        org_name=org_name,
+        contact_name=contact_name or "Direction Technique / Marchés",
+        contact_email=contact_email or "contact@client.dz",
+        plan=target_plan,
+        duration_months=duration_months,
+        proforma_ref=ref,
+        doc_type=doc_type,
+    )
+
+    filename = f"{prefix}_{ref}_{target_plan.upper()}.pdf"
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=filename,
+    )
+
+
+@bp_admin.route("/proforma/send-email", methods=["POST"])
+@require_superadmin
+def send_proforma_email():
+    """Expédie le devis ou la proforma officielle au client par e-mail avec pièce jointe PDF."""
+    to_email = request.form.get("to_email", "").strip()
+    contact_name = request.form.get("contact_name", "").strip()
+    org_name = request.form.get("org_name", "").strip() or "Client B2B"
+    doc_type = request.form.get("doc_type", "devis").strip().lower()
+    target_plan = request.form.get("target_plan", "bet").strip().lower()
+    custom_subject = request.form.get("custom_subject", "").strip()
+    custom_message = request.form.get("custom_message", "").strip()
+    try:
+        duration_months = int(request.form.get("duration_months", 12))
+    except (TypeError, ValueError):
+        duration_months = 12
+
+    if not to_email:
+        flash("Veuillez renseigner l'adresse e-mail du destinataire.", "warning")
+        return redirect(request.referrer or url_for("admin.cockpit"))
+
+    from core.proforma_generator import generate_proforma_pdf
+    from core.mailer import send_commercial_quote_email
+
+    now = datetime.now()
+    prefix = "DEV" if "devis" in doc_type else "PROFORMA"
+    ref = f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+
+    pdf_bytes = generate_proforma_pdf(
+        org_name=org_name,
+        contact_name=contact_name or "Direction Technique / Marchés",
+        contact_email=to_email,
+        plan=target_plan,
+        duration_months=duration_months,
+        proforma_ref=ref,
+        doc_type=doc_type,
+    )
+
+    # Exécution asynchrone pour ne pas bloquer l'interface
+    def _async_send():
+        send_commercial_quote_email(
+            to_email=to_email,
+            full_name=contact_name,
+            org_name=org_name,
+            doc_type=doc_type,
+            doc_ref=ref,
+            plan_name="Bureau d'Études (BET)" if target_plan == "bet" else "Régies d'Exploitation (ADE/SEAAL)",
+            duration_months=duration_months,
+            pdf_bytes=pdf_bytes,
+            custom_subject=custom_subject,
+            custom_message=custom_message,
+        )
+
+    threading.Thread(target=_async_send, daemon=True).start()
+
+    doc_label = "Devis Estimatif" if "devis" in doc_type else "Facture Proforma"
+    flash(
+        f"{doc_label} officiel n° {ref} envoyé avec succès par e-mail à '{to_email}' (PDF attaché).",
+        "success"
+    )
+
+    if _wants_json():
+        return jsonify({"success": True, "to_email": to_email, "ref": ref})
+    return redirect(request.referrer or url_for("admin.cockpit"))
 
 
 @bp_admin.route("/licenses", methods=["GET"])
@@ -178,6 +510,7 @@ def generate_admin_proforma():
         target_plan = request.form.get("target_plan", "bet").strip().lower()
         duration_months = int(request.form.get("duration_months", 12))
         proforma_ref = request.form.get("proforma_ref", "").strip()
+        doc_type = request.form.get("doc_type", "proforma").strip().lower()
     else:
         org_id = request.args.get("org_id", "").strip()
         custom_org_name = request.args.get("custom_org_name", "").strip()
@@ -186,6 +519,7 @@ def generate_admin_proforma():
         target_plan = request.args.get("target_plan", "bet").strip().lower()
         duration_months = int(request.args.get("duration_months", 12))
         proforma_ref = request.args.get("proforma_ref", "").strip()
+        doc_type = request.args.get("doc_type", "proforma").strip().lower()
 
     org_name = custom_org_name
     if org_id:
@@ -199,7 +533,8 @@ def generate_admin_proforma():
 
     from core.proforma_generator import generate_proforma_pdf
     now = datetime.now()
-    ref = proforma_ref or f"PROFORMA-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+    prefix = "DEV" if "devis" in doc_type else "PROFORMA"
+    ref = proforma_ref or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
 
     pdf_bytes = generate_proforma_pdf(
         org_name=org_name,
@@ -208,9 +543,10 @@ def generate_admin_proforma():
         plan=target_plan,
         duration_months=duration_months,
         proforma_ref=ref,
+        doc_type=doc_type,
     )
 
-    filename = f"Facture_Proforma_{ref}_{target_plan.upper()}.pdf"
+    filename = f"{prefix}_{ref}_{target_plan.upper()}.pdf"
     return send_file(
         io.BytesIO(pdf_bytes),
         mimetype="application/pdf",
