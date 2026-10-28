@@ -64,13 +64,16 @@
         </div>
     </nav>
 
-    <!-- Messages Flash -->
-    <div class="container pt-3">
+    <!-- Messages Flash Unifiés -->
+    <div class="{% if current_user.is_authenticated and current_user.is_superadmin %}container-fluid px-3 px-xl-4 pt-3{% else %}container pt-3{% endif %}">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm mb-3" role="alert">
-                        <i class="fas fa-info-circle me-2"></i>{{ message }}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm mb-3 rounded-4 border-0" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="fas {% if category == 'success' %}fa-check-circle text-success{% elif category == 'info' %}fa-info-circle text-info{% else %}fa-exclamation-circle text-warning{% endif %} me-2 fs-5"></i>
+                            <div>{{ message }}</div>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                     </div>
                 {% endfor %}
