@@ -6,7 +6,7 @@
 > **Convention** : les cases `[ ]` sont des tâches à cocher ; chaque phase se termine par un
 > **jalon** avec critères d'acceptation mesurables. Tailles de tâches : S (< 1 j), M (1-3 j),
 > L (3-8 j), XL (> 8 j).
-> **Version** : 1.4 — 2026-10-28 (Diagnostic d'alignement complet Post-Phase 3, intégration exhaustive de la Console Opérateur SaaS & Back-Office Éditeur, inventaire réactualisé à 104 endpoints actifs, et validation de l'infrastructure conteneurisée Phase 4.1).
+> **Version** : 1.5 — 2026-10-28 (Consolidation Cockpit Commercial 360°, cycle de vie sécurisé des licences avec activation réelle au premier clic, politique anti-abus par domaine académique pour l'offre Recherche, et fluidification UX des offres).
 
 ---
 
@@ -448,6 +448,49 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 >       Normalisation du tableau des abonnés à 800px et 7 colonnes compactes (`nowrap`, min-width maîtrisées), éliminant tout défilement horizontal et tronquage de texte sur les écrans 1024px d'exploitation — ✅ *réalisé le 2026-10-27*.
 > - [x] S (S) **Génération directe de jeton de licence** (`/admin/licenses/create-token`) :
 >       Possibilité pour l'opérateur d'émettre un jeton de licence officiel immédiat pour un abonné sans exiger le dépôt préalable d'un bon de commande en ligne — ✅ *réalisé le 2026-10-27*.
+
+**3.6 Cockpit Commercial 360° & Validation Instantanée 1-Clic** — ✅ *réalisé le 2026-10-28*
+- [x] M (M) **Unification globale du Back-Office Éditeur** (`/admin/cockpit`) :
+      Consolidation en une vue unique du pipeline commercial (Bons de commande en attente, Abonnés actifs, Licences à renouveler, Abonnés en Démo) remplaçant l'ancienne fragmentation d'écrans.
+- [x] S (S) **Validation instantanée en 1-clic** (`/admin/licenses/<order_id>/quick-approve`) :
+      Approbation du bon de commande, génération de la clé officielle de licence, horodatage d'activation et envoi asynchrone du courriel au contact référent sans blocage ni rechargement complexe.
+- [x] M (S) **Générateur interactif Devis / Facture Proforma avec aperçu PDF direct** :
+      Formulaire avec sélecteur radio (Devis vs Facture Proforma), calcul automatique des taxes (TVA 19%), flux de visualisation PDF en direct (`/admin/proforma/stream`) et pré-rédaction automatique du courriel d'accompagnement commercial.
+- [x] S (S) **Épuration stricte de la barre de navigation SuperAdmin** :
+      Suppression des liens marketing et superflus (Accueil, Objectifs Métier, Tarifs & Offres, Sécurité Multi-Tenant) pour focaliser l'opérateur à 100 % sur le pilotage métier.
+- [x] S (S) **Harmonisation institutionnelle** :
+      Normalisation de la dénomination légale en « Entreprises de gestion des eaux et régies communales ».
+
+**3.7 Protection Anti-Abus & Quotas du Forfait Éducation & Recherche** — ✅ *réalisé le 2026-10-28*
+- [x] M (S) **Filtrage obligatoire par domaine académique/universitaire** (`is_academic_email` dans `core/auth.py`) :
+      Interdiction stricte des boîtes génériques grand public (`@gmail.com`, `@yahoo.*`, `@hotmail.*`, etc.) pour le plan Éducation. Réservation exclusive aux domaines institutionnels universitaires (`@univ-*.dz`, `@usthb.dz`, `@esi.dz`, `@ens-*.dz`, `@enp-*.dz`, `@cerist.dz`, `@*.edu`, etc.).
+- [x] S (S) **Quota strict de 3 projets simultanés** (`core/quotas.py`) :
+      Blocage de la création au-delà du 3ᵉ projet avec message clair incitant à la rotation (suppression d'anciens travaux d'études) ou à la montée en gamme vers l'offre Bureau d'Études.
+- [x] S (S) **Filigrane légal dissuasif** :
+      Maintien du filigrane légal indélébile sur les rapports PDF et synthèses pour empêcher tout usage commercial détourné par des tiers.
+
+**3.8 Cycle de Vie Sécurisé des Licences & Levée d'Ambiguïté Commerciale** — ✅ *réalisé le 2026-10-28*
+- [x] M (S) **Séquençage précis des statuts de licence** (`core/models.py`, `core/licensing.py`) :
+      Ajout de `activated_at` et `activation_deadline` (+30 jours) sur la table `purchase_orders` avec migration automatique du schéma.
+      Distinction nette dans la console opérateur entre :
+      * `🟡 Clé transmise (Non activée)` : le bon est approuvé et la clé expédiée, en attente de déploiement par le client.
+      * `🟢 Licence active (Activée le JJ/MM/AAAA)` : activation effective horodatée.
+- [x] M (S) **Décompte contractuel à l'activation effective** :
+      Les 365 jours d'abonnement démarrent précisément le jour où le client clique sur « Activer ma licence » sur son portail d'organisation (`/organization/license`).
+- [x] S (S) **Bandeau d'activation 1-clic sur l'espace abonné** (`templates/organization/license.html`) :
+      Alerte dédiée guidant le client dès validation de sa commande pour démarrer son abonnement en 1 clic.
+- [x] S (S) **Délai de grâce de 30 jours** :
+      Si le client n'a pas cliqué sous 30 jours, auto-activation automatique au 31ᵉ jour pour éviter la dormance indéfinie de la clé.
+
+**3.9 Fluidification UX des Tarifs & Offres Abonnés** — ✅ *réalisé le 2026-10-28*
+- [x] S (S) **Requalification ergonomique des boutons d'action** :
+      Remplacement de « Choisir une formule définitive » par « Choisir une offre » sur l'ensemble des bandeaux et formulaires.
+- [x] S (S) **Ancrage direct sur la grille tarifaire** :
+      Ciblage systématique de `/pricing#tarifs` pour éliminer le défilement inutile et atterrir directement sur les formules.
+- [x] S (S) **Connexion des boutons d'offres vers l'espace de souscription** :
+      Redirection des cartes d'offres vers `/organization/license` (avec devis/proforma et bon de commande) pour tout utilisateur connecté au lieu d'une boucle stérile vers la liste des projets.
+- [x] S (S) **Suite de tests automatisés dédiée** (`tests/test_licensing_lifecycle_and_education.py`) :
+      Validation intégrale du filtrage académique, de l'émission différée et de l'activation horodatée (7/7 tests PASS).
 
 ### Jalon de sortie (acceptation Phase 3) — ✅ VALIDÉ (MVP COMMERCIALISABLE)
 

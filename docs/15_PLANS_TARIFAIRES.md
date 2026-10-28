@@ -13,7 +13,7 @@ HydroPilot n'adopte pas une tarification purement informatique basée sur des vo
 
 1. **L'Étudiant ou le Chercheur** recherche la validation des lois physiques (Hazen-Williams, Darcy-Weisbach) et l'extraction de séries temporelles brutes pour ses travaux de recherche ou travaux pratiques. Il n'a aucun réseau physique sous pression ni livrable contractuel.
 2. **Le Bureau d'Études (BET)** vend une prestation d'ingénierie intellectuelle : dimensionnement de réseaux neufs, réhabilitation, calcul du diamètre économique, scénario de défense incendie et remise d'un rapport officiel certifié pour la DRE ou le maître d'ouvrage. Il n'a pas de facture d'électricité de pompage à payer ni d'équipes d'astreinte de nuit.
-3. **L'Exploitant de Réseau ou la Régie (ADE, SEAAL, SEOR, régies communales)** gère l'outil industriel 24h/24 : il subit la facture énergétique des stations de refoulement, doit moduler le pompage pendant les 4 heures de pointe tarifaire, gérer les fuites de sectorisation (DMA) et alerter en direct ses équipes d'astreinte en cas de casse.
+3. **L'Exploitant de Réseau ou la Régie (Entreprises de gestion des eaux et régies communales)** gère l'outil industriel 24h/24 : il subit la facture énergétique des stations de refoulement, doit moduler le pompage pendant les 4 heures de pointe tarifaire, gérer les fuites de sectorisation (DMA) et alerter en direct ses équipes d'astreinte en cas de casse.
 
 ---
 
@@ -30,11 +30,11 @@ Pour permettre à tout nouvel utilisateur de découvrir la puissance du moteur s
 
 | Critères & Droits | **1. Académique & Recherche** | **2. Bureau d'Études (BET)** | **3. Régies & Exploitants** |
 |---|---|---|---|
-| **Cible professionnelle** | Universités, labos de recherche, étudiants AEP | Cabinets d'ingénierie, BET hydraulique, consultants | ADE (Unités), SEAAL, SEOR, SEACO, Régies |
+| **Cible professionnelle** | Universités, labos de recherche, étudiants AEP | Cabinets d'ingénierie, BET hydraulique, consultants | Entreprises de gestion des eaux et régies communales |
 | **Tarif d'accès** | **0 DZD / mois** (Usage non commercial) | **35 000 DZD / mois** (ou 350 000 DZD / an) | **Sur consultation / Convention annuelle** |
-| **Mode de commande** | Inscription sur email académique | Souscription mensuelle ou virement annuel | Marché public, bon de commande, convention cadre |
+| **Mode de commande** | Email académique obligatoire (gating anti-abus sans webmail) | Souscription sur Bon de Commande / Devis proforma | Bon de commande public, marché ou convention annuelle |
 | **Comptes utilisateurs** | 1 compte chercheur | 5 comptes ingénieurs d'études | Multi-comptes illimité par agence/direction |
-| **Projets actifs** | Jusqu'à 3 projets d'études | 25 projets actifs simultanés | Projets illimités |
+| **Projets actifs** | 3 projets simultanés max (rotation/suppression) | 25 projets actifs simultanés | Projets illimités |
 | **Plafond nœuds par réseau** | 150 nœuds | 1 500 nœuds | Illimité (plusieurs dizaines de milliers de nœuds) |
 | **Simulations simultanées** | 1 calcul à la fois | 3 calculs simultanés | Illimité avec file prioritaire dédiée |
 | **Moteur EPANET de base** | Inclus | Inclus | Inclus |
@@ -99,6 +99,15 @@ PLAN_FEATURES = {
 
 ## 4. Modalités de Règlement et Cadre Local Algérien
 
-1. **Plan Académique** : Validation sur email institutionnel universitaire (`.edu`, `.dz` ou certificat de scolarité).
-2. **Plan Bureau d'Études** : Règlement par virement bancaire interbancaire sur facture proforma ou paiement en ligne par carte CIB / Edahabia dès intégration du commutateur SATIM.
-3. **Plan Régies & Exploitants** : Établissement de conventions annuelles de service public ou contrats de maintenance selon les procédures de passation de marchés en vigueur.
+1. **Plan Académique** : Validation stricte sur email institutionnel universitaire (`@univ-*.dz`, `@usthb.dz`, `@esi.dz`, `@*.edu`, etc.) avec interdiction des webmails grand public (`gmail`, `yahoo`, etc.) et filigrane légal dissuasif sur les rapports.
+2. **Plan Bureau d'Études** : Règlement sur Bon de Commande / Devis proforma avec transmission de clé d'activation et virement bancaire interbancaire (BNA).
+3. **Plan Régies & Exploitants** : Établissement de conventions annuelles de service public, bons de commande administratifs ou contrats de maintenance selon les procédures de passation de marchés en vigueur.
+
+---
+
+## 5. Cycle de Vie des Licences B2B & Règle d'Activation
+
+Pour éliminer toute ambiguïté commerciale et respecter les plannings de déploiement des clients :
+1. **Émission & Transmission (`🟡 Clé transmise`)** : Dès validation du bon de commande par la Direction Commerciale (SuperAdmin), la clé officielle (`HP-LIC-{PLAN}-{ANNEE}-{TOKEN}`) est générée et notifiée au client par courriel. Le statut indique clairement que la clé est transmise mais non encore activée.
+2. **Activation Effective par le Client (`🟢 Licence active`)** : Le client dispose d'un bouton d'activation 1-clic dans son espace *Licence & Facturation*. C'est **ce clic qui déclenche formellement le compteur des 365 jours d'abonnement**, horodatant la date exacte de mise en service.
+3. **Délai de grâce d'activation (30 jours)** : Pour éviter qu'une licence reste dormante indéfiniment, la clé doit être activée sous 30 jours maximum. Passé ce délai, le décompte annuel s'enclenche automatiquement au 31ᵉ jour.
