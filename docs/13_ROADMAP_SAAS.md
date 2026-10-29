@@ -701,18 +701,18 @@ Contenu actuel de `projects/<project_id>/` et destination après migration :
 
 | Critères / Plans | **0. Version Démo (Essai)** | **1. Académique & Recherche** | **2. Bureau d'Études (BET)** | **3. Régies & Exploitants** |
 |---|---|---|---|---|
-| **Cible professionnelle** | Tout nouvel utilisateur | Universités, labos, étudiants AEP | BET, concepteurs, ingénieurs-conseils | ADE (Unités), SEAAL, SEOR, Régies |
+| **Cible professionnelle** | Tout nouvel utilisateur | Universités, labos, étudiants AEP | BET, concepteurs, ingénieurs-conseils | Entreprises de gestion des eaux et régies communales |
 | **Durée & Tarif** | **14 jours gratuits** (prolongeables) | **0 DZD / mois** (Gratuit permanent) | **35 000 DZD / mois** (350 000 DA/an) | **Sur consultation / Convention annuelle** |
 | **Mode de commande** | Activation automatique | Inscription en ligne | Bon de commande, virement ou carte CIB | Marché public, bon de commande administratif |
-| **Comptes utilisateurs** | 1 compte d'évaluation | 1 compte solo | 5 ingénieurs collaborateurs | Comptes illimités par agence / direction |
+| **Comptes utilisateurs** | 1 compte d'évaluation | 1 compte solo | 5 ingénieurs collaborateurs | Comptes illimités par organisation |
 | **Projets actifs max** | 3 projets | 3 projets | 25 projets | Illimité |
 | **Taille max `.inp`** | **1 500 nœuds** (DMA réels) | 150 nœuds | 1 500 nœuds | Illimité |
 | **Simulations simultanées**| 1 calcul à la fois | 1 calcul à la fois | 3 calculs en parallèle | 10 calculs en parallèle (file prioritaire) |
 | **Rapports certifiés** | ❌ Filigrane démo | ❌ Filigrane pédagogique imposé | Inclus (Sans filigrane, logo BET) | Inclus (Logo officiel régie) |
 | **Chemins critiques & goulots** | Inclus (évaluation complète) | ❌ Inactif | Inclus | Inclus |
 | **Module Sonelgaz & pompage**   | ❌ Exclu | ❌ Exclu | ❌ Exclu (Non pertinent) | **Exclusif** (Pointe/Pleine/Creuse) |
-| **Alertes astreinte WhatsApp**  | ❌ Exclu | ❌ Exclu | ❌ Exclu (Non pertinent) | **Exclusif** (Astreinte 24/7) |
-| **Sectorisation DMA & coupures**| ❌ Exclu | ❌ Exclu | ❌ Exclu | **Exclusif** (Continuité de service) |
+| **Simulation de variantes futures** | ❌ Exclu | ❌ Exclu | ❌ Exclu | **Exclusif** (Scénarios de renforcement) |
+| **Intelligence multi-agents**  | Diagnostic standard | Diagnostic standard | Diagnostic standard | **Exclusif** (Consensus pression / énergie) |
 | **Support** | Assistance d'onboarding | Communauté | Email prioritaire (< 48h) | Accompagnement sur site & SLA contractuel (< 4h) |
 | **Administration Plateforme**  | Prolongation +14j en 1-clic | Suivi parc | Mutation de plan, proforma PDF | Validation BC, clé token, SLA |
 | Hébergement | Partagé | Partagé | Partagé | Option dédié/souverain |

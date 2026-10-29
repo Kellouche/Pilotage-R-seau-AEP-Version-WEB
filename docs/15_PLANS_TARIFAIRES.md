@@ -40,14 +40,14 @@ Pour permettre à tout nouvel utilisateur de découvrir la puissance du moteur s
 | **Moteur EPANET de base** | Inclus | Inclus | Inclus |
 | **Export séries brutes (CSV/XLS)**| Inclus | Inclus | Inclus |
 | **Filigrane des rapports** | *"Usage Pédagogique — Non contractuel"* | Aucun (Logo du Bureau d'Études) | Aucun (Logo officiel de l'exploitant/régie) |
-| **Analyse Chemins Critiques** | ❌ Non inclus | Inclus | Inclus |
-| **Dimensionnement & Incendie** | ❌ Non inclus | Inclus | Inclus |
-| **Rapports d'ingénierie complets** | ❌ Non inclus | Inclus (PDF Haute Résolution) | Inclus |
-| **Optimisation énergétique (Pompage)**| ❌ Exclu (Non pertinent) | ❌ Exclu (Non pertinent) | **Inclus en exclusivité** (Pointe/Pleine/Creuse) |
-| **Gestion sectorisation & pertes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** |
-| **Alertes astreinte WhatsApp** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Notification astreinte) |
-| **Scénarios de coupure & vannes** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Impact usagers) |
-| **Support & Accompagnement** | Communauté / Documentation | Support technique par email (< 48h) | Accompagnement sur site, formation & SLA (< 4h) |
+| **Analyse des chemins critiques** | ❌ Non inclus | Inclus (Identification des goulots) | Inclus (Identification des goulots) |
+| **Prescriptions de redimensionnement (DN)** | ❌ Non inclus | Inclus (Diamètres normalisés) | Inclus (Diamètres normalisés) |
+| **Rapports d'ingénierie certifiés** | ❌ Non inclus | Inclus (PDF Haute Résolution sans filigrane) | Inclus (PDF Haute Résolution sans filigrane) |
+| **Optimisation énergétique du pompage**| ❌ Exclu (Non pertinent) | ❌ Exclu (Non pertinent) | **Inclus en exclusivité** (Pointe/Pleine/Creuse) |
+| **Simulation de variantes futures** | ❌ Exclu | ❌ Exclu | **Inclus en exclusivité** (Scénarios de renforcement) |
+| **Intelligence décisionnelle multi-agents** | ❌ Exclu | Diagnostic standard | **Inclus en exclusivité** (Consensus pression / énergie) |
+| **Audits et journaux d'exploitation** | ❌ Exclu | Synthèse technique | **Inclus en exclusivité** (Dossiers décideurs) |
+| **Support & Accompagnement** | Communauté / Documentation | Support technique par email (< 48h) | Accompagnement sur site, formation et calage |
 
 ---
 

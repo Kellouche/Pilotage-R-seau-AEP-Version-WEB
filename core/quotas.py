@@ -6,7 +6,7 @@ Conforme à la Fiche Produit (docs/14_FICHE_PRODUIT_CADRAGE.md) et aux Plans Mé
 Profils métier :
 1. Académique & Recherche (education / academique / decouverte) : Gratuit, lois physiques, export séries brutes, filigrane.
 2. Bureau d'Études (bet / pro) : 35 000 DZD/mois, dimensionnement, chemins critiques, rapports d'ingénierie certifiés.
-3. Régies & Exploitants (exploitation / entreprise) : Sur consultation, optimisation Sonelgaz, sectorisation, alertes astreinte WhatsApp.
+3. Régies et exploitants (exploitation / entreprise) : Sur consultation, optimisation énergétique Sonelgaz, variantes d'aménagement, intelligence multi-agents.
 """
 
 from datetime import datetime, timezone
