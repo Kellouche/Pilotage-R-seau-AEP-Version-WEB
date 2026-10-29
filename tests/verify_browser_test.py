@@ -66,7 +66,7 @@ def test_projects_list():
         from core.auth import create_user_with_org
 
         with get_db_session() as session:
-            user = session.execute(select(User).limit(1)).scalar_one_or_none()
+            user = session.execute(select(User).where(User.is_superadmin.is_(False)).limit(1)).scalar_one_or_none()
             if not user:
                 user, org, _ = create_user_with_org(
                     session=session,

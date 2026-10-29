@@ -1325,7 +1325,12 @@
                     html += '<h6><i class="fas fa-tools me-2"></i>Recommandations d\'actions</h6>';
                     html += '<ul class="list-group list-group-flush">';
                     recommendedActions.forEach(action => {
-                        html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${action}</li>`;
+                        const isSubItem = action.startsWith('  •') || action.startsWith('•');
+                        if (isSubItem) {
+                            html += `<li class="list-group-item ps-4 text-muted small py-1"><i class="fas fa-exclamation-triangle text-warning me-2"></i>${action.replace(/^[\s•]+/, '')}</li>`;
+                        } else {
+                            html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${action}</li>`;
+                        }
                     });
                     html += '</ul>';
                     html += '</div>';
@@ -1341,7 +1346,7 @@
                     html += `<div id="collapse${pathIndex}" class="accordion-collapse collapse" data-bs-parent="#segments${pathIndex}">`;
                     html += `<div class="accordion-body p-0">`;
                     html += '<table class="table table-sm table-hover mb-0">';
-                    html += '<thead><tr><th>Conduite</th><th>DN (mm)</th><th>L (m)</th><th>Î”H (m)</th><th>m/km</th><th>Score</th></tr></thead><tbody>';
+                    html += '<thead><tr><th>Conduite</th><th>DN (mm)</th><th>L (m)</th><th>ΔH (m)</th><th>m/km</th><th>Score</th></tr></thead><tbody>';
                     
                     segments.forEach(seg => {
                         const pipeId = seg.pipe_id || '-';
