@@ -194,7 +194,7 @@
         <form method="POST" action="{{ url_for('auth.register') }}">
             <input type="hidden" name="plan" value="{{ selected_plan or 'trial' }}">
 
-            <!-- 1. Champs spécifiques : ÉDUCATION & RECHERCHE -->
+            <!-- 1. Champs spécifiques : Éducation et recherche -->
             {% if selected_plan == 'education' %}
                 <input type="hidden" name="org_type" value="education">
 
@@ -212,8 +212,8 @@
                             <i class="fas fa-id-card me-1"></i> Statut académique
                         </label>
                         <select class="form-select" id="academic_status" name="academic_status" required>
-                            <option value="Étudiant Master" {% if academic_status == 'Étudiant Master' %}selected{% endif %}>Étudiant (Master / PFE Ingénieur)</option>
-                            <option value="Doctorant" {% if academic_status == 'Doctorant' %}selected{% endif %}>Doctorant / Chercheur</option>
+                            <option value="Étudiant Master" {% if academic_status == 'Étudiant Master' %}selected{% endif %}>Étudiant (Master / PFE ingénieur)</option>
+                            <option value="Doctorant" {% if academic_status == 'Doctorant' %}selected{% endif %}>Doctorant ou chercheur</option>
                             <option value="Enseignant-Chercheur" {% if academic_status == 'Enseignant-Chercheur' %}selected{% endif %}>Enseignant-chercheur</option>
                         </select>
                     </div>

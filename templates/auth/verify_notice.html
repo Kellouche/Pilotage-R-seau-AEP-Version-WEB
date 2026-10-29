@@ -114,13 +114,13 @@
         <div class="alert alert-info border-info text-start p-3 my-3 rounded-3 shadow-sm" style="background-color: #f0f9ff; border: 1px solid #7dd3fc !important;">
             <div class="d-flex align-items-center mb-2">
                 <i class="fas fa-magic text-primary me-2 fs-5"></i>
-                <strong class="text-dark">Environnement Démonstration / Local</strong>
+                <strong class="text-dark">Environnement de démonstration ou local</strong>
             </div>
             <p class="small text-muted mb-2">
                 En mode démonstration locale, activez directement votre compte en 1 clic sans attendre le serveur d'e-mails :
             </p>
             <a href="{{ url_for('auth.verify_email', token=dev_token) }}" class="btn btn-success fw-bold w-100 py-2 shadow-sm">
-                <i class="fas fa-check-circle me-1"></i> Activer immédiatement mon compte Démo (14 jours)
+                <i class="fas fa-check-circle me-1"></i> Activer immédiatement mon compte démo (14 jours)
             </a>
         </div>
         {% endif %}

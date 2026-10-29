@@ -263,9 +263,9 @@ def test_cockpit_view_and_filtering(client, test_user_and_org):
     resp = client.get("/admin/cockpit")
     assert resp.status_code == 200
     html = resp.data.decode("utf-8")
-    assert "Cockpit Commercial" in html
-    assert "Bons de Commande" in html
-    assert "Abonnés Actifs" in html
+    assert "Cockpit commercial" in html or "Cockpit Commercial" in html
+    assert "Bons de commande" in html or "Bons de Commande" in html
+    assert "Abonnés actifs" in html or "Abonnés Actifs" in html
 
     # Test alias route /admin/
     resp_root = client.get("/admin/")

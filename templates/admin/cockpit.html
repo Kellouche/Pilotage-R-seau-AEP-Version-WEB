@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Cockpit Commercial & Licences B2B — HydroPilot{% endblock %}
+{% block title %}Cockpit commercial et licences B2B — HydroPilot{% endblock %}
 
 {% block content %}
 <style>
@@ -131,22 +131,22 @@
             <div class="col-lg-7">
                 <div class="d-flex align-items-center mb-2">
                     <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-2.5 py-1 rounded-pill me-2">
-                        <i class="fas fa-compass me-1"></i> Cockpit Commercial 360° — Console Opérateur SaaS
+                        <i class="fas fa-compass me-1"></i> Cockpit commercial 360° — Console opérateur SaaS
                     </span>
-                    <span class="text-white-50 small">Administration des Licences B2B & Parc des Abonnés</span>
+                    <span class="text-white-50 small">Administration des licences B2B et parc des abonnés</span>
                 </div>
-                <h1 class="h3 fw-bold mb-2 text-white">Pilotage Commercial & Administration des Licences B2B</h1>
+                <h1 class="h3 fw-bold mb-2 text-white">Pilotage commercial et administration des licences B2B</h1>
                 <p class="text-white-50 mb-0 small" style="max-width: 680px;">
-                    Gestion unifiée du portefeuille clients (BET & Régies d'exploitation), validation instantanée des bons de commande, émission et transmission automatisée des devis et factures proforma.
+                    Gestion unifiée du portefeuille clients (BET, entreprises de gestion des eaux et régies communales), validation instantanée des bons de commande, émission et transmission automatisée des devis et factures proforma.
                 </p>
             </div>
             <div class="col-lg-5 text-lg-end">
                 <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
                     <button type="button" class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm" onclick="openCommercialModal('', '', '', 'devis')">
-                        <i class="fas fa-file-invoice me-1.5"></i> Émettre Devis / Proforma
+                        <i class="fas fa-file-invoice me-1.5"></i> Émettre devis ou proforma
                     </button>
                     <button type="button" class="btn btn-outline-light fw-semibold px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#directTokenModal">
-                        <i class="fas fa-key me-1.5"></i> Licence Directe
+                        <i class="fas fa-key me-1.5"></i> Licence directe
                     </button>
                 </div>
             </div>
@@ -159,7 +159,7 @@
         <div class="col-sm-6 col-xl-3">
             <a href="{{ url_for('admin.cockpit', stage='pending') }}" class="pipeline-card {% if stage_filter == 'pending' %}active-filter{% endif %} {% if count_pending > 0 %}urgent{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Bons de Commande</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Bons de commande</span>
                     <span class="kpi-icon-pill {% if count_pending > 0 %}bg-warning bg-opacity-20 text-warning{% else %}bg-light text-muted{% endif %}">
                         <i class="fas fa-clock"></i>
                     </span>
@@ -173,24 +173,24 @@
                     {% endif %}
                 </div>
                 <div class="text-muted small d-flex justify-content-between">
-                    <span>Validation 1-clic disponible</span>
+                    <span>Validation en un clic</span>
                     <i class="fas fa-arrow-right opacity-50"></i>
                 </div>
             </a>
         </div>
 
-        <!-- 2. Abonnés Actifs & Payants -->
+        <!-- 2. Abonnés actifs et payants -->
         <div class="col-sm-6 col-xl-3">
             <a href="{{ url_for('admin.cockpit', stage='active') }}" class="pipeline-card {% if stage_filter == 'active' %}active-filter{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Abonnés Actifs</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Abonnés actifs</span>
                     <span class="kpi-icon-pill bg-success bg-opacity-15 text-success">
                         <i class="fas fa-check-double"></i>
                     </span>
                 </div>
                 <div class="d-flex align-items-baseline gap-2 mb-1">
                     <span class="kpi-number text-success">{{ count_paying }}</span>
-                    <span class="text-muted small">BET & Régies</span>
+                    <span class="text-muted small">BET et régies</span>
                 </div>
                 <div class="text-muted small d-flex justify-content-between">
                     <span>Revenus : <strong>{{ "{:,.0f}".format(total_dzd).replace(",", " ") }} DA</strong></span>
@@ -219,11 +219,11 @@
             </a>
         </div>
 
-        <!-- 4. Comptes en Période d'Essai -->
+        <!-- 4. Comptes en période d'essai -->
         <div class="col-sm-6 col-xl-3">
             <a href="{{ url_for('admin.cockpit', stage='trial') }}" class="pipeline-card {% if stage_filter == 'trial' %}active-filter{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Périodes d'Essai</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Périodes d'essai</span>
                     <span class="kpi-icon-pill bg-info bg-opacity-15 text-info">
                         <i class="fas fa-seedling"></i>
                     </span>
@@ -293,7 +293,7 @@
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
             <h5 class="h6 fw-bold mb-0 text-dark">
-                <i class="fas fa-building text-primary me-2"></i> Portefeuille Clients & Engagements
+                <i class="fas fa-building text-primary me-2"></i> Portefeuille clients et engagements
             </h5>
             <span class="badge bg-light text-muted border px-2.5 py-1 rounded-pill small">
                 {{ clients|length }} organisation(s) affichée(s)
@@ -304,17 +304,17 @@
             <table class="cockpit-table align-middle">
                 <thead>
                     <tr>
-                        <th style="min-width: 240px;">Organisme & Responsable</th>
-                        <th style="min-width: 140px;">Formule & Statut</th>
-                        <th style="min-width: 150px;">Validité / Échéance</th>
-                        <th style="min-width: 160px;">Pièce / Justificatif</th>
-                        <th style="min-width: 250px;" class="text-end">Actions de Pilotage</th>
+                        <th style="min-width: 240px;">Organisme et responsable</th>
+                        <th style="min-width: 140px;">Formule et statut</th>
+                        <th style="min-width: 150px;">Validité et échéance</th>
+                        <th style="min-width: 160px;">Pièce justificative</th>
+                        <th style="min-width: 250px;" class="text-end">Actions de pilotage</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in clients %}
                         <tr>
-                            <!-- 1. Organisme & Responsable -->
+                            <!-- 1. Organisme et responsable -->
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="rounded-3 bg-light d-flex align-items-center justify-content-center me-3 flex-shrink-0" style="width: 40px; height: 40px; border: 1px solid #e2e8f0;">
@@ -338,17 +338,17 @@
                                 </div>
                             </td>
 
-                            <!-- 2. Formule & Statut -->
+                            <!-- 2. Formule et statut -->
                             <td>
                                 <div>
                                     {% if item.plan == 'exploitation' %}
-                                        <span class="badge bg-primary text-white badge-pill-plan">Régie Exploitation</span>
+                                        <span class="badge bg-primary text-white badge-pill-plan">Exploitation et régies</span>
                                     {% elif item.plan == 'bet' %}
-                                        <span class="badge bg-info text-white badge-pill-plan">Bureau d'Études</span>
+                                        <span class="badge bg-info text-white badge-pill-plan">Bureau d'études</span>
                                     {% elif item.plan in ('education', 'academique') %}
                                         <span class="badge bg-secondary text-white badge-pill-plan">Académique</span>
                                     {% else %}
-                                        <span class="badge bg-light text-dark border badge-pill-plan">Version Démo</span>
+                                        <span class="badge bg-light text-dark border badge-pill-plan">Version démo</span>
                                     {% endif %}
                                 </div>
                                 <div class="mt-1">
@@ -403,7 +403,7 @@
                                 {% endif %}
                             </td>
 
-                            <!-- 4. Document & Justificatif -->
+                            <!-- 4. Document et justificatif -->
                             <td>
                                 {% if item.pending_po %}
                                     <a href="{{ url_for('admin.download_order_document', order_id=item.pending_po.id) }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-3 fw-semibold">
@@ -478,7 +478,7 @@
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
                                             <li>
                                                 <button class="dropdown-menu-item dropdown-item small py-2" onclick="openChangePlanModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.plan }}')">
-                                                    <i class="fas fa-sliders-h me-2 text-primary"></i> Modifier Formule & Statut
+                                                    <i class="fas fa-sliders-h me-2 text-primary"></i> Modifier la formule et le statut
                                                 </button>
                                             </li>
                                             <li>
@@ -510,7 +510,7 @@
 </div>
 
 <!-- ============================================================== -->
-<!-- MODALE 1 : ÉDITEUR COMMERCIAL (DEVIS & FACTURE PROFORMA + LIVE PREVIEW) -->
+<!-- MODALE 1 : ÉDITEUR COMMERCIAL (DEVIS ET FACTURE PROFORMA + LIVE PREVIEW) -->
 <!-- ============================================================== -->
 <div class="modal fade" id="commercialDocModal" tabindex="-1" aria-labelledby="commercialDocModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -524,9 +524,9 @@
                     </div>
                     <div>
                         <h5 class="modal-title h6 fw-bold mb-0 text-white" id="commercialDocModalLabel">
-                            Éditeur Commercial — Devis Estimatif & Facture Proforma
+                            Éditeur commercial — Devis estimatif et facture proforma
                         </h5>
-                        <small class="text-white-50">Génération aux normes comptables algériennes (DZD) & transmission directe au client</small>
+                        <small class="text-white-50">Génération aux normes comptables algériennes (DZD) et transmission directe au client</small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
@@ -540,27 +540,27 @@
                     <div class="btn-group p-1 bg-light rounded-pill border" role="group">
                         <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_devis" value="devis" checked onchange="handleDocTypeChange()">
                         <label class="btn btn-sm px-4 py-2 rounded-pill fw-bold text-dark border-0" for="modal_doc_type_devis" id="label_doc_type_devis">
-                            <i class="fas fa-file-contract me-1.5 text-primary"></i> Devis Estimatif Officiel
+                            <i class="fas fa-file-contract me-1.5 text-primary"></i> Devis estimatif officiel
                         </label>
 
                         <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_proforma" value="proforma" onchange="handleDocTypeChange()">
                         <label class="btn btn-sm px-4 py-2 rounded-pill fw-bold text-dark border-0" for="modal_doc_type_proforma" id="label_doc_type_proforma">
-                            <i class="fas fa-file-invoice-dollar me-1.5 text-info"></i> Facture Proforma Officielle
+                            <i class="fas fa-file-invoice-dollar me-1.5 text-info"></i> Facture proforma officielle
                         </label>
                     </div>
                 </div>
 
                 <div class="row g-4">
-                    <!-- Colonne Gauche : Paramètres & Rédaction Mail -->
+                    <!-- Colonne gauche : Paramètres et rédaction du message -->
                     <div class="col-lg-5 border-end">
                         <form id="commercialForm" method="POST" action="{{ url_for('admin.send_proforma_email') }}">
                             <input type="hidden" name="doc_type" id="form_doc_type" value="devis">
                             
-                            <!-- 1. Destinataire & Organisme -->
+                            <!-- 1. Destinataire et organisme -->
                             <div class="mb-3">
-                                <label class="form-label small fw-bold">Organisme Destinataire :</label>
+                                <label class="form-label small fw-bold">Organisme destinataire :</label>
                                 <select name="org_id" id="modal_org_id" class="form-select form-select-sm" onchange="handleOrgSelection()">
-                                    <option value="">-- Nouveau Prospect / Saisie Libre --</option>
+                                    <option value="">-- Nouveau prospect / saisie libre --</option>
                                     {% for o in organizations %}
                                         <option value="{{ o.id }}" data-name="{{ o.name|escape }}" data-email="{{ o.billing_email|default('', true)|escape }}">{{ o.name }}</option>
                                     {% endfor %}
@@ -568,25 +568,25 @@
                             </div>
 
                             <div class="mb-3" id="div_custom_org">
-                                <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
+                                <label class="form-label small fw-bold">Nom de l'organisme ou prospect :</label>
                                 <input type="text" name="org_name" id="modal_org_name" class="form-control form-control-sm" placeholder="ex: Entreprise de gestion des eaux ou BET Hydraulique" oninput="updateDocPreview()">
                             </div>
 
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold">Contact Responsable :</label>
-                                    <input type="text" name="contact_name" id="modal_contact_name" class="form-control form-control-sm" placeholder="M. le Directeur Technique" oninput="updateDocPreview(); updateEmailDraft();">
+                                    <label class="form-label small fw-bold">Contact responsable :</label>
+                                    <input type="text" name="contact_name" id="modal_contact_name" class="form-control form-control-sm" placeholder="M. le Directeur technique" oninput="updateDocPreview(); updateEmailDraft();">
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold">Email du Destinataire :</label>
+                                    <label class="form-label small fw-bold">Email du destinataire :</label>
                                     <input type="email" name="to_email" id="modal_to_email" class="form-control form-control-sm" placeholder="contact@client.dz" required oninput="updateDocPreview(); updateEmailDraft();">
                                 </div>
                             </div>
 
-                            <!-- 2. Formule & Durée (Uniquement les 2 formules payantes) -->
+                            <!-- 2. Formule et durée (Uniquement les 2 formules payantes) -->
                             <div class="row g-2 mb-3">
                                 <div class="col-7">
-                                    <label class="form-label small fw-bold">Formule Commerciale :</label>
+                                    <label class="form-label small fw-bold">Formule commerciale :</label>
                                     <select name="target_plan" id="modal_target_plan" class="form-select form-select-sm" onchange="updateDocPreview(); updateEmailDraft();" required>
                                         <option value="bet" selected>Bureau d'Études (35 000 DA/m)</option>
                                         <option value="exploitation">Entreprise de gestion des eaux et régies communales (75 000 DA/m)</option>
@@ -605,7 +605,7 @@
 
                             <hr class="my-3 opacity-25">
 
-                            <!-- 3. Notification & Envoi Email Automatique -->
+                            <!-- 3. Notification et envoi email automatique -->
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <label class="form-label small fw-bold mb-0">
                                     <i class="fas fa-envelope me-1 text-primary"></i> Notification Client par E-mail :
@@ -753,7 +753,7 @@
 </div>
 
 <!-- ============================================================== -->
-<!-- MODALE 4 : MODIFICATION MANUELLE DE FORMULE & STATUT -->
+<!-- MODALE 4 : MODIFICATION MANUELLE DE FORMULE ET STATUT -->
 <!-- ============================================================== -->
 <div class="modal fade" id="changePlanModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -761,7 +761,7 @@
             <form id="changePlanForm" method="POST" action="">
                 <div class="modal-header border-bottom py-3 px-4 bg-primary text-white">
                     <h5 class="modal-title h6 fw-bold mb-0 text-white">
-                        <i class="fas fa-sliders-h me-2"></i> Modifier Formule & Statut
+                        <i class="fas fa-sliders-h me-2"></i> Modifier la formule et le statut
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
@@ -774,13 +774,13 @@
                         <div class="col-6">
                             <label class="form-label small fw-bold">Formule :</label>
                             <select name="plan" id="changePlanSelect" class="form-select form-select-sm" required>
-                                <option value="bet">Bureau d'Études (BET)</option>
-                                <option value="exploitation">Régie Exploitation</option>
-                                <option value="trial">Version Démo (Essai)</option>
+                                <option value="bet">Bureau d'études (BET)</option>
+                                <option value="exploitation">Exploitation et régies</option>
+                                <option value="trial">Version démo (essai)</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Statut du Compte :</label>
+                            <label class="form-label small fw-bold">Statut du compte :</label>
                             <select name="status" id="changePlanStatusSelect" class="form-select form-select-sm" required>
                                 <option value="active">Actif</option>
                                 <option value="trial">Essai</option>
@@ -809,7 +809,7 @@
 </div>
 
 <script>
-    // Gestion du Cockpit Commercial & Modal Devis / Proforma
+    // Gestion du cockpit commercial et modale devis / proforma
     let previewDebounceTimer = null;
 
     function handleDocTypeChange() {
