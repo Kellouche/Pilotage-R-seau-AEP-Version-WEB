@@ -524,3 +524,7 @@ body.hp-auth {
 .hp-public-footer__pitch {
     max-width: 38ch;
 }
+
+.hp-topbar-select {
+    width: 220px;
+}
