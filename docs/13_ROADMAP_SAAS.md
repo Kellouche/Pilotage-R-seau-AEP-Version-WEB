@@ -606,6 +606,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Atelier de simulation (`/simulation/<projet>`) : sur un projet neuf (jamais simulé),
       `GET /get_project_results/<projet>` répond 404 et laisse une erreur console — à traiter
       avec la refonte de l'atelier (phase 5 de la refonte UI).
+- [ ] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
+      la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
+- [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
+      seul) : dépendance d'ordre ou de fichiers `projects/` à isoler.
+- [ ] S Page de résultats : l'analyse détaillée (script historique) répète le verdict et des
+      indicateurs de la synthèse — à refondre en phase 6 avec la note de résultats.
 
 ---
 

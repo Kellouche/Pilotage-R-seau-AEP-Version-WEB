@@ -413,6 +413,8 @@
                 document.getElementById('loadingResultsBlock').style.display = 'none';
                 document.getElementById('noResultsBlock').style.display = 'none';
                 document.getElementById('resultsContent').style.display = 'block';
+                // Plan du réseau et synthèse (hp-poste.js) : mêmes résultats, sans second téléchargement
+                document.dispatchEvent(new CustomEvent('hp:resultats', { detail: results }));
 
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};

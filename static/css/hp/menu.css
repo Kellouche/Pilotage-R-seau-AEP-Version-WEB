@@ -1,0 +1,62 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Menu latéral repliable : bouton de repli et rail d'icônes (≥ 992 px).
+ *         Bascule et préférence mémorisée : js/hp-menu.js ; état initial : layouts/app.html.
+ */
+
+/* Bouton de repli du menu */
+.hp-sidebar__replier {
+    align-items: center;
+    gap: var(--hp-space-3);
+    width: 100%;
+    margin-top: var(--hp-space-2);
+    padding: 0.4375rem var(--hp-space-2);
+    border: 0;
+    border-radius: var(--hp-radius);
+    background: transparent;
+    font: inherit;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-rail-text-muted);
+}
+
+.hp-sidebar__replier > i { width: 16px; text-align: center; }
+.hp-sidebar__replier:hover { background: var(--hp-rail-hover-bg); color: var(--hp-rail-text-strong); }
+.hp-sidebar__replier:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 1px; }
+
+/* Menu replié en rail d'icônes (≥ 992 px) */
+@media (min-width: 992px) {
+    .hp-sidebar {
+        transition: width var(--hp-duration) var(--hp-ease), flex-basis var(--hp-duration) var(--hp-ease);
+    }
+
+    .hp-menu-replie .hp-sidebar {
+        flex-basis: var(--hp-sidebar-width-collapsed);
+        width: var(--hp-sidebar-width-collapsed);
+    }
+
+    .hp-menu-replie .hp-sidebar__head { justify-content: center; padding: 0; }
+    .hp-menu-replie .hp-logo > span:not(.hp-logo__mark),
+    .hp-menu-replie .hp-nav__link > span,
+    .hp-menu-replie .hp-sidebar__replier > span,
+    .hp-menu-replie .hp-project-chip__nom,
+    .hp-menu-replie .hp-project-chip__etat,
+    .hp-menu-replie .hp-org-card__tags { display: none; }
+
+    .hp-menu-replie .hp-sidebar__body { padding: var(--hp-space-3) var(--hp-space-2); }
+    .hp-menu-replie .hp-nav-group__title { height: 1px; margin: var(--hp-space-2) var(--hp-space-2); padding: 0; background: var(--hp-rail-border); color: transparent; }
+    .hp-menu-replie .hp-nav__link,
+    .hp-menu-replie .hp-sidebar__replier { justify-content: center; padding: 0.625rem 0; }
+    .hp-menu-replie .hp-nav__link > i { font-size: 1rem; }
+    .hp-menu-replie .hp-project-chip { justify-content: center; margin: 0 0 var(--hp-space-2); padding: 0.5rem 0; }
+    .hp-menu-replie .hp-sidebar__foot { padding: var(--hp-space-2); }
+    .hp-menu-replie .hp-org-card { align-items: center; padding: 0.5rem 0; }
+    .hp-menu-replie .hp-org-card__name { font-size: 0; }
+    .hp-menu-replie .hp-org-card__name > i { margin: 0 !important; font-size: var(--hp-fs-base); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hp-sidebar { transition: none; }
+}

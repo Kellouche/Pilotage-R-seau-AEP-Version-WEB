@@ -4,7 +4,7 @@
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-17
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
- *         - étapes (données terrain, paramètres, résultats) : window.showMainTab ;
+ *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
  *           page inerte, arrêt confirmé dans le voile, état d'échec à fermer explicitement) ;
  *         - contrôles de cohérence des réglages, résumés des sections repliées ;
@@ -30,34 +30,19 @@
     var modale = function (id) { return bootstrap.Modal.getOrCreateInstance($(id)); };
     var nombreFr = function (valeur) { return String(valeur).replace('.', ','); };
 
-    // ---------- Étapes ----------
-    var ETAPES = { donnees: 'etapeDonnees', config: 'configPane', results: 'resultsPane' };
-    var onglets = Array.prototype.slice.call(document.querySelectorAll('#mainTabs [data-etape]'));
+    // ---------- Navigation : atelier et page de résultats distincts ----------
+    // Le script historique appelle showMainTab('results') en fin de calcul : la page de
+    // résultats prend le relais. 'donnees' ouvre le volet des données terrain.
+    var vue = atelier.dataset.vue || 'atelier';
 
     function showMainTab(nom) {
-        if (nom === 'simulation') { nom = 'config'; }
-        if (!ETAPES[nom]) { return; }
-        onglets.forEach(function (onglet) {
-            var actif = onglet.dataset.etape === nom;
-            onglet.setAttribute('aria-selected', actif ? 'true' : 'false');
-            onglet.tabIndex = actif ? 0 : -1;
-            $(ETAPES[onglet.dataset.etape]).hidden = !actif;
-        });
-        $('barreLancement').hidden = nom === 'results';
+        if (nom === 'results' && vue !== 'resultats' && atelier.dataset.urlResultats) {
+            window.location.assign(atelier.dataset.urlResultats);
+        } else if (nom === 'donnees' && $('voletDonnees')) {
+            bootstrap.Offcanvas.getOrCreateInstance($('voletDonnees')).show();
+        }
     }
     window.showMainTab = showMainTab;
-
-    onglets.forEach(function (onglet, indice) {
-        onglet.addEventListener('click', function () { showMainTab(onglet.dataset.etape); });
-        onglet.addEventListener('keydown', function (e) {
-            var pas = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-            if (!pas) { return; }
-            e.preventDefault();
-            var cible = onglets[(indice + pas + onglets.length) % onglets.length];
-            cible.focus();
-            showMainTab(cible.dataset.etape);
-        });
-    });
 
     document.addEventListener('click', function (e) {
         var bouton = e.target.closest('[data-hp-masquer]');
@@ -94,9 +79,31 @@
         rafraichirBoutons();
     }
 
+    // Démarrage : entre l'autorisation et la réponse du serveur, les boutons sont figés.
+    var demarrage = null;
+    var libelleLancement = $('launchSimBtn').innerHTML;
+
+    function demarrer() {
+        demarrage = window.setTimeout(finDemarrage, 30000);
+        $('launchSimBtn').disabled = true;
+        $('autoWorkflowBtn').disabled = true;
+        $('launchSimBtn').innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Démarrage…';
+        atelier.setAttribute('aria-busy', 'true');
+    }
+
+    function finDemarrage() {
+        if (demarrage === null) { return; }
+        window.clearTimeout(demarrage);
+        demarrage = null;
+        $('launchSimBtn').innerHTML = libelleLancement;
+        atelier.removeAttribute('aria-busy');
+        rafraichirBoutons();
+    }
+
     window.setSimulationLocked = function (verrouiller) {
         window.isSimulationRunning = !!verrouiller;
         if (verrouiller) {
+            finDemarrage();
             presenterVoile(false);
             var barre = $('simProgressBar');
             barre.classList.remove('progress-bar-striped', 'progress-bar-animated');
@@ -124,7 +131,6 @@
         blocCalcul.style.display = 'none';
         $('simIdleBlock').style.display = 'block';
         liberer();
-        showMainTab('config');
     });
 
     function progressionIndeterminee(texte) {
@@ -158,6 +164,7 @@
     // ---------- Messages (remplace alert()) ----------
     function afficherMessage(texte, options) {
         options = options || {};
+        finDemarrage();
         var corps = $('modaleMessageTexte');
         var fenetre = $('modaleMessage');
         var dejaOuverte = fenetre.classList.contains('show');
@@ -261,7 +268,7 @@
     function rafraichirBoutons() {
         var erreurs = controler();
         resumer(erreurs);
-        var bloque = erreurs.length > 0 || window.isSimulationRunning;
+        var bloque = erreurs.length > 0 || window.isSimulationRunning || demarrage !== null;
         $('launchSimBtn').disabled = bloque;
         $('autoWorkflowBtn').disabled = bloque;
         if (erreurs.length) {
@@ -289,7 +296,7 @@
     document.addEventListener('hp:preparation', function (e) {
         var portail = e.detail || {};
         var manquantes = (portail.missing_inputs || []).map(function (cle) { return LIBELLES[cle] || cle; });
-        document.querySelectorAll('#listeExigences li').forEach(function (li) {
+        document.querySelectorAll('[data-exigences] li').forEach(function (li) {
             var manque = manquantes.indexOf(li.dataset.libelle) !== -1;
             li.classList.toggle('is-manquant', manque);
             li.classList.toggle('is-present', !manque);
@@ -325,9 +332,8 @@
         var erreurs = controler();
         if (erreurs.length) {
             rafraichirBoutons();
-            showMainTab('config');
             var repli = $(erreurs[0].repli);
-            repli.open = true;
+            if (repli.tagName === 'DETAILS') { repli.open = true; }
             $(erreurs[0].id).focus();
             return false;
         }
@@ -342,10 +348,12 @@
                 erreurLancement({ deja_en_cours: true, error: 'Une simulation est déjà en cours pour ce projet (peut-être depuis un autre onglet). Attendez la fin du calcul avant d\'en lancer une autre.' }, 409);
                 return false;
             }
+            var accord = true;
             if (etat.status === 'completed' && nature !== 'comparaison') {
-                return await confirmerRelance();
+                accord = await confirmerRelance();
             }
-            return true;
+            if (accord) { demarrer(); }
+            return accord;
         } finally {
             verificationEnCours = false;
         }
@@ -444,6 +452,5 @@
         rafraichir: rafraichirBoutons
     };
 
-    showMainTab('config');
     rafraichirBoutons();
 }());

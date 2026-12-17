@@ -182,6 +182,18 @@
     --hp-duration-fast: 120ms;
     --hp-duration: 180ms;
 
+    /* ---- Plan du réseau (marques sur fond encre ; contraste ≥ 3:1 sur --hp-carte-fond) ---- */
+    --hp-carte-fond: var(--hp-ink-900);
+    --hp-carte-lien: #3d6a90;
+    --hp-carte-noeud: #5d86aa;
+    --hp-carte-ok: var(--hp-eau-400);
+    --hp-carte-warn: #ffb547;
+    --hp-carte-crit: #ff6b5e;
+    --hp-carte-faible: #4b6b88;
+    --hp-carte-pompe: #c084fc;
+    --hp-carte-reservoir: #8fa7be;
+    --hp-carte-texte: #9db4c9;
+
     /* ---- Graphiques (palette validée : skill dataviz, surfaces #ffffff / #151a21) ---- */
     --hp-chart-surface: #ffffff;
     --hp-chart-ink: var(--hp-gray-900);

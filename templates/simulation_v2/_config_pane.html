@@ -3,9 +3,10 @@
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
   Date de modification : 2026-12-17
-  Objet : Étape « Paramètres » de l'atelier : les trois choix essentiels en vue, le reste replié
-          avec un résumé (critères, pompes, seuils, options). Identifiants des champs inchangés
-          (lus par simulation_v2/_scripts.html) ; contrôles de cohérence : hp-atelier.js.
+  Objet : Colonne des réglages de l'atelier (poste de pilotage) : scénario, profil, durée et
+          plages admissibles en vue ; pompes, seuils et options repliés avec un résumé.
+          Identifiants des champs inchangés (lus par simulation_v2/_scripts.html) ;
+          contrôles de cohérence et verrouillage du lancement : hp-atelier.js.
 #}
 <div id="simIdleBlock">
     <div id="simCancelledAlert" class="alert alert-warning" role="status" style="display: none;">
@@ -38,77 +39,70 @@
     </section>
 </div>
 
-<section class="hp-panel mb-3" aria-labelledby="essentielTitre">
-    <div class="hp-panel__header d-flex flex-wrap align-items-center gap-2">
-        <h2 class="hp-panel__title me-auto" id="essentielTitre">Essentiel</h2>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="loadScenario()">
-            <i class="fas fa-folder-open me-1" aria-hidden="true"></i> Charger des réglages
+<div class="hp-poste__titre-col">
+    <h2 class="hp-poste__titre" id="essentielTitre">Réglages du calcul</h2>
+    <div class="dropdown">
+        <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Réglages enregistrés">
+            <i class="fas fa-ellipsis" aria-hidden="true"></i>
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="saveScenario()">
-            <i class="fas fa-floppy-disk me-1" aria-hidden="true"></i> Enregistrer les réglages
-        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item" onclick="loadScenario()"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
+            <li><button type="button" class="dropdown-item" onclick="saveScenario()"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
+        </ul>
     </div>
-    <div class="hp-panel__body">
-        <div class="row g-3">
-            <div class="col-md-4">
-                <label for="demandProfile" class="form-label">Profil de demande</label>
-                <select class="form-select" id="demandProfile" aria-describedby="profileDescription">
-                    <option value="">Chargement…</option>
-                </select>
-                <div class="form-text" id="profileDescription">Sélectionnez un profil de demande</div>
-            </div>
-            <div class="col-md-4">
-                <label for="scenario" class="form-label">Scénario</label>
-                <select class="form-select" id="scenario" aria-describedby="scenarioDescription">
-                    <option value="">Chargement…</option>
-                </select>
-                <div class="form-text" id="scenarioDescription">Sélectionnez un scénario</div>
-            </div>
-            <div class="col-md-4">
-                <label for="simDuration" class="form-label">Durée de simulation</label>
-                <select class="form-select" id="simDuration" aria-describedby="dureeAide">
-                    <option value="24">24 heures</option>
-                    <option value="48">48 heures</option>
-                    <option value="72">72 heures</option>
-                    <option value="168">168 heures (1 semaine)</option>
-                </select>
-                <div class="form-text" id="dureeAide">Durée totale : <span id="durationDisplay">24 heures</span></div>
-            </div>
-        </div>
-    </div>
-</section>
+</div>
 
-<details class="hp-repli" id="repliCriteres">
-    <summary>
-        <i class="fas fa-ruler-combined hp-repli__icone" aria-hidden="true"></i>
-        <span class="hp-repli__titre">Critères de conformité</span>
-        <span class="hp-repli__resume" data-resume="criteres"></span>
-    </summary>
-    <div class="hp-repli__corps">
-        <div class="row g-3">
-            <div class="col-6 col-lg-3">
-                <label for="pressureMin" class="form-label">Pression min (m)</label>
-                <input type="number" class="form-control" id="pressureMin" value="20" step="1" min="0">
-                <div class="invalid-feedback" data-erreur="pressureMin"></div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <label for="pressureMax" class="form-label">Pression max (m)</label>
-                <input type="number" class="form-control" id="pressureMax" value="70" step="1" min="0">
-                <div class="invalid-feedback" data-erreur="pressureMax"></div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <label for="velocityMin" class="form-label">Vitesse min (m/s)</label>
-                <input type="number" class="form-control" id="velocityMin" value="0.3" step="0.1" min="0">
-                <div class="invalid-feedback" data-erreur="velocityMin"></div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <label for="velocityMax" class="form-label">Vitesse max (m/s)</label>
-                <input type="number" class="form-control" id="velocityMax" value="2" step="0.1" min="0">
-                <div class="invalid-feedback" data-erreur="velocityMax"></div>
-            </div>
+<div class="hp-champ">
+    <label for="scenario" class="hp-champ__etiquette">Scénario</label>
+    <select class="form-select" id="scenario" data-hp-segment aria-describedby="scenarioDescription">
+        <option value="">Chargement…</option>
+    </select>
+    <div class="hp-champ__aide" id="scenarioDescription">Sélectionnez un scénario</div>
+</div>
+
+<div class="hp-champ">
+    <label for="demandProfile" class="hp-champ__etiquette">Profil de demande</label>
+    <select class="form-select" id="demandProfile" aria-describedby="profileDescription">
+        <option value="">Chargement…</option>
+    </select>
+    <div class="hp-champ__aide" id="profileDescription">Sélectionnez un profil de demande</div>
+</div>
+
+<div class="hp-champ">
+    <label for="simDuration" class="hp-champ__etiquette">Durée simulée</label>
+    <select class="form-select" id="simDuration" data-hp-segment aria-describedby="dureeAide">
+        <option value="24">24 h</option>
+        <option value="48">48 h</option>
+        <option value="72">72 h</option>
+        <option value="168">1 sem.</option>
+    </select>
+    <div class="hp-champ__aide" id="dureeAide">Durée totale : <span id="durationDisplay">24 heures</span></div>
+</div>
+
+<div class="hp-poste__sep" id="repliCriteres">
+    <div class="hp-champ">
+        <span class="hp-champ__etiquette" id="etiquettePression">Pression admissible</span>
+        <div class="hp-plage" role="group" aria-labelledby="etiquettePression">
+            <input type="number" class="form-control" id="pressureMin" value="20" step="1" min="0" aria-label="Pression minimale (m)">
+            <span>à</span>
+            <input type="number" class="form-control" id="pressureMax" value="70" step="1" min="0" aria-label="Pression maximale (m)">
+            <span>m</span>
         </div>
+        <div class="invalid-feedback d-block" data-erreur="pressureMin"></div>
+        <div class="invalid-feedback d-block" data-erreur="pressureMax"></div>
     </div>
-</details>
+    <div class="hp-champ">
+        <span class="hp-champ__etiquette" id="etiquetteVitesse">Vitesse admissible</span>
+        <div class="hp-plage" role="group" aria-labelledby="etiquetteVitesse">
+            <input type="number" class="form-control" id="velocityMin" value="0.3" step="0.1" min="0" aria-label="Vitesse minimale (m/s)">
+            <span>à</span>
+            <input type="number" class="form-control" id="velocityMax" value="2" step="0.1" min="0" aria-label="Vitesse maximale (m/s)">
+            <span>m/s</span>
+        </div>
+        <div class="invalid-feedback d-block" data-erreur="velocityMin"></div>
+        <div class="invalid-feedback d-block" data-erreur="velocityMax"></div>
+    </div>
+</div>
 
 <details class="hp-repli" id="repliPompes">
     <summary>
@@ -118,24 +112,24 @@
     </summary>
     <div class="hp-repli__corps">
         <div class="row g-3">
-            <div class="col-md-4">
+            <div class="col-12">
                 <label for="pumpMode" class="form-label">Mode pompe</label>
                 <select class="form-select" id="pumpMode">
                     <option value="Vitesse Variable">Vitesse variable</option>
                     <option value="On/Off">Marche / arrêt</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6">
                 <label for="startSetpoint" class="form-label">Consigne de départ</label>
                 <input type="number" class="form-control" id="startSetpoint" value="0.75" step="0.01" min="0">
                 <div class="invalid-feedback" data-erreur="startSetpoint"></div>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6">
                 <label for="maxIterations" class="form-label">Nombre maximal de tours</label>
                 <input type="number" class="form-control" id="maxIterations" value="5" step="1" min="1">
                 <div class="invalid-feedback" data-erreur="maxIterations"></div>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6">
                 <label for="timeStep" class="form-label">Pas de temps</label>
                 <select class="form-select" id="timeStep">
                     <option value="1">1 heure</option>
@@ -143,7 +137,7 @@
                     <option value="0.25">15 minutes</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6">
                 <label for="initialState" class="form-label">État initial</label>
                 <select class="form-select" id="initialState">
                     <option value="Marche">Marche</option>
@@ -162,22 +156,22 @@
     </summary>
     <div class="hp-repli__corps">
         <div class="row g-3">
-            <div class="col-6 col-lg-3">
+            <div class="col-6">
                 <label for="thresholdPressure" class="form-label">Pression (%)</label>
                 <input type="number" class="form-control" id="thresholdPressure" value="30" step="1" min="0" max="100">
                 <div class="invalid-feedback" data-erreur="thresholdPressure"></div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6">
                 <label for="thresholdEnergy" class="form-label">Énergie (%)</label>
                 <input type="number" class="form-control" id="thresholdEnergy" value="30" step="1" min="0" max="100">
                 <div class="invalid-feedback" data-erreur="thresholdEnergy"></div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6">
                 <label for="thresholdVelocity" class="form-label">Vitesse (%)</label>
                 <input type="number" class="form-control" id="thresholdVelocity" value="30" step="1" min="0" max="100">
                 <div class="invalid-feedback" data-erreur="thresholdVelocity"></div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6">
                 <label for="thresholdNonConformity" class="form-label">Non-conformités (%)</label>
                 <input type="number" class="form-control" id="thresholdNonConformity" value="5" step="1" min="0" max="100">
                 <div class="invalid-feedback" data-erreur="thresholdNonConformity"></div>
@@ -194,14 +188,14 @@
     </summary>
     <div class="hp-repli__corps">
         <div class="row g-3">
-            <div class="col-md-5">
+            <div class="col-12">
                 <label for="comparativeScope" class="form-label">Portée du comparatif</label>
                 <select class="form-select" id="comparativeScope">
                     <option value="all">Toutes les jonctions</option>
                     <option value="critical">Jonctions critiques uniquement</option>
                 </select>
             </div>
-            <div class="col-md-7">
+            <div class="col-12">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="ignoreCurves">
                     <label class="form-check-label" for="ignoreCurves">Ignorer les courbes</label>

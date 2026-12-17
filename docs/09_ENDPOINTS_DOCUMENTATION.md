@@ -108,7 +108,8 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/simulation` | Sélecteur de projet pour paramétrage de simulation |
-| GET | `/simulation/<project_id>` | Console de configuration de simulation EPANET (seuils, profils, durées) |
+| GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
+| GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier : synthèse (verdict, confiance, indicateurs, plan, nœud le plus défavorable, agents, actions) puis analyse détaillée. Filtré par organisation (404 sinon) |
 | POST | `/run_web_simulation` | Lancement de simulation web directe |
 | GET | `/get_simulation_profiles` | Profils de demande disponibles (patterns journaliers EPANET) |
 | GET | `/get_simulation_scenarios` | Scénarios prédéfinis (Normal, Pic de demande, Défense incendie) |

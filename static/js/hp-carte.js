@@ -1,0 +1,212 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable.
+ *         Lecture seule : coordonnées de /network_data/<projet>, statistiques et séries de
+ *         /get_project_results/<projet>, seuils = paramètres réellement utilisés par le calcul.
+ *         Couleurs : jetons --hp-carte-* et --hp-chart-* (tokens.css). Aucune valeur inventée :
+ *         sans résultat, le plan reste neutre.
+ */
+(function () {
+    'use strict';
+
+    var NS = 'http://www.w3.org/2000/svg';
+
+    function el(nom, attrs, parent) {
+        var e = document.createElementNS(NS, nom);
+        Object.keys(attrs || {}).forEach(function (k) {
+            if (attrs[k] !== '' && attrs[k] !== null && attrs[k] !== undefined) { e.setAttribute(k, attrs[k]); }
+        });
+        if (parent) { parent.appendChild(e); }
+        return e;
+    }
+
+    function infobulle(parent, texte) {
+        var t = el('title', {}, parent);
+        t.textContent = texte;
+    }
+
+    function jeton(nom) {
+        return getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+    }
+
+    function fr(v, n) {
+        if (v === null || v === undefined || !isFinite(v)) { return '—'; }
+        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+    }
+
+    function nombre(v, defaut) {
+        var x = parseFloat(v);
+        return isFinite(x) ? x : defaut;
+    }
+
+    /* Assemble le modèle d'affichage à partir des deux réponses du serveur. */
+    function preparer(reseau, resultats) {
+        reseau = reseau || {};
+        resultats = resultats || {};
+        var sim = resultats.simulation || {};
+        var params = resultats.params_used || {};
+        var pression = sim.node_pressure_stats || {};
+        var vitesse = sim.link_velocity_stats || {};
+        var coords = reseau.coordinates || {};
+
+        var noeuds = (reseau.nodes || []).map(function (n) {
+            var c = coords[n.id] || n;
+            return { id: String(n.id), x: nombre(c.x, 0), y: nombre(c.y, 0), t: n.type, p: pression[n.id] || null };
+        });
+        var liens = (reseau.links || []).map(function (l) {
+            return { id: String(l.id), a: String(l.from), b: String(l.to), t: l.type, v: vitesse[l.id] || null };
+        });
+        var pire = resultats.summary && resultats.summary.worst_node != null ? String(resultats.summary.worst_node) : null;
+        var series = sim.node_pressure_ts || {};
+        return {
+            noeuds: noeuds,
+            liens: liens,
+            pire: pire,
+            heures: sim.time_hours || [],
+            seriePire: pire && Array.isArray(series[pire]) ? series[pire] : [],
+            avecResultats: Object.keys(pression).length > 0,
+            seuils: {
+                min: nombre(params.seuil, 20),
+                max: nombre(params.seuil_max, 70),
+                vmin: nombre(params.seuil_vitesse_min, 0.3),
+                vmax: nombre(params.seuil_vitesse_max, 2)
+            }
+        };
+    }
+
+    function etatNoeud(n, s) {
+        if (!n.p || n.p.max === undefined || n.t !== 'junction') { return 'neutre'; }
+        if (n.p.min < s.min) { return 'crit'; }
+        if (n.p.max > s.max) { return 'warn'; }
+        return 'ok';
+    }
+
+    function etatLien(l, s) {
+        if (l.t === 'pump') { return 'pompe'; }
+        var v = l.v && l.v.max;
+        if (v === undefined || v === null) { return 'neutre'; }
+        if (v > s.vmax) { return 'crit'; }
+        if (v < s.vmin) { return 'faible'; }
+        return 'ok';
+    }
+
+    /* Plan du réseau. options.mode : 'pression' | 'vitesse' | 'neutre'. */
+    function dessiner(svg, modele, options) {
+        options = options || {};
+        while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+        if (!modele.noeuds.length) { return { surpression: 0, souspression: 0, vitesse: 0 }; }
+
+        var c = {
+            fond: jeton('--hp-carte-fond'), lien: jeton('--hp-carte-lien'), noeud: jeton('--hp-carte-noeud'),
+            ok: jeton('--hp-carte-ok'), warn: jeton('--hp-carte-warn'), crit: jeton('--hp-carte-crit'),
+            faible: jeton('--hp-carte-faible'), pompe: jeton('--hp-carte-pompe'), reservoir: jeton('--hp-carte-reservoir')
+        };
+        var s = modele.seuils;
+        var rayon = options.rayon || 5;
+        var epaisseur = options.epaisseur || 2.2;
+        var mode = modele.avecResultats ? (options.mode || 'pression') : 'neutre';
+
+        var pos = {};
+        modele.noeuds.forEach(function (n) { pos[n.id] = n; });
+        var xs = modele.noeuds.map(function (n) { return n.x; });
+        var ys = modele.noeuds.map(function (n) { return n.y; });
+        var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+        var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+        var etendueX = (maxX - minX) || 1, etendueY = (maxY - minY) || 1;
+        var L = 1000, H = Math.max(200, 1000 * etendueY / etendueX), m = 30;
+        svg.setAttribute('viewBox', (-m) + ' ' + (-m) + ' ' + (L + 2 * m) + ' ' + (H + 2 * m));
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        var px = function (x) { return (x - minX) / etendueX * L; };
+        var py = function (y) { return H - (y - minY) / etendueY * H; };
+
+        var gl = el('g', {}, svg), gn = el('g', {}, svg);
+        var compte = { surpression: 0, souspression: 0, vitesse: 0 };
+
+        modele.liens.forEach(function (l) {
+            var a = pos[l.a], b = pos[l.b];
+            if (!a || !b) { return; }
+            var e = mode === 'vitesse' ? etatLien(l, s) : (l.t === 'pump' ? 'pompe' : 'neutre');
+            if (etatLien(l, s) === 'crit') { compte.vitesse += 1; }
+            var trait = el('line', {
+                x1: px(a.x), y1: py(a.y), x2: px(b.x), y2: py(b.y),
+                stroke: { crit: c.crit, faible: c.faible, ok: c.ok, pompe: c.pompe, neutre: c.lien }[e],
+                'stroke-width': e === 'pompe' ? epaisseur * 2.2 : (e === 'crit' ? epaisseur * 1.6 : epaisseur),
+                'stroke-linecap': 'round',
+                'stroke-dasharray': e === 'faible' ? '4 5' : ''
+            }, gl);
+            var texte = (l.t === 'pump' ? 'Pompe ' : 'Conduite ') + l.id;
+            if (l.v && l.t !== 'pump') { texte += ' · vitesse max ' + fr(l.v.max, 2) + ' m/s'; }
+            infobulle(trait, texte);
+        });
+
+        modele.noeuds.forEach(function (n) {
+            var x = px(n.x), y = py(n.y);
+            if (n.t !== 'junction') {
+                var r = rayon * 2.6;
+                var bloc = el('rect', { x: x - r / 2, y: y - r / 2, width: r, height: r, rx: 2, fill: c.reservoir, stroke: c.fond, 'stroke-width': 2 }, gn);
+                infobulle(bloc, (n.t === 'tank' ? 'Réservoir ' : 'Bâche ') + n.id);
+                return;
+            }
+            var etat = etatNoeud(n, s);
+            if (etat === 'warn') { compte.surpression += 1; }
+            if (etat === 'crit') { compte.souspression += 1; }
+            var affiche = mode === 'pression' ? etat : 'neutre';
+            var point = el('circle', {
+                cx: x, cy: y, r: affiche === 'warn' || affiche === 'crit' ? rayon * 1.5 : rayon,
+                fill: { crit: c.crit, warn: c.warn, ok: c.ok, neutre: c.noeud }[affiche],
+                stroke: c.fond, 'stroke-width': 1.5
+            }, gn);
+            infobulle(point, 'Nœud ' + n.id + (n.p ? ' · pression ' + fr(n.p.min, 1) + ' à ' + fr(n.p.max, 1) + ' m' : ''));
+            if (options.marquer && mode === 'pression' && n.id === modele.pire) {
+                el('circle', { cx: x, cy: y, r: rayon * 4, fill: 'none', stroke: c.warn, 'stroke-width': 2, 'pointer-events': 'none' }, gn);
+            }
+        });
+        return compte;
+    }
+
+    /* Courbe de pression du nœud le plus défavorable, plage admissible grisée. */
+    function courbe(svg, modele) {
+        while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+        var serie = modele.seriePire, h = modele.heures, s = modele.seuils;
+        if (!serie.length || serie.length !== h.length) { return false; }
+        var W = 600, Hh = 220, g = 40, d = 10, t = 12, b = 26;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+        var haut = Math.max(s.max * 1.15, Math.max.apply(null, serie) * 1.05);
+        var bas = Math.min(0, Math.min.apply(null, serie));
+        var dureeH = (h[h.length - 1] - h[0]) || 1;
+        var X = function (i) { return g + (h[i] - h[0]) / dureeH * (W - g - d); };
+        var Y = function (v) { return t + (1 - (v - bas) / (haut - bas)) * (Hh - t - b); };
+        var c = {
+            bande: jeton('--hp-ok-bg'), grille: jeton('--hp-chart-grid'), axe: jeton('--hp-chart-ink-secondary'),
+            ligne: jeton('--hp-accent'), alerte: jeton('--hp-warn-mark'), crit: jeton('--hp-crit-mark')
+        };
+        el('rect', { x: g, y: Y(s.max), width: W - g - d, height: Y(s.min) - Y(s.max), fill: c.bande }, svg);
+        var pasV = haut > 120 ? 40 : 20;
+        for (var v = 0; v <= haut; v += pasV) {
+            el('line', { x1: g, x2: W - d, y1: Y(v), y2: Y(v), stroke: c.grille, 'stroke-width': 1 }, svg);
+            var tv = el('text', { x: g - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: c.axe }, svg);
+            tv.textContent = v;
+        }
+        var pasH = dureeH > 48 ? 24 : 6;
+        for (var hh = Math.ceil(h[0]); hh <= h[h.length - 1]; hh += pasH) {
+            var xh = g + (hh - h[0]) / dureeH * (W - g - d);
+            var th = el('text', { x: xh, y: Hh - 8, 'text-anchor': 'middle', 'font-size': 11, fill: c.axe }, svg);
+            th.textContent = hh + ' h';
+        }
+        el('path', {
+            d: serie.map(function (val, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(val).toFixed(1); }).join(' '),
+            fill: 'none', stroke: c.ligne, 'stroke-width': 2, 'stroke-linejoin': 'round'
+        }, svg);
+        serie.forEach(function (val, i) {
+            var hors = val > s.max ? c.alerte : (val < s.min ? c.crit : null);
+            var point = el('circle', { cx: X(i), cy: Y(val), r: hors ? 4 : 8, fill: hors || 'transparent' }, svg);
+            infobulle(point, fr(h[i], 2) + ' h · ' + fr(val, 1) + ' m');
+        });
+        return true;
+    }
+
+    window.HPCarte = { preparer: preparer, dessiner: dessiner, courbe: courbe, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
+}());
