@@ -23,6 +23,30 @@ logger = logging.getLogger("hydropilot.mailer")
 ACTIVATION_TOKEN_MAX_AGE = 86400
 EMAIL_SALT = "hydropilot-email-activation-salt"
 
+# Domaines réservés par les normes (RFC 2606 et RFC 6761) : ils n'existent jamais sur Internet.
+# Aucun envoi réel n'est tenté vers eux, même avec un SMTP configuré ; l'envoi est consigné.
+DOMAINES_RESERVES_TLD = ("test", "local", "example", "invalid", "localhost")
+DOMAINES_RESERVES_EXACTS = ("example.com", "example.net", "example.org")
+STATUT_DOMAINE_RESERVE = "domaine_reserve"
+
+
+def est_domaine_reserve(email: str) -> bool:
+    """Vrai si l'adresse appartient à un domaine réservé, qui ne peut recevoir aucun e-mail."""
+    if not email or "@" not in email:
+        return False
+    domaine = email.strip().lower().rsplit("@", 1)[1].rstrip(".")
+    if domaine in DOMAINES_RESERVES_EXACTS or any(domaine.endswith("." + d) for d in DOMAINES_RESERVES_EXACTS):
+        return True
+    return domaine.rsplit(".", 1)[-1] in DOMAINES_RESERVES_TLD
+
+
+def _envoi_bloque_domaine_reserve(to_email: str, nature: str) -> bool:
+    """Consigne et signale un envoi évité vers un domaine réservé."""
+    if est_domaine_reserve(to_email):
+        logger.warning("[EMAIL NON ENVOYÉ] %s vers un domaine réservé : %s", nature, to_email)
+        return True
+    return False
+
 
 def _get_serializer(secret_key: Optional[str] = None) -> URLSafeTimedSerializer:
     key = secret_key
@@ -185,6 +209,9 @@ def send_activation_email(
         )
         return True, "dev_logged"
 
+    if _envoi_bloque_domaine_reserve(to_email, "Activation de compte"):
+        return True, STATUT_DOMAINE_RESERVE
+
     # Envoi SMTP réel
     try:
         msg = MIMEMultipart("alternative")
@@ -293,6 +320,9 @@ https://hydropilot.local
         )
         return True, "dev_logged"
 
+    if _envoi_bloque_domaine_reserve(to_email, "Clé de licence"):
+        return True, STATUT_DOMAINE_RESERVE
+
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
@@ -379,6 +409,9 @@ contact@hydropilot.local
             len(pdf_bytes),
         )
         return True, "dev_logged"
+
+    if _envoi_bloque_domaine_reserve(to_email, clean_type):
+        return True, STATUT_DOMAINE_RESERVE
 
     try:
         from email.mime.multipart import MIMEMultipart
