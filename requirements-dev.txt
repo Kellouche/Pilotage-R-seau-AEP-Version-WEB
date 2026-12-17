@@ -4,4 +4,5 @@
 pytest==9.0.2
 pytest-mock>=3.14.0
 ruff>=0.9.0
-gitleaks>=8.0.0
+# gitleaks n'est pas un paquet Python (binaire Go) : l'installer à part,
+# voir https://github.com/gitleaks/gitleaks#installing
