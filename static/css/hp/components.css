@@ -1,0 +1,402 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Composants récurrents HydroPilot (préfixe hp-) : en-tête de page, panneau, tuile KPI,
+ *         pastille d'état métier, état vide, liste de valeurs, barre d'outils, étapes, squelette.
+ *         Démonstration vivante : page /design (environnements de développement et de test).
+ */
+
+/* ---------- En-tête de page ---------- */
+.hp-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--hp-space-4);
+    padding-bottom: var(--hp-space-5);
+    margin-bottom: var(--hp-space-6);
+    border-bottom: 1px solid var(--hp-border-subtle);
+}
+
+.hp-page-header__eyebrow {
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text-tertiary);
+    margin-bottom: var(--hp-space-1);
+}
+
+.hp-page-header__title {
+    font-size: var(--hp-fs-xl);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0;
+}
+
+.hp-page-header__subtitle {
+    font-size: var(--hp-fs-base);
+    color: var(--hp-text-secondary);
+    margin: var(--hp-space-1) 0 0;
+    max-width: var(--hp-prose-max);
+}
+
+.hp-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hp-space-2);
+}
+
+/* ---------- Panneau (conteneur de section) ---------- */
+.hp-panel {
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    box-shadow: var(--hp-shadow-xs);
+}
+
+.hp-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hp-space-3);
+    padding: var(--hp-space-3) var(--hp-space-4);
+    border-bottom: 1px solid var(--hp-border-subtle);
+}
+
+.hp-panel__title {
+    font-size: var(--hp-fs-base);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0;
+}
+
+.hp-panel__hint {
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-text-tertiary);
+    margin: 0;
+}
+
+.hp-panel__body {
+    padding: var(--hp-space-4);
+}
+
+.hp-panel__footer {
+    padding: var(--hp-space-3) var(--hp-space-4);
+    border-top: 1px solid var(--hp-border-subtle);
+    background: var(--hp-bg-subtle);
+    border-radius: 0 0 var(--hp-radius-md) var(--hp-radius-md);
+}
+
+/* ---------- Titre de section ---------- */
+.hp-section-title {
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-semibold);
+    color: var(--hp-text-secondary);
+    letter-spacing: var(--hp-tracking-caps);
+    text-transform: uppercase;
+    margin: 0 0 var(--hp-space-3);
+}
+
+/* ---------- Tuile KPI ---------- */
+.hp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--hp-space-4);
+}
+
+.hp-kpi {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--hp-space-2);
+    padding: var(--hp-space-4);
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    box-shadow: var(--hp-shadow-xs);
+    min-width: 0;
+}
+
+.hp-kpi__label {
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-1);
+    font-size: var(--hp-fs-sm);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text-secondary);
+}
+
+.hp-kpi__value {
+    font-size: var(--hp-fs-2xl);
+    font-weight: var(--hp-fw-semibold);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--hp-text);
+}
+
+.hp-kpi__unit {
+    font-size: var(--hp-fs-base);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text-secondary);
+    margin-left: 0.15em;
+}
+
+.hp-kpi__meta {
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-text-tertiary);
+}
+
+/* Liseré d'état à gauche : l'état est aussi porté par la pastille (jamais par la couleur seule). */
+.hp-kpi[data-state]::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: var(--hp-space-3);
+    bottom: var(--hp-space-3);
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--hp-neutral-mark);
+}
+
+.hp-kpi[data-state="ok"]::before { background: var(--hp-ok-mark); }
+.hp-kpi[data-state="warn"]::before { background: var(--hp-warn-mark); }
+.hp-kpi[data-state="serious"]::before { background: var(--hp-serious-mark); }
+.hp-kpi[data-state="crit"]::before { background: var(--hp-crit-mark); }
+.hp-kpi[data-state="info"]::before { background: var(--hp-info-mark); }
+
+/* ---------- Pastille d'état métier (icône + libellé obligatoires) ---------- */
+.hp-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-medium);
+    line-height: 1.5;
+    border-radius: var(--hp-radius-pill);
+    white-space: nowrap;
+    color: var(--hp-neutral-text);
+    background: var(--hp-neutral-bg);
+}
+
+.hp-status > i {
+    font-size: 0.85em;
+}
+
+.hp-status--ok { color: var(--hp-ok-text); background: var(--hp-ok-bg); }
+.hp-status--warn { color: var(--hp-warn-text); background: var(--hp-warn-bg); }
+.hp-status--serious { color: var(--hp-serious-text); background: var(--hp-serious-bg); }
+.hp-status--crit { color: var(--hp-crit-text); background: var(--hp-crit-bg); }
+.hp-status--info { color: var(--hp-info-text); background: var(--hp-info-bg); }
+
+/* ---------- Liste de valeurs (clé / valeur) ---------- */
+.hp-dl {
+    display: grid;
+    grid-template-columns: minmax(140px, max-content) 1fr;
+    gap: var(--hp-space-2) var(--hp-space-6);
+    margin: 0;
+    font-size: var(--hp-fs-sm);
+}
+
+.hp-dl dt {
+    font-weight: var(--hp-fw-regular);
+    color: var(--hp-text-secondary);
+}
+
+.hp-dl dd {
+    margin: 0;
+    color: var(--hp-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Barre d'outils (filtres au-dessus des tableaux et graphiques) ---------- */
+.hp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hp-space-2);
+    margin-bottom: var(--hp-space-4);
+}
+
+.hp-toolbar__spacer {
+    flex: 1 1 auto;
+}
+
+/* ---------- État vide ---------- */
+.hp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--hp-space-2);
+    padding: var(--hp-space-12) var(--hp-space-6);
+    border: 1px dashed var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-bg-subtle);
+}
+
+.hp-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    color: var(--hp-text-secondary);
+    font-size: 1.1rem;
+    margin-bottom: var(--hp-space-2);
+}
+
+.hp-empty__title {
+    font-size: var(--hp-fs-md);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0;
+}
+
+.hp-empty__text {
+    font-size: var(--hp-fs-base);
+    color: var(--hp-text-secondary);
+    max-width: 48ch;
+    margin: 0 0 var(--hp-space-3);
+}
+
+/* ---------- Étapes (parcours configuration → lancement → résultats) ---------- */
+.hp-steps {
+    display: flex;
+    gap: var(--hp-space-2);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: hp-step;
+}
+
+.hp-steps__item {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-2);
+    padding: var(--hp-space-2) var(--hp-space-3);
+    border-top: 2px solid var(--hp-border);
+    font-size: var(--hp-fs-sm);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text-tertiary);
+    counter-increment: hp-step;
+}
+
+.hp-steps__item::before {
+    content: counter(hp-step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: var(--hp-radius-pill);
+    border: 1px solid var(--hp-border);
+    font-size: var(--hp-fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.hp-steps__item.is-current {
+    border-top-color: var(--hp-accent);
+    color: var(--hp-text);
+}
+
+.hp-steps__item.is-current::before {
+    border-color: var(--hp-accent);
+    color: var(--hp-accent-text);
+}
+
+.hp-steps__item.is-done {
+    border-top-color: var(--hp-accent);
+    color: var(--hp-text-secondary);
+}
+
+.hp-steps__item.is-done::before {
+    content: "✓";
+    background: var(--hp-accent);
+    border-color: var(--hp-accent);
+    color: var(--hp-on-accent);
+}
+
+.hp-steps__item {
+    min-width: 0;
+}
+
+/* Petits écrans : étapes empilées, repère à gauche. */
+@media (max-width: 575.98px) {
+    .hp-steps {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .hp-steps__item {
+        border-top: 0;
+        border-left: 2px solid var(--hp-border);
+    }
+
+    .hp-steps__item.is-current,
+    .hp-steps__item.is-done {
+        border-left-color: var(--hp-accent);
+    }
+}
+
+/* ---------- Squelette de chargement ---------- */
+.hp-skeleton {
+    display: block;
+    height: 0.875rem;
+    border-radius: var(--hp-radius-sm);
+    background: linear-gradient(90deg, var(--hp-bg-muted) 0%, var(--hp-bg-subtle) 50%, var(--hp-bg-muted) 100%);
+    background-size: 200% 100%;
+    animation: hp-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes hp-skeleton {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+/* ---------- Graphiques ---------- */
+.hp-chart {
+    position: relative;
+    width: 100%;
+    min-height: 240px;
+}
+
+.hp-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hp-space-2) var(--hp-space-4);
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-text-secondary);
+    margin: 0 0 var(--hp-space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.hp-chart-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.hp-chart-legend .hp-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+/* ---------- Utilitaires ---------- */
+.hp-text-secondary { color: var(--hp-text-secondary) !important; }
+.hp-text-tertiary { color: var(--hp-text-tertiary) !important; }
+.hp-mono { font-family: var(--hp-font-mono); font-size: 0.92em; }
+.hp-kbd {
+    font-family: var(--hp-font-mono);
+    font-size: var(--hp-fs-xs);
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--hp-border);
+    border-bottom-width: 2px;
+    border-radius: var(--hp-radius-sm);
+    background: var(--hp-bg-surface);
+}

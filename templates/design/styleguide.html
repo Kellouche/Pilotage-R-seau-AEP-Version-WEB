@@ -1,0 +1,259 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Référentiel visuel vivant du design system (route /design, environnements de développement et
+          de test uniquement). Sert de contrôle visuel avant d'appliquer les composants aux pages client.
+#}
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Design system — HydroPilot</title>
+    {% include "partials/_hp_head_assets.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/styleguide.css') }}">
+</head>
+<body>
+<div class="sg-layout">
+    <nav class="sg-nav" aria-label="Sections du référentiel">
+        <div class="sg-brand"><i class="fas fa-water" aria-hidden="true"></i> HydroPilot</div>
+        <p class="hp-text-tertiary small mb-3">Design system · phase 0</p>
+        <a href="#couleurs">Couleurs</a>
+        <a href="#typographie">Typographie</a>
+        <a href="#boutons">Boutons</a>
+        <a href="#formulaires">Formulaires</a>
+        <a href="#etats">États métier</a>
+        <a href="#kpi">Indicateurs clés</a>
+        <a href="#panneaux">Panneaux et tableaux</a>
+        <a href="#navigation">Navigation et étapes</a>
+        <a href="#retours">Alertes et états vides</a>
+        <a href="#graphiques">Graphiques</a>
+        <div class="mt-4">
+            <button type="button" class="btn btn-secondary btn-sm w-100" id="sgToggleTheme">
+                <i class="fas fa-circle-half-stroke" aria-hidden="true"></i> Aperçu mode sombre
+            </button>
+        </div>
+    </nav>
+
+    <main class="sg-main">
+        <header class="hp-page-header">
+            <div>
+                <div class="hp-page-header__eyebrow">Référentiel interne</div>
+                <h1 class="hp-page-header__title">Design system HydroPilot</h1>
+                <p class="hp-page-header__subtitle">Style « instrument d'ingénierie » : sobre, dense, lisible. Toutes les valeurs proviennent de <span class="hp-mono">static/css/hp/tokens.css</span>.</p>
+            </div>
+            <div class="hp-page-header__actions">
+                <span class="hp-status hp-status--info"><i class="fas fa-flask" aria-hidden="true"></i> Développement uniquement</span>
+            </div>
+        </header>
+
+        <!-- Couleurs -->
+        <section id="couleurs" class="sg-section">
+            <h2 class="hp-section-title">Couleurs</h2>
+            <div class="sg-swatches" data-swatches="--hp-bg-page,--hp-bg-surface,--hp-bg-muted,--hp-border,--hp-border-strong,--hp-text-tertiary,--hp-text-secondary,--hp-text,--hp-accent,--hp-accent-hover,--hp-accent-active,--hp-accent-subtle"></div>
+            <h3 class="sg-subtitle">États métier</h3>
+            <div class="sg-swatches" data-swatches="--hp-ok-mark,--hp-warn-mark,--hp-serious-mark,--hp-crit-mark,--hp-info-mark,--hp-neutral-mark"></div>
+            <h3 class="sg-subtitle">Séries de graphiques (ordre fixe)</h3>
+            <div class="sg-swatches" data-swatches="--hp-series-1,--hp-series-2,--hp-series-3,--hp-series-4,--hp-series-5,--hp-series-6,--hp-series-7,--hp-series-8"></div>
+        </section>
+
+        <!-- Typographie -->
+        <section id="typographie" class="sg-section">
+            <h2 class="hp-section-title">Typographie — Inter</h2>
+            <div class="hp-panel"><div class="hp-panel__body sg-type">
+                <div class="sg-type-row"><span class="hp-text-tertiary">Vitrine 48</span><span class="sg-fs-4xl">Pilotez votre réseau d'eau</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Titre de page 22</span><span class="sg-fs-xl">Tableau de bord du projet</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Panneau 18</span><span class="sg-fs-lg">Chemins critiques par réservoir</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Corps 14</span><span>La simulation sur 24 heures identifie les nœuds en sous-pression et les conduites à surveiller.</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Aide 12</span><span class="hp-text-secondary sg-fs-xs">Seuil réglementaire minimal de pression de service.</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Chiffres</span><span class="hp-num">1 234,56 m · 0,75 m/s · 42,6 %</span></div>
+                <div class="sg-type-row"><span class="hp-text-tertiary">Code</span><span><span class="hp-mono">SC2026-Base.inp</span> · <span class="hp-kbd">Ctrl</span> <span class="hp-kbd">K</span></span></div>
+            </div></div>
+        </section>
+
+        <!-- Boutons -->
+        <section id="boutons" class="sg-section">
+            <h2 class="hp-section-title">Boutons</h2>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-primary"><i class="fas fa-play" aria-hidden="true"></i> Lancer la simulation</button>
+                <button class="btn btn-secondary">Annuler</button>
+                <button class="btn btn-outline-primary">Comparer les variantes</button>
+                <button class="btn btn-ghost"><i class="fas fa-download" aria-hidden="true"></i> Exporter</button>
+                <button class="btn btn-outline-danger">Supprimer</button>
+                <button class="btn btn-danger">Confirmer la suppression</button>
+                <button class="btn btn-primary" disabled>Désactivé</button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-primary btn-sm">Petit</button>
+                <button class="btn btn-secondary btn-sm">Petit secondaire</button>
+                <button class="btn btn-primary btn-lg">Démarrer l'essai gratuit</button>
+            </div>
+        </section>
+
+        <!-- Formulaires -->
+        <section id="formulaires" class="sg-section">
+            <h2 class="hp-section-title">Formulaires</h2>
+            <div class="hp-panel"><div class="hp-panel__body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="sgPmin">Pression minimale</label>
+                        <div class="input-group">
+                            <input class="form-control" id="sgPmin" type="number" value="20">
+                            <span class="input-group-text">m</span>
+                        </div>
+                        <div class="form-text">Seuil réglementaire de service.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="sgProfil">Profil de demande</label>
+                        <select class="form-select" id="sgProfil"><option>Domestique</option><option>Industriel</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="sgNom">Nom du projet</label>
+                        <input class="form-control is-invalid" id="sgNom" placeholder="Ex. secteur Ouest">
+                        <div class="invalid-feedback">Le nom du projet est obligatoire.</div>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-4">
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="sgC1" checked><label class="form-check-label" for="sgC1">Console compacte</label></div>
+                        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="sgC2"><label class="form-check-label" for="sgC2">Ignorer l'audit hydraulique</label></div>
+                    </div>
+                </div>
+            </div></div>
+        </section>
+
+        <!-- États métier -->
+        <section id="etats" class="sg-section">
+            <h2 class="hp-section-title">États métier — toujours icône et libellé</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="hp-status hp-status--ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Conforme</span>
+                <span class="hp-status hp-status--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Vigilance</span>
+                <span class="hp-status hp-status--serious"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Dégradé</span>
+                <span class="hp-status hp-status--crit"><i class="fas fa-circle-xmark" aria-hidden="true"></i> Critique</span>
+                <span class="hp-status hp-status--info"><i class="fas fa-circle-info" aria-hidden="true"></i> En cours</span>
+                <span class="hp-status"><i class="fas fa-minus" aria-hidden="true"></i> Non calculé</span>
+            </div>
+        </section>
+
+        <!-- KPI -->
+        <section id="kpi" class="sg-section">
+            <h2 class="hp-section-title">Indicateurs clés (valeurs d'exemple)</h2>
+            <div class="hp-kpi-grid">
+                <div class="hp-kpi" data-state="warn">
+                    <div class="hp-kpi__label">Conformité pression</div>
+                    <div class="hp-kpi__value hp-num">42,6<span class="hp-kpi__unit">%</span></div>
+                    <span class="hp-status hp-status--warn align-self-start"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Vigilance</span>
+                </div>
+                <div class="hp-kpi" data-state="crit">
+                    <div class="hp-kpi__label">Tronçons hors vitesse</div>
+                    <div class="hp-kpi__value hp-num">494</div>
+                    <span class="hp-status hp-status--crit align-self-start"><i class="fas fa-circle-xmark" aria-hidden="true"></i> Critique</span>
+                </div>
+                <div class="hp-kpi" data-state="ok">
+                    <div class="hp-kpi__label">Nœuds en surpression</div>
+                    <div class="hp-kpi__value hp-num">0</div>
+                    <span class="hp-status hp-status--ok align-self-start"><i class="fas fa-circle-check" aria-hidden="true"></i> Conforme</span>
+                </div>
+                <div class="hp-kpi">
+                    <div class="hp-kpi__label">Heure critique</div>
+                    <div class="hp-kpi__value hp-num">9<span class="hp-kpi__unit">h</span></div>
+                    <div class="hp-kpi__meta">Pointe du matin</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panneaux et tableaux -->
+        <section id="panneaux" class="sg-section">
+            <h2 class="hp-section-title">Panneaux et tableaux</h2>
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="hp-panel">
+                        <div class="hp-panel__header">
+                            <div><h3 class="hp-panel__title">Conduites à surveiller</h3><p class="hp-panel__hint">Données d'exemple</p></div>
+                            <button class="btn btn-ghost btn-sm"><i class="fas fa-download" aria-hidden="true"></i> CSV</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead><tr><th>Conduite</th><th class="text-end">Diamètre (mm)</th><th class="text-end">Vitesse (m/s)</th><th>État</th></tr></thead>
+                                <tbody>
+                                    <tr><td class="hp-mono">P-1042</td><td class="text-end">110</td><td class="text-end">2,41</td><td><span class="hp-status hp-status--crit"><i class="fas fa-circle-xmark" aria-hidden="true"></i> Critique</span></td></tr>
+                                    <tr><td class="hp-mono">P-0877</td><td class="text-end">160</td><td class="text-end">1,86</td><td><span class="hp-status hp-status--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Vigilance</span></td></tr>
+                                    <tr><td class="hp-mono">P-0311</td><td class="text-end">200</td><td class="text-end">0,94</td><td><span class="hp-status hp-status--ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Conforme</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="hp-panel">
+                        <div class="hp-panel__header"><h3 class="hp-panel__title">Paramètres de la simulation</h3></div>
+                        <div class="hp-panel__body">
+                            <dl class="hp-dl">
+                                <dt>Profil</dt><dd>Domestique</dd>
+                                <dt>Scénario</dt><dd>Normal</dd>
+                                <dt>Durée</dt><dd>24 h</dd>
+                                <dt>Pas de temps</dt><dd>15 min</dd>
+                            </dl>
+                        </div>
+                        <div class="hp-panel__footer d-flex justify-content-end"><button class="btn btn-secondary btn-sm">Modifier</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation -->
+        <section id="navigation" class="sg-section">
+            <h2 class="hp-section-title">Navigation et étapes</h2>
+            <ul class="nav nav-tabs mb-4" role="tablist">
+                <li class="nav-item"><a class="nav-link active" href="#navigation">Configuration</a></li>
+                <li class="nav-item"><a class="nav-link" href="#navigation">Simulation</a></li>
+                <li class="nav-item"><a class="nav-link" href="#navigation">Résultats</a></li>
+            </ul>
+            <ol class="hp-steps">
+                <li class="hp-steps__item is-done">Configuration</li>
+                <li class="hp-steps__item is-current">Lancement</li>
+                <li class="hp-steps__item">Résultats</li>
+            </ol>
+        </section>
+
+        <!-- Alertes et états vides -->
+        <section id="retours" class="sg-section">
+            <h2 class="hp-section-title">Alertes et états vides</h2>
+            <div class="alert alert-info d-flex gap-2"><i class="fas fa-circle-info mt-1" aria-hidden="true"></i><div>La simulation est en file d'attente.</div></div>
+            <div class="alert alert-warning d-flex gap-2"><i class="fas fa-triangle-exclamation mt-1" aria-hidden="true"></i><div>Quota de projets presque atteint (2/3).</div></div>
+            <div class="alert alert-danger d-flex gap-2"><i class="fas fa-circle-xmark mt-1" aria-hidden="true"></i><div>Le fichier .inp ne contient aucune conduite.</div></div>
+            <div class="hp-empty mt-4">
+                <div class="hp-empty__icon"><i class="fas fa-folder-open" aria-hidden="true"></i></div>
+                <p class="hp-empty__title">Aucun projet pour le moment</p>
+                <p class="hp-empty__text">Importez un modèle EPANET (.inp) pour lancer votre premier diagnostic de réseau.</p>
+                <button class="btn btn-primary"><i class="fas fa-upload" aria-hidden="true"></i> Importer un fichier .inp</button>
+            </div>
+        </section>
+
+        <!-- Graphiques -->
+        <section id="graphiques" class="sg-section">
+            <h2 class="hp-section-title">Graphiques — thème commun HPCharts</h2>
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="hp-panel">
+                        <div class="hp-panel__header"><div><h3 class="hp-panel__title">Pression au nœud sur 24 h</h3><p class="hp-panel__hint">Données d'exemple · un seul axe</p></div></div>
+                        <div class="hp-panel__body"><div class="hp-chart"><canvas id="sgLine" role="img" aria-label="Courbes de pression d'exemple pour deux nœuds sur 24 heures"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="hp-panel">
+                        <div class="hp-panel__header"><div><h3 class="hp-panel__title">Non-conformités par type</h3><p class="hp-panel__hint">Données d'exemple</p></div></div>
+                        <div class="hp-panel__body"><div class="hp-chart"><canvas id="sgBar" role="img" aria-label="Histogramme d'exemple des non-conformités par type"></canvas></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+{% set hp_charts = true %}
+{% include "partials/_hp_scripts.html" %}
+<script src="{{ url_for('static', filename='js/hp-styleguide.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Thème Bootstrap 5.3 branché sur les tokens HydroPilot (tokens.css). Les composants Bootstrap
+ *         (boutons, champs, cartes, tableaux, badges, navigation, modales, menus) prennent l'apparence
+ *         « instrument d'ingénierie » sans classe supplémentaire dans les templates.
+ */
+
+/* ---------- Variables globales Bootstrap ---------- */
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    --bs-font-sans-serif: var(--hp-font-sans);
+    --bs-font-monospace: var(--hp-font-mono);
+    --bs-body-font-family: var(--hp-font-sans);
+    --bs-body-font-size: var(--hp-fs-base);
+    --bs-body-line-height: var(--hp-lh-base);
+    --bs-body-color: var(--hp-text);
+    --bs-body-bg: var(--hp-bg-page);
+    --bs-secondary-color: var(--hp-text-secondary);
+    --bs-tertiary-color: var(--hp-text-tertiary);
+    --bs-secondary-bg: var(--hp-bg-muted);
+    --bs-tertiary-bg: var(--hp-bg-subtle);
+    --bs-emphasis-color: var(--hp-text);
+    --bs-heading-color: var(--hp-text);
+    --bs-border-color: var(--hp-border);
+    --bs-border-color-translucent: var(--hp-border-subtle);
+    --bs-border-radius: var(--hp-radius);
+    --bs-border-radius-sm: var(--hp-radius-sm);
+    --bs-border-radius-lg: var(--hp-radius-md);
+    --bs-border-radius-xl: var(--hp-radius-lg);
+    --bs-link-color: var(--hp-text-link);
+    --bs-link-color-rgb: 27, 100, 190;
+    --bs-link-hover-color: var(--hp-accent-active);
+    --bs-link-hover-color-rgb: 23, 87, 172;
+    --bs-box-shadow: var(--hp-shadow-md);
+    --bs-box-shadow-sm: var(--hp-shadow-xs);
+    --bs-box-shadow-lg: var(--hp-shadow-lg);
+    --bs-focus-ring-color: rgba(35, 112, 205, 0.35);
+    --bs-focus-ring-width: 3px;
+
+    --bs-primary: #2370cd;
+    --bs-primary-rgb: 35, 112, 205;
+    --bs-primary-text-emphasis: var(--hp-info-text);
+    --bs-primary-bg-subtle: var(--hp-accent-subtle);
+    --bs-primary-border-subtle: var(--hp-blue-100);
+    --bs-success-rgb: 11, 107, 31;
+    --bs-success-text-emphasis: var(--hp-ok-text);
+    --bs-success-bg-subtle: var(--hp-ok-bg);
+    --bs-warning-rgb: 251, 179, 21;
+    --bs-warning-text-emphasis: var(--hp-warn-text);
+    --bs-warning-bg-subtle: var(--hp-warn-bg);
+    --bs-danger-rgb: 180, 35, 24;
+    --bs-danger-text-emphasis: var(--hp-crit-text);
+    --bs-danger-bg-subtle: var(--hp-crit-bg);
+    --bs-info-rgb: 23, 87, 172;
+    --bs-info-text-emphasis: var(--hp-info-text);
+    --bs-info-bg-subtle: var(--hp-info-bg);
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: var(--hp-tracking-tight);
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+    font-weight: var(--hp-fw-semibold);
+    line-height: var(--hp-lh-tight);
+    letter-spacing: -0.018em;
+}
+
+:focus-visible {
+    outline: 2px solid var(--hp-accent);
+    outline-offset: 2px;
+}
+
+/* Chiffres alignés dans les tableaux et les axes */
+.table,
+.hp-num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+    --bs-btn-font-weight: var(--hp-fw-medium);
+    --bs-btn-font-size: var(--hp-fs-base);
+    --bs-btn-padding-y: 0.4375rem;
+    --bs-btn-padding-x: 0.875rem;
+    --bs-btn-border-radius: var(--hp-radius);
+    --bs-btn-focus-box-shadow: var(--hp-focus-ring);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--hp-space-2);
+    transition: background-color var(--hp-duration-fast) var(--hp-ease),
+        border-color var(--hp-duration-fast) var(--hp-ease),
+        color var(--hp-duration-fast) var(--hp-ease);
+}
+
+.btn-sm {
+    --bs-btn-padding-y: 0.25rem;
+    --bs-btn-padding-x: 0.625rem;
+    --bs-btn-font-size: var(--hp-fs-sm);
+    --bs-btn-border-radius: var(--hp-radius);
+}
+
+.btn-lg {
+    --bs-btn-padding-y: 0.625rem;
+    --bs-btn-padding-x: 1.25rem;
+    --bs-btn-font-size: var(--hp-fs-md);
+    --bs-btn-border-radius: var(--hp-radius-md);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--hp-accent);
+    --bs-btn-border-color: var(--hp-accent);
+    --bs-btn-hover-bg: var(--hp-accent-hover);
+    --bs-btn-hover-border-color: var(--hp-accent-hover);
+    --bs-btn-active-bg: var(--hp-accent-active);
+    --bs-btn-active-border-color: var(--hp-accent-active);
+    --bs-btn-disabled-bg: var(--hp-accent);
+    --bs-btn-disabled-border-color: var(--hp-accent);
+    box-shadow: var(--hp-shadow-xs);
+}
+
+/* Bouton secondaire = surface + bordure (usage par défaut des actions non principales) */
+.btn-secondary,
+.btn-outline-secondary,
+.btn-light {
+    --bs-btn-color: var(--hp-text);
+    --bs-btn-bg: var(--hp-bg-surface);
+    --bs-btn-border-color: var(--hp-border);
+    --bs-btn-hover-color: var(--hp-text);
+    --bs-btn-hover-bg: var(--hp-bg-subtle);
+    --bs-btn-hover-border-color: var(--hp-border-strong);
+    --bs-btn-active-color: var(--hp-text);
+    --bs-btn-active-bg: var(--hp-bg-muted);
+    --bs-btn-active-border-color: var(--hp-border-strong);
+    --bs-btn-disabled-color: var(--hp-text-tertiary);
+    --bs-btn-disabled-bg: var(--hp-bg-surface);
+    --bs-btn-disabled-border-color: var(--hp-border-subtle);
+    box-shadow: var(--hp-shadow-xs);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--hp-accent-text);
+    --bs-btn-border-color: var(--hp-blue-200);
+    --bs-btn-hover-color: var(--hp-accent-text);
+    --bs-btn-hover-bg: var(--hp-accent-subtle);
+    --bs-btn-hover-border-color: var(--hp-accent);
+    --bs-btn-active-color: var(--hp-text-inverse);
+    --bs-btn-active-bg: var(--hp-accent);
+    --bs-btn-active-border-color: var(--hp-accent);
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--hp-crit-text);
+    --bs-btn-border-color: var(--hp-crit-text);
+    --bs-btn-hover-bg: #9a1d14;
+    --bs-btn-hover-border-color: #9a1d14;
+    --bs-btn-active-bg: #861910;
+    --bs-btn-active-border-color: #861910;
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--hp-crit-text);
+    --bs-btn-border-color: var(--hp-border);
+    --bs-btn-hover-color: var(--hp-crit-text);
+    --bs-btn-hover-bg: var(--hp-crit-bg);
+    --bs-btn-hover-border-color: var(--hp-crit-text);
+    --bs-btn-active-color: var(--hp-on-accent);
+    --bs-btn-active-bg: var(--hp-crit-text);
+    --bs-btn-active-border-color: var(--hp-crit-text);
+}
+
+/* Bouton discret (actions tertiaires, barres d'outils) */
+.btn-ghost {
+    --bs-btn-color: var(--hp-text-secondary);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--hp-text);
+    --bs-btn-hover-bg: var(--hp-bg-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--hp-text);
+    --bs-btn-active-bg: var(--hp-bg-muted);
+    --bs-btn-active-border-color: transparent;
+}
+
+/* ---------- Champs de formulaire ---------- */
+.form-control,
+.form-select {
+    font-size: var(--hp-fs-base);
+    padding: 0.4375rem 0.75rem;
+    border-color: var(--hp-border-strong);
+    border-radius: var(--hp-radius);
+    background-color: var(--hp-bg-surface);
+    color: var(--hp-text);
+    box-shadow: var(--hp-shadow-xs);
+    transition: border-color var(--hp-duration-fast) var(--hp-ease),
+        box-shadow var(--hp-duration-fast) var(--hp-ease);
+}
+
+.form-select {
+    padding-right: 2.25rem;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--hp-accent);
+    box-shadow: var(--hp-focus-ring);
+}
+
+.form-control::placeholder {
+    color: var(--hp-text-tertiary);
+}
+
+.form-control-sm,
+.form-select-sm {
+    font-size: var(--hp-fs-sm);
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+.form-label {
+    font-size: var(--hp-fs-sm);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text);
+    margin-bottom: var(--hp-space-1);
+}
+
+.form-text {
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-text-tertiary);
+}
+
+.form-check-input {
+    border-color: var(--hp-border-strong);
+}
+
+.form-check-input:checked {
+    background-color: var(--hp-accent);
+    border-color: var(--hp-accent);
+}
+
+.input-group-text {
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+    background-color: var(--hp-bg-subtle);
+    border-color: var(--hp-border-strong);
+}
+
+.invalid-feedback {
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-crit-text);
+}
+
+/* ---------- Cartes (pas d'effet de soulèvement : une carte n'est pas un bouton) ---------- */
+.card {
+    --bs-card-border-color: var(--hp-border);
+    --bs-card-border-radius: var(--hp-radius-md);
+    --bs-card-inner-border-radius: calc(var(--hp-radius-md) - 1px);
+    --bs-card-bg: var(--hp-bg-surface);
+    --bs-card-cap-bg: var(--hp-bg-surface);
+    --bs-card-cap-padding-y: 0.75rem;
+    --bs-card-cap-padding-x: 1rem;
+    --bs-card-spacer-y: 1rem;
+    --bs-card-spacer-x: 1rem;
+    box-shadow: var(--hp-shadow-xs);
+}
+
+.card-header {
+    font-weight: var(--hp-fw-semibold);
+    border-bottom-color: var(--hp-border-subtle);
+}
+
+.card-footer {
+    background-color: var(--hp-bg-subtle);
+    border-top-color: var(--hp-border-subtle);
+}
+
+/* ---------- Tableaux ---------- */
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--hp-text);
+    --bs-table-border-color: var(--hp-border-subtle);
+    --bs-table-striped-bg: var(--hp-bg-subtle);
+    --bs-table-hover-bg: var(--hp-bg-hover);
+    font-size: var(--hp-fs-sm);
+    margin-bottom: 0;
+}
+
+.table > :not(caption) > * > * {
+    padding: 0.625rem 0.75rem;
+}
+
+.table > thead th {
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text-secondary);
+    background-color: var(--hp-bg-subtle);
+    border-bottom-color: var(--hp-border);
+    white-space: nowrap;
+}
+
+.table-sm > :not(caption) > * > * {
+    padding: 0.375rem 0.625rem;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+    --bs-badge-font-size: var(--hp-fs-xs);
+    --bs-badge-font-weight: var(--hp-fw-medium);
+    --bs-badge-padding-y: 0.2rem;
+    --bs-badge-padding-x: 0.5rem;
+    --bs-badge-border-radius: var(--hp-radius-sm);
+    letter-spacing: 0;
+}
+
+/* ---------- Alertes ---------- */
+.alert {
+    --bs-alert-border-radius: var(--hp-radius-md);
+    --bs-alert-padding-y: 0.75rem;
+    --bs-alert-padding-x: 1rem;
+    font-size: var(--hp-fs-base);
+}
+
+/* ---------- Navigation par onglets ---------- */
+.nav-tabs {
+    --bs-nav-tabs-border-color: var(--hp-border);
+    --bs-nav-tabs-link-active-color: var(--hp-text);
+    --bs-nav-tabs-link-active-bg: transparent;
+    --bs-nav-tabs-link-active-border-color: transparent;
+    --bs-nav-link-color: var(--hp-text-secondary);
+    --bs-nav-link-hover-color: var(--hp-text);
+    --bs-nav-link-font-weight: var(--hp-fw-medium);
+    --bs-nav-link-padding-x: 0.25rem;
+    --bs-nav-link-padding-y: 0.625rem;
+    gap: var(--hp-space-5);
+}
+
+.nav-tabs .nav-link {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-size: var(--hp-fs-base);
+}
+
+.nav-tabs .nav-link.active {
+    border-bottom-color: var(--hp-accent);
+}
+
+.nav-pills {
+    --bs-nav-pills-border-radius: var(--hp-radius);
+    --bs-nav-pills-link-active-bg: var(--hp-bg-active);
+    --bs-nav-pills-link-active-color: var(--hp-accent-text);
+    --bs-nav-link-color: var(--hp-text-secondary);
+    --bs-nav-link-hover-color: var(--hp-text);
+    --bs-nav-link-font-weight: var(--hp-fw-medium);
+}
+
+/* ---------- Menus déroulants, modales, infobulles ---------- */
+.dropdown-menu {
+    --bs-dropdown-font-size: var(--hp-fs-base);
+    --bs-dropdown-border-color: var(--hp-border);
+    --bs-dropdown-border-radius: var(--hp-radius-md);
+    --bs-dropdown-box-shadow: var(--hp-shadow-md);
+    --bs-dropdown-link-hover-bg: var(--hp-bg-hover);
+    --bs-dropdown-link-active-bg: var(--hp-bg-active);
+    --bs-dropdown-link-active-color: var(--hp-accent-text);
+    --bs-dropdown-item-padding-y: 0.375rem;
+    --bs-dropdown-padding-x: 0.25rem;
+    box-shadow: var(--bs-dropdown-box-shadow);
+}
+
+.dropdown-item {
+    border-radius: var(--hp-radius-sm);
+}
+
+.modal {
+    --bs-modal-border-color: var(--hp-border);
+    --bs-modal-border-radius: var(--hp-radius-lg);
+    --bs-modal-box-shadow: var(--hp-shadow-lg);
+    --bs-modal-header-border-color: var(--hp-border-subtle);
+    --bs-modal-footer-border-color: var(--hp-border-subtle);
+    --bs-modal-footer-bg: var(--hp-bg-subtle);
+}
+
+.modal-title {
+    font-size: var(--hp-fs-lg);
+    font-weight: var(--hp-fw-semibold);
+}
+
+.tooltip {
+    --bs-tooltip-font-size: var(--hp-fs-xs);
+    --bs-tooltip-bg: var(--hp-bg-inverse);
+    --bs-tooltip-color: var(--hp-text-inverse);
+    --bs-tooltip-border-radius: var(--hp-radius-sm);
+}
+
+/* ---------- Barre de progression ---------- */
+.progress {
+    --bs-progress-height: 0.5rem;
+    --bs-progress-bg: var(--hp-bg-muted);
+    --bs-progress-border-radius: var(--hp-radius-pill);
+    --bs-progress-bar-bg: var(--hp-accent);
+}
+
+/* ---------- Accessibilité : mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
