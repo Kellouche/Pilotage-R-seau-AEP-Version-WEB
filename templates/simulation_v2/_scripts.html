@@ -2818,36 +2818,11 @@
             return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
         }
 
-        async function recordFeedback(actionId, actionText) {
-            const observedResult = prompt(`Résultat observé pour l'action:\n"${actionText}"\n\nEntrez votre observation:`);
-            if (!observedResult) return;
-            
-            const effectiveness = prompt('Efficacité (efficace/partiellement_efficace/inefficace):') || 'non_renseigne';
-            const operator = prompt('Nom de l\'opérateur:') || 'terrain';
-            const notes = prompt('Notes additionnelles (optionnel):') || '';
-            
-            try {
-                const response = await fetch(`/project/${projectId}/feedback`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        action: actionText,
-                        observed_result: observedResult,
-                        effectiveness: effectiveness,
-                        operator: operator,
-                        notes: notes
-                    })
-                });
-                
-                const data = await response.json();
-                if (data.success) {
-                    alert('Feedback enregistré avec succès !');
-                } else {
-                    alert('Erreur: ' + data.error);
-                }
-            } catch (error) {
-                console.error('Erreur feedback:', error);
-                alert('Erreur lors de l\'enregistrement du feedback');
+        // Retour terrain : formulaire de la vue résultats (hp-retour-terrain.js), qui remplace les
+        // prompt() successifs ; l'envoi à /project/<projet>/feedback est fait par ce formulaire.
+        function recordFeedback(actionId, actionText) {
+            if (window.HPRetourTerrain) {
+                window.HPRetourTerrain.ouvrir({ texte: actionText });
             }
         }
 

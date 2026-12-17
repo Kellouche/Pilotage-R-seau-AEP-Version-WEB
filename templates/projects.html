@@ -92,7 +92,7 @@
                  data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
             <div class="hp-projet__tete">
                 <h2 class="hp-projet__nom">
-                    <a href="/project_dashboard/{{ project.id }}">{{ project.name }}</a>
+                    <a href="{{ url_for('simulation.simulation', project_id=project.id) }}">{{ project.name }}</a>
                     <span class="hp-projet__id">{{ project.id }}</span>
                 </h2>
                 {{ statut_projet(project.status) }}
@@ -104,7 +104,7 @@
             </dl>
             <div class="hp-projet__actions">
                 <a href="/simulation/{{ project.id }}" class="btn btn-primary btn-sm"><i class="fas fa-play me-1" aria-hidden="true"></i> Simulation</a>
-                <a href="/project_dashboard/{{ project.id }}" class="btn btn-outline-secondary btn-sm">Synthèse</a>
+                <a href="{{ url_for('simulation.simulation_resultats', project_id=project.id) }}" class="btn btn-outline-secondary btn-sm">Résultats</a>
                 <a href="/report/{{ project.id }}" class="btn btn-outline-secondary btn-sm">Rapport</a>
                 <div class="dropdown hp-projet__plus">
                     <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Autres actions pour {{ project.name }}">
@@ -138,7 +138,7 @@
                     {% for project in projects %}
                     <tr data-projet="{{ project.id }}" data-nom="{{ project.name }}"
                         data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
-                        <td><a href="/project_dashboard/{{ project.id }}" class="fw-medium">{{ project.name }}</a></td>
+                        <td><a href="{{ url_for('simulation.simulation', project_id=project.id) }}" class="fw-medium">{{ project.name }}</a></td>
                         <td>{{ statut_projet(project.status) }}</td>
                         <td>{{ date_projet(project.date) }}</td>
                         <td class="hp-col-num">{{ nombre(project.nodes_count) }}</td>

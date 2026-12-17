@@ -50,7 +50,7 @@
     </style>
 {% endblock %}
 
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Sorties graphiques</li>{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Sorties graphiques</li>{% endblock %}
 
 {% block content %}
     <header class="hp-page-header">
@@ -58,7 +58,7 @@
             <h1 class="hp-page-header__title">Résultats — {{ project_id }}</h1>
         </div>
         <div class="hp-page-header__actions">
-            <a href="/dashboard/{{ project_id }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour au tableau de bord</a>
+            <a href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour aux résultats</a>
             <a href="{{ url_for('projects.list_projects') }}" class="btn btn-secondary btn-sm"><i class="fas fa-list" aria-hidden="true"></i> Projets</a>
         </div>
     </header>

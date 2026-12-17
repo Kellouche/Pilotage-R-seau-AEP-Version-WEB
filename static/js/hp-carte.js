@@ -3,7 +3,8 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-17
- * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable.
+ * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
+ *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats.
  *         Lecture seule : coordonnées de /network_data/<projet>, statistiques et séries de
  *         /get_project_results/<projet>, seuils = paramètres réellement utilisés par le calcul.
  *         Couleurs : jetons --hp-carte-* et --hp-chart-* (tokens.css). Aucune valeur inventée :
@@ -131,6 +132,7 @@
             var e = mode === 'vitesse' ? etatLien(l, s) : (l.t === 'pump' ? 'pompe' : 'neutre');
             if (etatLien(l, s) === 'crit') { compte.vitesse += 1; }
             var trait = el('line', {
+                'data-id': l.id,
                 x1: px(a.x), y1: py(a.y), x2: px(b.x), y2: py(b.y),
                 stroke: { crit: c.crit, faible: c.faible, ok: c.ok, pompe: c.pompe, neutre: c.lien }[e],
                 'stroke-width': e === 'pompe' ? epaisseur * 2.2 : (e === 'crit' ? epaisseur * 1.6 : epaisseur),
@@ -146,7 +148,7 @@
             var x = px(n.x), y = py(n.y);
             if (n.t !== 'junction') {
                 var r = rayon * 2.6;
-                var bloc = el('rect', { x: x - r / 2, y: y - r / 2, width: r, height: r, rx: 2, fill: c.reservoir, stroke: c.fond, 'stroke-width': 2 }, gn);
+                var bloc = el('rect', { 'data-id': n.id, x: x - r / 2, y: y - r / 2, width: r, height: r, rx: 2, fill: c.reservoir, stroke: c.fond, 'stroke-width': 2 }, gn);
                 infobulle(bloc, (n.t === 'tank' ? 'Réservoir ' : 'Bâche ') + n.id);
                 return;
             }
@@ -155,6 +157,7 @@
             if (etat === 'crit') { compte.souspression += 1; }
             var affiche = mode === 'pression' ? etat : 'neutre';
             var point = el('circle', {
+                'data-id': n.id,
                 cx: x, cy: y, r: affiche === 'warn' || affiche === 'crit' ? rayon * 1.5 : rayon,
                 fill: { crit: c.crit, warn: c.warn, ok: c.ok, neutre: c.noeud }[affiche],
                 stroke: c.fond, 'stroke-width': 1.5
@@ -208,5 +211,52 @@
         return true;
     }
 
-    window.HPCarte = { preparer: preparer, dessiner: dessiner, courbe: courbe, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
+    /* Surligne des conduites du plan : etats = { id: 'crit' | 'warn' }, actifs = { id: true } (les
+       autres conduites surlignées sont estompées) ; appel sans état : retour au dessin neutre. */
+    function surligner(svg, etats, actifs) {
+        var c = { crit: jeton('--hp-carte-crit'), warn: jeton('--hp-carte-warn'), lien: jeton('--hp-carte-lien') };
+        svg.querySelectorAll('line[data-surligne]').forEach(function (l) {
+            l.removeAttribute('data-surligne');
+            l.setAttribute('stroke', c.lien);
+            l.setAttribute('stroke-width', l.dataset.epaisseur || 2);
+            l.removeAttribute('stroke-opacity');
+        });
+        Object.keys(etats || {}).forEach(function (id) {
+            var l = svg.querySelector('line[data-id="' + CSS.escape(id) + '"]');
+            if (!l) { return; }
+            if (!l.dataset.epaisseur) { l.dataset.epaisseur = l.getAttribute('stroke-width'); }
+            var actif = !actifs || actifs[id];
+            l.setAttribute('data-surligne', etats[id]);
+            l.setAttribute('stroke', c[etats[id]] || c.warn);
+            l.setAttribute('stroke-width', etats[id] === 'crit' ? 6 : (actif ? 3.6 : 2.4));
+            l.setAttribute('stroke-opacity', actif ? 1 : 0.35);
+            l.parentNode.appendChild(l);
+        });
+    }
+
+    /* Cercles de visée autour d'un nœud ou du milieu d'une conduite (un seul à la fois). */
+    function cibler(svg, id) {
+        var ancien = svg.querySelector('.hp-carte-cible');
+        if (ancien) { ancien.remove(); }
+        var e = id ? svg.querySelector('[data-id="' + CSS.escape(String(id)) + '"]') : null;
+        if (!e) { return false; }
+        var cx, cy;
+        if (e.tagName === 'line') {
+            cx = (+e.getAttribute('x1') + +e.getAttribute('x2')) / 2;
+            cy = (+e.getAttribute('y1') + +e.getAttribute('y2')) / 2;
+        } else if (e.tagName === 'rect') {
+            cx = +e.getAttribute('x') + +e.getAttribute('width') / 2;
+            cy = +e.getAttribute('y') + +e.getAttribute('height') / 2;
+        } else {
+            cx = +e.getAttribute('cx');
+            cy = +e.getAttribute('cy');
+        }
+        var g = el('g', { class: 'hp-carte-cible', 'pointer-events': 'none' }, svg);
+        var trait = jeton('--hp-rail-text-strong');
+        el('circle', { cx: cx, cy: cy, r: 22, fill: 'none', stroke: trait, 'stroke-width': 2.5 }, g);
+        el('circle', { cx: cx, cy: cy, r: 34, fill: 'none', stroke: trait, 'stroke-opacity': 0.35, 'stroke-width': 1.5 }, g);
+        return true;
+    }
+
+    window.HPCarte = { preparer: preparer, dessiner: dessiner, courbe: courbe, surligner: surligner, cibler: cibler, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
 }());

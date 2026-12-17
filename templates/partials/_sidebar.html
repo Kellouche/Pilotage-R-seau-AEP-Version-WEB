@@ -56,10 +56,9 @@
                     <span class="hp-project-chip__nom">{{ projet_actif }}</span>
                 </div>
                 <ul class="hp-nav">
-                    {{ lien(url_for('report.project_dashboard', project_id=projet_actif), 'fa-gauge-high', 'Tableau de bord', ep in ['report.project_dashboard', 'report.dashboard']) }}
-                    {{ lien(url_for('simulation.simulation', project_id=projet_actif), 'fa-play', 'Atelier de simulation', ep == 'simulation.simulation') }}
-                    {{ lien(url_for('outputs.outputs_viewer', project_id=projet_actif), 'fa-chart-line', 'Sorties graphiques', ep == 'outputs.outputs_viewer') }}
-                    {{ lien(url_for('report.report', project_id=projet_actif), 'fa-file-lines', 'Rapport', ep in ['report.report', 'report.view_text_report']) }}
+                    {{ lien(url_for('simulation.simulation', project_id=projet_actif), 'fa-sliders', 'Atelier', ep == 'simulation.simulation') }}
+                    {{ lien(url_for('simulation.simulation_resultats', project_id=projet_actif), 'fa-chart-column', 'Résultats', ep == 'simulation.simulation_resultats') }}
+                    {{ lien(url_for('report.report', project_id=projet_actif), 'fa-file-lines', 'Rapport', ep in ['report.report', 'report.view_text_report', 'outputs.outputs_viewer']) }}
                 </ul>
             </div>
             {% endif %}

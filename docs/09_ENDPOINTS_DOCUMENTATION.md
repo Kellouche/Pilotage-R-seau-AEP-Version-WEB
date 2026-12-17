@@ -109,7 +109,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 |---------|----------|-------------|
 | GET | `/simulation` | Sélecteur de projet pour paramétrage de simulation |
 | GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
-| GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier : synthèse (verdict, confiance, indicateurs, plan, nœud le plus défavorable, agents, actions) puis analyse détaillée. Filtré par organisation (404 sinon) |
+| GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier, lue comme une décision : barre latérale (sommaire et tableau de bord), puis 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur), 2. Diagnostic (pressions, vitesses, chemins critiques : constat, plan et histogramme, tableau et courbe, actions liées ; export SVG des plans), 3. Leviers (actions par horizon avec retour terrain via `POST /project/<project_id>/feedback`, variantes, thèses des agents), 4. Fiabilité (données terrain, hypothèses et seuils). Filtré par organisation (404 sinon) |
 | POST | `/run_web_simulation` | Lancement de simulation web directe |
 | GET | `/get_simulation_profiles` | Profils de demande disponibles (patterns journaliers EPANET) |
 | GET | `/get_simulation_scenarios` | Scénarios prédéfinis (Normal, Pic de demande, Défense incendie) |
@@ -155,13 +155,13 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| GET | `/dashboard/<project_id>` | Tableau de bord principal exécutif (KPIs, cartes, alertes) |
-| GET | `/project_dashboard/<project_id>` | Tableau de bord analytique approfondi |
+| GET | `/dashboard/<project_id>` | Redirection (302) vers `/simulation/<project_id>/resultats` : tableau de bord fusionné dans la page de résultats |
+| GET | `/project_dashboard/<project_id>` | Redirection (302) vers `/simulation/<project_id>/resultats` : tableau de bord avancé fusionné dans la page de résultats |
 | GET | `/report/<project_id>` | Rapport d'audit global unifié (synthèse multi-agents, aide à la décision) |
 | GET | `/report_files/<project_id>` | Inventaire des rapports textuels disponibles |
 | GET | `/report/<project_id>/rapports/<path:filename>` | Visualisation en ligne d'un rapport textuel |
 | GET | `/project/<project_id>/decision_audit_export` | Export du journal d'audit décisionnel |
-| POST | `/project/<project_id>/feedback` | Collecte des observations et validations terrain |
+| POST | `/project/<project_id>/feedback` | Collecte des observations et validations terrain (JSON : `action`, `observed_result`, `effectiveness`, `operator`, `notes`) ; appelé par le formulaire de retour terrain de la page de résultats |
 
 ---
 
