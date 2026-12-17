@@ -1,91 +1,33 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if current_user.is_superadmin %}Mon compte super-administrateur — HydroPilot SaaS{% else %}Mon profil et organisation — HydroPilot SaaS{% endif %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "layouts/admin.html" if current_user.is_superadmin else "layouts/app.html" %}
 
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark {% if current_user.is_authenticated and current_user.is_superadmin %}sticky-top shadow-sm{% else %}bg-primary sticky-top{% endif %}" {% if current_user.is_authenticated and current_user.is_superadmin %}style="background: linear-gradient(90deg, #090e17 0%, #0f172a 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08);"{% endif %}>
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.cockpit') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
-                <i class="fas fa-water me-2 text-info"></i>HydroPilot
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
-                    {% if current_user.is_authenticated %}
-                        {% if current_user.is_superadmin %}
-                            <!-- SuperAdmin : aucune option hors-profil -->
-                        {% else %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                            </li>
-                        {% endif %}
-                    {% endif %}
-                </ul>
-                {% include "_navbar_user.html" %}
-            </div>
+{% block title %}{% if current_user.is_superadmin %}Mon compte super-administrateur — HydroPilot SaaS{% else %}Mon profil et organisation — HydroPilot SaaS{% endif %}{% endblock %}
+
+{% block breadcrumb %}{% if current_user.is_superadmin %}<li class="breadcrumb-item">Console opérateur</li><li class="breadcrumb-item active" aria-current="page">Mon compte</li>{% else %}<li class="breadcrumb-item">Organisation</li><li class="breadcrumb-item active" aria-current="page">Profil et organisation</li>{% endif %}{% endblock %}
+
+{% block content %}
+    <header class="hp-page-header">
+        <div>
+            {% if current_user.is_superadmin %}
+                <h1 class="hp-page-header__title">Mon compte — Éditeur de la plateforme</h1>
+                <p class="hp-page-header__subtitle">Gestion de vos identifiants d'accès au back-office HydroPilot SaaS.</p>
+            {% else %}
+                <h1 class="hp-page-header__title">Mon profil et espace de travail</h1>
+                <p class="hp-page-header__subtitle">Modifiez vos informations personnelles et le nom de votre organisation.</p>
+            {% endif %}
         </div>
-    </nav>
-
-    <!-- Header -->
-    <header class="{% if current_user.is_superadmin %}bg-dark text-white py-4 mb-4 shadow-sm{% else %}bg-primary text-white py-4 mb-4 shadow-sm{% endif %}" {% if current_user.is_superadmin %}style="background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%) !important;"{% endif %}>
-        <div class="container">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    {% if current_user.is_superadmin %}
-                        <h1 class="h4 mb-1"><i class="fas fa-user-shield me-2 text-warning"></i>Mon compte — Éditeur de la plateforme</h1>
-                        <p class="mb-0 text-white-50 small">Gestion de vos identifiants d'accès au back-office HydroPilot SaaS.</p>
-                    {% else %}
-                        <h1 class="h4 mb-1"><i class="fas fa-user-cog me-2"></i>Mon profil et espace de travail</h1>
-                        <p class="mb-0 text-white-50 small">Modifiez vos informations personnelles et le nom de votre organisation.</p>
-                    {% endif %}
-                </div>
-                <div>
-                    {% if current_user.is_superadmin %}
-                        <a href="{{ url_for('admin.cockpit') }}" class="btn btn-outline-light btn-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Retour au cockpit
-                        </a>
-                    {% else %}
-                        <a href="/projects" class="btn btn-outline-light btn-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Retour aux projets
-                        </a>
-                    {% endif %}
-                </div>
-            </div>
+        <div class="hp-page-header__actions">
+            {% if current_user.is_superadmin %}
+                <a href="{{ url_for('admin.cockpit') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour au cockpit</a>
+            {% else %}
+                <a href="{{ url_for('projects.list_projects') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour aux projets</a>
+            {% endif %}
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="container mb-5">
+    <div>
         <div class="row justify-content-center">
             <div class="col-lg-8">
 
-                <!-- Flash messages -->
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
-                                <i class="fas fa-info-circle me-1"></i> {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
 
                 <form method="POST" action="{{ url_for('auth.profile_settings') }}">
                     
@@ -269,15 +211,5 @@
 
             </div>
         </div>
-    </main>
-
-    <!-- Footer compact -->
-    <footer class="bg-white border-top py-3 mt-auto text-center text-muted small">
-        <div class="container">
-            <span>&copy; 2026 HydroPilot SaaS — Conception scientifique : <strong>Dr Abdelhakim KELLOUCHE</strong></span>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    </div>
+{% endblock %}

@@ -400,3 +400,23 @@
     border-radius: var(--hp-radius-sm);
     background: var(--hp-bg-surface);
 }
+
+/* ---------- Zone de dépôt de fichier (import .inp, piloté par static/js/upload.js) ---------- */
+.upload-area {
+    border: 2px dashed var(--hp-border-strong);
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-bg-subtle);
+    cursor: pointer;
+    transition: border-color var(--hp-duration-fast) var(--hp-ease), background-color var(--hp-duration-fast) var(--hp-ease);
+}
+
+.upload-area:hover,
+.upload-area:focus-visible {
+    border-color: var(--hp-accent);
+    background: var(--hp-accent-subtle);
+}
+
+.upload-area.dragover {
+    border-color: var(--hp-ok-mark);
+    background: var(--hp-ok-bg);
+}
