@@ -1,9 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 
 {% block title %}Licence et facturation — HydroPilot SaaS{% endblock %}
 
+{% block breadcrumb %}<li class="breadcrumb-item">Organisation</li><li class="breadcrumb-item active" aria-current="page">Licence et facturation</li>{% endblock %}
+
 {% block content %}
-<div class="container py-4">
+<div class="hp-page">
     <!-- En-tête -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
         <div>

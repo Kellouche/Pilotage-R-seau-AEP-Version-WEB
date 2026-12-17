@@ -1,6 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/admin.html" %}
 
 {% block title %}Console éditeur — Bons de commande et licences B2B/B2G — HydroPilot{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item">Console opérateur</li><li class="breadcrumb-item active" aria-current="page">Licences</li>{% endblock %}
+
+{% block content_class %}hp-content--full{% endblock %}
 
 {% block content %}
 <style>
@@ -135,7 +139,7 @@
     }
 </style>
 
-<div class="container-fluid px-3 px-xl-4 py-4">
+<div class="hp-page">
     <!-- Hero Header Exécutif SuperAdmin -->
     <div class="admin-hero mb-4">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
