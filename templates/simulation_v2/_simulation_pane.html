@@ -30,7 +30,7 @@
             <i class="fas fa-ban fs-3 me-3 text-warning"></i>
             <div class="flex-grow-1">
                 <strong class="d-block mb-1 fs-6">Simulation arrêtée</strong>
-                <span id="simCancelledText">Les calculs ont été interrompus par l'utilisateur. Vous pouvez modifier vos paramètres dans l'onglet Configuration et relancer une simulation.</span>
+                <span id="simCancelledText">Les calculs ont été interrompus par l'utilisateur. Vous pouvez modifier vos paramètres dans l'onglet configuration et relancer une simulation.</span>
             </div>
             <button type="button" class="btn-close" onclick="document.getElementById('simCancelledAlert').style.display='none'" aria-label="Fermer"></button>
         </div>
@@ -39,19 +39,19 @@
     <div class="alert alert-warning">
         <i class="fas fa-info-circle me-2"></i>
         <strong>Aucune simulation en cours.</strong>
-        <br>Configurez et lancez une simulation depuis l'onglet <strong>Configuration</strong>.
+        <br>Configurez et lancez une simulation depuis l'onglet <strong>configuration</strong>.
     </div>
 
     <!-- Section Screening -->
     <div id="screeningResultsCard" class="card mt-4" style="display: none;">
         <div class="card-header bg-success text-white">
-            <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Résultats du Screening</h5>
+            <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Résultats du screening</h5>
         </div>
         <div class="card-body">
             <div id="scenarioRanking"></div>
             <div class="mt-3">
                 <button class="btn btn-success" id="continueWithBestBtn" onclick="continueWithBestScenario()">
-                    <i class="fas fa-play me-2"></i>Continuer avec le Scénario Critique
+                    <i class="fas fa-play me-2"></i>Continuer avec le scénario critique
                 </button>
                 <button class="btn btn-outline-secondary ms-2" onclick="selectCustomScenario()">
                     <i class="fas fa-hand-pointer me-2"></i>Choisir un Autre Scénario

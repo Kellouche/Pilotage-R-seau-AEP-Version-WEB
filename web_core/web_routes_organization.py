@@ -280,7 +280,7 @@ def submit_po_impl():
     notes = request.form.get("notes", "").strip()
 
     if not order_ref:
-        flash("Veuillez renseigner la référence officielle du bon de commande (ex: BC-2026-ADE-014).", "warning")
+        flash("Veuillez renseigner la référence officielle du bon de commande (ex: BC-2026-REGIE-014).", "warning")
         return redirect(url_for("organization.view_license"))
 
     # Traitement du fichier scanné (PDF, PNG, JPG)

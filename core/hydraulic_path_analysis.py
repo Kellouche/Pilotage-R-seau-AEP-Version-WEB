@@ -149,6 +149,7 @@ def analyze_critical_hydraulic_paths(
             'path_length_m': path_analysis['total_length_m'],
             'total_head_loss_m': path_analysis['total_head_loss_m'],
             'segments': path_analysis['segments'],
+            'other_critical_segments': path_analysis.get('other_critical_segments', []),
             'bottleneck_pipe': path_analysis['bottleneck_pipe'],
             'bottleneck_reason': path_analysis['bottleneck_reason'],
             'recommended_actions': path_analysis['recommended_actions'],
@@ -333,6 +334,12 @@ def _analyze_path_segments(
             'bottleneck_score': bottleneck_score,
         })
     
+    other_critical_segments = [
+        s for s in segments
+        if s.get('bottleneck_score', 0) > 5.0 and s.get('pipe_id') != bottleneck_pipe
+    ]
+    other_critical_segments.sort(key=lambda s: s.get('bottleneck_score', 0), reverse=True)
+
     # Génération des recommandations
     recommended_actions = _generate_recommendations(
         bottleneck_pipe=bottleneck_pipe,
@@ -345,6 +352,7 @@ def _analyze_path_segments(
         'total_length_m': total_length_m,
         'total_head_loss_m': total_head_loss_m,
         'segments': segments,
+        'other_critical_segments': other_critical_segments,
         'bottleneck_pipe': bottleneck_pipe,
         'bottleneck_reason': bottleneck_reason,
         'recommended_actions': recommended_actions,
@@ -505,12 +513,23 @@ def _generate_recommendations(
                 f"Surveiller la qualité de l'eau dans {bottleneck_pipe} (vitesse stagnation: {vel:.2f} m/s)"
             )
     
-    critical_segments = [s for s in segments if s['bottleneck_score'] > 5.0 and s['pipe_id'] != bottleneck_pipe]
+    critical_segments = [s for s in segments if s.get('bottleneck_score', 0) > 5.0 and s.get('pipe_id') != bottleneck_pipe]
     if critical_segments:
+        critical_segments.sort(key=lambda s: s.get('bottleneck_score', 0), reverse=True)
         recommendations.append(
-            f"Surveiller également {len(critical_segments)} autre(s) conduite(s) "
-            f"avec pertes de charge significatives"
+            f"Surveiller également {len(critical_segments)} autre(s) conduite(s) avec pertes de charge significatives :"
         )
+        for s in critical_segments:
+            dn_val = int(round(s.get('diameter_mm', 0)))
+            length_val = round(s.get('length_m', 0))
+            loss_val = s.get('head_loss_m', 0.0)
+            loss_km = s.get('head_loss_per_km', 0.0)
+            vel_val = s.get('velocity_m_s', 0.0)
+            score_val = s.get('bottleneck_score', 0.0)
+            recommendations.append(
+                f"  • Conduite {s['pipe_id']} (DN{dn_val}, L={length_val}m) : "
+                f"perte={loss_val:.2f}m ({loss_km:.1f} m/km), vitesse={vel_val:.2f} m/s [score={score_val:.1f}]"
+            )
     
     return recommendations
 
@@ -545,6 +564,9 @@ def format_critical_paths_summary(critical_paths: Dict[str, Any]) -> List[str]:
         if actions:
             lines.append("   Recommandations:")
             for action in actions:
-                lines.append(f"   - {action}")
+                if action.startswith("  •"):
+                    lines.append(f"   {action}")
+                else:
+                    lines.append(f"   - {action}")
     
     return lines

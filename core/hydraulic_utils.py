@@ -82,5 +82,12 @@ def format_critical_paths_summary(critical_paths: Dict[str, Any]) -> List[str]:
         lines.append(f"   Perte de charge totale: {data.get('total_head_loss_m', 0):.2f} m")
         lines.append(f"   Conduite limitante: {data.get('bottleneck_pipe', 'Aucun')}")
         if data.get('bottleneck_reason'): lines.append(f"   Raison: {data['bottleneck_reason']}")
-        for action in data.get('recommended_actions', []): lines.append(f"   - {action}")
+        actions = data.get('recommended_actions', [])
+        if actions:
+            lines.append("   Recommandations:")
+            for action in actions:
+                if str(action).startswith("  •"):
+                    lines.append(f"   {action}")
+                else:
+                    lines.append(f"   - {action}")
     return lines

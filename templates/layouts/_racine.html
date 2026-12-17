@@ -1,0 +1,26 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Racine HTML commune aux 4 gabarits (public, auth, app, admin) : métadonnées, design system,
+          scripts. Blocs : title, extra_css, body_class, body, extra_js.
+          Une page qui utilise le thème graphique commun définit {% set hp_charts = true %}.
+#}
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HydroPilot — Pilotage et analyse hydraulique AEP{% endblock %}</title>
+    {% include "partials/_hp_head_assets.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/layout.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="hp {% block body_class %}{% endblock %}">
+    {% block body %}{% endblock %}
+    {% include "partials/_modal_conception.html" %}
+    {% include "partials/_hp_scripts.html" %}
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

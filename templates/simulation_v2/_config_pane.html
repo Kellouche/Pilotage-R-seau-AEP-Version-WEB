@@ -1,9 +1,9 @@
-﻿                <!-- ONGLET CONFIGURATION -->
+                <!-- ONGLET CONFIGURATION -->
                 <div class="tab-pane fade show active" id="configPane" role="tabpanel" aria-labelledby="config-tab">
                     <div class="purple-header">
                         <div class="row">
                             <div class="col-md-4">
-                                <h5><i class="fas fa-chart-line"></i>Profil de Demande</h5>
+                                <h5><i class="fas fa-chart-line"></i>Profil de demande</h5>
                                 <select class="form-select" id="demandProfile" style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px 12px;">
                                     <option value="">Chargement...</option>
                                 </select>
@@ -17,7 +17,7 @@
                                 <div class="duration-info" id="scenarioDescription">Sélectionnez un scénario</div>
                             </div>
                             <div class="col-md-4">
-                                <h5><i class="fas fa-clock"></i>Durée Simulation</h5>
+                                <h5><i class="fas fa-clock"></i>Durée de simulation</h5>
                                 <select class="form-select" id="simDuration" style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px 12px;">
                                     <option value="24">24 heures</option>
                                     <option value="48">48 heures</option>
@@ -35,31 +35,31 @@
                                 <h6><i class="fas fa-wrench"></i>Paramètres principaux <i class="fa-solid fa-info-circle" title="Paramètres de base de la simulation"></i></h6>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">Mode Pompe</label>
+                                    <label class="form-label">Mode pompe</label>
                                     <select class="form-select" id="pumpMode">
-                                        <option value="Vitesse Variable">Vitesse Variable</option>
+                                        <option value="Vitesse Variable">Vitesse variable</option>
                                         <option value="On/Off">On/Off</option>
                                     </select>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pression Min (m)</label>
+                                        <label class="form-label">Pression min (m)</label>
                                         <input type="number" class="form-control" id="pressureMin" value="20" step="1">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pression Max (m)</label>
+                                        <label class="form-label">Pression max (m)</label>
                                         <input type="number" class="form-control" id="pressureMax" value="70" step="1">
                                     </div>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Vitesse Min (m/s)</label>
+                                        <label class="form-label">Vitesse min (m/s)</label>
                                         <input type="number" class="form-control" id="velocityMin" value="0.3" step="0.1">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Vitesse Max (m/s)</label>
+                                        <label class="form-label">Vitesse max (m/s)</label>
                                         <input type="number" class="form-control" id="velocityMax" value="2" step="0.1">
                                     </div>
                                 </div>
@@ -70,18 +70,18 @@
                                 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Consigne Départ</label>
+                                        <label class="form-label">Consigne de départ</label>
                                         <input type="number" class="form-control" id="startSetpoint" value="0.75" step="0.01">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Max Tours</label>
+                                        <label class="form-label">Max tours</label>
                                         <input type="number" class="form-control" id="maxIterations" value="5" step="1">
                                     </div>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pas de Temps</label>
+                                        <label class="form-label">Pas de temps</label>
                                         <select class="form-select" id="timeStep">
                                             <option value="1">1 heure</option>
                                             <option value="0.5">30 minutes</option>
@@ -89,7 +89,7 @@
                                         </select>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">État Initial</label>
+                                        <label class="form-label">État initial</label>
                                         <select class="form-select" id="initialState">
                                             <option value="Marche">Marche</option>
                                             <option value="Arrêt">Arrêt</option>
@@ -101,36 +101,36 @@
 
                         <div class="col-md-6">
                             <div class="param-section">
-                                <h6><i class="fas fa-percentage"></i>Seuils et Récurrences <i class="fa-solid fa-info-circle" title="Seuils de conformité et récurrence"></i></h6>
+                                <h6><i class="fas fa-percentage"></i>Seuils et récurrences <i class="fa-solid fa-info-circle" title="Seuils de conformité et récurrence"></i></h6>
                                 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil Récurrence Pression (%)</label>
+                                        <label class="form-label">Seuil de récurrence de pression (%)</label>
                                         <input type="number" class="form-control" id="thresholdPressure" value="30" step="1">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil Récurrence Énergie (%)</label>
+                                        <label class="form-label">Seuil de récurrence d'énergie (%)</label>
                                         <input type="number" class="form-control" id="thresholdEnergy" value="30" step="1">
                                     </div>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil Récurrence Vitesse (%)</label>
+                                        <label class="form-label">Seuil de récurrence de vitesse (%)</label>
                                         <input type="number" class="form-control" id="thresholdVelocity" value="30" step="1">
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil Non-Conformités (%)</label>
+                                        <label class="form-label">Seuil de non-conformités (%)</label>
                                         <input type="number" class="form-control" id="thresholdNonConformity" value="5" step="1">
                                     </div>
                                 </div>
                             </div>
 
                             <div class="param-section">
-                                <h6><i class="fas fa-cog"></i>Options Avancées <i class="fa-solid fa-info-circle" title="Options supplémentaires"></i></h6>
+                                <h6><i class="fas fa-cog"></i>Options avancées <i class="fa-solid fa-info-circle" title="Options supplémentaires"></i></h6>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">Portée Comparatif</label>
+                                    <label class="form-label">Portée du comparatif</label>
                                     <select class="form-select" id="comparativeScope">
                                         <option value="all">Toutes les jonctions</option>
                                         <option value="critical">Jonctions critiques uniquement</option>
@@ -184,14 +184,14 @@
                             </div>
 
                             <div class="param-section mt-3">
-                                <h6><i class="fas fa-save"></i>Gestion Scénarios</h6>
+                                <h6><i class="fas fa-save"></i>Gestion des scénarios</h6>
                                 
                                 <div class="d-grid gap-2">
                                     <button type="button" class="btn btn-outline-primary btn-sm" onclick="saveScenario()">
-                                        <i class="fas fa-save me-2"></i>Enregistrer Scénario
+                                        <i class="fas fa-save me-2"></i>Enregistrer le scénario
                                     </button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="loadScenario()">
-                                        <i class="fas fa-folder-open me-2"></i>Charger Scénario
+                                        <i class="fas fa-folder-open me-2"></i>Charger un scénario
                                     </button>
                                 </div>
                             </div>
@@ -200,10 +200,10 @@
 
                     <div class="text-center mt-4">
                         <button type="button" class="btn btn-launch me-2" id="launchSimBtn" style="min-width: 200px;">
-                            <i class="fas fa-play me-2"></i>Lancer Simulation
+                            <i class="fas fa-play me-2"></i>Lancer la simulation
                         </button>
                         <button type="button" class="btn btn-launch" id="autoWorkflowBtn" onclick="runAutoWorkflow()" style="min-width: 200px;">
-                            <i class="fas fa-rocket me-2"></i>Lancer Simulation des 4 Scénarios
+                            <i class="fas fa-rocket me-2"></i>Lancer la simulation des 4 scénarios
                         </button>
                         <p class="text-muted mt-3 small">
                             <i class="fas fa-info-circle me-1"></i>La simulation des 4 scénarios teste Normal, Jour, Nuit et Pointe pour recommander le pire scénario.
@@ -230,7 +230,7 @@
                     <!-- SAISIE MANUELLE DES DONNÉES DAILY -->
                     <div class="card mt-4" id="manualDailySection">
                         <div class="card-header bg-secondary text-white">
-                            <h5 class="mb-0"><i class="fas fa-pen me-2"></i>Saisie Manuelle des Données Daily</h5>
+                            <h5 class="mb-0"><i class="fas fa-pen me-2"></i>Saisie manuelle des données journalières</h5>
                         </div>
                         <div class="card-body">
                             <div class="alert alert-light">
@@ -315,7 +315,7 @@
                     <!-- SECTION EXTRACTION DONNÉES (fusionnée en bas de Configuration) -->
                     <div class="card mt-4" id="extractionSection">
                         <div class="card-header bg-primary text-white">
-                            <h5 class="mb-0"><i class="fas fa-file-upload me-2"></i>Extraction de Données (Mode Décisionnel)</h5>
+                            <h5 class="mb-0"><i class="fas fa-file-upload me-2"></i>Extraction de données (mode décisionnel)</h5>
                         </div>
                         <div class="card-body">
                             <div class="alert alert-info">
@@ -324,7 +324,7 @@
                             </div>
 
                             <div id="missingDataInfo" class="alert alert-warning" style="display: none;">
-                                <h6><i class="fas fa-exclamation-triangle me-2"></i>Données Manquantes</h6>
+                                <h6><i class="fas fa-exclamation-triangle me-2"></i>Données manquantes</h6>
                                 <ul id="missingInputsList" class="mb-0"></ul>
                             </div>
 
@@ -336,35 +336,35 @@
                             </div>
                             
                             <button class="btn btn-primary" id="extractBtn" onclick="extractDocument()">
-                                <i class="fas fa-cogs me-2"></i>Extraire les Données
+                                <i class="fas fa-cogs me-2"></i>Extraire les données
                             </button>
                             
                             <button class="btn btn-success ms-2" id="applyExtractBtn" onclick="applyExtraction()" disabled>
-                                <i class="fas fa-check me-2"></i>Appliquer et Relancer Simulation
+                                <i class="fas fa-check me-2"></i>Appliquer et relancer la simulation
                             </button>
 
                             <div id="extractionResults" class="mt-4" style="display: none;">
-                                <h6 class="text-success"><i class="fas fa-check-circle me-2"></i>Résultats d'Extraction</h6>
+                                <h6 class="text-success"><i class="fas fa-check-circle me-2"></i>Résultats d'extraction</h6>
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <strong>Pressions Détectées:</strong>
+                                        <strong>Pressions détectées :</strong>
                                         <div id="pressureValues" class="alert alert-light"></div>
                                     </div>
                                     <div class="col-md-6">
-                                        <strong>Débits Détectés:</strong>
+                                        <strong>Débits détectés :</strong>
                                         <div id="flowValues" class="alert alert-light"></div>
                                     </div>
                                 </div>
                                 <div>
-                                    <strong>Seuils Recommandés:</strong>
+                                    <strong>Seuils recommandés :</strong>
                                     <div id="thresholds" class="alert alert-light"></div>
                                 </div>
                                 <div>
-                                    <strong>Qualité des Données Documentaires:</strong>
+                                    <strong>Qualité des données documentaires :</strong>
                                     <div id="documentQuality" class="alert alert-light"></div>
                                 </div>
                                 <div>
-                                    <strong>Entités Détectées:</strong>
+                                    <strong>Entités détectées :</strong>
                                     <div id="documentEntities" class="alert alert-light"></div>
                                 </div>
                                 <div>

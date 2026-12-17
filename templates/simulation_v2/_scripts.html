@@ -1,4 +1,3 @@
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const projectId = "{{ project_id }}";
         let simulationPolling = null;
@@ -252,10 +251,10 @@
                         <div class="d-flex align-items-start">
                             <div class="me-3 mt-1"><i class="fas fa-exclamation-triangle fs-3 text-danger"></i></div>
                             <div class="flex-grow-1">
-                                <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">${errData.quota_exceeded ? 'Quota Limite Atteint' : 'Erreur de Lancement'}</h6>
+                                <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">${errData.quota_exceeded ? 'Quota limite atteint' : 'Erreur de lancement'}</h6>
                                 <p class="mb-3 small text-secondary">${errMsg}</p>
                                 <div class="d-flex gap-2 justify-content-end align-items-center pt-2 border-top border-light">
-                                    <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3"><i class="fas fa-tags me-1"></i>Consulter les offres & tarifs</a>
+                                    <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3"><i class="fas fa-tags me-1"></i>Consulter les offres et tarifs</a>
                                     <button type="button" class="btn btn-sm btn-dark fw-bold px-3" onclick="this.closest('.alert').remove()"><i class="fas fa-times me-1"></i>Fermer</button>
                                 </div>
                             </div>
@@ -534,30 +533,30 @@
             
             let html = '<div class="row">';
             
-            // Colonne 1: Statut Global
+            // Colonne 1: Statut global
             html += '<div class="col-md-6 mb-4">';
             html += '<div class="card"><div class="card-body">';
-            html += '<h6 class="card-title"><i class="fas fa-info-circle me-2"></i>Statut Global</h6>';
+            html += '<h6 class="card-title"><i class="fas fa-info-circle me-2"></i>Statut global</h6>';
             html += '<table class="table table-sm">';
-            html += `<tr><td><strong>Verdict Global</strong></td><td><span class="badge bg-danger">${summary.overall_status || '-'}</span></td></tr>`;
-            html += `<tr><td><strong>Statut Pression</strong></td><td><span class="badge bg-danger">${summary.pressure_status || '-'}</span></td></tr>`;
-            html += `<tr><td><strong>Statut Vitesse</strong></td><td><span class="badge bg-danger">${summary.velocity_status || '-'}</span></td></tr>`;
-            html += `<tr><td><strong>Issues Critiques</strong></td><td>${summary.critical_issues || 0}</td></tr>`;
+            html += `<tr><td><strong>Verdict global</strong></td><td><span class="badge bg-danger">${summary.overall_status || '-'}</span></td></tr>`;
+            html += `<tr><td><strong>Statut pression</strong></td><td><span class="badge bg-danger">${summary.pressure_status || '-'}</span></td></tr>`;
+            html += `<tr><td><strong>Statut vitesse</strong></td><td><span class="badge bg-danger">${summary.velocity_status || '-'}</span></td></tr>`;
+            html += `<tr><td><strong>Problèmes critiques</strong></td><td>${summary.critical_issues || 0}</td></tr>`;
             html += `<tr><td><strong>Avertissements</strong></td><td>${summary.warnings || 0}</td></tr>`;
             html += '</table>';
             html += '</div></div>';
             html += '</div>';
             
-            // Colonne 2: Analyse Réseau
+            // Colonne 2: Analyse du réseau
             html += '<div class="col-md-6 mb-4">';
             html += '<div class="card"><div class="card-body">';
-            html += '<h6 class="card-title"><i class="fas fa-network-wired me-2"></i>Analyse Réseau</h6>';
+            html += '<h6 class="card-title"><i class="fas fa-network-wired me-2"></i>Analyse du réseau</h6>';
             html += '<table class="table table-sm">';
-            html += `<tr><td><strong>Nœuds Total</strong></td><td>${summary.nodes_total || 0}</td></tr>`;
-            html += `<tr><td><strong>Nœuds Non-Conformes</strong></td><td>${summary.nodes_non_conform || 0}</td></tr>`;
-            html += `<tr><td><strong>Nœuds Sous-Pression</strong></td><td>${summary.nodes_pressure_non_conform_total || 0}</td></tr>`;
-            html += `<tr><td><strong>Nœuds Sur-Pression</strong></td><td>${summary.nodes_over_pressure || 0}</td></tr>`;
-            html += `<tr><td><strong>Tronçons NC Vitesse</strong></td><td>${summary.links_non_conform || 0}</td></tr>`;
+            html += `<tr><td><strong>Nœuds au total</strong></td><td>${summary.nodes_total || 0}</td></tr>`;
+            html += `<tr><td><strong>Nœuds non conformes</strong></td><td>${summary.nodes_non_conform || 0}</td></tr>`;
+            html += `<tr><td><strong>Nœuds sous-pression</strong></td><td>${summary.nodes_pressure_non_conform_total || 0}</td></tr>`;
+            html += `<tr><td><strong>Nœuds sur-pression</strong></td><td>${summary.nodes_over_pressure || 0}</td></tr>`;
+            html += `<tr><td><strong>Tronçons NC vitesse</strong></td><td>${summary.links_non_conform || 0}</td></tr>`;
             html += '</table>';
             html += '</div></div>';
             html += '</div>';
@@ -569,25 +568,25 @@
             html += '<div class="card"><div class="card-body">';
             html += '<h6 class="card-title"><i class="fas fa-tachometer-alt me-2"></i>Pressions</h6>';
             html += '<table class="table table-sm">';
-            html += `<tr><td><strong>Pression Min</strong></td><td>${summary.pressure_min ? summary.pressure_min.toFixed(2) : '-'} m</td></tr>`;
-            html += `<tr><td><strong>Pression Max</strong></td><td>${summary.pressure_max ? summary.pressure_max.toFixed(2) : '-'} m</td></tr>`;
-            html += `<tr><td><strong>Nœud Critique</strong></td><td>${summary.worst_node || '-'}</td></tr>`;
-            html += `<tr><td><strong>Pression Critique</strong></td><td>${summary.worst_pressure ? summary.worst_pressure.toFixed(2) : '-'} m</td></tr>`;
-            html += `<tr><td><strong>% Sous Seuil</strong></td><td>${summary.worst_pressure_under_pct ? summary.worst_pressure_under_pct.toFixed(1) : '-'}%</td></tr>`;
+            html += `<tr><td><strong>Pression min</strong></td><td>${summary.pressure_min ? summary.pressure_min.toFixed(2) : '-'} m</td></tr>`;
+            html += `<tr><td><strong>Pression max</strong></td><td>${summary.pressure_max ? summary.pressure_max.toFixed(2) : '-'} m</td></tr>`;
+            html += `<tr><td><strong>Nœud critique</strong></td><td>${summary.worst_node || '-'}</td></tr>`;
+            html += `<tr><td><strong>Pression critique</strong></td><td>${summary.worst_pressure ? summary.worst_pressure.toFixed(2) : '-'} m</td></tr>`;
+            html += `<tr><td><strong>% sous seuil</strong></td><td>${summary.worst_pressure_under_pct ? summary.worst_pressure_under_pct.toFixed(1) : '-'}%</td></tr>`;
             html += '</table>';
             html += '</div></div>';
             html += '</div>';
             
-            // Colonne 4: Qualification Données
+            // Colonne 4: Qualification des données
             html += '<div class="col-md-6 mb-4">';
             html += '<div class="card"><div class="card-body">';
-            html += '<h6 class="card-title"><i class="fas fa-check-circle me-2"></i>Qualification Données</h6>';
+            html += '<h6 class="card-title"><i class="fas fa-check-circle me-2"></i>Qualification des données</h6>';
             html += '<table class="table table-sm">';
             html += `<tr><td><strong>Statut</strong></td><td><span class="badge bg-warning">${readinessGate.status || 'indicatif_uniquement'}</span></td></tr>`;
-            html += `<tr><td><strong>Mode Pompage</strong></td><td>${summary.pumping_mode || 'gravitaire'}</td></tr>`;
+            html += `<tr><td><strong>Mode de pompage</strong></td><td>${summary.pumping_mode || 'gravitaire'}</td></tr>`;
             
             if (readinessGate.missing_inputs && readinessGate.missing_inputs.length > 0) {
-                html += `<tr><td><strong>Données Manquantes</strong></td><td><ul class="mb-0">`;
+                html += `<tr><td><strong>Données manquantes</strong></td><td><ul class="mb-0">`;
                 readinessGate.missing_inputs.forEach(input => {
                     html += `<li><small>${escapeHtml(formatReadinessInputLabel(input))}</small></li>`;
                 });
@@ -1315,17 +1314,22 @@
                 html += '</div>';
                 
                 html += '<div class="alert alert-danger mb-3">';
-                html += `<h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>Conduite Limitante</h6>`;
+                html += `<h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>Conduite limitante</h6>`;
                 html += `<p class="mb-1"><strong>ID:</strong> <code>${bottleneckPipe}</code></p>`;
                 html += `<p class="mb-0"><strong>Raison:</strong> ${bottleneckReason}</p>`;
                 html += '</div>';
                 
                 if (recommendedActions.length > 0) {
                     html += '<div class="mb-3">';
-                    html += '<h6><i class="fas fa-tools me-2"></i>Recommandations d\'Actions</h6>';
+                    html += '<h6><i class="fas fa-tools me-2"></i>Recommandations d\'actions</h6>';
                     html += '<ul class="list-group list-group-flush">';
                     recommendedActions.forEach(action => {
-                        html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${action}</li>`;
+                        const isSubItem = action.startsWith('  •') || action.startsWith('•');
+                        if (isSubItem) {
+                            html += `<li class="list-group-item ps-4 text-muted small py-1"><i class="fas fa-exclamation-triangle text-warning me-2"></i>${action.replace(/^[\s•]+/, '')}</li>`;
+                        } else {
+                            html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${action}</li>`;
+                        }
                     });
                     html += '</ul>';
                     html += '</div>';
@@ -1336,12 +1340,12 @@
                     html += `<div class="accordion-item">`;
                     html += `<h2 class="accordion-header" id="heading${pathIndex}">`;
                     html += `<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse${pathIndex}">`;
-                    html += `<i class="fas fa-list me-2"></i>Détails des Segments (${segments.length})`;
+                    html += `<i class="fas fa-list me-2"></i>Détails des segments (${segments.length})`;
                     html += `</button></h2>`;
                     html += `<div id="collapse${pathIndex}" class="accordion-collapse collapse" data-bs-parent="#segments${pathIndex}">`;
                     html += `<div class="accordion-body p-0">`;
                     html += '<table class="table table-sm table-hover mb-0">';
-                    html += '<thead><tr><th>Conduite</th><th>DN (mm)</th><th>L (m)</th><th>Î”H (m)</th><th>m/km</th><th>Score</th></tr></thead><tbody>';
+                    html += '<thead><tr><th>Conduite</th><th>DN (mm)</th><th>L (m)</th><th>ΔH (m)</th><th>m/km</th><th>Score</th></tr></thead><tbody>';
                     
                     segments.forEach(seg => {
                         const pipeId = seg.pipe_id || '-';
@@ -1378,7 +1382,7 @@
             html += '</div>';
             
             html += '<div class="alert alert-info mt-3">';
-            html += '<h6><i class="fas fa-info-circle me-2"></i>Interprétation du Score de Goulot d\'Étranglement</h6>';
+            html += '<h6><i class="fas fa-info-circle me-2"></i>Interprétation du score de goulot d\'étranglement</h6>';
             html += '<ul class="mb-0">';
             html += '<li><strong>Score > 15</strong> : Conduite très limitante (priorité haute)</li>';
             html += '<li><strong>Score 10-15</strong> : Conduite limitante (priorité moyenne)</li>';
@@ -2536,7 +2540,7 @@
             const workflow = data.workflow_auto || {};
             const summary = workflow.screening_summary || [];
             
-            let html = '<h6>Classement des Scénarios (du plus défavorable au plus favorable):</h6>';
+            let html = '<h6>Classement des scénarios (du plus défavorable au plus favorable) :</h6>';
             html += '<div class="list-group">';
             
             summary.forEach((item, idx) => {

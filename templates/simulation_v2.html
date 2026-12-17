@@ -1,12 +1,21 @@
-﻿<!DOCTYPE html>
-<html lang="fr">
-<head>
-    {% include "simulation_v2/_head.html" %}
-</head>
-<body>
-    {% include "simulation_v2/_navbar.html" %}
-    {% include "simulation_v2/_content.html" %}
-    {% include "simulation_v2/_modals.html" %}
-    {% include "simulation_v2/_scripts.html" %}
-</body>
-</html>
+{% extends "layouts/app.html" %}
+
+{% block title %}Simulation HydroPilot{% endblock %}
+
+{% block extra_css %}
+    <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
+{% include "simulation_v2/_head.html" %}
+{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Atelier de simulation</li>{% endblock %}
+
+{% block content_class %}hp-content--full{% endblock %}
+
+{% block content %}
+{% include "simulation_v2/_content.html" %}
+{% include "simulation_v2/_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% include "simulation_v2/_scripts.html" %}
+{% endblock %}

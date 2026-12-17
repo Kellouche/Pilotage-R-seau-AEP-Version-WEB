@@ -1,0 +1,52 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Questions fréquentes de la vitrine, partagées par l'accueil et la page des tarifs.
+#}
+<div class="hp-faq">
+    <div class="accordion" id="faqVitrine">
+        <div class="accordion-item">
+            <h3 class="accordion-header" id="faqTitre1">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faqReponse1" aria-expanded="true" aria-controls="faqReponse1">
+                    Quels formats de fichiers réseau sont acceptés ?
+                </button>
+            </h3>
+            <div id="faqReponse1" class="accordion-collapse collapse show" aria-labelledby="faqTitre1" data-bs-parent="#faqVitrine">
+                <div class="accordion-body">
+                    HydroPilot lit directement les fichiers de modélisation hydraulique standard EPANET (<code>.inp</code>).
+                    Exportez votre réseau depuis EPANET, WaterGEMS ou QGIS, puis importez-le sans conversion manuelle.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h3 class="accordion-header" id="faqTitre2">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqReponse2" aria-expanded="false" aria-controls="faqReponse2">
+                    Nos données de réseau sont-elles séparées de celles des autres organisations ?
+                </button>
+            </h3>
+            <div id="faqReponse2" class="accordion-collapse collapse" aria-labelledby="faqTitre2" data-bs-parent="#faqVitrine">
+                <div class="accordion-body">
+                    Oui. Chaque organisation dispose de son propre périmètre : chaque requête est filtrée par organisation,
+                    et une ressource qui ne vous appartient pas répond comme si elle n'existait pas.
+                    Aucun projet, consigne ou résultat n'est visible d'une autre organisation.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h3 class="accordion-header" id="faqTitre3">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqReponse3" aria-expanded="false" aria-controls="faqReponse3">
+                    Comment fonctionne le paiement par bon de commande pour les régies ?
+                </button>
+            </h3>
+            <div id="faqReponse3" class="accordion-collapse collapse" aria-labelledby="faqTitre3" data-bs-parent="#faqVitrine">
+                <div class="accordion-body">
+                    Une facture proforma est émise pour l'entreprise de gestion des eaux ou la régie communale.
+                    À réception du bon de commande, la licence est transmise ; le règlement suit ensuite les délais
+                    administratifs réglementaires.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

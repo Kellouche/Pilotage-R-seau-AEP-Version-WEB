@@ -567,12 +567,12 @@
             <!-- Tab Content: Paramètres -->
             <div class="tab-content" id="tab-params">
                 <div class="config-content" id="configContent">
-                    <!-- Section: Profil & Scénario -->
+                    <!-- Section: Profil et scénario -->
                     <div class="section-card" data-category="hydraulic">
                         <div class="section-header" onclick="toggleSection(this)">
                             <div class="section-title">
                                 <i class="fas fa-route"></i>
-                                Profil & Scénario
+                                Profil et scénario
                                 <span class="section-badge badge-hydraulic">Hydraulique</span>
                             </div>
                             <i class="fas fa-chevron-down section-toggle"></i>
@@ -581,7 +581,7 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-chart-line"></i> Profil de Demande
+                                        <i class="fas fa-chart-line"></i> Profil de demande
                                         <i class="fas fa-info-circle info-icon"
                                             title="Sélectionne le profil hydraulique prédéfini"></i>
                                     </label>
@@ -638,7 +638,7 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-clock"></i> Durée de Simulation
+                                        <i class="fas fa-clock"></i> Durée de simulation
                                         <i class="fas fa-info-circle info-icon" title="Durée totale de simulation"></i>
                                     </label>
                                     <select class="form-select" id="simDuration">
@@ -726,7 +726,7 @@
                         <div class="section-header" onclick="toggleSection(this)">
                             <div class="section-title">
                                 <i class="fas fa-sliders-h"></i>
-                                Contrôle de Simulation
+                                Contrôle de simulation
                                 <span class="section-badge badge-simulation">Simulation</span>
                             </div>
                             <i class="fas fa-chevron-down section-toggle"></i>
@@ -735,16 +735,16 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-fan"></i> Mode Pompe
+                                        <i class="fas fa-fan"></i> Mode de pompe
                                     </label>
                                     <select class="form-select" id="pumpMode">
-                                        <option value="Vitesse Variable">Vitesse Variable</option>
+                                        <option value="Vitesse Variable">Vitesse variable</option>
                                         <option value="On/Off">On/Off</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-tachometer-alt"></i> Consigne Départ
+                                        <i class="fas fa-tachometer-alt"></i> Consigne de départ
                                     </label>
                                     <input type="number" class="form-control" id="startSetpoint" value="0.75"
                                         step="0.01" min="0" max="1">
@@ -753,14 +753,14 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-redo"></i> Max Itérations
+                                        <i class="fas fa-redo"></i> Nombre max d'itérations
                                     </label>
                                     <input type="number" class="form-control" id="maxIterations" value="5" step="1"
                                         min="1">
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-clock"></i> Pas de Temps
+                                        <i class="fas fa-clock"></i> Pas de temps
                                     </label>
                                     <select class="form-select" id="timeStep">
                                         <option value="1">1 heure</option>
@@ -777,7 +777,7 @@
                         <div class="section-header" onclick="toggleSection(this)">
                             <div class="section-title">
                                 <i class="fas fa-percentage"></i>
-                                Seuils d'Analyse
+                                Seuils d'analyse
                                 <span class="section-badge badge-analysis">Analyse</span>
                             </div>
                             <i class="fas fa-chevron-down section-toggle"></i>
@@ -786,7 +786,7 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-exclamation-triangle"></i> Seuil Non-Conformité
+                                        <i class="fas fa-exclamation-triangle"></i> Seuil de non-conformité
                                     </label>
                                     <div class="input-group-custom">
                                         <input type="number" class="form-control" id="thresholdNonConformity" value="5"
@@ -796,7 +796,7 @@
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-bolt"></i> Seuil Énergie
+                                        <i class="fas fa-bolt"></i> Seuil d'énergie
                                     </label>
                                     <div class="input-group-custom">
                                         <input type="number" class="form-control" id="thresholdEnergy" value="30"
@@ -808,7 +808,7 @@
                             <div class="row">
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-bolt"></i> Seuil Récurrence Pression
+                                        <i class="fas fa-bolt"></i> Seuil de récurrence de pression
                                     </label>
                                     <div class="input-group-custom">
                                         <input type="number" class="form-control" id="thresholdPressure" value="30"
@@ -818,7 +818,7 @@
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">
-                                        <i class="fas fa-bolt"></i> Seuil Récurrence Vitesse
+                                        <i class="fas fa-bolt"></i> Seuil de récurrence de vitesse
                                     </label>
                                     <div class="input-group-custom">
                                         <input type="number" class="form-control" id="thresholdVelocity" value="30"

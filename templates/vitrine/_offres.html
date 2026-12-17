@@ -1,0 +1,93 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Grille des trois offres en DA, source unique partagée par l'accueil et la page des tarifs.
+          Montants : docs/15_PLANS_TARIFAIRES.md ; limites : core/quotas.py (PLAN_PROFILES).
+          Visiteur : inscription avec la formule choisie ; membre connecté : devis depuis la licence.
+#}
+{% set connecte = current_user.is_authenticated %}
+<div class="row g-4 justify-content-center align-items-stretch">
+    <div class="col-lg-4 col-md-6">
+        <article class="hp-offre">
+            <div class="hp-offre__cible">Éducation et recherche</div>
+            <h3 class="hp-offre__nom">Académique</h3>
+            <p class="hp-offre__public">Étudiants, doctorants, universités et laboratoires de recherche hydraulique.</p>
+            <div class="hp-offre__prix">
+                <span class="hp-offre__montant">0</span>
+                <span class="hp-offre__devise">DA</span>
+                <span class="hp-offre__periode">/ gratuit permanent</span>
+            </div>
+            <div class="hp-offre__note">Accès sans engagement sur email universitaire</div>
+            <ul class="hp-offre__liste">
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Moteur de calcul EPANET complet</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Export des séries temporelles brutes (CSV, Excel)</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Réseaux jusqu'à 150 nœuds, 3 projets</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Diagnostic de pression théorique</span></li>
+                <li class="hp-offre__exclu"><i class="fas fa-info-circle" aria-hidden="true"></i><span>Filigrane pédagogique imposé sur les rapports</span></li>
+                <li class="hp-offre__exclu"><i class="fas fa-minus" aria-hidden="true"></i><span>Chemins critiques non inclus</span></li>
+                <li class="hp-offre__exclu"><i class="fas fa-minus" aria-hidden="true"></i><span>Optimisation énergétique non incluse</span></li>
+            </ul>
+            {% if connecte %}
+            <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-secondary w-100">Demander un devis</a>
+            {% else %}
+            <a href="{{ url_for('auth.register', plan='education') }}" class="btn btn-outline-secondary w-100">Choisir l'offre académique</a>
+            {% endif %}
+        </article>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <article class="hp-offre hp-offre--mise-en-avant">
+            <div class="hp-offre__ruban">Recommandé aux bureaux d'études</div>
+            <div class="hp-offre__cible">Ingénierie</div>
+            <h3 class="hp-offre__nom">Bureau d'études (BET)</h3>
+            <p class="hp-offre__public">Cabinets d'ingénierie-conseil, concepteurs et bureaux d'études AEP.</p>
+            <div class="hp-offre__prix">
+                <span class="hp-offre__montant">35 000</span>
+                <span class="hp-offre__devise">DA</span>
+                <span class="hp-offre__periode">/ mois</span>
+            </div>
+            <div class="hp-offre__note">ou 350 000 DA / an (2 mois offerts)</div>
+            <ul class="hp-offre__liste">
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Rapports d'ingénierie sans filigrane, au logo du bureau d'études</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Chemins critiques et conduites limitantes</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Prescriptions de renforcement et redimensionnement normalisé (DN)</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Réseaux jusqu'à 1 500 nœuds, 25 projets</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Jusqu'à 5 collaborateurs</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>3 simulations en parallèle</span></li>
+                <li class="hp-offre__exclu"><i class="fas fa-minus" aria-hidden="true"></i><span>Optimisation énergétique réservée aux exploitants</span></li>
+            </ul>
+            {% if connecte %}
+            <a href="{{ url_for('organization.view_license') }}" class="btn btn-primary w-100">Demander un devis</a>
+            {% else %}
+            <a href="{{ url_for('auth.register', plan='bet') }}" class="btn btn-primary w-100">Choisir l'offre bureau d'études</a>
+            {% endif %}
+        </article>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <article class="hp-offre">
+            <div class="hp-offre__cible">Exploitation</div>
+            <h3 class="hp-offre__nom">Régies et exploitants AEP</h3>
+            <p class="hp-offre__public">Entreprises de gestion des eaux et régies communales.</p>
+            <div class="hp-offre__prix">
+                <span class="hp-offre__montant hp-offre__montant--texte">Sur consultation</span>
+            </div>
+            <div class="hp-offre__note">Convention annuelle ou bon de commande public, selon le périmètre du réseau</div>
+            <ul class="hp-offre__liste">
+                <li class="hp-offre__exclusif"><i class="fas fa-star" aria-hidden="true"></i><span>Exclusif : optimisation énergétique du pompage (heures de pointe, pleines et creuses)</span></li>
+                <li class="hp-offre__exclusif"><i class="fas fa-star" aria-hidden="true"></i><span>Exclusif : comparaison de variantes de renforcement</span></li>
+                <li class="hp-offre__exclusif"><i class="fas fa-star" aria-hidden="true"></i><span>Exclusif : intelligence décisionnelle multi-agents (consensus pression et énergie)</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Audits d'exploitation et rapports de synthèse pour décideurs</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Nœuds, projets et comptes collaborateurs sans limite</span></li>
+                <li><i class="fas fa-check" aria-hidden="true"></i><span>Accompagnement, formation sur site et calage de modèle</span></li>
+            </ul>
+            {% if connecte %}
+            <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-secondary w-100">Demander un devis</a>
+            {% else %}
+            <a href="{{ url_for('auth.register', plan='exploitation') }}" class="btn btn-outline-secondary w-100">Demander une convention régie</a>
+            {% endif %}
+        </article>
+    </div>
+</div>

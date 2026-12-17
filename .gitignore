@@ -19,3 +19,6 @@ projects/model_TEST/
 .playwright-mcp/
 .uv_cache/
 .uv_python/
+
+# Comptes de test locaux (refonte UI) — jamais versionnés
+config/comptes_test_local.json

@@ -164,6 +164,7 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
                 "current_features": get_organization_features(org) if not is_super else {},
                 "can_manage_collaborators": can_access_collaborators(role, plan_name) if not is_super else False,
                 "trial_status": t_status,
+                "app_env": app.config.get("ENVIRONMENT", "development"),
             }
         except Exception:
             return {
@@ -172,6 +173,7 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
                 "current_features": get_organization_features(None),
                 "can_manage_collaborators": False,
                 "trial_status": {"is_trial": False, "days_remaining": 0, "is_expired": False, "total_days": 14},
+                "app_env": app.config.get("ENVIRONMENT", "development"),
             }
 
     login_manager.init_app(app)

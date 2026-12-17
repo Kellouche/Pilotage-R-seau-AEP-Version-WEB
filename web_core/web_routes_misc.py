@@ -4,7 +4,8 @@ Routes Flask génériques et redirections legacy (Blueprint).
 """
 
 from datetime import datetime, timezone
-from flask import Blueprint, jsonify, redirect, render_template, url_for
+
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, url_for
 from flask_login import current_user
 from sqlalchemy import text
 
@@ -58,6 +59,14 @@ def ready():
 @bp_misc.route('/favicon.ico')
 def favicon():
     return '', 204
+
+
+@bp_misc.route('/design')
+def design_system():
+    """Référentiel visuel du design system (développement et test uniquement ; 404 ailleurs)."""
+    if current_app.config.get('ENVIRONMENT') not in ('development', 'testing'):
+        abort(404)
+    return render_template('design/styleguide.html')
 
 
 @bp_misc.route('/')

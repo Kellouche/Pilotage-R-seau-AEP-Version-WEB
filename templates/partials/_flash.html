@@ -1,0 +1,21 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Messages flash unifiés (catégories success, info, warning, danger/error).
+#}
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="hp-flash" role="status">
+        {% for category, message in messages %}
+            {% set cat = 'danger' if category in ['error', 'danger'] else (category if category in ['success', 'info', 'warning'] else 'info') %}
+            <div class="alert alert-{{ cat }} alert-dismissible fade show d-flex gap-2" role="alert">
+                <i class="fas {% if cat == 'success' %}fa-circle-check{% elif cat == 'warning' %}fa-triangle-exclamation{% elif cat == 'danger' %}fa-circle-xmark{% else %}fa-circle-info{% endif %} mt-1" aria-hidden="true"></i>
+                <div>{{ message }}</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}

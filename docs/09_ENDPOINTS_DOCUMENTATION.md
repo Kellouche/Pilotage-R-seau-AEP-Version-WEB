@@ -194,7 +194,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 
 ---
 
-## 12. Unités de Mesure & Système (14 routes)
+## 12. Unités de Mesure & Système (15 routes)
 *Modules : `web_core/web_routes_units.py` (`bp_units`) et `web_core/web_routes_misc.py` (`bp_misc`)*
 
 | Méthode | Endpoint | Description |
@@ -206,6 +206,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | GET | `/health` | Healthcheck applicatif pour Docker / Kubernetes / reverse proxy |
 | GET | `/ready` | Endpoint de préparation vérifiant la connexion base de données et stockage |
 | GET | `/favicon.ico` | Favicon officiel |
+| GET | `/design` | Référentiel visuel du design system (environnements `development` et `testing` uniquement ; 404 ailleurs) |
 | *Routes legacy redirigées* | `/desktop_dashboard`, `/run_desktop_analysis`, etc. | Redirections transparentes ou codes 410 pour compatibilité |
 
 ---
@@ -213,7 +214,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 ## Synthèse Statistique Globale
 
 ```
-Total des endpoints enregistrés : 104
+Total des endpoints enregistrés : 105
 ├── Administration SaaS & Plateforme (SuperAdmin) :  9 routes
 ├── Organisation, Collaborateurs & Facturation B2B : 8 routes
 ├── Authentification, Sessions & Profil :          10 routes
@@ -225,5 +226,5 @@ Total des endpoints enregistrés : 104
 ├── Rapports d'Audit & Tableaux de Bord :           7 routes
 ├── Exports Haute Résolution & CSV :                4 routes
 ├── Gestion des Sorties & Visualisation :          10 routes
-├── Unités, Accueil, Tarifs & Système :            22 routes (dont 6 alias/legacy)
+├── Unités, Accueil, Tarifs & Système :            23 routes (dont 6 alias/legacy)
 ```

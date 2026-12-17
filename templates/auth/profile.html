@@ -1,91 +1,33 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if current_user.is_superadmin %}Mon Compte SuperAdmin — HydroPilot SaaS{% else %}Mon Profil & Organisation — HydroPilot SaaS{% endif %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends "layouts/admin.html" if current_user.is_superadmin else "layouts/app.html" %}
 
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark {% if current_user.is_authenticated and current_user.is_superadmin %}sticky-top shadow-sm{% else %}bg-primary sticky-top{% endif %}" {% if current_user.is_authenticated and current_user.is_superadmin %}style="background: linear-gradient(90deg, #090e17 0%, #0f172a 100%) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08);"{% endif %}>
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('admin.cockpit') if current_user.is_authenticated and current_user.is_superadmin else '/' }}">
-                <i class="fas fa-water me-2 text-info"></i>HydroPilot
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
-                    {% if current_user.is_authenticated %}
-                        {% if current_user.is_superadmin %}
-                            <!-- SuperAdmin : aucune option hors-profil -->
-                        {% else %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="/projects"><i class="fas fa-folder me-1"></i> Projets</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-invoice me-1"></i> Facturation</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="/simulation"><i class="fas fa-cogs me-1"></i> Simulation</a>
-                            </li>
-                        {% endif %}
-                    {% endif %}
-                </ul>
-                {% include "_navbar_user.html" %}
-            </div>
+{% block title %}{% if current_user.is_superadmin %}Mon compte super-administrateur — HydroPilot SaaS{% else %}Mon profil et organisation — HydroPilot SaaS{% endif %}{% endblock %}
+
+{% block breadcrumb %}{% if current_user.is_superadmin %}<li class="breadcrumb-item">Console opérateur</li><li class="breadcrumb-item active" aria-current="page">Mon compte</li>{% else %}<li class="breadcrumb-item">Organisation</li><li class="breadcrumb-item active" aria-current="page">Profil et organisation</li>{% endif %}{% endblock %}
+
+{% block content %}
+    <header class="hp-page-header">
+        <div>
+            {% if current_user.is_superadmin %}
+                <h1 class="hp-page-header__title">Mon compte — Éditeur de la plateforme</h1>
+                <p class="hp-page-header__subtitle">Gestion de vos identifiants d'accès au back-office HydroPilot SaaS.</p>
+            {% else %}
+                <h1 class="hp-page-header__title">Mon profil et espace de travail</h1>
+                <p class="hp-page-header__subtitle">Modifiez vos informations personnelles et le nom de votre organisation.</p>
+            {% endif %}
         </div>
-    </nav>
-
-    <!-- Header -->
-    <header class="{% if current_user.is_superadmin %}bg-dark text-white py-4 mb-4 shadow-sm{% else %}bg-primary text-white py-4 mb-4 shadow-sm{% endif %}" {% if current_user.is_superadmin %}style="background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%) !important;"{% endif %}>
-        <div class="container">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    {% if current_user.is_superadmin %}
-                        <h1 class="h4 mb-1"><i class="fas fa-user-shield me-2 text-warning"></i>Mon Compte — Éditeur Plateforme</h1>
-                        <p class="mb-0 text-white-50 small">Gestion de vos identifiants d'accès au Back-Office HydroPilot SaaS.</p>
-                    {% else %}
-                        <h1 class="h4 mb-1"><i class="fas fa-user-cog me-2"></i>Mon Profil & Espace de Travail</h1>
-                        <p class="mb-0 text-white-50 small">Modifiez vos informations personnelles et le nom de votre organisation.</p>
-                    {% endif %}
-                </div>
-                <div>
-                    {% if current_user.is_superadmin %}
-                        <a href="{{ url_for('admin.cockpit') }}" class="btn btn-outline-light btn-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Retour au Cockpit
-                        </a>
-                    {% else %}
-                        <a href="/projects" class="btn btn-outline-light btn-sm">
-                            <i class="fas fa-arrow-left me-1"></i> Retour aux projets
-                        </a>
-                    {% endif %}
-                </div>
-            </div>
+        <div class="hp-page-header__actions">
+            {% if current_user.is_superadmin %}
+                <a href="{{ url_for('admin.cockpit') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour au cockpit</a>
+            {% else %}
+                <a href="{{ url_for('projects.list_projects') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour aux projets</a>
+            {% endif %}
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="container mb-5">
+    <div>
         <div class="row justify-content-center">
             <div class="col-lg-8">
 
-                <!-- Flash messages -->
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
-                                <i class="fas fa-info-circle me-1"></i> {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
 
                 <form method="POST" action="{{ url_for('auth.profile_settings') }}">
                     
@@ -94,7 +36,7 @@
                         <div class="card shadow-sm border-0 mb-4 rounded-3">
                             <div class="card-header bg-white py-3 border-bottom">
                                 <h5 class="card-title mb-0 fw-bold text-dark">
-                                    <i class="fas fa-building text-primary me-2"></i>Espace de Travail / Organisation
+                                    <i class="fas fa-building text-primary me-2"></i>Espace de travail et organisation
                                 </h5>
                             </div>
                             <div class="card-body p-4">
@@ -111,7 +53,7 @@
                                     <div>
                                         <small class="text-muted d-block">Formule actuelle</small>
                                         {% if trial_status and trial_status.is_trial %}
-                                            <span class="badge bg-info text-dark me-2">Version Démo</span>
+                                            <span class="badge bg-info text-dark me-2">Version démo</span>
                                             <span class="small fw-semibold text-secondary">
                                                 {% if trial_status.is_expired %}
                                                     <span class="text-danger"><i class="fas fa-clock me-1"></i>Expirée (14 jours écoulés)</span>
@@ -120,13 +62,13 @@
                                                 {% endif %}
                                             </span>
                                         {% elif org.billing_plan in ['bet', 'pro'] %}
-                                            <span class="badge bg-primary me-2">Bureau d'Études (BET)</span>
+                                            <span class="badge bg-primary me-2">Bureau d'études (BET)</span>
                                             <span class="small text-muted">Jusqu'à 1 500 nœuds, 5 collaborateurs, rapports DRE certifiés</span>
                                         {% elif org.billing_plan in ['exploitation', 'entreprise'] %}
-                                            <span class="badge bg-success me-2">Régies & Exploitation AEP</span>
-                                            <span class="small text-muted">Réseau illimité, sectorisation & optimisation énergétique</span>
+                                            <span class="badge bg-success me-2">Exploitation et régies communales</span>
+                                            <span class="small text-muted">Réseau illimité, sectorisation et optimisation énergétique</span>
                                         {% else %}
-                                            <span class="badge bg-secondary me-2">Académique & Recherche</span>
+                                            <span class="badge bg-secondary me-2">Académique et recherche</span>
                                             <span class="small text-muted">Usage universitaire et recherche (rapports filigranés)</span>
                                         {% endif %}
                                     </div>
@@ -143,26 +85,26 @@
                         <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
                             <h5 class="card-title mb-0 fw-bold text-dark">
                                 {% if current_user.is_superadmin %}
-                                    <i class="fas fa-shield-alt text-warning me-2"></i>Identifiants Super-Administrateur Plateforme
+                                    <i class="fas fa-shield-alt text-warning me-2"></i>Identifiants super-administrateur plateforme
                                 {% else %}
-                                    <i class="fas fa-user-circle text-primary me-2"></i>Profil Personnel
+                                    <i class="fas fa-user-circle text-primary me-2"></i>Profil personnel
                                 {% endif %}
                             </h5>
                             {% if current_user.is_superadmin %}
                                 <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 small">
-                                    <i class="fas fa-crown me-1"></i> Accès Total Éditeur
+                                    <i class="fas fa-crown me-1"></i> Accès total éditeur
                                 </span>
                             {% endif %}
                         </div>
                         <div class="card-body p-4">
                             <div class="mb-3">
-                                <label for="full_name" class="form-label fw-bold">Nom et Prénom</label>
+                                <label for="full_name" class="form-label fw-bold">Nom et prénom</label>
                                 <input type="text" class="form-control" id="full_name" name="full_name"
                                        value="{{ user.full_name or '' }}" placeholder="Ex: Dr Abdelhakim Kellouche" required>
                             </div>
 
                             <div class="mb-3">
-                                <label for="email" class="form-label fw-bold">Adresse Email de connexion</label>
+                                <label for="email" class="form-label fw-bold">Adresse email de connexion</label>
                                 <input type="email" class="form-control" id="email" name="email"
                                        value="{{ user.email }}" required>
                             </div>
@@ -173,7 +115,7 @@
                     <div class="card shadow-sm border-0 mb-4 rounded-3">
                         <div class="card-header bg-white py-3 border-bottom">
                             <h5 class="card-title mb-0 fw-bold text-dark">
-                                <i class="fas fa-key text-primary me-2"></i>Sécurité & Mot de Passe <span class="text-muted fw-normal small">(Laisser vide si inchangé)</span>
+                                <i class="fas fa-key text-primary me-2"></i>Sécurité et mot de passe <span class="text-muted fw-normal small">(Laisser vide si inchangé)</span>
                             </h5>
                         </div>
                         <div class="card-body p-4">
@@ -212,7 +154,7 @@
                     <div class="card border-danger shadow-sm rounded-3">
                         <div class="card-header bg-danger bg-opacity-10 py-3 border-danger">
                             <h5 class="card-title mb-0 fw-bold text-danger">
-                                <i class="fas fa-exclamation-triangle me-2"></i>Zone de Danger — Clôture du compte & Désinscription
+                                <i class="fas fa-exclamation-triangle me-2"></i>Zone de danger — Clôture du compte et désinscription
                             </h5>
                         </div>
                         <div class="card-body p-4">
@@ -222,7 +164,7 @@
                             </p>
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
-                                    <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Conformité RGPD & Sécurité des données</small>
+                                    <small class="text-muted d-block"><i class="fas fa-lock me-1"></i>Conformité RGPD et sécurité des données</small>
                                 </div>
                                 <button type="button" class="btn btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
                                     <i class="fas fa-trash-alt me-1"></i> Clôturer mon compte définitivement
@@ -269,15 +211,5 @@
 
             </div>
         </div>
-    </main>
-
-    <!-- Footer compact -->
-    <footer class="bg-white border-top py-3 mt-auto text-center text-muted small">
-        <div class="container">
-            <span>&copy; 2026 HydroPilot SaaS — Conception scientifique : <strong>Dr Abdelhakim KELLOUCHE</strong></span>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    </div>
+{% endblock %}

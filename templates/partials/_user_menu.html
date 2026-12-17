@@ -1,0 +1,39 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Menu utilisateur de la barre haute (application et console opérateur).
+#}
+{% set nom_affiche = current_user.full_name or current_user.email %}
+<div class="dropdown">
+    <button class="btn btn-ghost btn-sm hp-user-btn" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu utilisateur">
+        <span class="hp-avatar" aria-hidden="true">{{ (nom_affiche or '?')[:1]|upper }}</span>
+        <span class="hp-user-btn__name d-none d-md-inline">{{ nom_affiche }}</span>
+        <i class="fas fa-chevron-down hp-text-tertiary small" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+        <li><span class="dropdown-item-text hp-text-secondary small"><i class="fas fa-envelope me-2" aria-hidden="true"></i>{{ current_user.email }}</span></li>
+        {% if current_user.is_superadmin %}
+            <li><span class="dropdown-item-text small fw-semibold text-danger-emphasis"><i class="fas fa-user-shield me-2" aria-hidden="true"></i>Super-administrateur plateforme</span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ url_for('admin.cockpit') }}"><i class="fas fa-compass me-2" aria-hidden="true"></i>Cockpit commercial 360°</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.profile_settings') }}"><i class="fas fa-user-gear me-2" aria-hidden="true"></i>Mon compte super-administrateur</a></li>
+        {% else %}
+            {% if current_org %}
+                <li><span class="dropdown-item-text hp-text-secondary small"><i class="fas fa-id-badge me-2" aria-hidden="true"></i>{{ current_org.name }} ({% if current_role in ['super_admin', 'owner'] %}Directeur{% elif current_role == 'admin' %}Administrateur{% elif current_role == 'engineer' %}Ingénieur{% elif current_role == 'viewer' %}Observateur{% else %}{{ current_role }}{% endif %})</span></li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ url_for('projects.list_projects') }}"><i class="fas fa-folder me-2" aria-hidden="true"></i>Mes projets</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.profile_settings') }}"><i class="fas fa-user-gear me-2" aria-hidden="true"></i>Mon profil et organisation</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('organization.view_license') }}"><i class="fas fa-file-contract me-2" aria-hidden="true"></i>Licence et facturation</a></li>
+            {% if can_manage_collaborators %}
+                <li><a class="dropdown-item" href="{{ url_for('organization.list_collaborators') }}"><i class="fas fa-users me-2" aria-hidden="true"></i>Collaborateurs</a></li>
+            {% endif %}
+        {% endif %}
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal"><i class="fas fa-award me-2" aria-hidden="true"></i>Conception et paternité</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item text-danger-emphasis" href="{{ url_for('auth.logout') }}"><i class="fas fa-right-from-bracket me-2" aria-hidden="true"></i>Déconnexion</a></li>
+    </ul>
+</div>

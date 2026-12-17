@@ -1,40 +1,50 @@
-# Méthodologie de Calcul et de Lecture des Résultats - HydroPilot
+# Méthodologie de calcul et d'interprétation des résultats — HydroPilot
 
-## 1) Objectif du Document
+> [!IMPORTANT]
+> **Règle impérative de maintenance documentaire** : Ce document constitue la référence contractuelle et technique exhaustive de tous les calculs, algorithmes et modèles prédictifs d'HydroPilot. Il **doit obligatoirement être mis à jour à chaque modification ou évolution** apportée aux moteurs hydrauliques, aux fonctions de scoring, aux pipelines de simulation ou aux formats de restitution.
 
-Ce document explique, pour chaque résultat affiché dans l'application (rapport web, KPI, courbes, cartes, recommandations), **d'où il vient**, **comment il est calculé**, **s'il provient d'une mesure/simulation ou d'une formule**, et **comment l'interpréter opérationnellement**.
+## 1) Objectif du document
+
+Ce document détaille, pour chaque résultat produit par la plateforme HydroPilot (rapports web, indicateurs de performance clés KPI, courbes de dynamique hydraulique, cartographies, chemins critiques, recommandations d'ingénierie et journalisation textuelle) :
+- **Son origine physique et logique** (source de données, mesure terrain, résultat de résolution ou formulation dérivée),
+- **Sa formulation mathématique exacte** et ses pondérations d'ingénierie,
+- **Son interprétation opérationnelle** pour l'exploitant et le bureau d'études.
 
 Ce guide est destiné aux :
-- **Gestionnaires de réseaux AEP**
-- **Régies communales** et entreprises délégataires
+- **Gestionnaires de réseaux AEP** et directions techniques
+- **Régies communales** et entreprises de gestion des eaux
 - **Ingénieurs hydrauliciens** et techniciens d'exploitation
-- **Décideurs** responsables du service public de l'eau
+- **Bureaux d'études (BET)** et consultants en modélisation
+- **Chercheurs et étudiants** en génie hydraulique et urbain
 
-### Portée des Calculs
+### Portée des calculs et modules logiciels
 
-- `core/simulation_pipeline.py` - Pipeline de simulation principal
-- `core/performance_curves.py` - Génération des courbes de performance
-- `core/critical_crossing.py` - Analyse temporel-spatial
-- `core/decision_intelligence.py` - Intelligence décisionnelle multi-agents
-- `core/decision_readiness.py` - Évaluation de la fiabilité
-- `core/network_map.py` - Génération des cartes
-- `web_core/web_simulation_pipeline.py` - Pipeline web
-- `web_core/web_routes_report.py` - Routes des rapports
-- `templates/report.html` - Template du rapport
+- `core/simulation_pipeline.py` — Pipeline de simulation hydraulique principal (EPANET)
+- `core/hydraulic_path_analysis.py` — Analyse des chemins critiques, scoring des goulots d'étranglement et recommandations
+- `core/hydraulic_utils.py` — Utilitaires de calcul hydraulique et formatage des résumés techniques
+- `core/critical_paths.py` — Algorithme de détection et parcours de graphe orienté
+- `core/performance_curves.py` — Synthèse des séries temporelles et enveloppes de performance
+- `core/critical_crossing.py` — Analyse de croisement temporel-spatial (heures et segments critiques)
+- `core/decision_intelligence.py` — Moteur d'intelligence décisionnelle multi-agents
+- `core/decision_readiness.py` — Évaluation de la complétude et maturité des données d'entrée
+- `core/network_map.py` — Génération des cartes thématiques et couches géospatiales
+- `core/results_manager.py` / `core/results_manager_saas.py` — Découpage et structuration des résultats (`results_core.json`, `results_export.json`)
+- `web_core/web_simulation_pipeline.py` — Orchestration web et préparation du payload applicatif
+- `templates/outputs_viewer.html` — Visualiseur de résultats, cartes, courbes et rapports textuels
+- `templates/simulation_v2/` — Cockpit de simulation interactive et cartographie dynamique
 
 ---
 
 ## 2) Chaîne de production des résultats (vue globale)
 
-1. **Simulation hydraulique EPANET** (pressions, vitesses, débits dans le temps).
-2. **Analyse des non-conformités** pression/vitesse par nœud et par pas de temps.
-3. **Analyse de croisement temporel-spatial** (heures critiques + segments critiques).
-4. **Génération des variantes futures** et sélection de la meilleure variante.
-5. **Production des graphes/courbes/cartes**.
-6. **Calcul de l'intelligence décisionnelle** (confiance, contradictions, traçabilité).
-7. **Assemblage du payload web** puis rendu du rapport.
-
-Résultat final stocké dans `projects/<project_id>/results.json` + artefacts PNG/CSV/TXT dans `projects/<project_id>/outputs` et `projects/<project_id>/reports`.
+1. **Simulation hydraulique EPANET** : Résolution du système d'équations non-linéaires en régime étendu (pressions nodales, débits, vitesses et pertes de charge).
+2. **Analyse des non-conformités de service** : Détection des dépassements de seuils admissibles de pression et de vitesse à chaque pas de temps ($P < P_{\min}$, $P > P_{\max}$, $V < V_{\min}$, $V > V_{\max}$).
+3. **Analyse des chemins hydrauliques critiques** : Remontée topologique depuis les nœuds critiques vers les sources, identification de la conduite limitante principale et inventaire précis de toutes les conduites à surveiller.
+4. **Croisement temporel-spatial** : Rapprochement des heures critiques de pointe et des segments de réseau soumis à de fortes chutes de charge.
+5. **Génération et comparaison des variantes futures** : Évaluation multicritère des scénarios de renforcement (redimensionnement, régulation, sectorisation).
+6. **Synthèse graphique et cartographique** : Production des enveloppes statistiques, profils de charge piézométrique et cartes thématiques géoréférencées.
+7. **Intelligence décisionnelle multi-agents** : Calcul des scores de confiance, consensus, détection de contradictions et formulation d'actions hiérarchisées.
+8. **Enregistrement et exposition** : Persistance découpée (`results_core.json` pour consultation instantanée, `results_export.json` pour séries complètes, et fichiers de synthèse dans `outputs/rapports/chemins_critiques_analyse.txt`).
 
 ---
 
@@ -252,6 +262,78 @@ Objectif:
 Lecture:
 - statut `indicatif_uniquement` = recommandations utiles mais à confirmer terrain/données.
 
+## 4.11 Analyse des chemins hydrauliques critiques et détection des goulots d'étranglement
+
+Implémentée dans [`core/hydraulic_path_analysis.py`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/core/hydraulic_path_analysis.py) et [`core/hydraulic_utils.py`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/core/hydraulic_utils.py).
+
+### a) Objectif métier
+Fournir à l'ingénieur et à l'exploitant un diagnostic causal précis : lorsqu'un nœud est en déficit de pression, quelle est la chaîne d'alimentation responsable, quelle est la conduite limitante principale à remplacer en priorité, et quelles sont les autres conduites du chemin qui génèrent des pertes de charge pénalisantes ?
+
+### b) Algorithme de détection amont-aval
+1. **Sélection des nœuds cibles les plus dégradés** : Tri des nœuds par taux de non-conformité et pression minimale observée.
+2. **Recherche de chemin de moindre impédance (Dijkstra)** : Pour chaque nœud critique, le système remonte le graphe orienté du réseau jusqu'au réservoir ou à la bâche de distribution alimentant ce secteur.
+3. **Identification du pas de temps le plus défavorable** : Détermination de l'instant de pire pression $t_{\text{worst}}$ pour évaluer les charges à l'heure de pointe de soutirage.
+
+### c) Calcul physique par segment
+Pour chaque conduite traversée le long du chemin (du nœud amont `node_from` vers le nœud aval `node_to`) :
+- Charge amont : $H_{\text{from}} = P_{\text{from}} + Z_{\text{from}}$ (m)
+- Charge aval : $H_{\text{to}} = P_{\text{to}} + Z_{\text{to}}$ (m)
+- Perte de charge du segment : $\Delta H = \max(0, H_{\text{from}} - H_{\text{to}})$ (m)
+- Perte de charge linéique :
+  $$J = \frac{\Delta H}{L / 1000} \quad (\text{en m/km})$$
+- Vitesse d'écoulement $V$ (m/s) et statut cinématique associé :
+  - *Excessive* : $V > 2.0\text{ m/s}$ (surcoût énergétique et usure abrasive)
+  - *Haute* : $1.5 < V \le 2.0\text{ m/s}$
+  - *Stagnation* : $V < 0.3\text{ m/s}$ (risque de dégradation microbiologique)
+  - *Normale* : $0.3 \le V \le 1.5\text{ m/s}$
+
+### d) Formulation exacte du score de goulot d'étranglement (`bottleneck_score`)
+Le score combine de manière pondérée cinq composantes physiques et géométriques :
+
+$$\text{Score} = \underbrace{0.4 \times J}_{\text{Pertes linéiques (40\%)}} + \underbrace{0.3 \times P_{\text{DN}}}_{\text{Sous-dimensionnement (30\%)}} + \underbrace{0.2 \times F_L}_{\text{Allongement (20\%)}} + \underbrace{0.1 \times F_C}_{\text{Rugosité (10\%)}} + B_V$$
+
+Où :
+- **Pénalité de diamètre** :
+  $$P_{\text{DN}} = \max\left(0, \frac{200 - \text{DN}}{200}\right) \times 15 \quad (\text{pour } \text{DN} < 200\text{ mm})$$
+- **Facteur d'allongement** :
+  $$F_L = \min\left(\frac{L}{5000}, 1.0\right) \times 10 \quad (\text{appliqué si } L > 500\text{ m})$$
+- **Facteur de rugosité** :
+  $$F_C = \min\left(\frac{C}{150}, 1.0\right) \times 5 \quad (\text{appliqué si } C > 100)$$
+- **Bonus cinématique d'anomalie de vitesse** $B_V$ :
+  - $+3.0$ si vitesse excessive ($> 2.0\text{ m/s}$)
+  - $+2.0$ si stagnation ($< 0.3\text{ m/s}$)
+  - $+1.0$ si vitesse haute ($> 1.5\text{ m/s}$)
+  - $0.0$ si régime nominal
+
+### e) Classification des conduites du chemin
+- **Conduite limitante principale (goulot d'étranglement)** : Conduite présentant le score maximal $\max(\text{Score})$. En cas d'égalité, le départage s'effectue sur la perte de charge absolue $\Delta H$ la plus élevée.
+- **Conduites secondaires à surveiller** : Tous les autres segments du chemin pour lesquels :
+  $$\text{Score} > 5.0 \quad \text{et} \quad \text{ID} \neq \text{conduite limitante}$$
+  Ces conduites sont obligatoirement extraites, triées par score décroissant et consignées avec l'ensemble de leurs paramètres réels ($DN$, $L$, $\Delta H$, $J$, $V$, Score).
+
+### f) Algorithmes de prescription d'ingénierie
+1. **Redimensionnement de diamètre** :
+   - Si $\text{DN} < 200\text{ mm}$, le diamètre cible est calculé par la règle : $\text{DN}_{\text{cible}} = \text{DN} \times 1.5$.
+   - Projection automatique sur le diamètre nominal standardisé le plus proche :
+     $$\text{DN}_{\text{recommandé}} = \arg\min_{d \in \{100, 125, 150, 200, 250, 300, 400, 500, 600\}} |d - \text{DN}_{\text{cible}}|$$
+   - Recommandation formulée : *Remplacer la conduite ID (DN courant) par DN recommandé sur L mètres*.
+2. **Réhabilitation / curage pour rugosité excessive** :
+   - Si coefficient de Hazen-Williams $C > 110$ : *Nettoyer / réhabiliter la conduite ID (rugosité élevée C=...)*.
+3. **Étude de by-pass hydraulique** :
+   - Si la longueur $L > 1500\text{ m}$ : *Étudier un by-pass pour court-circuiter la conduite ID (... km)*.
+4. **Régulation de régime cinématique** :
+   - Si vitesse excessive ($> 2.0\text{ m/s}$) : action de réduction de vitesse (calage de vanne ou renforcement).
+   - Si vitesse de stagnation ($< 0.3\text{ m/s}$) : alerte sur le suivi de désinfection résiduelle et temps de séjour.
+5. **Inventaire des conduites sous surveillance** :
+   - Énumération exhaustive sous la mention : *Surveiller également N autre(s) conduite(s) avec pertes de charge significatives :*
+   - Chaque conduite secondaire est présentée avec ses attributs complets :
+     `• Conduite ID (DN..., L=...m) : perte=...m (... m/km), vitesse=... m/s [score=...]`
+
+### g) Restitution et consultation
+- **Rapport textuel téléchargeable et visualisable** : Fichier [`outputs/rapports/chemins_critiques_analyse.txt`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/projects/model/outputs/rapports/chemins_critiques_analyse.txt) accessible d'un clic via la modale de lecture intégrée sur la page `/outputs_viewer/<project_id>`.
+- **Base de données / JSON de résultats** : Stocké dans `results_core.json` sous la clé `decision_intelligence.critical_paths_analysis`.
+- **Interface interactive** : Cartes des chemins critiques dans le visualiseur de simulation (`simulation_v2`).
+
 ---
 
 ## 5) Graphes/courbes: type, objectif, mode de lecture
@@ -433,27 +515,33 @@ Objectif:
 
 ## 8) Où retrouver chaque résultat dans les fichiers
 
-## 8.1 JSON principal
-- `projects/<project_id>/results.json`
+## 8.1 Fichiers JSON de résultats (architecture SaaS découpée)
+Conformément à l'ADR de performance, les résultats d'un projet sont scindés en deux niveaux de persistance :
+- `projects/<project_id>/results_core.json` : Fichier allégé chargé instantanément par les vues web (KPI de service, scores, intelligence décisionnelle, recommandations d'ingénierie et dictionnaire complet `critical_paths_analysis`).
+- `projects/<project_id>/results_export.json` : Séries chronologiques brutes (pressions et vitesses complètes au pas horaire sur 24h ou 168h), tables géométriques et exports tabulaires volumineux.
+- `projects/<project_id>/results.json` : Fichier agrégé rétro-compatible conservé pour les outils de script externes.
 
-Champs clés:
+Champs clés dans `results_core.json` :
 - `summary`
 - `analysis.performance`
 - `analysis.velocity`
 - `analysis.crossing.temporal_spatial_crossing`
 - `agents`
 - `variants`
-- `decision_intelligence`
+- `decision_intelligence` (dont `critical_paths_analysis`)
 - `outputs`
 
-## 8.2 Courbes
+## 8.2 Courbes et graphiques
 - `projects/<project_id>/outputs/courbes/pression_vitesse/`
+- `projects/<project_id>/outputs/graphiques_300_dpi/` (versions haute résolution pour publication)
 
-## 8.3 Cartes
+## 8.3 Cartes géoréférencées
 - `projects/<project_id>/outputs/cartes/`
 
-## 8.4 Rapports texte
-- `projects/<project_id>/reports/rapports/`
+## 8.4 Rapports texte et journaux d'exploitation
+- `projects/<project_id>/outputs/rapports/chemins_critiques_analyse.txt` : Analyse textuelle des chemins critiques et liste détaillée des conduites sous surveillance.
+- `projects/<project_id>/reports/rapports/decision_report_*.txt` : Journal d'audit et décisions des agents.
+- `projects/<project_id>/outputs/logs/epanet_simulation.log` : Rapport brut de convergence du solveur EPANET.
 
 ---
 

@@ -1,200 +1,125 @@
-# Analyse des Chemins Hydrauliques Critiques - HydroPilot
+# Analyse des chemins hydrauliques critiques — HydroPilot
 
-## Vue d'ensemble
-
-Le module `core/hydraulic_path_analysis.py` identifie automatiquement les **conduites limitantes** (goulots d'étranglement) sur les chemins hydrauliques critiques du réseau. Cette analyse est intégrée dans le pipeline de simulation HydroPilot pour fournir des recommandations techniques précises aux gestionnaires de réseaux AEP.
-
----
-
-## 1. Fonctionnalités Principales
-
-### 1.1 Détection des Conduites Limitantes
-
-Pour chaque chemin critique (source → nœud critique), le module identifie :
-
-| Critère | Seuil | Description |
-|---------|-------|-------------|
-| **Diamètre insuffisant** | DN < 150mm | Conduite sous-dimensionnée |
-| **Perte de charge excessive** | > 10 m/km | Frottement élevé |
-| **Rugosité élevée** | Coefficient C > 130 | Paroi dégradée |
-| **Longueur excessive** | > 2 km | Trajet trop long |
-
-### 1.2 Score de Goulot d'Étranglement
-
-Algorithme pondéré pour classer les conduites :
-
-```
-Score = (Perte_charge_par_km × 0.4) + 
-        (Pénalité_diamètre × 0.3) + 
-        (Facteur_longueur × 0.2) + 
-        (Facteur_rugosité × 0.1)
-```
-
-**Interprétation :**
-
-| Score | Niveau | Priorité |
-|-------|--------|----------|
-| > 15 | Très limitant | Haute |
-| 10-15 | Limitant | Moyenne |
-| < 10 |Peu limitant | Basse |
-
-### 1.3 Recommandations Automatiques
-
-Le module génère des recommandations d'actions concrètes :
-
-- **Remplacer** la conduite par un diamètre supérieur
-- **Nettoyer/réhabiliter** la conduite (rugosité élevée)
-- **Étudier un by-pass** pour court-circuiter les longs tronçons
-- **Surveiller** les conduites avec pertes significatives
+> [!IMPORTANT]
+> **Règle impérative de maintenance documentaire** : Ce document constitue la spécification technique et méthodologique de référence pour le module d'analyse des chemins hydrauliques critiques. Il **doit obligatoirement être mis à jour à chaque modification ou évolution** de l'algorithme de parcours, des critères de scoring ou des formats de restitution des résultats.
 
 ---
 
-## 2. Intégration dans HydroPilot
+## 1. Vue d'ensemble
 
-### 2.1 Pipeline de Simulation
-
-Le module est automatiquement appelé après la génération des cartes de branches critiques :
-
-```python
-# core/simulation_pipeline.py
-critical_paths_analysis = analyze_critical_hydraulic_paths(
-    inp_path=args.inp,
-    pressure_results=pressure_results,
-    critical_nodes=critical_nodes,
-    sources=sources,
-    time_hours=time_hours,
-)
-```
-
-### 2.2 Résultats dans results.json
-
-Les résultats sont stockés dans `decision_intelligence.critical_paths_analysis` :
-
-```json
-{
-  "decision_intelligence": {
-    "critical_paths_analysis": {
-      "BD1339": {
-        "source": "wNode_7",
-        "target": "BD1339",
-        "path_length_m": 2450,
-        "total_head_loss_m": 23.94,
-        "bottleneck_pipe": "P-1234",
-        "bottleneck_reason": "Diamètre insuffisant (DN100) + Perte de charge excessive (12.5 m/km)",
-        "recommended_actions": [
-          "Remplacer la conduite P-1234 (DN100) par DN150 sur 850m",
-          "Nettoyer/réhabiliter la conduite P-1234 (rugosité élevée C=135)"
-        ],
-        "segments": [
-          {
-            "pipe_id": "P-1234",
-            "diameter_mm": 100,
-            "length_m": 850,
-            "head_loss_m": 10.6,
-            "head_loss_per_km": 12.5,
-            "bottleneck_score": 18.3
-          }
-        ]
-      }
-    }
-  }
-}
-```
+Le module [`core/hydraulic_path_analysis.py`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/core/hydraulic_path_analysis.py) identifie automatiquement :
+1. Les **chemins hydrauliques complets** reliant les sources d'approvisionnement (réservoirs, bâches) aux nœuds les plus défavorisés en pression.
+2. La **conduite limitante principale** (goulot d'étranglement majeur) responsable du déficit de charge.
+3. L'ensemble des **conduites secondaires à surveiller** situées sur le chemin qui présentent des pertes de charge ou des caractéristiques pénalisantes.
+4. Les **recommandations techniques chiffrées** (redimensionnement au diamètre nominal supérieur normalisé, réhabilitation, étude de dérivation/by-pass, régulation de vitesse).
 
 ---
 
-## 3. Algorithme Détaillé
+## 2. Formulation mathématique et scoring
 
-### Étape 1 : Identification des Nœuds Critiques
+### 2.1 Calcul de la perte de charge piézométrique segmentée
 
-Sélection des top 10 nœuds avec sous-pression persistante.
+Pour chaque tronçon reliant le nœud amont $A$ au nœud aval $B$ à l'heure la plus critique de la simulation ($t_{\text{worst}}$) :
+- Charge amont : $H_A = P_A + Z_A$ (mètres)
+- Charge aval : $H_B = P_B + Z_B$ (mètres)
+- Perte de charge absolue du segment :
+  $$\Delta H = \max(0, H_A - H_B) \quad (\text{en m})$$
+- Perte de charge linéique (pente motrice) :
+  $$J = \frac{\Delta H}{L / 1000} \quad (\text{en m/km})$$
 
-### Étape 2 : Calcul du Chemin le Plus Court
+### 2.2 Formule intégrale du score de goulot d'étranglement (`bottleneck_score`)
 
-Pour chaque nœud critique, calcul du chemin hydraulique depuis la source la plus proche (algorithme de Dijkstra).
+Chaque conduite reçoit un score de sévérité multicritère :
 
-### Étape 3 : Analyse Segment par Segment
+$$\text{Score} = 0.4 \times J + 0.3 \times P_{\text{DN}} + 0.2 \times F_L + 0.1 \times F_C + B_V$$
 
-Pour chaque conduite du chemin :
-- Extraction des propriétés (DN, L, C)
-- Calcul de la perte de charge
-- Calcul du score de goulot d'étranglement
+| Composante | Pondération | Formulation mathématique | Objectif physique |
+| :--- | :---: | :--- | :--- |
+| **Perte linéique ($J$)** | $40\%$ | $J \times 0.4$ | Pénalise les pertes d'énergie par frottement ($J > 5\text{ m/km}$) |
+| **Pénalité diamètre ($P_{\text{DN}}$)** | $30\%$ | $\max\left(0, \frac{200 - \text{DN}}{200}\right) \times 15 \times 0.3$ | Cible les étranglements sur conduites étroites ($\text{DN} < 200\text{ mm}$) |
+| **Facteur longueur ($F_L$)** | $20\%$ | $\min\left(\frac{L}{5000}, 1.0\right) \times 10 \times 0.2$ | Prend en compte la résistance globale des longs tronçons ($L > 500\text{ m}$) |
+| **Facteur rugosité ($F_C$)** | $10\%$ | $\min\left(\frac{C}{150}, 1.0\right) \times 5 \times 0.1$ | Détecte les parois dégradées ou entartrées ($C > 100$) |
+| **Bonus cinématique ($B_V$)** | Ajustement | $+3.0$ si $V > 2.0\text{ m/s}$<br>$+2.0$ si $V < 0.3\text{ m/s}$<br>$+1.0$ si $V > 1.5\text{ m/s}$ | Sanctionne l'érosion/surpression ou le risque de stagnation |
 
-### Étape 4 : Identification du Goulot Principal
+### 2.3 Interprétation du score
 
-La conduite avec le score le plus élevé est identifiée comme goulot principal.
-
-### Étape 5 : Génération des Recommandations
-
-| Condition | Recommandation |
-|-----------|----------------|
-| DN < 200mm | Remplacement par DN supérieur |
-| Rugosité > 110 | Nettoyage/réhabilitation |
-| Longueur > 1.5 km | Étude de by-pass |
-
----
-
-## 4. Critères de Dimensionnement
-
-### 4.1 Diamètres Recommandés
-
-| DN Actuel | DN Recommandé | Facteur |
-|-----------|---------------|---------|
-| < 100mm   | 150mm         | 1.5x    |
-| 100-150mm | 200mm         | 1.5x    |
-| 150-200mm | 250mm         | 1.5x    |
-| > 200mm   | 300mm         | 1.5x    |
-
-### 4.2 Seuils de Rugosité
-
-| Coefficient C | État | Action |
-|---------------|------|--------|
-| < 110         | Bon  | Surveillance |
-| 110-130       | Moyen | Nettoyage préventif |
-| > 130         | Dégradé | Réhabilitation |
-
-### 4.3 Pertes de Charge Acceptables
-
-| Perte (m/km) | Niveau | Action |
-|--------------|--------|--------|
-| < 5          | Normal | Aucune |
-| 5-10         | Élevé  | Surveillance |
-| > 10         | Critique | Remplacement urgent |
+| Score obtenu | Niveau de criticité | Diagnostic opérationnel | Priorité d'intervention |
+| :---: | :--- | :--- | :---: |
+| **$> 15$** | Goulot très limitant | Perte de charge rédhibitoire ou diamètre très sous-dimensionné | Haute (immédiate) |
+| **$10 - 15$** | Goulot limitant | Perte significative influençant le service aval | Moyenne (court terme) |
+| **$5 - 10$** | Segment sensible | Perte notable à surveiller pour éviter une dégradation | Surveillance active |
+| **$< 5$** | Écoulement fluide | Conduite dimensionnée adéquatement pour le débit transité | Entretien standard |
 
 ---
 
-## 5. Utilisation
+## 3. Classification et traitement des conduites
 
-### Via Interface Web
+### 3.1 Conduite limitante principale
+La conduite du chemin qui obtient le plus fort score de criticité :
+$$\text{Conduite limitante} = \arg\max_{c \in \text{Chemin}} \text{Score}(c)$$
+En cas d'égalité stricte, la conduite avec la perte de charge absolue $\Delta H$ la plus forte est sélectionnée.
 
-L'analyse est automatiquement exécutée lors de chaque simulation. Les résultats sont disponibles dans :
+### 3.2 Conduites secondaires sous surveillance
+Le système extrait automatiquement l'ensemble des conduites vérifiant la double condition :
+$$\text{Score} > 5.0 \quad \text{et} \quad \text{Pipe ID} \neq \text{Conduite limitante}$$
+Ces segments sont triés par score décroissant et stockés dans la clé `other_critical_segments`.  
+Le rapport technique liste pour chacune : son identifiant, son DN, sa longueur, sa perte en mètres et en m/km, sa vitesse et son score.
 
-1. **Onglet Résultats** → Section "Chemins Critiques"
-2. **Rapport HydroPilot** → Annexe "Conduites Limitantes"
-3. **Fichier JSON** → `decision_intelligence.critical_paths_analysis`
+---
 
-### Via Ligne de Commande
+## 4. Règles de recommandation technique
 
-```bash
-python -m core.simulation_pipeline \
-  --inp "projects/MonProjet/data/reseau.inp" \
-  --profile Domestique \
-  --scenario Normal \
-  --duration 24 \
-  --project "projects/MonProjet"
+1. **Remplacement par diamètre supérieur** :
+   - Appliqué si $\text{DN} < 200\text{ mm}$.
+   - Diamètre théorique cible : $\text{DN}_{\text{cible}} = \text{DN} \times 1.5$.
+   - Arrondi au DN standardisé le plus proche parmi : $\{100, 125, 150, 200, 250, 300, 400, 500, 600\}\text{ mm}$.
+   - *Exemple :* `Remplacer la conduite wLink_13 (DN70) par DN100 sur 172m`.
+2. **Réhabilitation / curage pour rugosité** :
+   - Appliqué si coefficient $C > 110$.
+   - *Exemple :* `Nettoyer/réhabiliter la conduite P-123 (rugosité élevée C=135)`.
+3. **Étude de by-pass** :
+   - Appliqué si la longueur du tronçon $L > 1500\text{ m}$.
+   - *Exemple :* `Étudier un by-pass pour court-circuiter la conduite BD45 (2.10 km)`.
+4. **Surveillance cinématique** :
+   - Si $V > 2.0\text{ m/s}$ : `Réduire la vitesse dans ... (actuellement ... m/s > 2.0 m/s)`.
+   - Si $V < 0.3\text{ m/s}$ : `Surveiller la qualité de l'eau dans ... (vitesse stagnation: ... m/s)`.
+5. **Inventaire des conduites sous surveillance** :
+   - `Surveiller également N autre(s) conduite(s) avec pertes de charge significatives :`
+   - Suivi d'une puce technique par conduite :
+     `• Conduite ID (DN..., L=...m) : perte=...m (... m/km), vitesse=... m/s [score=...]`
+
+---
+
+## 5. Restitution et intégration logicielle
+
+### 5.1 Fichier texte de rapport d'exploitation
+Généré par `format_critical_paths_summary()` dans :
+`projects/<project_id>/outputs/rapports/chemins_critiques_analyse.txt`
+
+Exemple de rendu textuel pour l'ingénieur :
+```text
+=== ANALYSE DES CHEMINS HYDRAULIQUES CRITIQUES ===
+
+1. Chemin: wNode_7 → BD2478
+   Longueur totale: 0.86 km
+   Perte de charge totale: 10.79 m
+   Conduite limitante: BD631
+   Raison: Diamètre très faible (DN34) + Perte de charge excessive (34.9 m/km)
+   Recommandations:
+   - Remplacer la conduite BD631 (DN34) par DN100 sur 1m
+   - Surveiller également 6 autre(s) conduite(s) avec pertes de charge significatives :
+     • Conduite wLink_13 (DN70, L=172m) : perte=5.88m (34.2 m/km), vitesse=1.27 m/s [score=16.6]
+     • Conduite BD632 (DN35, L=82m) : perte=2.54m (31.1 m/km), vitesse=0.75 m/s [score=16.2]
+     • Conduite BD633 (DN35, L=11m) : perte=0.30m (27.0 m/km), vitesse=0.70 m/s [score=14.5]
+     • Conduite BD634 (DN35, L=13m) : perte=0.34m (25.9 m/km), vitesse=0.68 m/s [score=14.1]
+     • Conduite BD635 (DN35, L=41m) : perte=0.33m (8.1 m/km), vitesse=0.37 m/s [score=6.9]
+     • Conduite BD647 (DN35, L=0m) : perte=0.00m (0.9 m/km), vitesse=0.11 m/s [score=6.1]
 ```
 
----
+### 5.2 Visualiseur web de résultats (`/outputs_viewer/<project_id>`)
+- Section **Rapports et journaux** : clic sur `chemins_critiques_analyse.txt`.
+- Ouverture immédiate de la modale de lecture haute résolution en texte monospacé avec boutons **Copier** et **Télécharger**.
 
-## 6. Références
-
-- **Module** : `core/hydraulic_path_analysis.py`
-- **Intégration** : `core/simulation_pipeline.py`
-- **Payload web** : `web_core/web_simulation_pipeline.py`
-- **Documentation** : `docs/CHEMINS_CRITIQUES_ANALYSE.md`
-
----
-
-**Auteur :** Dr KELLOUCHE Abdelhakim  
-**Version :** 2.0  
-**Date :** Avril 2026
+### 5.3 Cockpit interactif (`simulation_v2`)
+- Affichage des cartes des chemins critiques.
+- Mise en valeur des conduites sous surveillance avec puces visuelles spécifiques d'avertissement.

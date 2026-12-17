@@ -1,6 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/admin.html" %}
 
 {% block title %}Console Éditeur — Parc des Abonnés SaaS — HydroPilot{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item">Console opérateur</li><li class="breadcrumb-item active" aria-current="page">Abonnés</li>{% endblock %}
+
+{% block content_class %}hp-content--full{% endblock %}
 
 {% block content %}
 <!-- Modale Émission d'une Facture Proforma / Devis Officiel par SuperAdmin -->
@@ -10,7 +14,7 @@
             <form action="{{ url_for('admin.generate_admin_proforma') }}" method="POST" target="_blank">
                 <div class="modal-header border-bottom py-3 px-4 bg-info text-white" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;">
                     <h5 class="modal-title h6 fw-bold mb-0 text-white" id="adminProformaModalLabel">
-                        <i class="fas fa-file-invoice me-2"></i> Émettre une Facture Proforma / Devis Officiel
+                        <i class="fas fa-file-invoice me-2"></i> Émettre une facture proforma ou devis officiel
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
@@ -21,20 +25,20 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Organisation abonnée :</label>
                         <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
-                            <option value="">-- Autre / Nouveau Prospect (saisie libre) --</option>
+                            <option value="">-- Autre ou nouveau prospect (saisie libre) --</option>
                             {% for item in subscribers %}
                                 <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3" id="custom_sub_org_div">
-                        <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
-                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: ADE Direction Régionale Chlef ou BET Hydraulique...">
+                        <label class="form-label small fw-bold">Nom de l'organisme ou prospect :</label>
+                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: Régie autonome des eaux ou BET Hydraulique...">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Contact Responsable :</label>
-                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur Technique">
+                            <label class="form-label small fw-bold">Contact responsable :</label>
+                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur technique">
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Email de transmission :</label>
@@ -43,15 +47,15 @@
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Formule d'Abonnement :</label>
+                            <label class="form-label small fw-bold">Formule d'abonnement :</label>
                             <select name="target_plan" class="form-select form-select-sm py-2" required>
                                 <option value="bet" selected>BET (35 000 DA/m - 15k nœuds)</option>
-                                <option value="exploitation">Régies & Exploitation (Illimité)</option>
-                                <option value="education">Académique & Recherche</option>
+                                <option value="exploitation">Entreprises de gestion des eaux et régies communales (Illimité)</option>
+                                <option value="education">Académique et recherche</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Durée d'Engagement :</label>
+                            <label class="form-label small fw-bold">Durée d'engagement :</label>
                             <select name="duration_months" class="form-select form-select-sm py-2" required>
                                 <option value="6">6 mois (Semestriel)</option>
                                 <option value="12" selected>12 mois (Annuel standard)</option>
@@ -62,7 +66,7 @@
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-bold">Référence personnalisée (optionnelle) :</label>
-                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-ADE-01">
+                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-REGIE-01">
                     </div>
                 </div>
                 <div class="modal-footer border-top py-3 px-4 bg-light">
@@ -244,7 +248,7 @@
     }
 </style>
 
-<div class="container-fluid px-3 px-xl-4 py-4">
+<div class="hp-page">
     <!-- Hero Header Exécutif SuperAdmin -->
     <div class="admin-hero mb-4">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
@@ -257,9 +261,9 @@
                         <span class="pulse-dot pulse-active"></span>Moteur EPANET Connecté
                     </span>
                 </div>
-                <h1 class="h3 fw-bold mb-1 tracking-tight text-white">Console Opérateur SaaS — Direction</h1>
+                <h1 class="h3 fw-bold mb-1 tracking-tight text-white">Console opérateur SaaS — Direction</h1>
                 <p class="text-white-50 mb-0 small" style="max-width: 680px;">
-                    Pilotage stratégique des souscriptions multi-tenants, octroi des licences pour les régies publiques (ADE, SEAAL, SEOR, BET) et suivi du chiffre d'affaires.
+                    Pilotage stratégique des souscriptions multi-tenants, octroi des licences pour les entreprises de gestion des eaux, régies communales et BET, et suivi du chiffre d'affaires.
                 </p>
             </div>
             
@@ -267,10 +271,10 @@
                 <!-- Segmented Control Navigation -->
                 <div class="nav-segmented">
                     <a href="{{ url_for('admin.list_subscribers') }}" class="nav-link active">
-                        <i class="fas fa-building me-2"></i>Parc des Abonnés <span class="badge bg-dark text-white ms-2">{{ total_count }}</span>
+                        <i class="fas fa-building me-2"></i>Parc des abonnés <span class="badge bg-dark text-white ms-2">{{ total_count }}</span>
                     </a>
                     <a href="{{ url_for('admin.list_licenses') }}" class="nav-link">
-                        <i class="fas fa-file-invoice-dollar me-2"></i>Bons de Commande & Facturation
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Bons de commande et facturation
                     </a>
                 </div>
                 <div class="text-white-50 small mt-1">
@@ -287,7 +291,7 @@
         <div class="col-sm-6 col-xl-3">
             <div class="kpi-card-saas">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Revenus Engagés (TTC)</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Revenus engagés (TTC)</span>
                     <div class="kpi-icon-pill bg-success bg-opacity-10 text-success">
                         <i class="fas fa-coins"></i>
                     </div>
@@ -305,7 +309,7 @@
         <div class="col-sm-6 col-xl-3">
             <div class="kpi-card-saas">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Abonnés Payants Actifs</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Abonnés payants actifs</span>
                     <div class="kpi-icon-pill bg-primary bg-opacity-10 text-primary">
                         <i class="fas fa-gem"></i>
                     </div>
@@ -314,7 +318,7 @@
                     {{ count_paying }}
                 </div>
                 <div class="small text-muted d-flex align-items-center">
-                    <i class="fas fa-building text-primary me-1"></i> Formules BET & Régies Exploitation
+                    <i class="fas fa-building text-primary me-1"></i> Formules BET et régies d'exploitation
                 </div>
             </div>
         </div>
@@ -323,7 +327,7 @@
         <div class="col-sm-6 col-xl-3">
             <div class="kpi-card-saas">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Périodes d'Évaluation</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Périodes d'évaluation</span>
                     <div class="kpi-icon-pill bg-info bg-opacity-10 text-info">
                         <i class="fas fa-stopwatch"></i>
                     </div>
@@ -332,7 +336,7 @@
                     {{ count_trial }}
                 </div>
                 <div class="small text-muted d-flex align-items-center">
-                    <i class="fas fa-clock text-info me-1"></i> Version Démo 14 jours (1 500 nœuds)
+                    <i class="fas fa-clock text-info me-1"></i> Version démo 14 jours (1 500 nœuds)
                 </div>
             </div>
         </div>
@@ -341,7 +345,7 @@
         <div class="col-sm-6 col-xl-3">
             <div class="kpi-card-saas">
                 <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="text-muted small fw-semibold text-uppercase">Échéances / À Relancer</span>
+                    <span class="text-muted small fw-semibold text-uppercase">Échéances / à relancer</span>
                     <div class="kpi-icon-pill bg-warning bg-opacity-10 text-warning">
                         <i class="fas fa-bell"></i>
                     </div>
@@ -416,12 +420,12 @@
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background: #ffffff;">
         <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
             <div>
-                <h5 class="h6 fw-bold mb-0 text-dark">Répertoire des Organisations Clientes</h5>
+                <h5 class="h6 fw-bold mb-0 text-dark">Répertoire des organisations clientes</h5>
                 <small class="text-muted">{{ subscribers|length }} organisation(s) affichée(s) sur un total de {{ total_count }}</small>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-sm btn-outline-info fw-semibold" data-bs-toggle="modal" data-bs-target="#adminProformaModal">
-                    <i class="fas fa-file-invoice me-1"></i> Émettre Proforma / Devis
+                    <i class="fas fa-file-invoice me-1"></i> Émettre proforma ou devis
                 </button>
                 <a href="{{ url_for('admin.list_licenses') }}" class="btn btn-sm btn-outline-primary fw-semibold">
                     <i class="fas fa-plus-circle me-1"></i> Créer / Valider une licence
@@ -435,12 +439,12 @@
                     <table class="table saas-table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th style="min-width: 260px;">Organisation & Responsable</th>
-                                <th class="text-nowrap" style="width: 160px;">Formule Souscrite</th>
-                                <th class="text-nowrap" style="width: 180px;">Statut & Échéance</th>
+                                <th style="min-width: 260px;">Organisation et responsable</th>
+                                <th class="text-nowrap" style="width: 160px;">Formule souscrite</th>
+                                <th class="text-nowrap" style="width: 180px;">Statut et échéance</th>
                                 <th class="text-nowrap" style="width: 130px;">Ressources</th>
                                 <th class="text-nowrap" style="width: 110px;">Inscription</th>
-                                <th class="text-end text-nowrap" style="width: 170px; min-width: 170px;">Actions Opérateur</th>
+                                <th class="text-end text-nowrap" style="width: 170px; min-width: 170px;">Actions opérateur</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -462,7 +466,7 @@
                                 {% endif %}
 
                                 <tr>
-                                    <!-- Organisation & Contact -->
+                                    <!-- Organisation et contact -->
                                     <td>
                                         <div class="d-flex align-items-center">
                                             <div class="monogram-avatar me-3" style="background: {{ avatar_grad }};">
@@ -500,18 +504,18 @@
                                             <div class="text-muted small mt-1" style="font-size: 0.72rem;">35 000 DA/mois &bull; 15 000 nœuds</div>
                                         {% elif item.plan in ['exploitation', 'entreprise'] %}
                                             <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-semibold">
-                                                <i class="fas fa-water me-1"></i>Régies & Exploitation
+                                                <i class="fas fa-water me-1"></i>Entreprises de gestion des eaux et régies
                                             </span>
-                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">Réseaux illimités & Multi-scénarios</div>
+                                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">Réseaux illimités et multi-scénarios</div>
                                         {% else %}
                                             <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 px-3 py-1 fw-semibold">
-                                                <i class="fas fa-graduation-cap me-1"></i>Académique & Recherche
+                                                <i class="fas fa-graduation-cap me-1"></i>Académique et recherche
                                             </span>
                                             <div class="text-muted small mt-1" style="font-size: 0.72rem;">Usage universitaire</div>
                                         {% endif %}
                                     </td>
 
-                                    <!-- Statut & Échéance -->
+                                    <!-- Statut et échéance -->
                                     <td>
                                         {% if item.effective_status == 'active' %}
                                             <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold">
@@ -580,7 +584,7 @@
                                                 </button>
                                             </form>
 
-                                            <!-- Bouton Ajuster Formule & Durée -->
+                                            <!-- Bouton ajuster formule et durée -->
                                             <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-2 py-1" data-bs-toggle="modal" data-bs-target="#modalPlan{{ org.id }}" title="Modifier la formule contractuelle">
                                                 <i class="fas fa-sliders-h me-1"></i>Formule
                                             </button>
@@ -615,11 +619,11 @@
     </div>
 </div>
 
-<!-- Modales d'Ajustement d'Abonnement (hors table pour conformité HTML5 & Bootstrap) -->
+<!-- Modales d'ajustement d'abonnement (hors table pour conformité HTML5 et Bootstrap) -->
 {% if subscribers %}
     {% for item in subscribers %}
         {% set org = item.org %}
-        <!-- Modale d'ajustement Formule & Durée -->
+        <!-- Modale d'ajustement formule et durée -->
                                         <div class="modal fade text-start" id="modalPlan{{ org.id }}" tabindex="-1" aria-labelledby="modalPlanLabel{{ org.id }}" aria-hidden="true">
                                             <div class="modal-dialog modal-dialog-centered">
                                                 <div class="modal-content rounded-4 border-0 shadow-lg">
@@ -637,22 +641,22 @@
                                                             <div class="mb-3">
                                                                 <label class="form-label small fw-bold">Formule d'abonnement :</label>
                                                                 <select name="plan" class="form-select form-select-sm py-2">
-                                                                    <option value="bet" {% if item.plan == 'bet' %}selected{% endif %}>Bureau d'Études (BET) — 35 000 DA/mois (15 000 nœuds)</option>
-                                                                    <option value="exploitation" {% if item.plan == 'exploitation' %}selected{% endif %}>Régies & Exploitation (Illimité, Multi-scénarios, DRE)</option>
-                                                                    <option value="education" {% if item.plan == 'education' %}selected{% endif %}>Académique & Recherche (Solo, Non-commercial)</option>
-                                                                    <option value="trial" {% if item.plan in ['trial', 'demo', 'essai'] %}selected{% endif %}>Version Démo (1 500 nœuds)</option>
+                                                                    <option value="bet" {% if item.plan == 'bet' %}selected{% endif %}>Bureau d'études (BET) — 35 000 DA/mois (15 000 nœuds)</option>
+                                                                    <option value="exploitation" {% if item.plan == 'exploitation' %}selected{% endif %}>Entreprises de gestion des eaux et régies (illimité, multi-scénarios, DRE)</option>
+                                                                    <option value="education" {% if item.plan == 'education' %}selected{% endif %}>Académique et recherche (solo, non commercial)</option>
+                                                                    <option value="trial" {% if item.plan in ['trial', 'demo', 'essai'] %}selected{% endif %}>Version démo (1 500 nœuds)</option>
                                                                 </select>
                                                             </div>
                                                             <div class="mb-3">
                                                                 <label class="form-label small fw-bold">Statut opérationnel :</label>
                                                                 <select name="status" class="form-select form-select-sm py-2">
                                                                     <option value="active" {% if item.status == 'active' %}selected{% endif %}>Actif (Accès total débloqué)</option>
-                                                                    <option value="trial" {% if item.status == 'trial' %}selected{% endif %}>En Essai Évaluation</option>
+                                                                    <option value="trial" {% if item.status == 'trial' %}selected{% endif %}>En essai d'évaluation</option>
                                                                     <option value="suspended" {% if item.status == 'suspended' %}selected{% endif %}>Suspendu temporairement</option>
                                                                 </select>
                                                             </div>
                                                             <div class="mb-2">
-                                                                <label class="form-label small fw-bold">Durée d'engagement (si Actif) :</label>
+                                                                <label class="form-label small fw-bold">Durée d'engagement (si actif) :</label>
                                                                 <select name="duration_months" class="form-select form-select-sm py-2">
                                                                     <option value="1">1 mois</option>
                                                                     <option value="3">3 mois (Trimestriel)</option>
@@ -682,7 +686,7 @@
             <form action="{{ url_for('admin.generate_admin_proforma') }}" method="POST" target="_blank">
                 <div class="modal-header border-bottom py-3 px-4 bg-info text-white" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;">
                     <h5 class="modal-title h6 fw-bold mb-0 text-white" id="adminProformaModalLabel">
-                        <i class="fas fa-file-invoice me-2"></i> Émettre une Facture Proforma / Devis Officiel
+                        <i class="fas fa-file-invoice me-2"></i> Émettre une facture proforma ou devis officiel
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
@@ -693,20 +697,20 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Organisation abonnée :</label>
                         <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
-                            <option value="">-- Autre / Nouveau Prospect (saisie libre) --</option>
+                            <option value="">-- Autre ou nouveau prospect (saisie libre) --</option>
                             {% for item in subscribers %}
                                 <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3" id="custom_sub_org_div">
-                        <label class="form-label small fw-bold">Nom de l'Organisme / Prospect :</label>
-                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: ADE Direction Régionale Chlef ou BET Hydraulique...">
+                        <label class="form-label small fw-bold">Nom de l'organisme ou prospect :</label>
+                        <input type="text" name="custom_org_name" class="form-control form-control-sm py-2" placeholder="ex: Régie autonome des eaux ou BET Hydraulique...">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Contact Responsable :</label>
-                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur Technique">
+                            <label class="form-label small fw-bold">Contact responsable :</label>
+                            <input type="text" name="contact_name" class="form-control form-control-sm py-2" placeholder="ex: M. le Directeur technique">
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Email de transmission :</label>
@@ -715,15 +719,15 @@
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Formule d'Abonnement :</label>
+                            <label class="form-label small fw-bold">Formule d'abonnement :</label>
                             <select name="target_plan" class="form-select form-select-sm py-2" required>
                                 <option value="bet" selected>BET (35 000 DA/m - 15k nœuds)</option>
-                                <option value="exploitation">Régies & Exploitation (Illimité)</option>
-                                <option value="education">Académique & Recherche</option>
+                                <option value="exploitation">Entreprises de gestion des eaux et régies communales (Illimité)</option>
+                                <option value="education">Académique et recherche</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold">Durée d'Engagement :</label>
+                            <label class="form-label small fw-bold">Durée d'engagement :</label>
                             <select name="duration_months" class="form-select form-select-sm py-2" required>
                                 <option value="6">6 mois (Semestriel)</option>
                                 <option value="12" selected>12 mois (Annuel standard)</option>
@@ -734,7 +738,7 @@
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-bold">Référence personnalisée (optionnelle) :</label>
-                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-ADE-01">
+                        <input type="text" name="proforma_ref" class="form-control form-control-sm py-2 text-uppercase" placeholder="ex: PROFORMA-2026-REGIE-01">
                     </div>
                 </div>
                 <div class="modal-footer border-top py-3 px-4 bg-light">

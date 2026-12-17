@@ -6,7 +6,7 @@ Conforme à la Fiche Produit (docs/14_FICHE_PRODUIT_CADRAGE.md) et aux Plans Mé
 Profils métier :
 1. Académique & Recherche (education / academique / decouverte) : Gratuit, lois physiques, export séries brutes, filigrane.
 2. Bureau d'Études (bet / pro) : 35 000 DZD/mois, dimensionnement, chemins critiques, rapports d'ingénierie certifiés.
-3. Régies & Exploitants (exploitation / entreprise) : Sur consultation, optimisation Sonelgaz, sectorisation, alertes astreinte WhatsApp.
+3. Régies et exploitants (exploitation / entreprise) : Sur consultation, optimisation énergétique Sonelgaz, variantes d'aménagement, intelligence multi-agents.
 """
 
 from datetime import datetime, timezone
@@ -266,7 +266,7 @@ def check_projects_count_quota(session: Session, org: Optional[Organization]) ->
         if current_count >= max_projects:
             if plan.get("code") == "education":
                 msg = (
-                    f"Limite de 3 projets simultanés atteinte pour l'offre « Académique & Recherche » ({current_count}/{max_projects}). "
+                    f"Nombre maximum de projets atteint pour l'offre « Académique & Recherche » ({current_count}/{max_projects}). "
                     f"Veuillez supprimer un projet d'études existant pour en libérer l'emplacement, ou souscrire à l'offre Bureau d'Études (BET)."
                 )
             else:
