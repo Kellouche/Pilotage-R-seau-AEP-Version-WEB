@@ -572,9 +572,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Tâches
 
-- [ ] M (M) Design system léger : tokens CSS (couleurs, espacements, typo) dans `static/css`,
+- [x] M (M) Design system léger : tokens CSS (couleurs, espacements, typo) dans `static/css`,
       composants récurrents (cartes KPI, tableaux, modales) — les nouvelles pages (auth, org,
-      facturation) s'y conforment d'emblée.
+      facturation) s'y conforment d'emblée. *Fait (refonte UI, phases 0 et 1) : `static/css/hp/`,
+      référentiel `/design`, gabarits `templates/layouts/`, bibliothèques servies par `static/vendor`.*
 - [ ] M (M) i18n FR/EN préparée : `flask-babel`, extraction des chaînes des templates et des
       messages flash ; FR seule activée au début (décision D7).
 - [ ] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
@@ -582,6 +583,15 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Accessibilité de base : contrastes, focus visibles, labels de formulaires (axe-core).
 - [ ] M (S) États vides/erreurs propres (aucun projet, job en échec, quota atteint).
 - [ ] S Page de statut publique (uptime, incidents).
+- [ ] S (S) `templates/dashboard.html` : les graphiques « Évolution temporelle » et « Tendances »
+      sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
+      uniquement).
+- [ ] S Rapport (`/report/<projet>`) : débordement horizontal en mobile.
+- [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
+      l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
+- [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
+      avec `_navbar_user.html`, `static/css/style.css` et `simulation_v2/_scripts.html.bak|.restore`) :
+      suppression différée, à confirmer par le propriétaire.
 
 ---
 
