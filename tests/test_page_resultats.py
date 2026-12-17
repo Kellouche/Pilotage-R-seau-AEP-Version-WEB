@@ -8,7 +8,8 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
         (/dashboard, /project_dashboard) ; structure de la vue résultats : barre latérale, quatre
         groupes (décision, diagnostic, leviers, fiabilité), trois thèmes du diagnostic et formulaire
-        de retour terrain (qui remplace les prompt() de recordFeedback).
+        de retour terrain (qui remplace les prompt() de recordFeedback) ; listes de choix des
+        nœuds et des conduites.
 """
 
 import pytest
@@ -111,6 +112,18 @@ def test_vue_resultats_quatre_groupes_et_trois_themes(client):
         assert script in page
     assert "resultats.css" in page
     assert "_synthese" not in page and 'id="analyse"' not in page
+
+
+def test_listes_de_choix_des_pressions_et_des_vitesses(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
+    for theme in ["pressions", "vitesses"]:
+        # Une seule liste par thème, partagée par le champ de la barre latérale et celui du thème.
+        assert page.count(f'<datalist id="liste-{theme}">') == 1
+        for lieu in ["nav", "theme"]:
+            assert f'id="choix-{theme}-{lieu}" list="liste-{theme}" data-choix="{theme}"' in page
+    assert 'data-choix="chemins"' not in page
+    assert page.count('data-role="resume"') == 3
 
 
 def test_formulaire_de_retour_terrain(client):

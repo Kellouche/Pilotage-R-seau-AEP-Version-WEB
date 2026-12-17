@@ -9,16 +9,25 @@
           2. Diagnostic (pressions, vitesses, chemins critiques : constat → preuve → détail →
           implications), 3. Leviers (actions par horizon avec retour terrain, variantes, thèses des
           agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
-          confiance). Rempli par hp-resultats.js à partir des résultats réellement produits par le
+          confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
+          sur mobile). Rempli par hp-resultats.js à partir des résultats réellement produits par le
           calcul ; aucune valeur saisie dans le gabarit. Remplace _synthese.html et _analyse.html.
 #}
 {% macro entree(cible, libelle) -%}
 <a class="hp-res-nav__entree" href="#{{ cible }}" data-cible="{{ cible }}"><span class="hp-res-pastille" data-etat="neutre" role="img" aria-label="Information"></span><span>{{ libelle }}</span><span class="hp-res-nav__chiffre"></span></a>
 {%- endmacro %}
+{# Liste de choix d'un élément (champ de recherche relié à la liste « liste-<thème> ») : dans la barre
+   latérale en bureau, dans l'étape Détail du thème sous 992 px (bascule en CSS). #}
+{% macro choix(theme, libelle, indice, lieu) -%}
+<div class="hp-res-choix hp-res-choix--{{ lieu }}" data-choix-bloc="{{ theme }}" hidden>
+    <label class="hp-res-choix__libelle" for="choix-{{ theme }}-{{ lieu }}">{{ libelle }} <span data-choix-courant="{{ theme }}"></span></label>
+    <div class="hp-res-choix__champ"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="choix-{{ theme }}-{{ lieu }}" list="liste-{{ theme }}" data-choix="{{ theme }}" placeholder="{{ indice }}" autocomplete="off" spellcheck="false"></div>
+</div>
+{%- endmacro %}
 {% macro etape(nom) -%}
 <div class="hp-res-etape"><div class="hp-res-etape__nom">{{ nom }}</div><div class="hp-res-etape__corps">{{ caller() }}</div></div>
 {%- endmacro %}
-{% macro theme(id, titre, sous_plan, titre_graphe, sous_graphe, entetes, titre_courbe, sous_courbe) -%}
+{% macro theme(id, titre, sous_plan, titre_graphe, sous_graphe, entetes, titre_courbe, sous_courbe, choix_libelle=none) -%}
 <section class="hp-res-theme" id="theme-{{ id }}" aria-labelledby="theme-{{ id }}-titre">
     <header class="hp-res-theme__tete"><h3 id="theme-{{ id }}-titre">{{ titre }}</h3><span class="hp-res-etat" data-role="etat"></span></header>
     {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p><div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
@@ -37,6 +46,7 @@
     </div>
     {% endcall %}
     {% call etape('Détail') %}
+    {% if choix_libelle %}{{ choix(id, choix_libelle, 'Rechercher', 'theme') }}<datalist id="liste-{{ id }}"></datalist>{% endif %}
     <div class="hp-res-detail">
         <div>
             <p class="hp-res-vide" data-role="vide" hidden></p>
@@ -46,6 +56,7 @@
         <div data-role="courbe-bloc">
             <p class="hp-res-courbe__tete">{{ titre_courbe }} <span data-role="choisi"></span></p><p class="hp-res-courbe__sous">{{ sous_courbe }}</p>
             <svg data-role="courbe" role="img" aria-label="{{ titre_courbe }}"></svg>
+            <p class="hp-res-courbe__resume" data-role="resume" aria-live="polite"></p>
         </div>
     </div>
     {% endcall %}
@@ -66,7 +77,9 @@
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDecision"><b>1</b>Décision</a>
                 {{ entree('resVerdict', 'Verdict') }}{{ entree('resConfiance', 'Confiance') }}{{ entree('resPriorites', 'Priorités immédiates') }}{{ entree('resCoordinateur', 'Décision du coordinateur') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDiagnostic"><b>2</b>Diagnostic</a>
-                {{ entree('theme-pressions', 'Pressions') }}{{ entree('theme-vitesses', 'Vitesses') }}{{ entree('theme-chemins', 'Chemins critiques') }}</div>
+                {{ entree('theme-pressions', 'Pressions') }}{{ choix('pressions', 'Nœud à examiner', 'Rechercher', 'nav') }}
+                {{ entree('theme-vitesses', 'Vitesses') }}{{ choix('vitesses', 'Conduite à examiner', 'Rechercher', 'nav') }}
+                {{ entree('theme-chemins', 'Chemins critiques') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resLeviers"><b>3</b>Leviers</a>
                 {{ entree('resActions', 'Actions par horizon') }}{{ entree('resVariantes', 'Variantes comparées') }}{{ entree('resTheses', 'Thèses des agents') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resFiabilite"><b>4</b>Fiabilité</a>
@@ -125,11 +138,11 @@
                 {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des jonctions'],
                          'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
                          '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
-                         'Pression horaire du nœud', 'plage admissible en vert · choisir une ligne du tableau') }}
+                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés', 'Nœud à examiner') }}
                 {{ theme('vitesses', 'Vitesses', 'vitesse maximale de chaque conduite', ['Plan des vitesses', 'Répartition des conduites'],
                          'vitesse maximale, par classe de 0,5 m/s · seuils en pointillés',
                          '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Max (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col">État</th>',
-                         'Vitesse horaire de la conduite', "plage admissible en vert · sur-vitesses d'abord, puis stagnation") }}
+                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuil en pointillés', 'Conduite à examiner') }}
                 {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
                          'mètres perdus de la source au nœud, couleur par goulot',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',

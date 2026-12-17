@@ -4,9 +4,10 @@
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-17
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
- *         histogramme à seuils, courbe horaire avec plage admissible, profil de charge d'un chemin,
- *         barres de perte de charge, jauge de confiance, comparaison actuel/variante, tableau
- *         classé à ligne choisie, durée hors plage. Graphiques SVG en lecture seule : aucune
+ *         histogramme à seuils, courbe horaire à l'échelle de l'élément (seuil concerné en
+ *         pointillés, minimum et maximum marqués), profil de charge d'un chemin, barres de perte de
+ *         charge, jauge de confiance, comparaison actuel/variante, tableau classé à ligne choisie
+ *         (pilotable par une liste de choix), durée hors plage. Graphiques SVG en lecture seule : aucune
  *         valeur inventée, couleurs = jetons de tokens.css.
  */
 (function () {
@@ -86,33 +87,65 @@
         etiquette(svg, W - 8, H - 4, unite, 'end');
     }
 
-    // ---------- Courbe horaire d'un élément (plage admissible en fond) ----------
+    // ---------- Courbe horaire d'un élément : échelle ajustée à ses valeurs ----------
+    /* Pas de graduation « rond » (1, 2 ou 5 × 10^k) pour environ quatre intervalles. */
+    function pasRond(etendue) {
+        var brut = etendue / 4, puissance = Math.pow(10, Math.floor(Math.log10(brut)));
+        var r = brut / puissance;
+        return (r <= 1 ? 1 : (r <= 2 ? 2 : (r <= 5 ? 5 : 10))) * puissance;
+    }
+    /* L'échelle couvre la série et le seuil concerné (celui qu'elle franchit, sinon le plus proche),
+       pour que deux éléments différents donnent deux courbes lisibles. Renvoie le minimum et le
+       maximum de la série et leurs indices, pour le résumé affiché sous la courbe. */
     function courbe(svg, serie, heures, lo, hi, unite) {
         svg.textContent = '';
-        var c = couleurs(), W = 600, H = 200, g = 40, d = 12, t = 10, b = 24;
+        var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        if (!serie || serie.length < 2 || heures.length < 2) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return; }
-        var h0 = heures[0], h1 = heures[heures.length - 1];
-        var haut = Math.max(hi * 1.15, Math.max.apply(null, serie)) * 1.02, bas = Math.min(0, Math.min.apply(null, serie));
+        if (!serie || serie.length < 2 || heures.length < 2) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
+        var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
+        var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+        var seuils = [];
+        if (vmin < lo) { seuils.push(lo); }
+        if (vmax > hi) { seuils.push(hi); }
+        if (!seuils.length) { seuils.push(vmin - lo <= hi - vmax ? lo : hi); }
+        var bas = Math.min.apply(null, seuils.concat([vmin])), haut = Math.max.apply(null, seuils.concat([vmax]));
+        var etendue = Math.max(haut - bas, (hi - lo) * 0.1), marge = etendue * 0.08, milieu = (bas + haut) / 2;
+        bas = Math.min(bas, milieu - etendue / 2) - marge;
+        haut = Math.max(haut, milieu + etendue / 2) + marge;
+        var pas = pasRond(haut - bas), dec = pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2);
+        var h0 = heures[0], h1 = heures[n - 1];
         var X = function (i) { return g + (heures[i] - h0) / (h1 - h0 || 1) * (W - g - d); };
         var Y = function (v) { return t + (1 - (v - bas) / (haut - bas || 1)) * (H - t - b); };
-        el('rect', { x: g, y: Y(hi), width: W - g - d, height: Math.max(0, Y(lo) - Y(hi)), fill: c.plage }, svg);
-        [bas, (bas + haut) / 2, haut].forEach(function (v) {
-            el('line', { x1: g, x2: W - d, y1: Y(v), y2: Y(v), stroke: c.grille }, svg);
-            etiquette(svg, g - 6, Y(v) + 4, fr(v, haut < 10 ? 1 : 0), 'end');
+        var yHaut = Y(Math.min(hi, haut)), yBas = Y(Math.max(lo, bas));
+        if (yBas > yHaut) { el('rect', { x: g, y: yHaut, width: W - g - d, height: yBas - yHaut, fill: c.plage }, svg); }
+        for (var v0 = Math.ceil(bas / pas) * pas; v0 <= haut; v0 += pas) {
+            el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
+            etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, dec), 'end');
+        }
+        [[lo, 'min'], [hi, 'max']].forEach(function (s) {
+            if (s[0] < bas || s[0] > haut) { return; }
+            el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            var lib = etiquette(svg, W - d - 4, Y(s[0]) - 5, 'seuil ' + s[1] + ' ' + fr(s[0], s[0] < 10 ? 1 : 0) + ' ' + unite, 'end', c.encre);
+            var bo = lib.getBBox();
+            svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
         });
         for (var k = 0; k <= 4; k++) {
             etiquette(svg, g + k / 4 * (W - g - d), H - 6, fr(h0 + (h1 - h0) * k / 4) + ' h', k === 0 ? 'start' : (k === 4 ? 'end' : 'middle'));
         }
-        var n = Math.min(serie.length, heures.length), trace = '';
-        for (var i = 0; i < n; i++) { trace += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(serie[i]).toFixed(1); }
+        var trace = '';
+        for (var i = 0; i < n; i++) { trace += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(vals[i]).toFixed(1); }
         el('path', { d: trace, fill: 'none', stroke: c.trait, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+        var iMin = vals.indexOf(vmin), iMax = vals.indexOf(vmax);
+        [iMin, iMax].forEach(function (j) {
+            el('circle', { cx: X(j), cy: Y(vals[j]), r: 7.5, fill: 'none', stroke: c.encre, 'stroke-width': 1.2 }, svg);
+        });
         for (var j = 0; j < n; j++) {
-            var v = serie[j], hors = v > hi || v < lo;
+            var v = vals[j], hors = v > hi || v < lo;
             var point = el('circle', { cx: X(j), cy: Y(v), r: hors ? 4 : 7, fill: hors ? (v > hi ? c.sur : c.sous) : 'transparent' }, svg);
             if (hors) { point.setAttribute('stroke', c.fond); point.setAttribute('stroke-width', 1.5); }
             bulle(point, fr(heures[j], 2) + ' h · ' + fr(v, 2) + ' ' + unite);
         }
+        return { min: vmin, max: vmax, heureMin: heures[iMin], heureMax: heures[iMax] };
     }
 
     // ---------- Profil de charge : perte cumulée le long d'un chemin, goulot en rouge ----------
@@ -190,11 +223,15 @@
     }
 
     // ---------- Tableau classé : une ligne choisie à la fois, 8 lignes puis « tout afficher » ----------
+    /* Renvoie { choisir(element) } pour choisir une ligne depuis l'extérieur (liste de choix) :
+       une ligne choisie au-delà des huit premières s'ajoute à la suite, sans déplier le tableau. */
     function tableau(corps, bouton, elements, ligneHtml, choisir) {
         var VISIBLES = 8, tout = false, choisi = elements.length ? elements[0] : null;
         function dessiner() {
             corps.textContent = '';
-            elements.slice(0, tout ? elements.length : VISIBLES).forEach(function (e) {
+            var visibles = elements.slice(0, tout ? elements.length : VISIBLES);
+            if (choisi && visibles.indexOf(choisi) < 0) { visibles.push(choisi); }
+            visibles.forEach(function (e) {
                 var tr = document.createElement('tr');
                 tr.tabIndex = 0;
                 tr.innerHTML = ligneHtml(e);
@@ -216,6 +253,16 @@
         bouton.onclick = function () { tout = !tout; dessiner(); };
         dessiner();
         if (choisi) { choisir(choisi); }
+        return {
+            choisir: function (e) {
+                var rang = elements.indexOf(e);
+                if (rang < 0) { return false; }
+                choisi = e;
+                dessiner();
+                choisir(e);
+                return true;
+            }
+        };
     }
     function barreDuree(duree, total, etat) {
         var pct = total > 0 ? Math.min(100, duree / total * 100) : 0;

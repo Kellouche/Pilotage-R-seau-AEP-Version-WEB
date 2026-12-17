@@ -5,7 +5,8 @@
  * Date de modification : 2026-12-17
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
- *         vitesses, chemins critiques : constat → preuve → détail → implications), 3. Leviers
+ *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
+ *         des nœuds et conduites hors plage, courbe à l'échelle de l'élément), 3. Leviers
  *         (actions par horizon avec retour terrain, variantes, thèses), 4. Fiabilité.
  *         Lecture seule : résultats publiés par « hp:resultats » (loadResults), réseau par
  *         « hp:reseau » (hp-poste.js). Plans : hp-carte.js ; graphiques : hp-analyse.js ;
@@ -49,6 +50,14 @@
         a.querySelector('.hp-res-nav__chiffre').innerHTML = valeur || '';
     }
     function etatTheme(sec, etat, libelle) { var e = role(sec, 'etat'); e.dataset.etat = etat; e.textContent = libelle; }
+
+    // Geste principal d'une action immédiate, pour distinguer deux priorités sur le même problème.
+    var GESTES = [[/recherche de fuite|contr[ôo]le fuite/i, 'recherche de fuite'], [/purge/i, 'purge'], [/rinçage/i, 'rinçage'],
+        [/consigne/i, 'consigne'], [/sectorisation/i, 'sectorisation'], [/sollicitation/i, 'sollicitation'], [/renforcement/i, 'renforcement'], [/vannes?/i, 'vannes']];
+    function geste(phrase) {
+        for (var i = 0; i < GESTES.length; i++) { if (GESTES[i][0].test(phrase)) { return GESTES[i][1]; } }
+        return '';
+    }
 
     // ---------- Données dérivées (aucune valeur inventée) ----------
     function deriver(r) {
@@ -113,6 +122,7 @@
             });
             groupes.forEach(function (g, i) {
                 g.code = h[1] + (i + 1);
+                g.libelle = h[2] + ' ' + (i + 1);
                 g.horizon = h[1];
                 g.texte = g.elements.length > 1 ? g.modele.replace('{}', g.elements.join(', ')).replace(/\{\}/g, '…') : g.modele.replace(/\{\}/g, g.elements[0] || '…');
                 d.actions.push(g);
@@ -166,8 +176,9 @@
             li.className = 'hp-res-priorite';
             li.id = 'action-' + a.code;
             var phrase = a.modele.replace(/^[^:]*\{\}[^:]*:\s*/, '').replace(/\{\}/g, '…');
-            var titre = (a.modele.indexOf(':') > 0 ? a.modele.split(':')[0] : '').replace(/\s*(sur|de)?\s*\{\}\s*/g, '').trim();
-            li.innerHTML = '<div class="hp-res-priorite__tete"><span class="hp-res-priorite__rang">' + (i + 1) + '</span><span class="hp-res-priorite__theme">' + esc(titre || THEMES[a.theme]) + '</span><span class="hp-res-code" data-horizon="I">' + a.code + '</span></div>'
+            var titre = (a.modele.indexOf(':') > 0 ? a.modele.split(':')[0] : '').replace(/\s*(sur|de)?\s*\{\}\s*/g, '').trim() || THEMES[a.theme];
+            var g = geste(phrase);
+            li.innerHTML = '<div class="hp-res-priorite__tete"><span class="hp-res-priorite__rang" aria-label="Priorité ' + (i + 1) + '">' + (i + 1) + '</span><span class="hp-res-priorite__theme">' + esc(titre + (g ? ' · ' + g : '')) + '</span></div>'
                 + '<p class="hp-res-priorite__texte">' + esc(phrase.charAt(0).toUpperCase() + phrase.slice(1)) + '</p>'
                 + '<div class="hp-res-priorite__elements">' + a.elements.map(function (e) { return '<a class="hp-res-element" href="#theme-' + a.theme + '" data-viser="' + esc(e) + '" data-theme="' + a.theme + '">' + esc(e) + '</a>'; }).join('') + '</div>'
                 + '<div class="hp-res-priorite__pied">' + boutonRetour(a.code) + '</div>';
@@ -187,7 +198,7 @@
         var liees = d.actions.filter(function (a) { return a.theme === id; });
         role(sec, 'implications').innerHTML = liees.length
             ? '<span class="hp-res-implications__lead">Actions liées</span>' + liees.map(function (a) {
-                return '<a class="hp-res-lien-action" href="#action-' + a.code + '"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.code + '</span><span>' + esc(a.texte) + '</span></a>';
+                return '<a class="hp-res-lien-action" href="#action-' + a.code + '"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.libelle + '</span><span>' + esc(a.texte) + '</span></a>';
             }).join('')
             : '<span class="hp-res-implications__lead">Aucune action des agents ne vise ce thème.</span>';
     }
@@ -196,6 +207,48 @@
         C.dessiner(svg, modele, options);
         plans[id] = svg;
         return svg;
+    }
+    // Courbe de l'élément choisi, résumé (minimum, maximum) et séries identiques ; champs de choix alignés.
+    var choix = {};
+    function memeSerie(a, b) {
+        if (!a || !b || a.length !== b.length) { return false; }
+        for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) { return false; } }
+        return true;
+    }
+    function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
+    function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg) {
+        var dec = unite === 'm' ? 1 : 2;
+        role(sec, 'choisi').textContent = e.id;
+        var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite);
+        var jumeaux = liste.filter(function (x) { return x !== e && memeSerie(series[x.id], series[e.id]); }).map(function (x) { return x.id; });
+        role(sec, 'resume').innerHTML = m
+            ? 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax)
+              + (jumeaux.length ? '<span class="hp-res-courbe__jumeaux">Même série horaire que ' + esc(jumeaux.slice(0, 3).join(', ')) + (jumeaux.length > 3 ? ' et ' + fr(jumeaux.length - 3) + ' autres' : '') + '</span>' : '')
+            : '';
+        C.cibler(svg, e.id);
+        if (choix[theme]) { choix[theme].courant = e; }
+        // Champ laissé vide : prérempli, il filtrerait la liste sur ce seul élément.
+        racine.querySelectorAll('[data-choix="' + theme + '"]').forEach(function (champ) { champ.value = ''; champ.removeAttribute('aria-invalid'); });
+        racine.querySelectorAll('[data-choix-courant="' + theme + '"]').forEach(function (x) { x.textContent = e.id; });
+    }
+    function brancherChoix(theme, liste, api, nom, detail) {
+        choix[theme] = { liste: liste, api: api, courant: liste[0] || null };
+        var dl = $('liste-' + theme);
+        dl.innerHTML = liste.map(function (e) { return '<option value="' + esc(e.id) + '" label="' + esc(detail(e)) + '"></option>'; }).join('');
+        racine.querySelectorAll('[data-choix="' + theme + '"]').forEach(function (champ) { champ.placeholder = 'Rechercher parmi ' + fr(liste.length) + ' ' + nom; });
+        racine.querySelectorAll('[data-choix-bloc="' + theme + '"]').forEach(function (b) { b.hidden = !liste.length; });
+    }
+    function appliquerChoix(champ, enQuittant) {
+        var c = choix[champ.dataset.choix], saisie = champ.value.trim().toLowerCase();
+        if (!c || !saisie) { return; }
+        var e = c.liste.filter(function (x) { return String(x.id).toLowerCase() === saisie; })[0];
+        if (!e) { champ.setAttribute('aria-invalid', 'true'); return; }
+        if (enQuittant && e === c.courant) { return; }
+        c.api.choisir(e);
+        if (champ.closest('.hp-res-nav')) {
+            var bloc = role($('theme-' + champ.dataset.choix), 'courbe-bloc');
+            bloc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }
     function vide(sec, message) {
         var v = role(sec, 'vide');
@@ -223,13 +276,10 @@
         A.histogramme(role(sec, 'graphe'), d.noeuds.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
             [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
         vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible sur toute la période.');
-        A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
+        var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
             return '<td><strong>' + esc(n.id) + '</strong></td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit') + '</td>';
-        }, function (n) {
-            role(sec, 'choisi').textContent = n.id;
-            A.courbe(role(sec, 'courbe'), d.seriesP[n.id], d.heures, s.min, s.max, 'm');
-            C.cibler(svg, n.id);
-        });
+        }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg); });
+        brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + fr(n.h) + ' h hors plage'; });
         implications(sec, d, 'pressions');
     }
 
@@ -252,14 +302,11 @@
         A.histogramme(role(sec, 'graphe'), d.liens.map(function (l) { return l.max; }), 0.5,
             [[s.vmin, fr(s.vmin, 1)], [s.vmax, fr(s.vmax, 1) + ' m/s']], 'm/s', function (a, b, c) { return b <= s.vmin ? c.faible : (a >= s.vmax ? c.sous : c.ok); });
         vide(sec, d.horsV.length ? '' : 'Aucune conduite ne sort de la plage de vitesse admissible.');
-        A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsV, function (l) {
+        var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsV, function (l) {
             return '<td><strong>' + esc(l.id) + '</strong></td><td class="hp-col-num">' + fr(l.max, 2) + '</td><td class="hp-col-num">' + fr(l.moy, 2) + '</td><td>'
                 + (l.max > s.vmax ? A.barreDuree(l.h, d.totalH, 'crit') : '<span class="hp-res-etat" data-etat="warn">Stagnation</span>') + '</td>';
-        }, function (l) {
-            role(sec, 'choisi').textContent = l.id;
-            A.courbe(role(sec, 'courbe'), d.seriesV[l.id], d.heures, s.vmin, s.vmax, 'm/s');
-            C.cibler(svg, l.id);
-        });
+        }, function (l) { montrerElement(sec, 'vitesses', l, d.seriesV, d.horsV, s.vmin, s.vmax, 'm/s', svg); });
+        brancherChoix('vitesses', d.horsV, api, pluriel(d.horsV.length, 'conduite'), function (l) { return 'max ' + fr(l.max, 2) + ' m/s · ' + (l.max > s.vmax ? fr(l.h) + ' h au-delà' : 'stagnation'); });
         implications(sec, d, 'vitesses');
     }
 
@@ -315,7 +362,8 @@
             if (h[1] === 'I' && d.priorites.length) {
                 var renvoi = document.createElement('li');
                 renvoi.className = 'hp-res-horizon__renvoi';
-                renvoi.innerHTML = '<a href="#resPriorites">' + d.priorites.map(function (a) { return a.code; }).join(', ') + '</a> : en tête de page, dans les priorités immédiates.';
+                renvoi.innerHTML = (d.priorites.length > 1 ? 'Les ' + fr(d.priorites.length) + ' premières actions sont' : 'La première action est')
+                    + ' en tête de page, dans les <a href="#resPriorites">priorités immédiates</a>.';
                 ol.appendChild(renvoi);
             }
             d.parHorizon[h[1]].forEach(function (a) {
@@ -323,7 +371,7 @@
                 var li = document.createElement('li');
                 li.className = 'hp-res-action';
                 li.id = 'action-' + a.code;
-                li.innerHTML = '<div class="hp-res-action__tete"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.code + '</span><span class="hp-res-action__agent">' + esc(a.agent) + '</span><a class="hp-res-action__theme" href="#theme-' + a.theme + '">' + THEMES[a.theme] + '</a></div>'
+                li.innerHTML = '<div class="hp-res-action__tete"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.libelle + '</span><span class="hp-res-action__agent">' + esc(a.agent) + '</span><a class="hp-res-action__theme" href="#theme-' + a.theme + '">' + THEMES[a.theme] + '</a></div>'
                     + '<p class="hp-res-action__texte">' + esc(a.texte) + '</p><div class="hp-res-action__pied">' + boutonRetour(a.code) + '</div>';
                 ol.appendChild(li);
             });
@@ -452,7 +500,7 @@
             var code = b.dataset.retour;
             var a = (derniers ? derniers.actions : []).filter(function (x) { return x.code === code; })[0];
             if (!a) { return; }
-            window.HPRetourTerrain.ouvrir({ code: a.code, horizon: a.horizon, texte: a.texte }, function (donnees) {
+            window.HPRetourTerrain.ouvrir({ code: a.libelle, horizon: a.horizon, texte: a.texte }, function (donnees) {
                 var libelle = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' }[donnees.effectiveness] || 'efficacité non évaluée';
                 racine.querySelectorAll('.hp-res-retour-etat[data-code="' + code + '"]').forEach(function (x) { x.dataset.etat = 'ok'; x.textContent = 'Retour enregistré · ' + libelle; });
             });
@@ -463,6 +511,13 @@
         var x = e.target.closest('[data-role="exporter"]');
         if (x) { exporter(x.closest('.hp-res-theme')); }
     });
+    // Listes de choix : un choix dans la liste s'applique aussitôt ; une saisie, à Entrée ou en quittant le champ.
+    racine.addEventListener('input', function (e) {
+        var champ = e.target.closest('[data-choix]');
+        if (champ && (!e.inputType || e.inputType === 'insertReplacementText')) { appliquerChoix(champ); }
+        else if (champ) { champ.removeAttribute('aria-invalid'); }
+    });
+    racine.addEventListener('change', function (e) { var champ = e.target.closest('[data-choix]'); if (champ) { appliquerChoix(champ, true); } });
     function exporter(sec) {
         var plan = role(sec, 'plan'), copie = plan.cloneNode(true), boite = plan.getBoundingClientRect();
         copie.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
