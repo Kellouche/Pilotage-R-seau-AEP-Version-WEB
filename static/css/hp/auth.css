@@ -1,0 +1,321 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Pages de connexion et d'inscription : disposition en deux colonnes (panneau de
+ *         présentation et formulaire), carte de formulaire, sections numérotées, encart de
+ *         formule, avis de vérification. Valeurs tirées exclusivement des tokens.
+ */
+
+/* ---------- Disposition en deux colonnes ---------- */
+.hp-auth-duo {
+    min-height: 100vh;
+}
+
+@media (min-width: 992px) {
+    .hp-auth-duo {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .hp-auth-duo .hp-auth-shell__head .hp-logo {
+        visibility: hidden;
+    }
+}
+
+.hp-auth-aside {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .hp-auth-aside {
+        display: block;
+        background: var(--hp-bg-inverse);
+        color: var(--hp-text-inverse);
+    }
+
+    .hp-auth-aside__interne {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: var(--hp-space-10);
+        min-height: 100vh;
+        padding: var(--hp-space-8) var(--hp-space-10);
+    }
+}
+
+.hp-auth-aside .hp-logo {
+    color: var(--hp-text-inverse);
+}
+
+.hp-auth-aside__titre {
+    font-size: var(--hp-fs-3xl);
+    font-weight: var(--hp-fw-bold);
+    letter-spacing: var(--hp-tracking-tight);
+    line-height: var(--hp-lh-tight);
+    margin: 0 0 var(--hp-space-4);
+}
+
+.hp-auth-aside__texte {
+    color: var(--hp-gray-300);
+    margin: 0 0 var(--hp-space-6);
+    max-width: 440px;
+}
+
+.hp-auth-aside__points {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--hp-space-3);
+}
+
+.hp-auth-aside__points li {
+    display: flex;
+    gap: var(--hp-space-3);
+    color: var(--hp-gray-200);
+}
+
+.hp-auth-aside__points i {
+    flex: 0 0 20px;
+    margin-top: 0.2em;
+    text-align: center;
+    color: var(--hp-eau-400);
+}
+
+.hp-auth-aside .hp-schema {
+    max-width: 420px;
+    box-shadow: none;
+}
+
+.hp-auth-aside__note {
+    font-size: var(--hp-fs-xs);
+    color: var(--hp-gray-400);
+    margin: 0;
+}
+
+/* ---------- Carte de formulaire ---------- */
+.hp-auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-lg);
+    box-shadow: var(--hp-shadow-sm);
+}
+
+.hp-auth-card--large {
+    max-width: 600px;
+}
+
+.hp-auth-card__corps {
+    padding: var(--hp-space-8);
+}
+
+@media (max-width: 575.98px) {
+    .hp-auth-card__corps {
+        padding: var(--hp-space-6) var(--hp-space-5);
+    }
+}
+
+.hp-auth-card__icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-accent-subtle);
+    color: var(--hp-accent-text);
+    font-size: var(--hp-fs-lg);
+    margin-bottom: var(--hp-space-4);
+}
+
+.hp-auth-card__titre {
+    font-size: var(--hp-fs-xl);
+    font-weight: var(--hp-fw-semibold);
+    letter-spacing: var(--hp-tracking-tight);
+    margin: 0 0 var(--hp-space-1);
+}
+
+.hp-auth-card__sous-titre {
+    color: var(--hp-text-secondary);
+    margin: 0 0 var(--hp-space-6);
+}
+
+.hp-auth-card__pied {
+    padding: var(--hp-space-4) var(--hp-space-8);
+    border-top: 1px solid var(--hp-border-subtle);
+    background: var(--hp-bg-subtle);
+    border-radius: 0 0 var(--hp-radius-lg) var(--hp-radius-lg);
+    text-align: center;
+    font-size: var(--hp-fs-base);
+    color: var(--hp-text-secondary);
+}
+
+.hp-auth-card .form-label {
+    font-size: var(--hp-fs-base);
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text);
+}
+
+.hp-auth-card .form-text {
+    font-size: var(--hp-fs-sm);
+}
+
+/* Bouton d'affichage du mot de passe */
+.hp-oeil {
+    border-color: var(--bs-border-color);
+    color: var(--hp-text-tertiary);
+}
+
+.hp-oeil:hover,
+.hp-oeil[aria-pressed="true"] {
+    color: var(--hp-accent-text);
+    background: var(--hp-bg-hover);
+    border-color: var(--bs-border-color);
+}
+
+/* Avertissement non bloquant sous un champ */
+.hp-avertissement {
+    display: none;
+    margin-top: var(--hp-space-1);
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-warn-text);
+}
+
+.hp-avertissement.is-visible {
+    display: block;
+}
+
+/* ---------- Sections numérotées du formulaire ---------- */
+.hp-form-sections {
+    counter-reset: hp-form-section;
+}
+
+.hp-form-section + .hp-form-section {
+    margin-top: var(--hp-space-6);
+    padding-top: var(--hp-space-6);
+    border-top: 1px solid var(--hp-border-subtle);
+}
+
+.hp-form-section__titre {
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-2);
+    font-size: var(--hp-fs-md);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0 0 var(--hp-space-4);
+    counter-increment: hp-form-section;
+}
+
+.hp-form-section__titre::before {
+    content: counter(hp-form-section);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    border-radius: var(--hp-radius-pill);
+    background: var(--hp-accent);
+    color: var(--hp-on-accent);
+    font-size: var(--hp-fs-xs);
+}
+
+/* ---------- Encart de la formule choisie ---------- */
+.hp-formule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--hp-space-3);
+    padding: var(--hp-space-4);
+    margin-bottom: var(--hp-space-6);
+    background: var(--hp-bg-subtle);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+}
+
+.hp-formule__icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-accent-subtle);
+    color: var(--hp-accent-text);
+}
+
+.hp-formule__corps {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.hp-formule__nom {
+    font-weight: var(--hp-fw-semibold);
+    margin-right: var(--hp-space-2);
+}
+
+.hp-formule__texte {
+    margin: var(--hp-space-1) 0 0;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+}
+
+.hp-formule__lien {
+    flex: 0 0 auto;
+    font-size: var(--hp-fs-sm);
+    font-weight: var(--hp-fw-medium);
+    white-space: nowrap;
+}
+
+.hp-formule__controle {
+    flex: 1 1 100%;
+    margin: 0;
+    padding: var(--hp-space-3);
+    border-radius: var(--hp-radius);
+    background: var(--hp-info-bg);
+    color: var(--hp-info-text);
+    font-size: var(--hp-fs-sm);
+}
+
+/* ---------- Avis de vérification ---------- */
+.hp-adresse {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--hp-space-2);
+    max-width: 100%;
+    padding: var(--hp-space-2) var(--hp-space-3);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-bg-subtle);
+    font-family: var(--hp-font-mono);
+    font-size: var(--hp-fs-sm);
+    overflow-wrap: anywhere;
+}
+
+.hp-activation-dev {
+    margin: var(--hp-space-6) 0;
+    padding: var(--hp-space-4);
+    border: 1px dashed var(--hp-info-mark);
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-info-bg);
+    text-align: left;
+}
+
+.hp-activation-dev__titre {
+    font-weight: var(--hp-fw-semibold);
+    color: var(--hp-info-text);
+    margin: 0 0 var(--hp-space-1);
+}
+
+.hp-zone-annulation {
+    margin-top: var(--hp-space-6);
+    padding-top: var(--hp-space-5);
+    border-top: 1px solid var(--hp-border-subtle);
+}

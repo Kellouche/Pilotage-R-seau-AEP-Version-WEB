@@ -1,0 +1,65 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Synthèse de la page de résultats (/simulation/<projet>/resultats) : verdict et indice
+          de confiance, indicateurs, plan des vitesses et des pressions, nœud le plus défavorable,
+          avis des agents, actions par horizon. Rempli par hp-poste.js à partir des résultats
+          réellement produits par le calcul (aucune valeur saisie dans le gabarit).
+#}
+<section class="hp-synthese" aria-label="Synthèse des résultats">
+    <p class="hp-synthese__attente" id="syntheseAttente" role="status">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement des résultats…
+    </p>
+
+    <div id="syntheseContenu" hidden>
+        <section class="hp-bandeau" id="synBandeau" aria-labelledby="synVerdictTitre">
+            <span class="hp-bandeau__sceau" aria-hidden="true"><i class="fas fa-circle-check" id="synSceau"></i></span>
+            <div class="hp-bandeau__texte">
+                <h2 class="hp-bandeau__titre" id="synVerdictTitre">Verdict global : <span id="synVerdict"></span></h2>
+                <ul class="hp-bandeau__constats" id="synConstats"></ul>
+            </div>
+            <div class="hp-bandeau__confiance" id="synConfiance" hidden>
+                <p class="hp-bandeau__etiquette">Indice de confiance</p>
+                <p class="hp-bandeau__score"><span id="synScore"></span><small> / 100</small></p>
+                <div class="hp-jauge" aria-hidden="true"><div id="synJauge"></div></div>
+                <p class="hp-bandeau__niveau" id="synNiveau"></p>
+            </div>
+        </section>
+
+        <section class="hp-indicateurs" id="synIndicateurs" aria-label="Indicateurs"></section>
+
+        <section class="hp-synthese__deux">
+            <div class="hp-scene hp-scene--compacte">
+                <div class="hp-scene__hud">
+                    <h3 class="hp-scene__titre" id="planResultatsTitre">Plan du réseau</h3>
+                    <span class="hp-scene__sous" id="planResultatsSous"></span>
+                    <div class="hp-bascule" role="group" aria-label="Coloration du plan" id="basculeResultats">
+                        <button type="button" data-mode="pression" aria-pressed="false">Pression</button>
+                        <button type="button" class="is-actif" data-mode="vitesse" aria-pressed="true">Vitesse</button>
+                    </div>
+                </div>
+                <svg class="hp-scene__plan" id="planResultats" role="img" aria-labelledby="planResultatsTitre planResultatsSous"></svg>
+                <ul class="hp-legende" id="legendeResultats" aria-label="Légende du plan"></ul>
+            </div>
+            <div class="hp-synthese__pile">
+                <section class="hp-panel hp-panel--pad" aria-labelledby="synPireTitre">
+                    <h3 class="hp-synthese__titre" id="synPireTitre">Nœud le plus défavorable : <span id="synPire"></span></h3>
+                    <p class="hp-synthese__sous" id="synPireSous"></p>
+                    <svg class="hp-courbe" id="courbePire" role="img" aria-labelledby="synPireTitre synPireSous"></svg>
+                </section>
+                <section class="hp-panel hp-panel--pad" aria-labelledby="synAgentsTitre">
+                    <h3 class="hp-synthese__titre" id="synAgentsTitre">Avis des agents</h3>
+                    <ul class="hp-agents" id="synAgents"></ul>
+                </section>
+            </div>
+        </section>
+
+        <section class="hp-panel hp-panel--pad" id="synActionsBloc" aria-labelledby="synActionsTitre" hidden>
+            <h3 class="hp-synthese__titre" id="synActionsTitre">Actions recommandées</h3>
+            <p class="hp-synthese__sous" id="synActionsSous"></p>
+            <div class="hp-horizons" id="synActions"></div>
+        </section>
+    </div>
+</section>

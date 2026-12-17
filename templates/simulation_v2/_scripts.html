@@ -23,7 +23,7 @@
             dragOriginY: 0
         };
 
-        document.getElementById('launchSimBtn').addEventListener('click', launchSimulation);
+        // Boutons de lancement liés par static/js/hp-atelier.js (contrôles avant lancement)
 
         const readinessLabelByKey = {
             inp_model: 'Modèle INP du réseau',
@@ -186,6 +186,7 @@
         }
 
         async function launchSimulation(extraConfig = {}) {
+            if (window.hpAtelier && !(await window.hpAtelier.autoriserLancement('simulation'))) return;
             const config = {
                 demand_profile: document.getElementById('demandProfile').value,
                 scenario: document.getElementById('scenario').value,
@@ -243,25 +244,7 @@
                     startPolling();
                 } else {
                     const errData = await response.json().catch(() => ({}));
-                    const errMsg = errData.error || 'Erreur lors du lancement de la simulation';
-                    const alertOverlay = document.createElement('div');
-                    alertOverlay.className = 'alert alert-danger alert-dismissible fade show shadow-lg border-2 border-danger';
-                    alertOverlay.style.cssText = 'position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2050; width: 92%; max-width: 620px; background: #fff; border-radius: 14px; box-shadow: 0 20px 45px rgba(15,23,42,0.35); padding: 20px 24px;';
-                    alertOverlay.innerHTML = `
-                        <div class="d-flex align-items-start">
-                            <div class="me-3 mt-1"><i class="fas fa-exclamation-triangle fs-3 text-danger"></i></div>
-                            <div class="flex-grow-1">
-                                <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">${errData.quota_exceeded ? 'Quota limite atteint' : 'Erreur de lancement'}</h6>
-                                <p class="mb-3 small text-secondary">${errMsg}</p>
-                                <div class="d-flex gap-2 justify-content-end align-items-center pt-2 border-top border-light">
-                                    <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3"><i class="fas fa-tags me-1"></i>Consulter les offres et tarifs</a>
-                                    <button type="button" class="btn btn-sm btn-dark fw-bold px-3" onclick="this.closest('.alert').remove()"><i class="fas fa-times me-1"></i>Fermer</button>
-                                </div>
-                            </div>
-                            <button type="button" class="btn-close ms-2" onclick="this.closest('.alert').remove()" aria-label="Fermer"></button>
-                        </div>
-                    `;
-                    document.body.appendChild(alertOverlay);
+                    window.hpAtelier.erreurLancement(errData, response.status);
                 }
             } catch (error) {
                 console.error('Erreur:', error);
@@ -430,6 +413,8 @@
                 document.getElementById('loadingResultsBlock').style.display = 'none';
                 document.getElementById('noResultsBlock').style.display = 'none';
                 document.getElementById('resultsContent').style.display = 'block';
+                // Plan du réseau et synthèse (hp-poste.js) : mêmes résultats, sans second téléchargement
+                document.dispatchEvent(new CustomEvent('hp:resultats', { detail: results }));
 
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};
@@ -1397,6 +1382,9 @@
 
         async function checkReadiness() {
             try {
+                // Projet jamais simulé : aucun résultat à demander (évite un 404 inutile)
+                const etat = await fetch(`/simulation_status/${projectId}`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+                if (etat.status === 'not_started') return;
                 const response = await fetch(`/get_project_results/${projectId}`);
                 if (!response.ok) return;
                 
@@ -1405,6 +1393,7 @@
                 
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};
+                document.dispatchEvent(new CustomEvent('hp:preparation', { detail: readinessGate }));
 
                 if (readinessGate.status === 'indicatif_uniquement' && readinessGate.missing_inputs && readinessGate.missing_inputs.length > 0) {
                     const alert = document.getElementById('readinessAlert');
@@ -1930,12 +1919,10 @@
 
                 if (status) {
                     status.className = 'alert alert-success mt-3';
-                    status.textContent = 'Données journalières enregistrées comme valeurs valides. Relance de la simulation...';
+                    status.textContent = 'Mesures enregistrées comme valeurs valides. Lancement de la simulation…';
                 }
                 document.getElementById('useDailyInputs').checked = true;
                 setTimeout(async () => {
-                    const simTab = new bootstrap.Tab(document.getElementById('simulation-tab'));
-                    simTab.show();
                     await launchSimulation({ useDocumentDailyInputs: true });
                 }, 600);
             } catch (error) {
@@ -2367,8 +2354,6 @@
                     
                     // Simulate tab switch and simulation launch without async in setTimeout
                     setTimeout(() => {
-                        const simTab = new bootstrap.Tab(document.getElementById('simulation-tab'));
-                        if (simTab) simTab.show();
                         launchSimulation({ useDocumentDailyInputs: true });
                     }, 1000);
                 } else {
@@ -2425,12 +2410,13 @@
         let screeningData = null;
 
         async function runAutoWorkflow() {
+            if (window.hpAtelier && !(await window.hpAtelier.autoriserLancement('comparaison'))) return;
             const config = getSimulationConfig();
             config.project_id = projectId;
 
             // Désactiver le bouton
             document.getElementById('autoWorkflowBtn').disabled = true;
-            document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Screening en cours...';
+            document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Comparaison en cours…';
 
             // Verrouiller les onglets et basculer vers Simulation
             if (window.setSimulationLocked) window.setSimulationLocked(true);
@@ -2440,9 +2426,7 @@
             // Masquer simIdleBlock et afficher simRunningBlock avec progression
             document.getElementById('simIdleBlock').style.display = 'none';
             document.getElementById('simRunningBlock').style.display = 'block';
-            document.getElementById('simStatusText').textContent = 'Lancement du screening automatique (4 scénarios: Normal, Jour, Nuit, Pointe)...';
-            document.getElementById('simProgressBar').style.width = '10%';
-            document.getElementById('simProgressBar').textContent = '10%';
+            window.hpAtelier.progressionIndeterminee('Lancement de la comparaison des 4 scénarios (normal, jour, nuit, pointe)…');
 
             try {
                 const response = await fetch('/run_auto_workflow', {
@@ -2454,18 +2438,17 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    document.getElementById('simStatusText').textContent = 'Screening en cours: analyse des 4 scénarios...';
-                    document.getElementById('simProgressBar').style.width = '25%';
-                    document.getElementById('simProgressBar').textContent = '25%';
+                    window.hpAtelier.progressionIndeterminee('Comparaison des 4 scénarios en cours…');
                     
                     // Le screening s'exécute en arrière-plan, on doit attendre les résultats
                     await pollScreeningResults();
                 } else {
-                    alert('Erreur screening: ' + data.error);
+                    if (window.setSimulationLocked) window.setSimulationLocked(false);
+                    window.hpAtelier.erreurLancement(data, response.status);
                     document.getElementById('simRunningBlock').style.display = 'none';
                     document.getElementById('simIdleBlock').style.display = 'block';
                     document.getElementById('autoWorkflowBtn').disabled = false;
-                    document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-rocket me-2"></i>Lancer le Screening Automatique';
+                    document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
                 }
             } catch (error) {
                 console.error('Erreur workflow auto:', error);
@@ -2474,7 +2457,7 @@
                 document.getElementById('simRunningBlock').style.display = 'none';
                 document.getElementById('simIdleBlock').style.display = 'block';
                 document.getElementById('autoWorkflowBtn').disabled = false;
-                document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-rocket me-2"></i>Lancer le Screening Automatique';
+                document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
             }
         }
 
@@ -2486,13 +2469,8 @@
             const pollInterval = setInterval(async () => {
                 attempts++;
                 
-                // Mise à jour progression visuelle
-                const progress = Math.min(25 + (attempts * 1.2), 95);
-                document.getElementById('simProgressBar').style.width = progress + '%';
-                document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
-                
-                const currentScenario = scenarios[Math.min(Math.floor(attempts / 5), 3)];
-                document.getElementById('simStatusText').textContent = `Analyse en cours: scénario ${currentScenario}... (${attempts * 2}s)`;
+                // Le serveur ne publie pas d'avancement par scénario : progression sans pourcentage
+                window.hpAtelier.progressionIndeterminee('Comparaison des 4 scénarios (' + scenarios.join(', ').toLowerCase() + ') en cours…');
                 
                 try {
                     const response = await fetch(`/get_project_results/${projectId}`);
@@ -2507,7 +2485,7 @@
                         // Compléter la barre de progression
                         document.getElementById('simProgressBar').style.width = '100%';
                         document.getElementById('simProgressBar').textContent = '100%';
-                        document.getElementById('simStatusText').textContent = 'Screening terminé ! Affichage des résultats...';
+                        document.getElementById('simStatusText').textContent = 'Comparaison terminée. Affichage du classement…';
                         
                         // Attendre 1 seconde puis afficher les résultats
                         setTimeout(() => {
@@ -2519,7 +2497,7 @@
                             displayScreeningResults(results);
                             document.getElementById('screeningResultsCard').style.display = 'block';
                             document.getElementById('autoWorkflowBtn').disabled = false;
-                            document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-rocket me-2"></i>Lancer le Screening Automatique';
+                            document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
                         }, 1000);
                     } else if (attempts >= maxAttempts) {
                         clearInterval(pollInterval);
@@ -2528,7 +2506,7 @@
                         document.getElementById('simRunningBlock').style.display = 'none';
                         document.getElementById('simIdleBlock').style.display = 'block';
                         document.getElementById('autoWorkflowBtn').disabled = false;
-                        document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-rocket me-2"></i>Lancer le Screening Automatique';
+                        document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
                     }
                 } catch (error) {
                     console.error('Erreur polling screening:', error);
@@ -2600,18 +2578,22 @@
 
             const workflow = screeningData.workflow_auto || {};
             const scenarios = workflow.screening_summary || [];
-            const scenarioNames = scenarios.map(s => s.scenario).join(', ');
-            
-            const selected = prompt(`Scénarios disponibles: ${scenarioNames}\n\nEntrez le nom du scénario à utiliser:`);
-            
-            if (selected && scenarios.find(s => s.scenario.toUpperCase() === selected.toUpperCase())) {
-                await launchDetailedSimulation(selected.toUpperCase());
-            } else if (selected) {
-                alert('Scénario non trouvé');
+            const selected = await window.hpAtelier.choisir({
+                titre: 'Choisir le scénario à simuler',
+                valider: 'Simuler ce scénario',
+                options: scenarios.map((s, i) => ({
+                    valeur: s.scenario,
+                    libelle: `${i + 1}. ${s.scenario}`,
+                    detail: `Critiques : ${s.critical_issues} · Alertes : ${s.warnings}`
+                }))
+            });
+            if (selected) {
+                await launchDetailedSimulation(String(selected).toUpperCase());
             }
         }
 
         async function launchDetailedSimulation(scenario) {
+            if (window.hpAtelier && !(await window.hpAtelier.autoriserLancement('simulation'))) return;
             document.getElementById('continueWithBestBtn').disabled = true;
             document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Lancement...';
 
@@ -2631,29 +2613,27 @@
                     // Masquer la carte de résultats screening
                     document.getElementById('screeningResultsCard').style.display = 'none';
                     
-                    // Basculer vers l'onglet Simulation
-                    const simulationTab = new bootstrap.Tab(document.getElementById('simulation-tab'));
-                    simulationTab.show();
-                    
-                    // Afficher la progression dans l'onglet Simulation
+                    // Verrouiller l'atelier et afficher la progression dans le voile
+                    if (window.setSimulationLocked) window.setSimulationLocked(true);
                     document.getElementById('simIdleBlock').style.display = 'none';
                     document.getElementById('simRunningBlock').style.display = 'block';
-                    document.getElementById('simStatusText').textContent = 'Lancement de la simulation détaillée du scénario ' + scenario + '...';
-                    document.getElementById('simProgressBar').style.width = '10%';
-                    document.getElementById('simProgressBar').textContent = '10%';
+                    window.hpAtelier.progressionIndeterminee('Lancement de la simulation détaillée du scénario ' + scenario + '…');
+                    simulationStartTime = Date.now();
+                    if (simulationTimerInterval) clearInterval(simulationTimerInterval);
+                    simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
                     
                     // Démarrer le polling de la simulation
                     startPolling();
                 } else {
-                    alert('Erreur: ' + data.error);
+                    window.hpAtelier.erreurLancement(data, response.status);
                     document.getElementById('continueWithBestBtn').disabled = false;
-                    document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-2"></i>Continuer avec le Scénario Critique';
+                    document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le scénario le plus défavorable';
                 }
             } catch (error) {
                 console.error('Erreur lancement détaillé:', error);
                 alert('Erreur lors du lancement de la simulation détaillée');
                 document.getElementById('continueWithBestBtn').disabled = false;
-                document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-2"></i>Continuer avec le Scénario Critique';
+                document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le scénario le plus défavorable';
             }
         }
 
@@ -2873,13 +2853,14 @@
 
         // Fonctions de gestion des scénarios
         async function saveScenario() {
-            const scenarioName = prompt('Nom du scénario à sauvegarder:');
-            if (!scenarioName) return;
+            const saisie = await window.hpAtelier.demanderReglages();
+            if (!saisie) return;
+            const scenarioName = saisie.nom;
 
             try {
                 const config = {
                     name: scenarioName,
-                    description: prompt('Description (optionnelle):') || '',
+                    description: saisie.description || '',
                     demand_profile: document.getElementById('demandProfile').value,
                     scenario: document.getElementById('scenario').value,
                     duration: parseInt(document.getElementById('simDuration').value),
@@ -2913,7 +2894,7 @@
 
                 const result = await response.json();
                 if (result.success) {
-                    alert(`Scénario "${scenarioName}" sauvegardé avec succès !`);
+                    alert(`Réglages « ${scenarioName} » enregistrés.`);
                 } else {
                     alert('Erreur: ' + result.error);
                 }
@@ -2929,12 +2910,16 @@
                 const scenarios = await response.json();
 
                 if (scenarios.length === 0) {
-                    alert('Aucun scénario sauvegardé trouvé');
+                    alert('Aucun réglage enregistré pour ce projet.');
                     return;
                 }
 
-                const scenarioList = scenarios.map((s, i) => `${i + 1}. ${s.name} - ${s.description || 'Sans description'}`).join('\n');
-                const selected = prompt('Scénarios disponibles:\n\n' + scenarioList + '\n\nEntrez le nom du scénario à charger:');
+                const selected = await window.hpAtelier.choisir({
+                    titre: 'Charger des réglages',
+                    aide: 'Les réglages actuels de l\'étape Paramètres seront remplacés.',
+                    valider: 'Charger',
+                    options: scenarios.map(s => ({ valeur: s.name, libelle: s.name, detail: s.description || 'Sans description' }))
+                });
 
                 if (!selected) return;
 
@@ -2972,7 +2957,8 @@
                 if (config.skip_pressure_profiles !== undefined) document.getElementById('skipPressureProfiles').checked = config.skip_pressure_profiles;
                 if (config.skipPressureProfiles !== undefined) document.getElementById('skipPressureProfiles').checked = config.skipPressureProfiles;
 
-                alert(`Scénario "${selected}" chargé avec succès !`);
+                window.hpAtelier.rafraichir();
+                alert(`Réglages « ${selected} » chargés.`);
             } catch (error) {
                 console.error('Erreur chargement scénario:', error);
                 alert('Erreur lors du chargement du scénario');
@@ -3204,7 +3190,7 @@
         }
 
         async function stopSimulation() {
-            if (!confirm('Êtes-vous sûr de vouloir arrêter la simulation en cours ?')) {
+            if (!(await window.hpAtelier.confirmerArret())) {
                 return;
             }
             const stopBtn = document.getElementById('stopSimBtn');

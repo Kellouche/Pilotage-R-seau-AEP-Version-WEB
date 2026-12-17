@@ -1,87 +1,35 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Renvoi du lien d'activation du compte (carte centrée).
+#}
 {% extends "layouts/auth.html" %}
 
 {% block title %}Renvoyer l'email d'activation — HydroPilot SaaS{% endblock %}
 
-{% block extra_css %}
-<style>
-        .auth-card {
-            background: #ffffff;
-            border-radius: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-            max-width: 460px;
-            width: 100%;
-            overflow: hidden;
-            border: none;
-        }
-        .auth-header {
-            background: #f8f9fa;
-            border-bottom: 1px solid #e9ecef;
-            padding: 30px 25px 20px;
-            text-align: center;
-        }
-        .auth-brand-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0d6efd, #0dcaf0);
-            color: #ffffff;
-            font-size: 28px;
-            margin-bottom: 12px;
-            box-shadow: 0 8px 16px rgba(13, 110, 253, 0.3);
-        }
-        .auth-body {
-            padding: 30px 30px;
-        }
-        .auth-footer {
-            background: #f8f9fa;
-            border-top: 1px solid #e9ecef;
-            padding: 16px 25px;
-            text-align: center;
-            font-size: 0.9rem;
-        }
-    </style>
-{% endblock %}
-
 {% block content %}
-<div class="auth-card">
-    <div class="auth-header">
-        <div class="auth-brand-icon">
-            <i class="fas fa-paper-plane"></i>
-        </div>
-        <h2 class="h5 fw-bold text-dark mb-1">Renvoyer le lien d'activation</h2>
-        <p class="text-muted small mb-0">HydroPilot — Plateforme SaaS AEP</p>
-    </div>
+<div class="hp-auth-card">
+    <div class="hp-auth-card__corps">
+        <span class="hp-auth-card__icone"><i class="fas fa-paper-plane" aria-hidden="true"></i></span>
+        <h1 class="hp-auth-card__titre">Renvoyer le lien d'activation</h1>
+        <p class="hp-auth-card__sous-titre">Saisissez l'adresse email utilisée lors de votre inscription.</p>
 
-    <div class="auth-body">
-
-        <form method="POST" action="{{ url_for('auth.resend_verification') }}">
-            <div class="mb-3">
-                <label for="email" class="form-label small fw-semibold text-secondary">Votre adresse email</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-envelope text-muted"></i></span>
-                    <input type="email" class="form-control" id="email" name="email"
-                           value="{{ email or '' }}" placeholder="nom@organisation.dz" required autofocus>
-                </div>
-                <div class="form-text small">Saisissez l'adresse email associée à votre inscription.</div>
+        <form method="POST" action="{{ url_for('auth.resend_verification') }}" data-hp-valider>
+            <div class="mb-4">
+                <label for="email" class="form-label">Votre adresse email</label>
+                <input type="email" class="form-control" id="email" name="email" autocomplete="email"
+                       value="{{ email or '' }}" placeholder="nom@organisation.dz" required autofocus>
+                <div class="invalid-feedback">Saisissez une adresse email valide.</div>
             </div>
-
-            <button type="submit" class="btn btn-primary w-100 fw-semibold text-white shadow-sm mb-3">
-                <i class="fas fa-paper-plane me-2"></i> Renvoyer l'e-mail d'activation
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="fas fa-paper-plane me-2" aria-hidden="true"></i> Renvoyer l'e-mail d'activation
             </button>
-
-            <div class="text-center">
-                <a href="{{ url_for('auth.login') }}" class="small text-secondary text-decoration-none">
-                    <i class="fas fa-arrow-left me-1"></i> Retour à la connexion
-                </a>
-            </div>
         </form>
     </div>
-
-    <div class="auth-footer text-muted">
-        Besoin d'aide ? Contactez notre support technique à support@hydropilot.local
+    <div class="hp-auth-card__pied">
+        <a href="{{ url_for('auth.login') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Retour à la connexion</a>
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,94 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Fenêtres de l'atelier remplaçant alert(), confirm() et prompt() du navigateur :
+          confirmation de relance, message, enregistrement des réglages, choix dans une liste.
+          Pilotées par static/js/hp-atelier.js (déplacées sous <body> pour rester utilisables
+          pendant le verrouillage). Contenus insérés en texte uniquement.
+#}
+<div class="modal fade" id="modaleRelance" tabindex="-1" aria-labelledby="modaleRelanceTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleRelanceTitre">Relancer la simulation ?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Ce projet a déjà des résultats. Ils seront remplacés par ceux du nouveau calcul.</p>
+                <p class="hp-text-secondary small mb-0">L'atelier restera verrouillé pendant toute la durée du calcul.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="confirmerRelance">Relancer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modaleMessage" tabindex="-1" aria-labelledby="modaleMessageTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleMessageTitre">Information</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modaleMessageTexte"></div>
+                <a href="{{ url_for('misc.pricing') }}" id="modaleMessageOffres" class="d-inline-block mt-3 small fw-semibold" hidden>Consulter les offres</a>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Compris</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modaleReglages" tabindex="-1" aria-labelledby="modaleReglagesTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="formReglages" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleReglagesTitre">Enregistrer les réglages</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="reglagesNom" class="form-label">Nom</label>
+                    <input type="text" class="form-control" id="reglagesNom" maxlength="80" required placeholder="Ex : Pointe estivale, pressions resserrées">
+                    <div class="invalid-feedback">Donnez un nom à ces réglages.</div>
+                </div>
+                <div>
+                    <label for="reglagesDescription" class="form-label">Description <span class="hp-text-tertiary">(facultatif)</span></label>
+                    <textarea class="form-control" id="reglagesDescription" rows="2" maxlength="300"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modaleChoix" tabindex="-1" aria-labelledby="modaleChoixTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="formChoix" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleChoixTitre">Choisir</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="hp-text-secondary small" id="modaleChoixAide" hidden></p>
+                <fieldset>
+                    <legend class="visually-hidden" id="modaleChoixLegende">Options</legend>
+                    <div class="list-group" id="modaleChoixListe"></div>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-primary" id="modaleChoixValider" disabled>Valider</button>
+            </div>
+        </form>
+    </div>
+</div>

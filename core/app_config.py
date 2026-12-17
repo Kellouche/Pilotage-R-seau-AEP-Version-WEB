@@ -11,6 +11,7 @@ Fournit :
 import argparse
 import json
 import os
+from datetime import timedelta
 from pathlib import Path
 from typing import Dict, Any, Optional
 
@@ -52,6 +53,9 @@ class BaseConfig:
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False
+    # Durée du cookie « Rester connecté » (Flask-Login, 365 jours par défaut) : alignée sur le
+    # libellé de la page de connexion (templates/auth/login.html).
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)
     
     # Base de données PostgreSQL
     POSTGRES_USER = os.environ.get("POSTGRES_USER", "postgres")

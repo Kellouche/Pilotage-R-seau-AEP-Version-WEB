@@ -4,13 +4,14 @@
   Date de création : 2026-12-17
   Date de modification : 2026-12-17
   Objet : Menu latéral de l'application (espace client) et de la console opérateur (hp_espace = 'admin').
-          Fixe à partir de 992 px, panneau coulissant (offcanvas) en dessous.
+          Fixe à partir de 992 px, repliable en rail d'icônes (préférence mémorisée, voir
+          layouts/app.html) ; panneau coulissant (offcanvas) en dessous.
 #}
 {% set ep = request.endpoint or '' %}
 {% set projet_actif = project_id if (project_id is defined and project_id) else None %}
 
 {% macro lien(href, icone, libelle, actif=False, attrs='') -%}
-<li><a class="hp-nav__link{% if actif %} is-active{% endif %}" href="{{ href }}"{% if actif %} aria-current="page"{% endif %} {{ attrs|safe }}><i class="fas {{ icone }}" aria-hidden="true"></i><span>{{ libelle }}</span></a></li>
+<li><a class="hp-nav__link{% if actif %} is-active{% endif %}" href="{{ href }}" title="{{ libelle }}"{% if actif %} aria-current="page"{% endif %} {{ attrs|safe }}><i class="fas {{ icone }}" aria-hidden="true"></i><span>{{ libelle }}</span></a></li>
 {%- endmacro %}
 
 <aside class="hp-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="hpSidebar" aria-label="Navigation principale">
@@ -50,9 +51,9 @@
             {% if projet_actif %}
             <div>
                 <p class="hp-nav-group__title">Projet actif</p>
-                <div class="hp-project-chip" title="{{ projet_actif }}">
+                <div class="hp-project-chip" title="Projet actif : {{ projet_actif }}">
                     <i class="fas fa-diagram-project hp-text-tertiary" aria-hidden="true"></i>
-                    <span>{{ projet_actif }}</span>
+                    <span class="hp-project-chip__nom">{{ projet_actif }}</span>
                 </div>
                 <ul class="hp-nav">
                     {{ lien(url_for('report.project_dashboard', project_id=projet_actif), 'fa-gauge-high', 'Tableau de bord', ep in ['report.project_dashboard', 'report.dashboard']) }}
@@ -76,8 +77,8 @@
         {% endif %}
     </div>
 
-    {% if hp_espace != 'admin' and current_org %}
     <div class="hp-sidebar__foot">
+    {% if hp_espace != 'admin' and current_org %}
         <div class="hp-org-card" title="Organisation active">
             <span class="hp-org-card__name"><i class="fas fa-building hp-text-tertiary me-1" aria-hidden="true"></i>{{ current_org.name }}</span>
             <div class="hp-org-card__tags">
@@ -95,6 +96,9 @@
                 {% endif %}
             </div>
         </div>
-    </div>
     {% endif %}
+        <button type="button" class="hp-sidebar__replier d-none d-lg-flex" id="basculeMenu" aria-pressed="false" aria-controls="hpSidebar" title="Réduire le menu">
+            <i class="fas fa-angles-left" aria-hidden="true"></i><span>Réduire le menu</span>
+        </button>
+    </div>
 </aside>

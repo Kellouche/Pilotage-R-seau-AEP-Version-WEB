@@ -1,385 +1,224 @@
-                <!-- ONGLET CONFIGURATION -->
-                <div class="tab-pane fade show active" id="configPane" role="tabpanel" aria-labelledby="config-tab">
-                    <div class="purple-header">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <h5><i class="fas fa-chart-line"></i>Profil de demande</h5>
-                                <select class="form-select" id="demandProfile" style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px 12px;">
-                                    <option value="">Chargement...</option>
-                                </select>
-                                <div class="duration-info" id="profileDescription">Sélectionnez un profil de demande</div>
-                            </div>
-                            <div class="col-md-4">
-                                <h5><i class="fas fa-cog"></i>Scénario</h5>
-                                <select class="form-select" id="scenario" style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px 12px;">
-                                    <option value="">Chargement...</option>
-                                </select>
-                                <div class="duration-info" id="scenarioDescription">Sélectionnez un scénario</div>
-                            </div>
-                            <div class="col-md-4">
-                                <h5><i class="fas fa-clock"></i>Durée de simulation</h5>
-                                <select class="form-select" id="simDuration" style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath fill=%27none%27 stroke=%27%23343a40%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 stroke-width=%272%27 d=%27M2 5l6 6 6-6%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px 12px;">
-                                    <option value="24">24 heures</option>
-                                    <option value="48">48 heures</option>
-                                    <option value="72">72 heures</option>
-                                    <option value="168">168 heures (1 semaine)</option>
-                                </select>
-                                <div class="duration-info">Durée totale: <span id="durationDisplay">24 heures</span></div>
-                            </div>
-                        </div>
-                    </div>
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Colonne des réglages de l'atelier (poste de pilotage) : scénario, profil, durée et
+          plages admissibles en vue ; pompes, seuils et options repliés avec un résumé.
+          Identifiants des champs inchangés (lus par simulation_v2/_scripts.html) ;
+          contrôles de cohérence et verrouillage du lancement : hp-atelier.js.
+#}
+<div id="simIdleBlock">
+    <div id="simCancelledAlert" class="alert alert-warning" role="status" style="display: none;">
+        <div class="d-flex gap-3 align-items-start">
+            <i class="fas fa-ban mt-1" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <strong class="d-block">Simulation arrêtée</strong>
+                <span id="simCancelledText">Le calcul a été interrompu. Ajustez les paramètres si besoin, puis relancez.</span>
+            </div>
+            <button type="button" class="btn-close" data-hp-masquer="simCancelledAlert" aria-label="Fermer"></button>
+        </div>
+    </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="param-section">
-                                <h6><i class="fas fa-wrench"></i>Paramètres principaux <i class="fa-solid fa-info-circle" title="Paramètres de base de la simulation"></i></h6>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label">Mode pompe</label>
-                                    <select class="form-select" id="pumpMode">
-                                        <option value="Vitesse Variable">Vitesse variable</option>
-                                        <option value="On/Off">On/Off</option>
-                                    </select>
-                                </div>
+    <section id="screeningResultsCard" class="hp-panel mb-4" style="display: none;" aria-labelledby="screeningTitre">
+        <div class="hp-panel__header">
+            <h2 class="hp-panel__title" id="screeningTitre">Comparaison des 4 scénarios</h2>
+            <p class="hp-panel__hint mb-0">Classés du plus défavorable au plus favorable.</p>
+        </div>
+        <div class="hp-panel__body">
+            <div id="scenarioRanking"></div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn-primary" id="continueWithBestBtn" onclick="continueWithBestScenario()">
+                    <i class="fas fa-play me-1" aria-hidden="true"></i> Simuler le scénario le plus défavorable
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="selectCustomScenario()">
+                    Choisir un autre scénario
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pression min (m)</label>
-                                        <input type="number" class="form-control" id="pressureMin" value="20" step="1">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pression max (m)</label>
-                                        <input type="number" class="form-control" id="pressureMax" value="70" step="1">
-                                    </div>
-                                </div>
+<div class="hp-poste__titre-col">
+    <h2 class="hp-poste__titre" id="essentielTitre">Réglages du calcul</h2>
+    <div class="dropdown">
+        <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Réglages enregistrés">
+            <i class="fas fa-ellipsis" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item" onclick="loadScenario()"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
+            <li><button type="button" class="dropdown-item" onclick="saveScenario()"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
+        </ul>
+    </div>
+</div>
 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Vitesse min (m/s)</label>
-                                        <input type="number" class="form-control" id="velocityMin" value="0.3" step="0.1">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Vitesse max (m/s)</label>
-                                        <input type="number" class="form-control" id="velocityMax" value="2" step="0.1">
-                                    </div>
-                                </div>
-                            </div>
+<div class="hp-champ">
+    <label for="scenario" class="hp-champ__etiquette">Scénario</label>
+    <select class="form-select" id="scenario" data-hp-segment aria-describedby="scenarioDescription">
+        <option value="">Chargement…</option>
+    </select>
+    <div class="hp-champ__aide" id="scenarioDescription">Sélectionnez un scénario</div>
+</div>
 
-                            <div class="param-section">
-                                <h6><i class="fas fa-sliders-h"></i>Contrôle de simulation <i class="fa-solid fa-info-circle" title="Paramètres de contrôle EPANET"></i></h6>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Consigne de départ</label>
-                                        <input type="number" class="form-control" id="startSetpoint" value="0.75" step="0.01">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Max tours</label>
-                                        <input type="number" class="form-control" id="maxIterations" value="5" step="1">
-                                    </div>
-                                </div>
+<div class="hp-champ">
+    <label for="demandProfile" class="hp-champ__etiquette">Profil de demande</label>
+    <select class="form-select" id="demandProfile" aria-describedby="profileDescription">
+        <option value="">Chargement…</option>
+    </select>
+    <div class="hp-champ__aide" id="profileDescription">Sélectionnez un profil de demande</div>
+</div>
 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Pas de temps</label>
-                                        <select class="form-select" id="timeStep">
-                                            <option value="1">1 heure</option>
-                                            <option value="0.5">30 minutes</option>
-                                            <option value="0.25">15 minutes</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">État initial</label>
-                                        <select class="form-select" id="initialState">
-                                            <option value="Marche">Marche</option>
-                                            <option value="Arrêt">Arrêt</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+<div class="hp-champ">
+    <label for="simDuration" class="hp-champ__etiquette">Durée simulée</label>
+    <select class="form-select" id="simDuration" data-hp-segment aria-describedby="dureeAide">
+        <option value="24">24 h</option>
+        <option value="48">48 h</option>
+        <option value="72">72 h</option>
+        <option value="168">1 sem.</option>
+    </select>
+    <div class="hp-champ__aide" id="dureeAide">Durée totale : <span id="durationDisplay">24 heures</span></div>
+</div>
 
-                        <div class="col-md-6">
-                            <div class="param-section">
-                                <h6><i class="fas fa-percentage"></i>Seuils et récurrences <i class="fa-solid fa-info-circle" title="Seuils de conformité et récurrence"></i></h6>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil de récurrence de pression (%)</label>
-                                        <input type="number" class="form-control" id="thresholdPressure" value="30" step="1">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil de récurrence d'énergie (%)</label>
-                                        <input type="number" class="form-control" id="thresholdEnergy" value="30" step="1">
-                                    </div>
-                                </div>
+<div class="hp-poste__sep" id="repliCriteres">
+    <div class="hp-champ">
+        <span class="hp-champ__etiquette" id="etiquettePression">Pression admissible</span>
+        <div class="hp-plage" role="group" aria-labelledby="etiquettePression">
+            <input type="number" class="form-control" id="pressureMin" value="20" step="1" min="0" aria-label="Pression minimale (m)">
+            <span>à</span>
+            <input type="number" class="form-control" id="pressureMax" value="70" step="1" min="0" aria-label="Pression maximale (m)">
+            <span>m</span>
+        </div>
+        <div class="invalid-feedback d-block" data-erreur="pressureMin"></div>
+        <div class="invalid-feedback d-block" data-erreur="pressureMax"></div>
+    </div>
+    <div class="hp-champ">
+        <span class="hp-champ__etiquette" id="etiquetteVitesse">Vitesse admissible</span>
+        <div class="hp-plage" role="group" aria-labelledby="etiquetteVitesse">
+            <input type="number" class="form-control" id="velocityMin" value="0.3" step="0.1" min="0" aria-label="Vitesse minimale (m/s)">
+            <span>à</span>
+            <input type="number" class="form-control" id="velocityMax" value="2" step="0.1" min="0" aria-label="Vitesse maximale (m/s)">
+            <span>m/s</span>
+        </div>
+        <div class="invalid-feedback d-block" data-erreur="velocityMin"></div>
+        <div class="invalid-feedback d-block" data-erreur="velocityMax"></div>
+    </div>
+</div>
 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil de récurrence de vitesse (%)</label>
-                                        <input type="number" class="form-control" id="thresholdVelocity" value="30" step="1">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Seuil de non-conformités (%)</label>
-                                        <input type="number" class="form-control" id="thresholdNonConformity" value="5" step="1">
-                                    </div>
-                                </div>
-                            </div>
+<details class="hp-repli" id="repliPompes">
+    <summary>
+        <i class="fas fa-fan hp-repli__icone" aria-hidden="true"></i>
+        <span class="hp-repli__titre">Pilotage des pompes</span>
+        <span class="hp-repli__resume" data-resume="pompes"></span>
+    </summary>
+    <div class="hp-repli__corps">
+        <div class="row g-3">
+            <div class="col-12">
+                <label for="pumpMode" class="form-label">Mode pompe</label>
+                <select class="form-select" id="pumpMode">
+                    <option value="Vitesse Variable">Vitesse variable</option>
+                    <option value="On/Off">Marche / arrêt</option>
+                </select>
+            </div>
+            <div class="col-6">
+                <label for="startSetpoint" class="form-label">Consigne de départ</label>
+                <input type="number" class="form-control" id="startSetpoint" value="0.75" step="0.01" min="0">
+                <div class="invalid-feedback" data-erreur="startSetpoint"></div>
+            </div>
+            <div class="col-6">
+                <label for="maxIterations" class="form-label">Nombre maximal de tours</label>
+                <input type="number" class="form-control" id="maxIterations" value="5" step="1" min="1">
+                <div class="invalid-feedback" data-erreur="maxIterations"></div>
+            </div>
+            <div class="col-6">
+                <label for="timeStep" class="form-label">Pas de temps</label>
+                <select class="form-select" id="timeStep">
+                    <option value="1">1 heure</option>
+                    <option value="0.5">30 minutes</option>
+                    <option value="0.25">15 minutes</option>
+                </select>
+            </div>
+            <div class="col-6">
+                <label for="initialState" class="form-label">État initial</label>
+                <select class="form-select" id="initialState">
+                    <option value="Marche">Marche</option>
+                    <option value="Arrêt">Arrêt</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</details>
 
-                            <div class="param-section">
-                                <h6><i class="fas fa-cog"></i>Options avancées <i class="fa-solid fa-info-circle" title="Options supplémentaires"></i></h6>
-                                
-                                <div class="mb-3">
-                                    <label class="form-label">Portée du comparatif</label>
-                                    <select class="form-select" id="comparativeScope">
-                                        <option value="all">Toutes les jonctions</option>
-                                        <option value="critical">Jonctions critiques uniquement</option>
-                                    </select>
-                                </div>
+<details class="hp-repli" id="repliSeuils">
+    <summary>
+        <i class="fas fa-percent hp-repli__icone" aria-hidden="true"></i>
+        <span class="hp-repli__titre">Seuils de récurrence</span>
+        <span class="hp-repli__resume" data-resume="seuils"></span>
+    </summary>
+    <div class="hp-repli__corps">
+        <div class="row g-3">
+            <div class="col-6">
+                <label for="thresholdPressure" class="form-label">Pression (%)</label>
+                <input type="number" class="form-control" id="thresholdPressure" value="30" step="1" min="0" max="100">
+                <div class="invalid-feedback" data-erreur="thresholdPressure"></div>
+            </div>
+            <div class="col-6">
+                <label for="thresholdEnergy" class="form-label">Énergie (%)</label>
+                <input type="number" class="form-control" id="thresholdEnergy" value="30" step="1" min="0" max="100">
+                <div class="invalid-feedback" data-erreur="thresholdEnergy"></div>
+            </div>
+            <div class="col-6">
+                <label for="thresholdVelocity" class="form-label">Vitesse (%)</label>
+                <input type="number" class="form-control" id="thresholdVelocity" value="30" step="1" min="0" max="100">
+                <div class="invalid-feedback" data-erreur="thresholdVelocity"></div>
+            </div>
+            <div class="col-6">
+                <label for="thresholdNonConformity" class="form-label">Non-conformités (%)</label>
+                <input type="number" class="form-control" id="thresholdNonConformity" value="5" step="1" min="0" max="100">
+                <div class="invalid-feedback" data-erreur="thresholdNonConformity"></div>
+            </div>
+        </div>
+    </div>
+</details>
 
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="ignoreCurves">
-                                    <label class="form-check-label" for="ignoreCurves">
-                                        Ignorer les courbes
-                                    </label>
-                                </div>
-
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="ignoreHydraulicAudit">
-                                    <label class="form-check-label" for="ignoreHydraulicAudit">
-                                        Ignorer l'audit hydraulique
-                                    </label>
-                                </div>
-
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" id="compactConsole" checked>
-                                    <label class="form-check-label" for="compactConsole">
-                                        Console compacte
-                                    </label>
-                                </div>
-                                <div class="form-check mb-3" style="opacity: 0.5; pointer-events: none;">
-                                    <input class="form-check-input" type="checkbox" id="generateHighRes" disabled>
-                                    <label class="form-check-label" for="generateHighRes">
-                                        <i class="fas fa-print me-1"></i>Générer des graphiques haute résolution
-                                    </label>
-                                    <div class="text-muted small mt-1" style="margin-left: 1.5rem;">
-                                        Option déplacée dans le visualiseur de outputs - générez vos graphiques 300 DPI à la demande depuis la page de visualisation
-                                    </div>
-                                </div>
-
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="skipPdfReports" checked>
-                                    <label class="form-check-label" for="skipPdfReports">
-                                        Désactiver la génération des rapports PDF
-                                    </label>
-                                </div>
-
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" id="skipPressureProfiles" checked>
-                                    <label class="form-check-label" for="skipPressureProfiles">
-                                        Désactiver les profils de chute de pression (dans les PDF)
-                                    </label>
-                                </div>
-                                </div>
-                            </div>
-
-                            <div class="param-section mt-3">
-                                <h6><i class="fas fa-save"></i>Gestion des scénarios</h6>
-                                
-                                <div class="d-grid gap-2">
-                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="saveScenario()">
-                                        <i class="fas fa-save me-2"></i>Enregistrer le scénario
-                                    </button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="loadScenario()">
-                                        <i class="fas fa-folder-open me-2"></i>Charger un scénario
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="text-center mt-4">
-                        <button type="button" class="btn btn-launch me-2" id="launchSimBtn" style="min-width: 200px;">
-                            <i class="fas fa-play me-2"></i>Lancer la simulation
-                        </button>
-                        <button type="button" class="btn btn-launch" id="autoWorkflowBtn" onclick="runAutoWorkflow()" style="min-width: 200px;">
-                            <i class="fas fa-rocket me-2"></i>Lancer la simulation des 4 scénarios
-                        </button>
-                        <p class="text-muted mt-3 small">
-                            <i class="fas fa-info-circle me-1"></i>La simulation des 4 scénarios teste Normal, Jour, Nuit et Pointe pour recommander le pire scénario.
-                        </p>
-                    </div>
-
-                    <!-- Remarque Données minimales requises - Toujours visible -->
-                    <div class="alert alert-info mt-4" style="background-color: #d1ecf1; border-color: #bee5eb;">
-                        <h6 class="alert-heading mb-3"><i class="fas fa-info-circle me-2"></i>Données minimales requises pour une simulation décisionnelle</h6>
-                        <ul class="mb-0" style="list-style-type: disc; padding-left: 20px;">
-                            <li>Modèle INP du réseau</li>
-                            <li>Série temporelle de pression avec au moins 3 points</li>
-                            <li>Série temporelle de débit entrant</li>
-                            <li>Profil horaire de demande</li>
-                        </ul>
-                    </div>
-
-                    <!-- Alert dynamique pour les données manquantes -->
-                    <div class="readiness-alert" id="readinessAlert" style="display: none;">
-                        <h6><i class="fas fa-exclamation-triangle me-2"></i>Données manquantes détectées</h6>
-                        <ul id="missingDataList"></ul>
-                    </div>
-
-                    <!-- SAISIE MANUELLE DES DONNÉES DAILY -->
-                    <div class="card mt-4" id="manualDailySection">
-                        <div class="card-header bg-secondary text-white">
-                            <h5 class="mb-0"><i class="fas fa-pen me-2"></i>Saisie manuelle des données journalières</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="alert alert-light">
-                                <i class="fas fa-info-circle me-2"></i>
-                                Renseignez des points de pression et de débit (au moins 3 valeurs) pour améliorer la qualité des données décisionnelles.
-                            </div>
-                            <div class="alert alert-warning py-2">
-                                <i class="fas fa-shield-alt me-2"></i>
-                                Les valeurs saisies manuellement sont prises en compte pour le mode décisionnel seulement si elles sont valides et dans les bornes attendues.
-                            </div>
-                            <div id="projectUnitsReference" class="alert alert-secondary py-2">
-                                <i class="fas fa-ruler-combined me-2"></i>
-                                Chargement du référentiel d’unités du projet...
-                            </div>
-
-                            <div class="form-check mb-3">
-                                <input class="form-check-input" type="checkbox" id="useDailyInputs" checked>
-                                <label class="form-check-label" for="useDailyInputs">
-                                    Utiliser ces données daily lors de la simulation
-                                </label>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h6 class="mb-2" id="pressureDailyTitle"><i class="fas fa-tachometer-alt me-2"></i>Pression (m)</h6>
-                                    <div class="table-responsive">
-                                        <table class="table table-sm" id="pressureDailyTable">
-                                            <thead>
-                                                <tr>
-                                                    <th>Date/Heure</th>
-                                                    <th>Point</th>
-                                                    <th id="pressureDailyValueHeader">Pression (m)</th>
-                                                    <th></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                    <button class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('pressureDailyTable')">
-                                        <i class="fas fa-plus me-1"></i>Ajouter une ligne
-                                    </button>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6 class="mb-2" id="inletDailyTitle"><i class="fas fa-water me-2"></i>Débit entrant (l/s)</h6>
-                                    <div class="table-responsive">
-                                        <table class="table table-sm" id="inletDailyTable">
-                                            <thead>
-                                                <tr>
-                                                    <th>Date/Heure</th>
-                                                    <th>Point</th>
-                                                    <th id="inletDailyValueHeader">Débit entrant (l/s)</th>
-                                                    <th></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                    <button class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('inletDailyTable')">
-                                        <i class="fas fa-plus me-1"></i>Ajouter une ligne
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="mt-3">
-                                <label for="hourlyDemandPattern" class="form-label">Profil horaire (optionnel, 24 valeurs séparées par des virgules)</label>
-                                <textarea class="form-control" id="hourlyDemandPattern" rows="2" placeholder="Ex: 0.8,0.75,0.7, ..."></textarea>
-                            </div>
-
-                            <div class="mt-3 d-flex flex-wrap gap-2">
-                                <button class="btn btn-outline-primary" id="loadDailyBtn" onclick="loadDailyInputs()">
-                                    <i class="fas fa-sync me-1"></i>Charger les données existantes
-                                </button>
-                                <button class="btn btn-success" id="saveDailyBtn" onclick="saveDailyInputs()">
-                                    <i class="fas fa-check me-1"></i>Enregistrer et relancer simulation
-                                </button>
-                            </div>
-
-                            <div id="manualDailyStatus" class="alert alert-info mt-3" style="display: none;"></div>
-                        </div>
-                    </div>
-
-                    <!-- SECTION EXTRACTION DONNÉES (fusionnée en bas de Configuration) -->
-                    <div class="card mt-4" id="extractionSection">
-                        <div class="card-header bg-primary text-white">
-                            <h5 class="mb-0"><i class="fas fa-file-upload me-2"></i>Extraction de données (mode décisionnel)</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle me-2"></i>
-                                Uploadez un document (Word, Excel, PDF, TXT, JSON) contenant les données manquantes pour passer en mode décisionnel.
-                            </div>
-
-                            <div id="missingDataInfo" class="alert alert-warning" style="display: none;">
-                                <h6><i class="fas fa-exclamation-triangle me-2"></i>Données manquantes</h6>
-                                <ul id="missingInputsList" class="mb-0"></ul>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="documentFile" class="form-label">Sélectionner un document</label>
-                                <input class="form-control" type="file" id="documentFile" 
-                                       accept=".docx,.xlsx,.xls,.pdf,.txt,.csv,.json">
-                                <small class="text-muted">Formats acceptés: Word, Excel, PDF, TXT, CSV, JSON</small>
-                            </div>
-                            
-                            <button class="btn btn-primary" id="extractBtn" onclick="extractDocument()">
-                                <i class="fas fa-cogs me-2"></i>Extraire les données
-                            </button>
-                            
-                            <button class="btn btn-success ms-2" id="applyExtractBtn" onclick="applyExtraction()" disabled>
-                                <i class="fas fa-check me-2"></i>Appliquer et relancer la simulation
-                            </button>
-
-                            <div id="extractionResults" class="mt-4" style="display: none;">
-                                <h6 class="text-success"><i class="fas fa-check-circle me-2"></i>Résultats d'extraction</h6>
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <strong>Pressions détectées :</strong>
-                                        <div id="pressureValues" class="alert alert-light"></div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>Débits détectés :</strong>
-                                        <div id="flowValues" class="alert alert-light"></div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <strong>Seuils recommandés :</strong>
-                                    <div id="thresholds" class="alert alert-light"></div>
-                                </div>
-                                <div>
-                                    <strong>Qualité des données documentaires :</strong>
-                                    <div id="documentQuality" class="alert alert-light"></div>
-                                </div>
-                                <div>
-                                    <strong>Entités détectées :</strong>
-                                    <div id="documentEntities" class="alert alert-light"></div>
-                                </div>
-                                <div>
-                                    <strong>Traçabilité (pages / preuves):</strong>
-                                    <div id="documentEvidence" class="alert alert-light"></div>
-                                </div>
-                            </div>
-
-                            <div id="extractionProgress" class="alert alert-info mt-3" style="display: none;">
-                                <div class="d-flex align-items-center">
-                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                                    <span id="progressMessage">Traitement en cours...</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                
-
+<details class="hp-repli" id="repliOptions">
+    <summary>
+        <i class="fas fa-sliders hp-repli__icone" aria-hidden="true"></i>
+        <span class="hp-repli__titre">Options de calcul et de sortie</span>
+        <span class="hp-repli__resume" data-resume="options"></span>
+    </summary>
+    <div class="hp-repli__corps">
+        <div class="row g-3">
+            <div class="col-12">
+                <label for="comparativeScope" class="form-label">Portée du comparatif</label>
+                <select class="form-select" id="comparativeScope">
+                    <option value="all">Toutes les jonctions</option>
+                    <option value="critical">Jonctions critiques uniquement</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ignoreCurves">
+                    <label class="form-check-label" for="ignoreCurves">Ignorer les courbes</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ignoreHydraulicAudit">
+                    <label class="form-check-label" for="ignoreHydraulicAudit">Ignorer l'audit hydraulique</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="compactConsole" checked>
+                    <label class="form-check-label" for="compactConsole">Console compacte</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="skipPdfReports" checked>
+                    <label class="form-check-label" for="skipPdfReports">Ne pas générer les rapports PDF</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="skipPressureProfiles" checked>
+                    <label class="form-check-label" for="skipPressureProfiles">Ne pas générer les profils de chute de pression (PDF)</label>
+                </div>
+                {# Option retirée de l'atelier (graphiques 300 DPI générés depuis le visualiseur) ; champ conservé pour le script #}
+                <input type="checkbox" id="generateHighRes" class="d-none" disabled aria-hidden="true" tabindex="-1">
+            </div>
+        </div>
+    </div>
+</details>

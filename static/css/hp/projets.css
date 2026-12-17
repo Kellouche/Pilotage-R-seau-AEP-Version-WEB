@@ -1,0 +1,300 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Espace projets : bandeau de la version démo, barre d'outils (recherche, filtre, tri,
+ *         bascule cartes / tableau), cartes et tableau des projets, accueil sans projet,
+ *         fenêtre d'import (dépôt, progression mesurée, erreurs). Tokens uniquement.
+ */
+
+/* ---------- Bandeau de la version démo ---------- */
+.hp-bandeau {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hp-space-3);
+    padding: var(--hp-space-3) var(--hp-space-4);
+    margin-bottom: var(--hp-space-6);
+    border: 1px solid var(--hp-info-mark);
+    border-left-width: 4px;
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-info-bg);
+    color: var(--hp-info-text);
+    font-size: var(--hp-fs-base);
+}
+
+.hp-bandeau--warn {
+    border-color: var(--hp-warn-mark);
+    background: var(--hp-warn-bg);
+    color: var(--hp-warn-text);
+}
+
+/* ---------- Barre d'outils ---------- */
+.hp-outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hp-space-2);
+    margin-bottom: var(--hp-space-5);
+}
+
+.hp-outils__recherche {
+    position: relative;
+    flex: 1 1 260px;
+    max-width: 380px;
+}
+
+.hp-outils__recherche i {
+    position: absolute;
+    top: 50%;
+    left: var(--hp-space-3);
+    transform: translateY(-50%);
+    color: var(--hp-text-tertiary);
+    pointer-events: none;
+}
+
+.hp-outils__recherche .form-control {
+    padding-left: calc(var(--hp-space-3) * 2 + 1em);
+}
+
+.hp-outils .form-select {
+    width: auto;
+}
+
+.hp-outils__compte {
+    margin-left: auto;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-tertiary);
+}
+
+/* ---------- Cartes de projet ---------- */
+.hp-projets-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: var(--hp-space-4);
+}
+
+.hp-projet {
+    display: flex;
+    flex-direction: column;
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-lg);
+    box-shadow: var(--hp-shadow-xs);
+    transition: border-color var(--hp-duration) var(--hp-ease), box-shadow var(--hp-duration) var(--hp-ease);
+}
+
+.hp-projet:hover {
+    border-color: var(--hp-border-strong);
+    box-shadow: var(--hp-shadow-sm);
+}
+
+.hp-projet__tete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--hp-space-2);
+    padding: var(--hp-space-4) var(--hp-space-4) var(--hp-space-2);
+}
+
+.hp-projet__nom {
+    font-size: var(--hp-fs-md);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hp-projet__nom a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hp-projet__nom a:hover {
+    color: var(--hp-accent-text);
+}
+
+.hp-projet__id {
+    display: block;
+    font-family: var(--hp-font-mono);
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-regular);
+    color: var(--hp-text-tertiary);
+    margin-top: var(--hp-space-1);
+}
+
+.hp-projet__mesures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--hp-space-2);
+    margin: 0;
+    padding: var(--hp-space-2) var(--hp-space-4) var(--hp-space-4);
+}
+
+.hp-projet__mesures--une {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.hp-projet__mesures dt {
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-regular);
+    color: var(--hp-text-tertiary);
+}
+
+.hp-projet__mesures dd {
+    margin: 0;
+    font-size: var(--hp-fs-base);
+    font-weight: var(--hp-fw-medium);
+    font-variant-numeric: tabular-nums;
+}
+
+.hp-projet__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hp-space-2);
+    margin-top: auto;
+    padding: var(--hp-space-3) var(--hp-space-4);
+    border-top: 1px solid var(--hp-border-subtle);
+}
+
+.hp-projet__actions .btn {
+    flex: 1 1 auto;
+}
+
+.hp-projet__actions .hp-projet__plus {
+    flex: 0 0 auto;
+}
+
+/* ---------- Tableau des projets ---------- */
+.hp-projets-tableau th {
+    white-space: nowrap;
+}
+
+.hp-projets-tableau td {
+    vertical-align: middle;
+}
+
+.hp-tri {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--hp-fw-semibold);
+}
+
+.hp-tri::after {
+    content: "\2195";
+    margin-left: var(--hp-space-1);
+    color: var(--hp-text-tertiary);
+}
+
+.hp-tri[aria-sort="ascending"]::after { content: "\2191"; color: var(--hp-accent-text); }
+.hp-tri[aria-sort="descending"]::after { content: "\2193"; color: var(--hp-accent-text); }
+
+.hp-col-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* ---------- Accueil sans projet ---------- */
+.hp-accueil-vide {
+    max-width: 760px;
+    margin: var(--hp-space-8) auto;
+    padding: var(--hp-space-10) var(--hp-space-8);
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-lg);
+    text-align: center;
+}
+
+.hp-accueil-vide__icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--hp-radius-lg);
+    background: var(--hp-accent-subtle);
+    color: var(--hp-accent-text);
+    font-size: var(--hp-fs-xl);
+}
+
+.hp-accueil-vide__titre {
+    font-size: var(--hp-fs-xl);
+    font-weight: var(--hp-fw-semibold);
+    margin: var(--hp-space-4) 0 var(--hp-space-2);
+}
+
+.hp-accueil-vide .hp-parcours {
+    margin: var(--hp-space-10) 0 var(--hp-space-8);
+    text-align: left;
+}
+
+/* ---------- Fenêtre d'import ---------- */
+.hp-depot {
+    padding: var(--hp-space-8) var(--hp-space-4);
+    border: 2px dashed var(--hp-border-strong);
+    border-radius: var(--hp-radius-lg);
+    background: var(--hp-bg-subtle);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--hp-duration-fast) var(--hp-ease), background var(--hp-duration-fast) var(--hp-ease);
+}
+
+.hp-depot:hover,
+.hp-depot:focus-visible,
+.hp-depot.is-survol {
+    border-color: var(--hp-accent);
+    background: var(--hp-accent-subtle);
+    outline: none;
+}
+
+.hp-depot__icone {
+    font-size: var(--hp-fs-3xl);
+    color: var(--hp-accent);
+}
+
+.hp-fichier {
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-3);
+    padding: var(--hp-space-3) var(--hp-space-4);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    background: var(--hp-bg-subtle);
+}
+
+.hp-fichier__nom {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--hp-fw-medium);
+}
+
+.hp-fichier__taille {
+    color: var(--hp-text-tertiary);
+    font-size: var(--hp-fs-sm);
+    white-space: nowrap;
+}
+
+.hp-progression__libelle {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+    margin-bottom: var(--hp-space-1);
+}
+
+.hp-progression .progress {
+    height: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hp-projet,
+    .hp-depot {
+        transition: none;
+    }
+}

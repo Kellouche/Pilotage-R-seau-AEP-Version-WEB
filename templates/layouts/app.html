@@ -6,12 +6,25 @@
   Objet : Gabarit de l'application (espace client) : menu latéral, barre haute, zone de contenu.
           Blocs propres : breadcrumb (éléments <li> du fil d'Ariane), topbar_actions (actions de la
           page dans la barre haute), content_class (hp-content--full ou hp-content--flush), content.
+          Menu : {% set hp_menu = 'poste' %} dans la page le replie par défaut (atelier, résultats) ;
+          sinon contexte « gestion », déplié par défaut. Préférence mémorisée : js/hp-menu.js.
 #}
 {% extends "layouts/_racine.html" %}
 
 {% block body_class %}hp-app{% endblock %}
 
 {% block body %}
+<script>
+    /* État initial du menu avant affichage (évite le clignotement) — bascule : js/hp-menu.js */
+    (function () {
+        var contexte = '{{ hp_menu|default("gestion") }}', valeur = null;
+        try { valeur = window.localStorage.getItem('hp.menu.' + contexte); } catch (e) { valeur = null; }
+        document.documentElement.dataset.hpMenu = contexte;
+        if (valeur === null ? contexte === 'poste' : valeur === 'replie') {
+            document.documentElement.classList.add('hp-menu-replie');
+        }
+    }());
+</script>
 <a class="hp-skip" href="#contenu">Aller au contenu</a>
 <div class="hp-shell">
     {% include "partials/_sidebar.html" %}
@@ -39,4 +52,5 @@
         </main>
     </div>
 </div>
+<script src="{{ url_for('static', filename='js/hp-menu.js') }}"></script>
 {% endblock %}

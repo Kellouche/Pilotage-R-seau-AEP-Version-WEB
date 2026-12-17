@@ -108,7 +108,8 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/simulation` | Sélecteur de projet pour paramétrage de simulation |
-| GET | `/simulation/<project_id>` | Console de configuration de simulation EPANET (seuils, profils, durées) |
+| GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
+| GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier : synthèse (verdict, confiance, indicateurs, plan, nœud le plus défavorable, agents, actions) puis analyse détaillée. Filtré par organisation (404 sinon) |
 | POST | `/run_web_simulation` | Lancement de simulation web directe |
 | GET | `/get_simulation_profiles` | Profils de demande disponibles (patterns journaliers EPANET) |
 | GET | `/get_simulation_scenarios` | Scénarios prédéfinis (Normal, Pic de demande, Défense incendie) |
@@ -122,11 +123,11 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone |
+| POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone ; **409** (`deja_en_cours`) si un calcul récent est déjà marqué en cours pour le projet |
 | GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) |
 | POST | `/stop_simulation/<project_id>` | Arrêt d'urgence de la simulation active du projet |
-| POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) |
-| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) |
+| POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
 | POST | `/apply_extraction_to_daily_inputs` | Injection des données extraites dans les chroniques journalières |
