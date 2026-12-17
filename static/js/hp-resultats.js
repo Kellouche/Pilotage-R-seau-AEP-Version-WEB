@@ -205,8 +205,30 @@
     function preparerPlan(sec, id, modele, options) {
         var svg = role(sec, 'plan');
         C.dessiner(svg, modele, options);
+        if (window.HPPlanOutils) { svg.hpOutils = window.HPPlanOutils.equiper(svg.closest('.hp-res-scene'), svg, cadre.brut, cadre.unite); }
         plans[id] = svg;
         return svg;
+    }
+    function rafraichir(svg) { if (svg && svg.hpOutils) { svg.hpOutils.rafraichir(); } }
+    /* Cadre des plans : étendue des coordonnées du .inp ; unité « m » seulement si la longueur des
+       conduites des chemins critiques correspond à leur distance sur le plan (rapport médian ≈ 1). */
+    var cadre = { brut: null, unite: '' };
+    function preparerCadre(d) {
+        var co = reseau.coordinates || {}, xs = [], ys = [];
+        (reseau.nodes || []).forEach(function (n) { var p = co[n.id]; if (p && isFinite(p.x) && isFinite(p.y)) { xs.push(+p.x); ys.push(+p.y); } });
+        cadre.brut = xs.length > 1 ? { minX: Math.min.apply(null, xs), maxX: Math.max.apply(null, xs), minY: Math.min.apply(null, ys), maxY: Math.max.apply(null, ys) } : null;
+        var liens = {}, rapports = [];
+        (reseau.links || []).forEach(function (l) { liens[l.id] = l; });
+        Object.keys(d.chemins).forEach(function (k) {
+            (d.chemins[k].segments || []).forEach(function (sg) {
+                var l = liens[sg.pipe_id], a = l && co[l.from], b = l && co[l.to];
+                var dist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+                if (dist > 0 && num(sg.length_m, 0) > 0) { rapports.push(num(sg.length_m, 0) / dist); }
+            });
+        });
+        rapports.sort(function (a, b) { return a - b; });
+        var med = rapports.length ? rapports[Math.floor(rapports.length / 2)] : NaN;
+        cadre.unite = med > 0.9 && med < 1.1 ? 'm' : '';
     }
     // Courbe de l'élément choisi, résumé (minimum, maximum) et séries identiques ; champs de choix alignés.
     var choix = {};
@@ -226,6 +248,7 @@
               + (jumeaux.length ? '<span class="hp-res-courbe__jumeaux">Même série horaire que ' + esc(jumeaux.slice(0, 3).join(', ')) + (jumeaux.length > 3 ? ' et ' + fr(jumeaux.length - 3) + ' autres' : '') + '</span>' : '')
             : '';
         C.cibler(svg, e.id);
+        rafraichir(svg);
         if (choix[theme]) { choix[theme].courant = e; }
         // Champ laissé vide : prérempli, il filtrerait la liste sur ce seul élément.
         racine.querySelectorAll('[data-choix="' + theme + '"]').forEach(function (champ) { champ.value = ''; champ.removeAttribute('aria-invalid'); });
@@ -344,6 +367,7 @@
             });
             C.surligner(svg, etats, actifs);
             C.cibler(svg, g.id);
+            rafraichir(svg);
         });
         implications(sec, d, 'chemins');
     }
@@ -469,6 +493,7 @@
         rendu = true;
         var d = deriver(resultats), modele = C.preparer(reseau, resultats);
         derniers = d;
+        preparerCadre(d);
         rendreEntete(d);
         rendreDecision(d);
         themePressions(d, modele);
@@ -507,7 +532,7 @@
             return;
         }
         var v = e.target.closest('[data-viser]');
-        if (v && plans[v.dataset.theme]) { C.cibler(plans[v.dataset.theme], v.dataset.viser); return; }
+        if (v && plans[v.dataset.theme]) { C.cibler(plans[v.dataset.theme], v.dataset.viser); rafraichir(plans[v.dataset.theme]); return; }
         var x = e.target.closest('[data-role="exporter"]');
         if (x) { exporter(x.closest('.hp-res-theme')); }
     });

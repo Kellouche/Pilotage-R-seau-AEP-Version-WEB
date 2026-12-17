@@ -6,7 +6,8 @@
  * Objet : Vue résultats (simulation_v2/_resultats.html), identité « Poste de pilotage » :
  *         barre latérale encre (sommaire et tableau de bord), quatre groupes (décision,
  *         diagnostic, leviers, fiabilité), grammaire constat → preuve → détail → implications,
- *         listes de choix des nœuds et des conduites, formulaire de retour terrain.
+ *         listes de choix des nœuds et des conduites, outils des plans (zoom, échelle,
+ *         curseur), formulaire de retour terrain.
  *         Valeurs : jetons de tokens.css uniquement.
  */
 
@@ -186,6 +187,26 @@
 .hp-res-scene__outil:hover { background: var(--hp-rail-hover-bg); color: var(--hp-rail-text-strong); }
 .hp-res-scene__outil:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 1px; }
 .hp-res-scene svg { flex: 1; width: 100%; min-height: 260px; }
+/* Barre d'outils des plans : zoom, échelle graphique, position du curseur */
+.hp-res-scene svg { user-select: none; -webkit-user-select: none; }
+.hp-res-scene svg.is-zoome { cursor: grab; }
+.hp-res-scene svg.is-glisse { cursor: grabbing; }
+.hp-plan-barre {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--hp-space-2) var(--hp-space-4); margin: 0 var(--hp-space-3);
+    padding: 0.375rem var(--hp-space-2); border-radius: var(--hp-radius); background: var(--hp-ink-800); border: 1px solid var(--hp-rail-border);
+    font-size: var(--hp-fs-xs); color: var(--hp-carte-texte); font-variant-numeric: tabular-nums;
+}
+.hp-plan-barre__zoom { display: inline-flex; align-items: center; gap: 2px; }
+.hp-plan-barre__zoom button {
+    width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--hp-radius-sm);
+    background: transparent; color: var(--hp-rail-text); cursor: pointer; font-size: var(--hp-fs-xs);
+}
+.hp-plan-barre__zoom button:hover { background: var(--hp-rail-hover-bg); color: var(--hp-rail-text-strong); }
+.hp-plan-barre__zoom button:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 1px; }
+.hp-plan-barre__zoom output { min-width: 40px; text-align: center; color: var(--hp-rail-text-strong); font-weight: var(--hp-fw-semibold); }
+.hp-plan-echelle { display: inline-flex; align-items: center; gap: var(--hp-space-2); }
+.hp-plan-echelle__trait { display: inline-block; height: 7px; border: 2px solid var(--hp-rail-text-strong); border-top: 0; }
+.hp-plan-curseur { margin-left: auto; font-family: var(--hp-font-mono); white-space: nowrap; }
 .hp-res-scene__legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) 0.875rem; margin: 0; padding: var(--hp-space-2) var(--hp-space-3) 0.625rem; list-style: none; font-size: var(--hp-fs-xs); color: var(--hp-carte-texte); }
 .hp-res-scene__legende li { display: inline-flex; align-items: center; gap: 0.375rem; }
 .hp-res-pastille-carte { width: 10px; height: 10px; border-radius: 50%; background: var(--hp-carte-noeud); }

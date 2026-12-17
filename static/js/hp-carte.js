@@ -120,6 +120,7 @@
         var L = 1000, H = Math.max(200, 1000 * etendueY / etendueX), m = 30;
         svg.setAttribute('viewBox', (-m) + ' ' + (-m) + ' ' + (L + 2 * m) + ' ' + (H + 2 * m));
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svg.hpRepere = { L: L, H: H };   // étendue du réseau dans le repère du plan (hp-plan-outils.js)
         var px = function (x) { return (x - minX) / etendueX * L; };
         var py = function (y) { return H - (y - minY) / etendueY * H; };
 

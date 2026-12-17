@@ -9,7 +9,7 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         (/dashboard, /project_dashboard) ; structure de la vue résultats : barre latérale, quatre
         groupes (décision, diagnostic, leviers, fiabilité), trois thèmes du diagnostic et formulaire
         de retour terrain (qui remplace les prompt() de recordFeedback) ; listes de choix des
-        nœuds et des conduites.
+        nœuds et des conduites ; outils des plans (zoom, échelle, curseur).
 """
 
 import pytest
@@ -124,6 +124,18 @@ def test_listes_de_choix_des_pressions_et_des_vitesses(client):
             assert f'id="choix-{theme}-{lieu}" list="liste-{theme}" data-choix="{theme}"' in page
     assert 'data-choix="chemins"' not in page
     assert page.count('data-role="resume"') == 3
+
+
+def test_outils_des_plans(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
+    assert "hp-plan-outils.js" in page
+    # Une barre d'outils par plan (pressions, vitesses, chemins critiques).
+    assert page.count('data-role="barre"') == 3
+    for zoom in ["moins", "plus", "ajuster"]:
+        assert page.count(f'data-zoom="{zoom}"') == 3
+    for sortie in ['data-role="echelle"', 'data-role="curseur"', 'data-role="zoom"']:
+        assert page.count(sortie) == 3
 
 
 def test_formulaire_de_retour_terrain(client):
