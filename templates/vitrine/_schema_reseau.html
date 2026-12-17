@@ -1,0 +1,66 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Illustration schématique d'un réseau AEP pour l'accroche de l'accueil : réservoir, station
+          de pompage, maillage, chemin critique et point défavorisé. Aucune valeur numérique
+          (illustration, pas un résultat de simulation) ; couleurs portées par vitrine.css.
+#}
+<figure class="hp-schema mb-0">
+    <svg viewBox="0 0 480 300" role="img" aria-labelledby="schemaTitre schemaDesc">
+        <title id="schemaTitre">Schéma de principe d'un réseau d'eau potable</title>
+        <desc id="schemaDesc">Un réservoir et une station de pompage alimentent un réseau maillé ; le chemin critique
+            vers le point le plus défavorisé est mis en évidence.</desc>
+
+        <g class="hp-schema__grille" aria-hidden="true">
+            <line x1="0" y1="75" x2="480" y2="75"/><line x1="0" y1="150" x2="480" y2="150"/>
+            <line x1="0" y1="225" x2="480" y2="225"/><line x1="120" y1="0" x2="120" y2="300"/>
+            <line x1="240" y1="0" x2="240" y2="300"/><line x1="360" y1="0" x2="360" y2="300"/>
+        </g>
+
+        <g aria-hidden="true">
+            <!-- Maillage secondaire -->
+            <path class="hp-schema__conduite" d="M150 70 L270 70 L390 90"/>
+            <path class="hp-schema__conduite" d="M150 70 L150 160"/>
+            <path class="hp-schema__conduite" d="M270 70 L270 160"/>
+            <path class="hp-schema__conduite" d="M390 90 L400 170"/>
+            <path class="hp-schema__conduite" d="M150 160 L150 245 L280 250"/>
+            <path class="hp-schema__conduite" d="M270 160 L280 250"/>
+            <path class="hp-schema__conduite" d="M400 170 L400 245"/>
+
+            <!-- Chemin critique : réservoir -> pompage -> point défavorisé -->
+            <path class="hp-schema__critique" d="M60 60 L60 160 L150 160 L270 160 L400 170 L400 245 L440 265"/>
+
+            <!-- Ouvrages -->
+            <rect class="hp-schema__ouvrage" x="36" y="30" width="48" height="34" rx="6"/>
+            <circle class="hp-schema__pompe" cx="60" cy="160" r="13"/>
+            <path class="hp-schema__pompe" d="M55 153 L67 160 L55 167 Z"/>
+
+            <!-- Nœuds -->
+            <circle class="hp-schema__noeud" cx="150" cy="70" r="6"/>
+            <circle class="hp-schema__noeud" cx="270" cy="70" r="6"/>
+            <circle class="hp-schema__noeud" cx="390" cy="90" r="6"/>
+            <circle class="hp-schema__noeud hp-schema__noeud--critique" cx="150" cy="160" r="6"/>
+            <circle class="hp-schema__noeud hp-schema__noeud--critique" cx="270" cy="160" r="6"/>
+            <circle class="hp-schema__noeud hp-schema__noeud--critique" cx="400" cy="170" r="6"/>
+            <circle class="hp-schema__noeud" cx="150" cy="245" r="6"/>
+            <circle class="hp-schema__noeud" cx="280" cy="250" r="6"/>
+            <circle class="hp-schema__noeud hp-schema__noeud--critique" cx="400" cy="245" r="6"/>
+            <circle class="hp-schema__noeud hp-schema__noeud--alerte" cx="440" cy="265" r="9"/>
+
+            <!-- Libellés -->
+            <text class="hp-schema__texte" x="92" y="51">Réservoir</text>
+            <text class="hp-schema__texte" x="22" y="192">Pompage</text>
+            <text class="hp-schema__texte" x="318" y="290">Point défavorisé</text>
+        </g>
+    </svg>
+    <figcaption>
+        <ul class="hp-schema__legende">
+            <li><span class="hp-schema__puce" aria-hidden="true"></span>Conduite</li>
+            <li><span class="hp-schema__puce hp-schema__puce--critique" aria-hidden="true"></span>Chemin critique</li>
+            <li><span class="hp-schema__puce hp-schema__puce--alerte" aria-hidden="true"></span>Pression à surveiller</li>
+            <li class="ms-auto">Schéma de principe</li>
+        </ul>
+    </figcaption>
+</figure>

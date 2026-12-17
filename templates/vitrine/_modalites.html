@@ -1,0 +1,48 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Modalités de règlement en Algérie (bon de commande, virement, proforma), partagées par
+          l'accueil et la page des tarifs.
+#}
+<div class="hp-modalites">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-8">
+            <h3 class="hp-modalites__titre">Modalités de règlement et procédures administratives en Algérie</h3>
+            <p class="hp-text-secondary mb-4">HydroPilot suit les mécanismes comptables et contractuels en vigueur, en dinars algériens (DA).</p>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="hp-modalites__item">
+                        <i class="fas fa-file-signature" aria-hidden="true"></i>
+                        <div><strong>Bon de commande</strong><span>Marchés et régies publiques</span></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="hp-modalites__item">
+                        <i class="fas fa-money-check-alt" aria-hidden="true"></i>
+                        <div><strong>Virement bancaire</strong><span>Comptes bancaires professionnels</span></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="hp-modalites__item">
+                        <i class="fas fa-receipt" aria-hidden="true"></i>
+                        <div><strong>Facture proforma et définitive</strong><span>Conformité fiscale et comptable</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <p class="hp-text-secondary small mb-2">Besoin d'un devis pour votre commission ?</p>
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('organization.view_license') }}" class="btn btn-outline-primary">
+                <i class="fas fa-file-invoice me-1" aria-hidden="true"></i> Émettre une proforma (PDF)
+            </a>
+            {% else %}
+            <a href="{{ url_for('auth.login') }}?next={{ url_for('organization.view_license') }}" class="btn btn-outline-primary">
+                <i class="fas fa-file-invoice me-1" aria-hidden="true"></i> Demander une proforma
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
