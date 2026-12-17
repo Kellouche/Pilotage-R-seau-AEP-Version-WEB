@@ -3,28 +3,48 @@
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
   Date de modification : 2026-12-17
-  Objet : Gabarit des pages d'authentification (connexion, inscription, vérification, mot de passe) :
-          écran épuré, logo, contenu centré, sans navigation applicative.
+  Objet : Gabarit des pages de connexion et d'inscription. Par défaut, une colonne centrée ;
+          une page qui pose « {% raw %}{% set auth_duo = true %}{% endraw %} » avant extends obtient en plus le
+          panneau de présentation à gauche (écran large uniquement).
+          Blocs : title, extra_css, content, auth_head_action, extra_js.
 #}
 {% extends "layouts/_racine.html" %}
 
 {% block body_class %}hp-auth{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/auth.css') }}">
+{% if auth_duo %}<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/vitrine.css') }}">{% endif %}
+{% endblock %}
+
 {% block body %}
-<div class="hp-auth-shell">
-    <header class="hp-auth-shell__head">
-        <a class="hp-logo" href="{{ url_for('misc.index') }}">
-            <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
-            <span>HydroPilot</span>
-        </a>
-        {% block auth_head_action %}{% endblock %}
-    </header>
-    <main id="contenu" class="hp-auth-shell__main">
-        {% include "partials/_flash.html" %}
-        {% block content %}{% endblock %}
-    </main>
-    <footer class="hp-auth-shell__foot">
-        &copy; 2026 HydroPilot · <a href="#" class="link-secondary" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal">Conception et paternité</a>
-    </footer>
+<div class="{{ 'hp-auth-duo' if auth_duo else '' }}">
+    {% if auth_duo %}
+    <aside class="hp-auth-aside" aria-label="Présentation de HydroPilot">
+        <div class="hp-auth-aside__interne">
+            {% include "partials/_auth_aside.html" %}
+        </div>
+    </aside>
+    {% endif %}
+    <div class="hp-auth-shell">
+        <header class="hp-auth-shell__head">
+            <a class="hp-logo" href="{{ url_for('misc.index') }}">
+                <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+                <span>HydroPilot</span>
+            </a>
+            {% block auth_head_action %}{% endblock %}
+        </header>
+        <main id="contenu" class="hp-auth-shell__main">
+            {% include "partials/_flash.html" %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="hp-auth-shell__foot">
+            &copy; 2026 HydroPilot · <a href="#" class="link-secondary" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal">Conception et paternité</a>
+        </footer>
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-auth.js') }}" defer></script>
 {% endblock %}

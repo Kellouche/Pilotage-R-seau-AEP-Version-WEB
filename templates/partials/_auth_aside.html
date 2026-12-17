@@ -1,0 +1,26 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Panneau de présentation des pages de connexion et d'inscription (écran large) :
+          promesse, trois points du parcours et schéma de principe partagé avec la vitrine.
+#}
+<a class="hp-logo" href="{{ url_for('misc.index') }}">
+    <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+    <span>HydroPilot</span>
+</a>
+
+<div>
+    <p class="hp-auth-aside__titre">Pilotez vos réseaux d'eau potable sur des résultats calculés</p>
+    <p class="hp-auth-aside__texte">Importez votre modèle EPANET, lancez la simulation sur le serveur et obtenez des verdicts et des rapports prêts à transmettre.</p>
+    <ul class="hp-auth-aside__points">
+        <li><i class="fas fa-file-import" aria-hidden="true"></i><span>Import direct des fichiers EPANET <code class="text-reset">.inp</code></span></li>
+        <li><i class="fas fa-project-diagram" aria-hidden="true"></i><span>Pressions, chemins critiques et énergie analysés par trois agents d'expertise</span></li>
+        <li><i class="fas fa-shield-alt" aria-hidden="true"></i><span>Espaces de travail séparés par organisation</span></li>
+    </ul>
+</div>
+
+<div>
+    {% include "vitrine/_schema_reseau.html" %}
+</div>
