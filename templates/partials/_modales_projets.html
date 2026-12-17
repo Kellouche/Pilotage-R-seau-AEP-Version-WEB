@@ -1,0 +1,152 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Fenêtres de l'espace projets : import d'un réseau .inp (dépôt, progression mesurée de
+          l'envoi puis analyse, erreurs dans la fenêtre), unités du projet, confirmation de
+          suppression. Identifiants utilisés par static/js/hp-import.js et hp-projets.js.
+#}
+<div class="modal fade" id="modaleImport" tabindex="-1" aria-labelledby="modaleImportTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleImportTitre">Importer un réseau EPANET</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <div id="erreurImport" class="alert alert-danger d-none" role="alert">
+                    <div class="d-flex gap-2">
+                        <i class="fas fa-circle-exclamation mt-1" aria-hidden="true"></i>
+                        <div class="flex-grow-1">
+                            <strong id="erreurImportTitre">Import impossible</strong>
+                            <p class="mb-0 small" id="erreurImportTexte"></p>
+                            <a href="{{ url_for('misc.pricing') }}" id="erreurImportOffres" class="small fw-semibold d-none">Consulter les offres</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="zoneDepot" class="hp-depot mb-3" role="button" tabindex="0" aria-describedby="zoneDepotAide">
+                    <div class="hp-depot__icone mb-2"><i class="fas fa-cloud-arrow-up" aria-hidden="true"></i></div>
+                    <p class="fw-semibold mb-1">Glissez-déposez votre fichier <code>.inp</code> ici</p>
+                    <p class="hp-text-secondary small mb-0" id="zoneDepotAide">ou cliquez pour le choisir sur votre poste (16 Mo au maximum)</p>
+                    <input type="file" id="champFichier" accept=".inp" class="d-none">
+                </div>
+
+                <div id="fichierChoisi" class="hp-fichier mb-3 d-none">
+                    <i class="fas fa-file-code text-primary" aria-hidden="true"></i>
+                    <span class="hp-fichier__nom" id="fichierNom"></span>
+                    <span class="hp-fichier__taille" id="fichierTaille"></span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="retirerFichier" aria-label="Retirer le fichier">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="mb-1">
+                    <label for="nomProjet" class="form-label fw-medium">Nom du projet <span class="hp-text-tertiary">(facultatif)</span></label>
+                    <input type="text" id="nomProjet" class="form-control" placeholder="Ex : Réseau de distribution zone est" maxlength="120">
+                    <div class="form-text">Laissé vide, le nom du fichier est utilisé.</div>
+                </div>
+
+                <div id="progression" class="hp-progression mt-4 d-none" aria-live="polite">
+                    <div class="hp-progression__libelle">
+                        <span id="progressionTexte">Envoi du fichier…</span>
+                        <span id="progressionPourcent"></span>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="Progression de l'import" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" id="progressionBarre"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="boutonCreer" disabled>
+                    <i class="fas fa-check me-1" aria-hidden="true"></i> Créer le projet
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="unitsModal" tabindex="-1" aria-labelledby="unitsModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="unitsModalLabel">Unités du projet</h2>
+            </div>
+            <div class="modal-body">
+                <p class="hp-text-secondary small mb-4">Unités détectées dans le fichier. Ajustez-les si besoin avant d'ouvrir l'atelier de simulation.</p>
+                <fieldset class="mb-3">
+                    <legend class="fs-6 fw-semibold">Débit</legend>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="unit-flow-epanet" class="form-label small">Unité EPANET</label>
+                            <select id="unit-flow-epanet" class="form-select form-select-sm">
+                                <option value="CMH">CMH (m³/h)</option>
+                                <option value="LPS">LPS (L/s)</option>
+                                <option value="GPM">GPM (gal/min)</option>
+                                <option value="MLD">MLD (million L/jour)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="unit-flow-ui" class="form-label small">Affichage</label>
+                            <select id="unit-flow-ui" class="form-select form-select-sm">
+                                <option value="l/s">L/s</option>
+                                <option value="m3/h">m³/h</option>
+                                <option value="gpm">GPM</option>
+                                <option value="mld">MLD</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend class="fs-6 fw-semibold">Pression</legend>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="unit-pressure-epanet" class="form-label small">Unité EPANET</label>
+                            <select id="unit-pressure-epanet" class="form-select form-select-sm">
+                                <option value="METERS">Mètres (m)</option>
+                                <option value="PSI">PSI</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="unit-pressure-ui" class="form-label small">Affichage</label>
+                            <select id="unit-pressure-ui" class="form-select form-select-sm">
+                                <option value="m">Mètres (m)</option>
+                                <option value="psi">PSI</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="units-cancel-btn">Ignorer</button>
+                <button type="button" class="btn btn-primary" id="units-confirm-btn">
+                    <i class="fas fa-check me-1" aria-hidden="true"></i> Confirmer et ouvrir l'atelier
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modaleSuppression" tabindex="-1" aria-labelledby="modaleSuppressionTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modaleSuppressionTitre">Supprimer le projet</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p>Le projet <strong id="suppressionNom"></strong> et tous ses fichiers (modèle, résultats, rapports) seront supprimés.</p>
+                <p class="hp-text-secondary small mb-0">Cette action est irréversible.</p>
+                <div id="suppressionErreur" class="alert alert-danger small mt-3 mb-0 d-none" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" id="confirmerSuppression">
+                    <i class="fas fa-trash me-1" aria-hidden="true"></i> Supprimer définitivement
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

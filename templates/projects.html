@@ -1,280 +1,197 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Espace projets de l'organisation : bandeau de la version démo, barre d'outils (recherche,
+          filtre, tri, cartes ou tableau), accueil sans projet, fenêtres d'import (progression
+          mesurée), des unités et de suppression. Comportements : static/js/hp-projets.js et
+          static/js/hp-import.js (routes /upload, /get_units, /save_units, /delete_project).
+#}
 {% extends "layouts/app.html" %}
+{% from "partials/_projet_statut.html" import statut_projet, cle_statut, date_projet, nombre %}
 
 {% block title %}HydroPilot — Projets de réseau AEP{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/vitrine.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/projets.css') }}">
+{% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item">Espace de travail</li><li class="breadcrumb-item active" aria-current="page">Projets</li>{% endblock %}
 
 {% block content %}
     <header class="hp-page-header">
         <div>
-            <h1 class="hp-page-header__title">Projets existants</h1>
+            <h1 class="hp-page-header__title">Projets</h1>
             {% if current_org %}
-                <p class="hp-page-header__subtitle">Espace de travail : <strong>{{ current_org.name }}</strong></p>
+            <p class="hp-page-header__subtitle">Espace de travail : <strong>{{ current_org.name }}</strong></p>
             {% endif %}
         </div>
+        {% if projects %}
         <div class="hp-page-header__actions">
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
-                <i class="fas fa-plus" aria-hidden="true"></i> Nouvelle analyse
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modaleImport">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i> Nouveau projet
             </button>
         </div>
+        {% endif %}
     </header>
 
-    <div>
-
-        {% if trial_status and trial_status.is_trial and not current_user.is_superadmin %}
-            {% if trial_status.is_expired %}
-                <div class="alert alert-warning py-2 px-3 mb-4 d-flex align-items-center justify-content-between rounded-3 border-0 shadow-sm" style="background: #fef3c7; color: #92400e;">
-                    <div>
-                        <i class="fas fa-exclamation-triangle me-2 text-warning fs-5"></i>
-                        <strong>Période d'évaluation terminée</strong> — Vos 14 jours d'essai de la version démo sont écoulés. Veuillez choisir une offre pour continuer vos simulations.
-                    </div>
-                    <a href="/pricing#tarifs" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap ms-3">
-                        <i class="fas fa-tags me-1"></i> Choisir une offre
-                    </a>
-                </div>
-            {% else %}
-                <div class="alert alert-info py-2 px-3 mb-4 d-flex align-items-center justify-content-between rounded-3 border-0 shadow-sm" style="background: #e0f2fe; color: #0369a1;">
-                    <div>
-                        <i class="fas fa-stopwatch me-2 text-primary fs-5"></i>
-                        <strong>Version démo active</strong> — Il vous reste <strong>{{ trial_status.days_remaining }} jour{% if trial_status.days_remaining > 1 %}s{% endif %}</strong> d'évaluation gratuite (réseaux jusqu'à 1 500 nœuds).
-                    </div>
-                    <a href="/pricing#tarifs" class="btn btn-sm btn-primary text-nowrap ms-3">
-                        <i class="fas fa-check-circle me-1"></i> Choisir une offre
-                    </a>
-                </div>
-            {% endif %}
-        {% endif %}
-
-        {% if projects %}
-        <div class="row">
-            {% for project in projects %}
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card h-100 shadow-sm border-0">
-                    <div class="card-header bg-white d-flex justify-content-between align-items-center border-bottom">
-                        <h6 class="card-title mb-0 fw-bold text-truncate" title="{{ project.name }}">{{ project.name }}</h6>
-                        <span class="badge {% if project.status == 'OK' %}bg-success{% elif project.status == 'ALERTE' %}bg-warning{% else %}bg-danger{% endif %}">
-                            {{ project.status }}
-                        </span>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <small class="text-muted">Dernière modélisation</small>
-                            <p class="mb-1 fw-semibold text-secondary">
-                                <i class="far fa-clock me-1"></i>
-                                {{ project.date[8:10] }}/{{ project.date[5:7] }}/{{ project.date[0:4] }} {{ project.date[11:19] }}
-                            </p>
-                        </div>
-                        
-                        <div class="d-grid gap-2 d-md-flex flex-md-wrap">
-                            <button onclick="loadProject('{{ project.id }}')" class="btn btn-primary btn-sm flex-fill">
-                                <i class="fas fa-cogs me-1"></i>
-                                Simulation
-                            </button>
-                            <button onclick="viewDashboard('{{ project.id }}')" class="btn btn-outline-success btn-sm flex-fill">
-                                <i class="fas fa-chart-pie me-1"></i>
-                                Synthèse
-                            </button>
-                            <button onclick="viewReport('{{ project.id }}')" class="btn btn-outline-primary btn-sm flex-fill">
-                                <i class="fas fa-file-alt me-1"></i>
-                                Rapport
-                            </button>
-                            <button onclick="deleteProject('{{ project.id }}', '{{ project.name }}')" class="btn btn-outline-danger btn-sm" title="Supprimer">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-footer bg-light text-muted border-top-0 py-2">
-                        <small><i class="fas fa-hashtag me-1"></i>{{ project.id }}</small>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
+    {% if trial_status and trial_status.is_trial and not current_user.is_superadmin %}
+        {% if trial_status.is_expired %}
+        <div class="hp-bandeau hp-bandeau--warn" role="status">
+            <span><i class="fas fa-triangle-exclamation me-2" aria-hidden="true"></i><strong>Période d'évaluation terminée.</strong> Vos 14 jours de version démo sont écoulés : choisissez une offre pour continuer vos simulations.</span>
+            <a href="{{ url_for('misc.pricing') }}" class="btn btn-sm btn-warning">Choisir une offre</a>
         </div>
         {% else %}
-        <div class="text-center py-5 bg-white rounded-3 shadow-sm border p-4 my-4">
-            <div class="mb-4">
-                <i class="fas fa-folder-open fa-4x text-muted opacity-50"></i>
-            </div>
-            <h4 class="fw-bold">Aucun projet hydraulique pour le moment</h4>
-            <p class="text-muted mb-4">
-                Importez votre premier fichier de modélisation EPANET (.inp) pour démarrer l'analyse du réseau.
-            </p>
-            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#uploadModal">
-                <i class="fas fa-plus me-2"></i>
-                Importer un réseau .inp
-            </button>
+        <div class="hp-bandeau" role="status">
+            <span><i class="fas fa-stopwatch me-2" aria-hidden="true"></i><strong>Version démo active.</strong> Il vous reste <strong>{{ trial_status.days_remaining }} jour{% if trial_status.days_remaining > 1 %}s{% endif %}</strong> d'évaluation gratuite (réseaux jusqu'à 1&nbsp;500 nœuds).</span>
+            <a href="{{ url_for('misc.pricing') }}" class="btn btn-sm btn-outline-primary">Choisir une offre</a>
         </div>
         {% endif %}
+    {% endif %}
+
+    <div id="annonces" class="hp-flash" aria-live="polite"></div>
+
+    {% if projects %}
+    <div class="hp-outils" role="search">
+        <div class="hp-outils__recherche">
+            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+            <label for="rechercheProjet" class="visually-hidden">Rechercher un projet</label>
+            <input type="search" id="rechercheProjet" class="form-control" placeholder="Rechercher un projet…" autocomplete="off">
+        </div>
+        <label for="filtreStatut" class="visually-hidden">Filtrer par statut</label>
+        <select id="filtreStatut" class="form-select">
+            <option value="">Tous les statuts</option>
+            <option value="ok">Conforme</option>
+            <option value="warn">Vigilance</option>
+            <option value="crit">Critique</option>
+            <option value="aucun">Non simulé</option>
+        </select>
+        <label for="triProjets" class="visually-hidden">Trier les projets</label>
+        <select id="triProjets" class="form-select">
+            <option value="date-desc">Plus récents d'abord</option>
+            <option value="date-asc">Plus anciens d'abord</option>
+            <option value="nom-asc">Nom (A → Z)</option>
+            <option value="nom-desc">Nom (Z → A)</option>
+        </select>
+        <div class="btn-group" role="group" aria-label="Affichage des projets">
+            <button type="button" class="btn btn-outline-secondary" data-vue="cartes" aria-pressed="true" title="Cartes">
+                <i class="fas fa-grip" aria-hidden="true"></i><span class="visually-hidden">Cartes</span>
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-vue="tableau" aria-pressed="false" title="Tableau">
+                <i class="fas fa-list" aria-hidden="true"></i><span class="visually-hidden">Tableau</span>
+            </button>
+        </div>
+        <span class="hp-outils__compte" id="compteProjets" aria-live="polite"></span>
     </div>
 
-    <!-- Modal d'Upload Réseau (.inp) -->
-    <div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="uploadModalLabel">
-                        <i class="fas fa-cloud-upload-alt me-2"></i>
-                        Importer un nouveau réseau EPANET (.inp)
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <!-- Zone de téléversement -->
-                    <div id="upload-area" class="upload-area text-center p-4 mb-4">
-                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
-                        <h5>Glissez-déposez votre fichier <code>.inp</code> ici</h5>
-                        <p class="text-muted small mb-3">ou cliquez pour sélectionner depuis votre poste</p>
-                        <input type="file" id="file-input" accept=".inp" class="d-none">
-                        <button type="button" id="browse-btn" class="btn btn-outline-primary btn-sm px-3">
-                            <i class="fas fa-folder-open me-2"></i>Parcourir les fichiers
-                        </button>
-                    </div>
-
-                    <!-- Fichier sélectionné -->
-                    <div id="file-info" class="alert alert-info d-none d-flex align-items-center justify-content-between">
-                        <div>
-                            <i class="fas fa-file-code me-2"></i>
-                            <strong id="file-name"></strong>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-link text-danger" onclick="clearFile()">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-
-                    <!-- Nom du projet -->
-                    <div class="mb-3">
-                        <label for="project-name" class="form-label fw-bold">Nom du projet AEP</label>
-                        <input type="text" id="project-name" class="form-control" placeholder="Ex: Réseau Distribution Zone Est (optionnel)">
-                        <small class="text-muted">Si laissé vide, le nom d'origine du fichier sera utilisé.</small>
-                    </div>
-
-                    <!-- Barre de progression -->
-                    <div id="progress-area" class="mt-4 d-none">
-                        <div class="progress mb-2" style="height: 18px;">
-                            <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
-                                 role="progressbar" style="width: 0%">
-                                <span id="progress-text">0%</span>
-                            </div>
-                        </div>
-                        <div id="progress-status" class="text-center text-muted small">
-                            Initialisation du modèle hydraulique...
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="button" id="analyze-btn" class="btn btn-primary px-4" onclick="startAnalysis()" disabled>
-                        <i class="fas fa-check-circle me-1"></i>
-                        Créer le projet
+    <div id="vueCartes" class="hp-projets-grille">
+        {% for project in projects %}
+        <article class="hp-projet" data-projet="{{ project.id }}" data-nom="{{ project.name }}"
+                 data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
+            <div class="hp-projet__tete">
+                <h2 class="hp-projet__nom">
+                    <a href="/project_dashboard/{{ project.id }}">{{ project.name }}</a>
+                    <span class="hp-projet__id">{{ project.id }}</span>
+                </h2>
+                {{ statut_projet(project.status) }}
+            </div>
+            <dl class="hp-projet__mesures">
+                <div><dt>Dernière simulation</dt><dd>{{ date_projet(project.date) }}</dd></div>
+                <div><dt>Nœuds</dt><dd>{{ nombre(project.nodes_count) }}</dd></div>
+                <div><dt>Conduites</dt><dd>{{ nombre(project.pipes_count) }}</dd></div>
+            </dl>
+            <div class="hp-projet__actions">
+                <a href="/simulation/{{ project.id }}" class="btn btn-primary btn-sm"><i class="fas fa-play me-1" aria-hidden="true"></i> Simulation</a>
+                <a href="/project_dashboard/{{ project.id }}" class="btn btn-outline-secondary btn-sm">Synthèse</a>
+                <a href="/report/{{ project.id }}" class="btn btn-outline-secondary btn-sm">Rapport</a>
+                <div class="dropdown hp-projet__plus">
+                    <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Autres actions pour {{ project.name }}">
+                        <i class="fas fa-ellipsis" aria-hidden="true"></i>
                     </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button type="button" class="dropdown-item text-danger" data-supprimer="{{ project.id }}" data-nom="{{ project.name }}">
+                            <i class="fas fa-trash me-2" aria-hidden="true"></i>Supprimer le projet
+                        </button></li>
+                    </ul>
                 </div>
             </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <div id="vueTableau" class="hp-panel d-none">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 hp-projets-tableau">
+                <thead>
+                    <tr>
+                        <th scope="col"><button type="button" class="hp-tri" data-tri="nom">Projet</button></th>
+                        <th scope="col">Statut</th>
+                        <th scope="col"><button type="button" class="hp-tri" data-tri="date" aria-sort="descending">Dernière simulation</button></th>
+                        <th scope="col" class="hp-col-num">Nœuds</th>
+                        <th scope="col" class="hp-col-num">Conduites</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                    <tr data-projet="{{ project.id }}" data-nom="{{ project.name }}"
+                        data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
+                        <td><a href="/project_dashboard/{{ project.id }}" class="fw-medium">{{ project.name }}</a></td>
+                        <td>{{ statut_projet(project.status) }}</td>
+                        <td>{{ date_projet(project.date) }}</td>
+                        <td class="hp-col-num">{{ nombre(project.nodes_count) }}</td>
+                        <td class="hp-col-num">{{ nombre(project.pipes_count) }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="/simulation/{{ project.id }}" class="btn btn-primary btn-sm">Simulation</a>
+                            <a href="/report/{{ project.id }}" class="btn btn-outline-secondary btn-sm">Rapport</a>
+                            <button type="button" class="btn btn-ghost btn-sm text-danger" data-supprimer="{{ project.id }}" data-nom="{{ project.name }}" aria-label="Supprimer {{ project.name }}">
+                                <i class="fas fa-trash" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <!-- Modal Configuration des Unités EPANET -->
-    <div class="modal fade" id="unitsModal" tabindex="-1" aria-labelledby="unitsModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="unitsModalLabel">
-                        <i class="fas fa-ruler-combined me-2"></i>Unités du projet
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted small mb-3">Unités détectées depuis le fichier INP. Vous pouvez les ajuster avant d'ouvrir la simulation.</p>
-
-                    <h6 class="fw-bold mt-2"><i class="fas fa-water me-1 text-primary"></i> Débit</h6>
-                    <div class="row mb-3">
-                        <div class="col-6">
-                            <label class="form-label small text-muted">Unité EPANET</label>
-                            <select id="unit-flow-epanet" class="form-select form-select-sm">
-                                <option value="CMH">CMH (m³/h)</option>
-                                <option value="LPS">LPS (L/s)</option>
-                                <option value="GPM">GPM (gal/min)</option>
-                                <option value="MLD">MLD (million L/jour)</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small text-muted">Affichage</label>
-                            <select id="unit-flow-ui" class="form-select form-select-sm">
-                                <option value="l/s">L/s</option>
-                                <option value="m3/h">m³/h</option>
-                                <option value="gpm">GPM</option>
-                                <option value="mld">MLD</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <h6 class="fw-bold mt-2"><i class="fas fa-tachometer-alt me-1 text-danger"></i> Pression</h6>
-                    <div class="row mb-3">
-                        <div class="col-6">
-                            <label class="form-label small text-muted">Unité EPANET</label>
-                            <select id="unit-pressure-epanet" class="form-select form-select-sm">
-                                <option value="METERS">Mètres (m)</option>
-                                <option value="PSI">PSI</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small text-muted">Affichage</label>
-                            <select id="unit-pressure-ui" class="form-select form-select-sm">
-                                <option value="m">Mètres (m)</option>
-                                <option value="psi">PSI</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" id="units-cancel-btn">
-                        Ignorer
-                    </button>
-                    <button type="button" class="btn btn-success btn-sm" id="units-confirm-btn">
-                        <i class="fas fa-check me-1"></i>Confirmer et continuer
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div id="aucunResultat" class="hp-empty d-none">
+        <div class="hp-empty__icon"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></div>
+        <div class="hp-empty__title">Aucun projet ne correspond</div>
+        <p class="hp-empty__text">Modifiez la recherche ou le filtre de statut.</p>
     </div>
+
+    {% else %}
+    <section class="hp-accueil-vide">
+        <span class="hp-accueil-vide__icone"><i class="fas fa-water" aria-hidden="true"></i></span>
+        <h2 class="hp-accueil-vide__titre">Bienvenue dans votre espace de travail</h2>
+        <p class="hp-text-secondary mb-0">Importez votre premier modèle EPANET pour démarrer l'analyse de votre réseau.</p>
+        <ol class="hp-parcours">
+            <li class="hp-parcours__etape">
+                <h3 class="hp-parcours__titre">Importer</h3>
+                <p class="hp-parcours__texte">Déposez votre fichier <code>.inp</code> et vérifiez ses unités.</p>
+            </li>
+            <li class="hp-parcours__etape">
+                <h3 class="hp-parcours__titre">Simuler</h3>
+                <p class="hp-parcours__texte">Lancez le calcul EPANET depuis l'atelier de simulation.</p>
+            </li>
+            <li class="hp-parcours__etape">
+                <h3 class="hp-parcours__titre">Décider</h3>
+                <p class="hp-parcours__texte">Consultez verdicts, chemins critiques et rapports.</p>
+            </li>
+        </ol>
+        <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modaleImport">
+            <i class="fas fa-file-import me-2" aria-hidden="true"></i> Importer un réseau .inp
+        </button>
+    </section>
+    {% endif %}
+
+    {% include "partials/_modales_projets.html" %}
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{{ url_for('static', filename='js/upload.js') }}"></script>
-    <script>
-        function loadProject(projectId) {
-            window.location.href = `/simulation/${projectId}`;
-        }
-        
-        function viewReport(projectId) {
-            window.location.href = `/report/${projectId}`;
-        }
-
-        function viewDashboard(projectId) {
-            window.location.href = `/project_dashboard/${projectId}`;
-        }
-        
-        function deleteProject(projectId, projectName) {
-            if (confirm(`Êtes-vous sûr de vouloir supprimer le projet "${projectName}" ?\n\nCette action est irréversible et supprimera tous les fichiers associés.`)) {
-                fetch(`/delete_project/${projectId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert(data.message);
-                        window.location.reload();
-                    } else {
-                        alert('Erreur lors de la suppression: ' + data.error);
-                    }
-                })
-                .catch(error => {
-                    console.error('Erreur:', error);
-                    alert('Erreur lors de la suppression');
-                });
-            }
-        }
-    </script>
+<script src="{{ url_for('static', filename='js/hp-import.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/hp-projets.js') }}" defer></script>
 {% endblock %}

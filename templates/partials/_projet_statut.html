@@ -1,0 +1,37 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Macros d'affichage des projets : statut global (OK, ALERTE, CRITIQUE ; tout autre
+          statut = non simulé) et date de dernière simulation (« AAAA-MM-JJ HH:MM:SS »).
+#}
+{% macro cle_statut(statut) -%}
+{{ {'OK': 'ok', 'ALERTE': 'warn', 'CRITIQUE': 'crit'}.get(statut, 'aucun') }}
+{%- endmacro %}
+
+{% macro statut_projet(statut) -%}
+{%- set cle = cle_statut(statut) -%}
+{%- if cle == 'ok' -%}
+<span class="hp-status hp-status--ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Conforme</span>
+{%- elif cle == 'warn' -%}
+<span class="hp-status hp-status--warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Vigilance</span>
+{%- elif cle == 'crit' -%}
+<span class="hp-status hp-status--crit"><i class="fas fa-circle-xmark" aria-hidden="true"></i> Critique</span>
+{%- else -%}
+<span class="hp-status"><i class="fas fa-minus" aria-hidden="true"></i> Non simulé</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro date_projet(date) -%}
+{%- if date and date|length >= 16 -%}
+{{ date[8:10] }}/{{ date[5:7] }}/{{ date[0:4] }} {{ date[11:16] }}
+{%- else -%}
+—
+{%- endif -%}
+{%- endmacro %}
+
+{# Nombre entier avec espace des milliers ; « — » si la valeur est absente ou non numérique #}
+{% macro nombre(valeur) -%}
+{%- if valeur is number -%}{{ '{:,}'.format(valeur|int).replace(',', ' ') }}{%- else -%}—{%- endif -%}
+{%- endmacro %}

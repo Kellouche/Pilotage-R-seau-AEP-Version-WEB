@@ -590,8 +590,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
       l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
-      avec `_navbar_user.html`, `static/css/style.css` et `simulation_v2/_scripts.html.bak|.restore`) :
+      avec `_navbar_user.html`, `static/css/style.css`, `static/js/upload.js` — remplacé par
+      `hp-import.js` dans l'espace projets — et `simulation_v2/_scripts.html.bak|.restore`) :
       suppression différée, à confirmer par le propriétaire.
+- [ ] S Atelier de simulation (`/simulation/<projet>`) : sur un projet neuf (jamais simulé),
+      `GET /get_project_results/<projet>` répond 404 et laisse une erreur console — à traiter
+      avec la refonte de l'atelier (phase 5 de la refonte UI).
 
 ---
 
