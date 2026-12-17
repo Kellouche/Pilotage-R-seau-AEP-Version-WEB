@@ -4,7 +4,8 @@
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-17
  * Objet : Structure des 4 gabarits (templates/layouts) : application et console opérateur
- *         (menu latéral + barre haute), vitrine publique (barre haute + pied de page), authentification.
+ *         (menu latéral en encre sombre + barre haute), vitrine publique (barre haute + pied de page),
+ *         authentification. Identité « Poste de pilotage ».
  */
 
 body.hp {
@@ -53,7 +54,7 @@ body.hp {
     width: 28px;
     height: 28px;
     border-radius: var(--hp-radius);
-    background: var(--hp-accent);
+    background: linear-gradient(135deg, var(--hp-eau-500), var(--hp-eau-700));
     color: var(--hp-on-accent);
     font-size: 0.8rem;
 }
@@ -74,12 +75,23 @@ body.hp {
 
 .hp-sidebar {
     --bs-offcanvas-width: var(--hp-sidebar-width);
-    --bs-offcanvas-bg: var(--hp-bg-surface);
-    --bs-offcanvas-border-color: var(--hp-border);
+    --bs-offcanvas-bg: var(--hp-rail-bg);
+    --bs-offcanvas-color: var(--hp-rail-text);
+    --bs-offcanvas-border-color: var(--hp-rail-border);
     display: flex;
     flex-direction: column;
-    background: var(--hp-bg-surface);
-    border-right: 1px solid var(--hp-border);
+    background: var(--hp-rail-bg);
+    color: var(--hp-rail-text);
+    border-right: 1px solid var(--hp-rail-border);
+}
+
+.hp-sidebar .hp-logo,
+.hp-sidebar .hp-logo:hover {
+    color: var(--hp-rail-text-strong);
+}
+
+.hp-sidebar .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 @media (min-width: 992px) {
@@ -89,6 +101,8 @@ body.hp {
         flex: 0 0 var(--hp-sidebar-width);
         width: var(--hp-sidebar-width);
         height: 100vh;
+        /* Bootstrap rend .offcanvas-lg transparent (!important) à partir de 992 px */
+        background-color: var(--hp-rail-bg) !important;
     }
 }
 
@@ -98,7 +112,7 @@ body.hp {
     justify-content: space-between;
     height: var(--hp-topbar-height);
     padding: 0 var(--hp-space-4);
-    border-bottom: 1px solid var(--hp-border-subtle);
+    border-bottom: 1px solid var(--hp-rail-border);
     flex: 0 0 auto;
 }
 
@@ -112,9 +126,11 @@ body.hp {
 }
 
 .hp-nav-group__title {
-    font-size: var(--hp-fs-xs);
-    font-weight: var(--hp-fw-medium);
-    color: var(--hp-text-tertiary);
+    font-size: 0.6875rem;
+    font-weight: var(--hp-fw-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hp-rail-text-muted);
     padding: 0 var(--hp-space-2);
     margin: 0 0 var(--hp-space-1);
     white-space: nowrap;
@@ -139,7 +155,7 @@ body.hp {
     border-radius: var(--hp-radius);
     font-size: var(--hp-fs-base);
     font-weight: var(--hp-fw-medium);
-    color: var(--hp-text-secondary);
+    color: var(--hp-rail-text);
     text-decoration: none;
     transition: background-color var(--hp-duration-fast) var(--hp-ease), color var(--hp-duration-fast) var(--hp-ease);
 }
@@ -148,21 +164,26 @@ body.hp {
     width: 16px;
     text-align: center;
     font-size: 0.875rem;
-    color: var(--hp-text-tertiary);
+    color: var(--hp-rail-text-muted);
 }
 
 .hp-nav__link:hover {
-    background: var(--hp-bg-hover);
-    color: var(--hp-text);
+    background: var(--hp-rail-hover-bg);
+    color: var(--hp-rail-text-strong);
 }
 
 .hp-nav__link.is-active {
-    background: var(--hp-bg-active);
-    color: var(--hp-accent-text);
+    background: var(--hp-rail-active-bg);
+    color: var(--hp-rail-text-strong);
+    box-shadow: inset 3px 0 0 var(--hp-rail-active-text);
 }
 
 .hp-nav__link.is-active > i {
-    color: var(--hp-accent-text);
+    color: var(--hp-rail-active-text);
+}
+
+.hp-nav__link:focus-visible {
+    outline-color: var(--hp-rail-active-text);
 }
 
 .hp-project-chip {
@@ -171,12 +192,17 @@ body.hp {
     gap: var(--hp-space-2);
     margin: 0 var(--hp-space-2) var(--hp-space-2);
     padding: var(--hp-space-2);
-    border: 1px solid var(--hp-border);
+    border: 1px solid var(--hp-rail-border);
     border-radius: var(--hp-radius);
-    background: var(--hp-bg-subtle);
+    background: var(--hp-rail-surface);
+    color: var(--hp-rail-text-strong);
     font-size: var(--hp-fs-sm);
     font-weight: var(--hp-fw-medium);
     min-width: 0;
+}
+
+.hp-sidebar .hp-text-tertiary {
+    color: var(--hp-rail-text-muted) !important;
 }
 
 .hp-project-chip > span {
@@ -188,7 +214,7 @@ body.hp {
 .hp-sidebar__foot {
     flex: 0 0 auto;
     padding: var(--hp-space-3);
-    border-top: 1px solid var(--hp-border-subtle);
+    border-top: 1px solid var(--hp-rail-border);
 }
 
 .hp-org-card {
@@ -197,16 +223,16 @@ body.hp {
     gap: var(--hp-space-1);
     padding: var(--hp-space-2) var(--hp-space-3);
     border-radius: var(--hp-radius);
-    background: var(--hp-bg-subtle);
-    border: 1px solid var(--hp-border-subtle);
+    background: var(--hp-rail-surface);
+    border: 1px solid var(--hp-rail-border);
     font-size: var(--hp-fs-xs);
-    color: var(--hp-text-secondary);
+    color: var(--hp-rail-text);
 }
 
 .hp-org-card__name {
     font-size: var(--hp-fs-sm);
     font-weight: var(--hp-fw-semibold);
-    color: var(--hp-text);
+    color: var(--hp-rail-text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -229,6 +255,12 @@ body.hp {
     color: var(--hp-neutral-text);
     background: var(--hp-bg-surface);
     border: 1px solid var(--hp-border);
+}
+
+.hp-sidebar .hp-tag:not([class*="hp-tag--"]) {
+    color: var(--hp-rail-text);
+    background: transparent;
+    border-color: var(--hp-rail-border);
 }
 
 .hp-tag--accent { color: var(--hp-info-text); background: var(--hp-info-bg); border-color: transparent; }
@@ -379,8 +411,15 @@ body.hp {
     margin: 0;
 }
 
-/* Console opérateur : repère discret dans le menu */
+/* Console opérateur : repère discret dans le menu (le titre de groupe passe à la ligne si besoin) */
+.hp-nav-group__title:has(.hp-console-tag) {
+    white-space: normal;
+}
+
 .hp-console-tag {
+    display: inline-block;
+    letter-spacing: 0;
+    text-transform: none;
     font-size: 0.6875rem;
     font-weight: var(--hp-fw-semibold);
     color: var(--hp-crit-text);

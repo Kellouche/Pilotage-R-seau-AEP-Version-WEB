@@ -235,8 +235,8 @@
     width: 40px;
     height: 40px;
     border-radius: var(--hp-radius-md);
-    background: var(--hp-info-bg);
-    color: var(--hp-info-mark);
+    background: var(--hp-accent-subtle);
+    color: var(--hp-accent);
     font-size: var(--hp-fs-lg);
     margin-bottom: var(--hp-space-4);
 }

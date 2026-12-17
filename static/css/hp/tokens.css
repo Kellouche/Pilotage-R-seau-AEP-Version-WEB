@@ -3,32 +3,54 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-17
- * Objet : Tokens du design system « instrument d'ingénierie » (couleurs, typographie, espacements,
- *         rayons, ombres, états métier). Seule source des valeurs visuelles : aucun template ne doit
- *         contenir de couleur en dur. Mode sombre préparé (data-bs-theme="dark"), non activé.
+ * Objet : Tokens du design system, identité « Poste de pilotage » : encre profonde (menu, panneaux
+ *         sombres), accent eau, neutres ardoise (couleurs, typographie, espacements, rayons, ombres,
+ *         états métier). Seule source des valeurs visuelles : aucun template ne doit contenir de
+ *         couleur en dur. Mode sombre préparé (data-bs-theme="dark"), non activé.
  *
- * Contrastes vérifiés (WCAG 2.1) sur fond blanc / fond de page :
- *   texte 16,2:1 · texte secondaire 5,9:1 · texte tertiaire 4,8:1 · primaire (bouton, texte blanc) 4,9:1
- *   états (texte sur teinte) : conforme 5,9 · vigilance 6,6 · critique 5,8 · info 6,2 · bordure de champ 3,1
+ * Contrastes vérifiés (WCAG 2.1), blanc / fond de page #edf1f5 :
+ *   texte 17,6 / 15,5:1 · secondaire 7,1 / 6,2:1 · tertiaire 5,2 / 4,6:1 · bordure de champ 3,5:1
+ *   bouton primaire (blanc sur eau-600) 5,2:1 · lien eau-600 5,2:1 · texte d'accent sur teinte 6,7:1
+ *   menu sombre : libellé 7,3:1 · actif (eau-400 sur encre-700) 6,0:1 · titre de groupe 6,1:1
+ *   états (texte sur teinte) : conforme 5,9 · vigilance 6,6 · critique 5,8 · info 6,2
+ *   Le cyan vif (eau-400/500) est réservé aux marques graphiques et aux fonds sombres :
+ *   jamais de texte blanc dessus (3,0:1).
  */
 
 :root,
 [data-bs-theme="light"] {
-    /* ---- Neutres (gris froids) ---- */
+    /* ---- Neutres (ardoise, légèrement teintée d'encre) ---- */
     --hp-gray-0: #ffffff;
-    --hp-gray-25: #fafbfc;
-    --hp-gray-50: #f6f7f9;
-    --hp-gray-100: #eef1f4;
-    --hp-gray-200: #e4e8ed;
-    --hp-gray-300: #d9dee5;
-    --hp-gray-400: #b4bcc7;
-    --hp-gray-500: #8a94a3;
-    --hp-gray-600: #6b7280;
-    --hp-gray-700: #5b6573;
-    --hp-gray-800: #2b333e;
-    --hp-gray-900: #151b23;
+    --hp-gray-25: #f7f9fb;
+    --hp-gray-50: #edf1f5;
+    --hp-gray-100: #e6ebf1;
+    --hp-gray-200: #e1e7ee;
+    --hp-gray-300: #d6dee7;
+    --hp-gray-400: #b3bfcc;
+    --hp-gray-500: #7c8b9d;
+    --hp-gray-600: #5e6e81;
+    --hp-gray-700: #4a5a6d;
+    --hp-gray-800: #1e2b3a;
+    --hp-gray-900: #0e1a28;
 
-    /* ---- Marque : bleu eau (rampe séquentielle validée des graphiques) ---- */
+    /* ---- Encre : menu latéral, panneaux sombres, carte du réseau ---- */
+    --hp-ink-950: #07131f;
+    --hp-ink-900: #0b1c2e;
+    --hp-ink-800: #10263d;
+    --hp-ink-700: #173450;
+    --hp-ink-600: #24496e;
+
+    /* ---- Marque : eau (accent de l'identité) ---- */
+    --hp-eau-50: #eaf8fa;
+    --hp-eau-100: #d3f1f4;
+    --hp-eau-200: #a6e2e8;
+    --hp-eau-400: #35c3cf;
+    --hp-eau-500: #0fa3b1;
+    --hp-eau-600: #087883;
+    --hp-eau-700: #06606a;
+    --hp-eau-800: #054a52;
+
+    /* ---- Bleu (information, rampe séquentielle validée des graphiques) ---- */
     --hp-blue-50: #eef5fe;
     --hp-blue-100: #cce3fd;
     --hp-blue-200: #9dc8f7;
@@ -44,15 +66,15 @@
     --hp-bg-subtle: var(--hp-gray-25);
     --hp-bg-muted: var(--hp-gray-100);
     --hp-bg-hover: rgba(21, 27, 35, 0.04);
-    --hp-bg-active: rgba(35, 112, 205, 0.08);
-    --hp-bg-inverse: var(--hp-gray-900);
+    --hp-bg-active: rgba(8, 120, 131, 0.08);
+    --hp-bg-inverse: var(--hp-ink-950);
 
     /* ---- Rôles : texte ---- */
     --hp-text: var(--hp-gray-900);
     --hp-text-secondary: var(--hp-gray-700);
     --hp-text-tertiary: var(--hp-gray-600);
     --hp-text-inverse: var(--hp-gray-0);
-    --hp-text-link: var(--hp-blue-550);
+    --hp-text-link: var(--hp-eau-600);
 
     /* ---- Rôles : bordures ---- */
     --hp-border: var(--hp-gray-300);
@@ -60,12 +82,25 @@
     --hp-border-strong: var(--hp-gray-500);
 
     /* ---- Rôles : accent ---- */
-    --hp-accent: var(--hp-blue-500);
-    --hp-accent-hover: var(--hp-blue-550);
-    --hp-accent-active: var(--hp-blue-600);
-    --hp-accent-subtle: var(--hp-blue-50);
-    --hp-accent-text: var(--hp-blue-550);
+    --hp-accent: var(--hp-eau-600);
+    --hp-accent-hover: var(--hp-eau-700);
+    --hp-accent-active: var(--hp-eau-800);
+    --hp-accent-subtle: var(--hp-eau-50);
+    --hp-accent-border: var(--hp-eau-200);
+    --hp-accent-text: var(--hp-eau-700);
+    --hp-accent-mark: var(--hp-eau-500);
     --hp-on-accent: #ffffff;
+
+    /* ---- Menu latéral et panneaux sombres (encre) ---- */
+    --hp-rail-bg: var(--hp-ink-950);
+    --hp-rail-surface: var(--hp-ink-900);
+    --hp-rail-border: rgba(255, 255, 255, 0.08);
+    --hp-rail-text: #8fa4b8;
+    --hp-rail-text-muted: #7f95ac;
+    --hp-rail-text-strong: #eaf2f8;
+    --hp-rail-hover-bg: rgba(255, 255, 255, 0.06);
+    --hp-rail-active-bg: var(--hp-ink-700);
+    --hp-rail-active-text: var(--hp-eau-400);
 
     /* ---- États métier (verdicts hydrauliques) : texte / teinte / trait ---- */
     --hp-ok-text: #0b6b1f;
@@ -103,6 +138,7 @@
     --hp-fw-medium: 500;
     --hp-fw-semibold: 600;
     --hp-fw-bold: 700;
+    --hp-num: "tnum" 1;      /* chiffres alignés en colonnes (tableaux, indicateurs) */
     --hp-lh-tight: 1.2;
     --hp-lh-base: 1.5;
     --hp-tracking-tight: -0.011em;
@@ -122,8 +158,8 @@
 
     /* ---- Rayons ---- */
     --hp-radius-sm: 4px;
-    --hp-radius: 6px;
-    --hp-radius-md: 8px;
+    --hp-radius: 8px;
+    --hp-radius-md: 10px;
     --hp-radius-lg: 12px;
     --hp-radius-pill: 999px;
 
@@ -132,7 +168,7 @@
     --hp-shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
     --hp-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08), 0 2px 4px rgba(16, 24, 40, 0.04);
     --hp-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12), 0 4px 8px rgba(16, 24, 40, 0.04);
-    --hp-focus-ring: 0 0 0 3px rgba(35, 112, 205, 0.35);
+    --hp-focus-ring: 0 0 0 3px rgba(15, 163, 177, 0.35);
 
     /* ---- Mise en page ---- */
     --hp-sidebar-width: 248px;
@@ -171,24 +207,25 @@
     --hp-bg-subtle: #191f27;
     --hp-bg-muted: #1f262f;
     --hp-bg-hover: rgba(255, 255, 255, 0.05);
-    --hp-bg-active: rgba(90, 160, 240, 0.14);
+    --hp-bg-active: rgba(53, 195, 207, 0.14);
     --hp-bg-inverse: #e8ebef;
 
     --hp-text: #e8ebef;
     --hp-text-secondary: #9aa3af;
     --hp-text-tertiary: #8a94a3;
     --hp-text-inverse: #151a21;
-    --hp-text-link: #5aa0f0;
+    --hp-text-link: #35c3cf;
 
     --hp-border: #2c3440;
     --hp-border-subtle: #232a33;
     --hp-border-strong: #4a5563;
 
-    --hp-accent: #2370cd;
-    --hp-accent-hover: #338ced;
-    --hp-accent-active: #1b64be;
-    --hp-accent-subtle: rgba(51, 140, 237, 0.14);
-    --hp-accent-text: #5aa0f0;
+    --hp-accent: #087883;
+    --hp-accent-hover: #0b8794;
+    --hp-accent-active: #06606a;
+    --hp-accent-subtle: rgba(53, 195, 207, 0.14);
+    --hp-accent-border: rgba(53, 195, 207, 0.4);
+    --hp-accent-text: #35c3cf;
 
     --hp-ok-text: #53c556;
     --hp-ok-bg: rgba(10, 172, 35, 0.14);
@@ -207,7 +244,7 @@
     --hp-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
     --hp-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
     --hp-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
-    --hp-focus-ring: 0 0 0 3px rgba(90, 160, 240, 0.45);
+    --hp-focus-ring: 0 0 0 3px rgba(53, 195, 207, 0.45);
 
     --hp-chart-surface: #151a21;
     --hp-chart-ink: #e8ebef;

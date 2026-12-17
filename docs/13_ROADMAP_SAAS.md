@@ -576,6 +576,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       composants récurrents (cartes KPI, tableaux, modales) — les nouvelles pages (auth, org,
       facturation) s'y conforment d'emblée. *Fait (refonte UI, phases 0 et 1) : `static/css/hp/`,
       référentiel `/design`, gabarits `templates/layouts/`, bibliothèques servies par `static/vendor`.*
+      *Identité « Poste de pilotage » retenue sur maquettes (encre, accent eau, neutres ardoise ;
+      contrastes WCAG calculés dans `tokens.css`) : appliquée à tout le site par les tokens.*
 - [ ] M (M) i18n FR/EN préparée : `flask-babel`, extraction des chaînes des templates et des
       messages flash ; FR seule activée au début (décision D7).
 - [ ] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
