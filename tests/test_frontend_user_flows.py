@@ -169,7 +169,7 @@ def test_application_visualizer_and_admin_pages(web_client):
         follow_redirects=True,
     )
 
-    # Console d'administration des licences (étend base.html)
+    # Console d'administration des licences (gabarit layouts/admin.html)
     resp_admin = web_client.get("/admin/licenses")
     assert resp_admin.status_code == 200
     assert "Administration des licences B2B" in resp_admin.get_data(as_text=True)
