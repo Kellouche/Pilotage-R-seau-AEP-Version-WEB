@@ -1,10 +1,20 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Atelier de simulation (étapes, barre de lancement, voile pendant le calcul).
+          Styles : css/hp/atelier.css et atelier-resultats.css ; garde-fous : js/hp-atelier.js,
+          chargé avant le script historique simulation_v2/_scripts.html.
+#}
 {% extends "layouts/app.html" %}
 
-{% block title %}Simulation HydroPilot{% endblock %}
+{% block title %}HydroPilot — Atelier de simulation{% endblock %}
 
 {% block extra_css %}
-    <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
-{% include "simulation_v2/_head.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier-resultats.css') }}">
+<script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Atelier de simulation</li>{% endblock %}
@@ -17,5 +27,6 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-atelier.js') }}"></script>
 {% include "simulation_v2/_scripts.html" %}
 {% endblock %}

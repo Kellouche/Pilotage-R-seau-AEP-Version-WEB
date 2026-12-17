@@ -1,0 +1,338 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Atelier de simulation : étapes (données terrain, paramètres, résultats), sections
+ *         repliables avec résumé, barre de lancement fixe, voile plein écran pendant le calcul
+ *         (le reste de la page est rendu inerte par static/js/hp-atelier.js).
+ */
+
+/* ---------- Étapes ---------- */
+.hp-atelier__etapes {
+    margin-bottom: var(--hp-space-6);
+}
+
+.hp-atelier__etapes > li {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+}
+
+.hp-atelier__etapes .hp-steps__item {
+    width: 100%;
+    background: none;
+    border-width: 2px 0 0;
+    border-style: solid;
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--hp-duration-fast) var(--hp-ease);
+}
+
+.hp-atelier__etapes .hp-steps__item:hover {
+    color: var(--hp-text);
+}
+
+.hp-atelier__etapes .hp-steps__item:focus-visible {
+    outline: none;
+    box-shadow: var(--hp-focus-ring);
+}
+
+.hp-atelier__etapes .hp-steps__item[aria-selected="true"] {
+    border-top-color: var(--hp-accent);
+    color: var(--hp-text);
+}
+
+.hp-atelier__etapes .hp-steps__item[aria-selected="true"]::before {
+    border-color: var(--hp-accent);
+    background: var(--hp-accent);
+    color: var(--hp-on-accent);
+}
+
+.hp-atelier__libelle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hp-atelier__pastille {
+    margin-left: auto;
+    padding: 0 var(--hp-space-2);
+    border-radius: var(--hp-radius-pill);
+    background: var(--hp-warn-bg);
+    color: var(--hp-warn-text);
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Sections repliables ---------- */
+.hp-repli {
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    margin-bottom: var(--hp-space-3);
+}
+
+.hp-repli > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-3);
+    padding: var(--hp-space-3) var(--hp-space-4);
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--hp-radius-md);
+}
+
+.hp-repli > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hp-repli > summary::after {
+    content: "";
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    margin-left: var(--hp-space-2);
+    border-right: 2px solid var(--hp-text-tertiary);
+    border-bottom: 2px solid var(--hp-text-tertiary);
+    transform: rotate(45deg);
+    transition: transform var(--hp-duration-fast) var(--hp-ease);
+}
+
+.hp-repli[open] > summary::after {
+    transform: rotate(-135deg);
+}
+
+.hp-repli > summary:hover {
+    background: var(--hp-bg-hover);
+}
+
+.hp-repli > summary:focus-visible {
+    outline: none;
+    box-shadow: var(--hp-focus-ring);
+}
+
+.hp-repli[open] > summary {
+    border-bottom: 1px solid var(--hp-border-subtle);
+    border-radius: var(--hp-radius-md) var(--hp-radius-md) 0 0;
+}
+
+.hp-repli__icone {
+    flex: 0 0 20px;
+    text-align: center;
+    color: var(--hp-text-tertiary);
+}
+
+.hp-repli__titre {
+    font-weight: var(--hp-fw-semibold);
+    color: var(--hp-text);
+    white-space: nowrap;
+}
+
+.hp-repli__resume {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.hp-repli.is-invalide {
+    border-color: var(--hp-crit-mark);
+}
+
+.hp-repli.is-invalide .hp-repli__resume {
+    color: var(--hp-crit-text);
+    font-weight: var(--hp-fw-semibold);
+}
+
+.hp-repli__corps {
+    padding: var(--hp-space-4);
+}
+
+/* ---------- Données terrain ---------- */
+.hp-exigences {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--hp-space-2);
+}
+
+.hp-exigences li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--hp-space-3);
+}
+
+.hp-exigences i {
+    flex: 0 0 16px;
+    text-align: center;
+    color: var(--hp-text-tertiary);
+}
+
+.hp-exigences li.is-present i { color: var(--hp-ok-mark); }
+.hp-exigences li.is-manquant i { color: var(--hp-warn-mark); }
+.hp-exigences li.is-manquant { color: var(--hp-warn-text); font-weight: var(--hp-fw-medium); }
+
+/* ---------- Barre de lancement ---------- */
+.hp-atelier__barre {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hp-space-3);
+    margin-top: var(--hp-space-6);
+    padding: var(--hp-space-3) var(--hp-space-4);
+    background: var(--hp-bg-surface);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-md);
+    box-shadow: var(--hp-shadow-md);
+}
+
+.hp-atelier__etat {
+    display: flex;
+    align-items: center;
+    gap: var(--hp-space-2);
+    min-width: 0;
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+}
+
+.hp-atelier__etat[data-etat="pret"] i { color: var(--hp-ok-mark); }
+.hp-atelier__etat[data-etat="indicatif"] i { color: var(--hp-warn-mark); }
+.hp-atelier__etat[data-etat="invalide"] { color: var(--hp-crit-text); font-weight: var(--hp-fw-medium); }
+.hp-atelier__etat[data-etat="invalide"] i { color: var(--hp-crit-mark); }
+
+.hp-atelier__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hp-space-2);
+    margin-left: auto;
+}
+
+@media (max-width: 575.98px) {
+    .hp-atelier__barre {
+        gap: var(--hp-space-2);
+        padding: var(--hp-space-2) var(--hp-space-3);
+    }
+
+    .hp-atelier__etat {
+        font-size: var(--hp-fs-xs);
+    }
+
+    .hp-atelier__actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .hp-atelier__actions .btn {
+        font-size: var(--hp-fs-sm);
+        line-height: var(--hp-lh-tight);
+    }
+}
+
+/* ---------- Voile pendant le calcul ---------- */
+body.hp-atelier-verrouille {
+    overflow: hidden;
+}
+
+.hp-voile {
+    position: fixed;
+    inset: 0;
+    z-index: 1045;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--hp-space-4);
+    background: color-mix(in srgb, var(--hp-gray-900) 55%, transparent);
+    backdrop-filter: blur(2px);
+}
+
+.hp-voile[hidden] {
+    display: none;
+}
+
+.hp-voile__carte {
+    width: 100%;
+    max-width: 560px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: var(--hp-space-8) var(--hp-space-6);
+    background: var(--hp-bg-surface);
+    border-radius: var(--hp-radius-lg);
+    box-shadow: var(--hp-shadow-lg);
+    text-align: center;
+}
+
+.hp-voile__icone {
+    font-size: var(--hp-fs-3xl);
+    color: var(--hp-accent);
+    margin-bottom: var(--hp-space-3);
+}
+
+.hp-voile__titre {
+    font-size: var(--hp-fs-xl);
+    font-weight: var(--hp-fw-semibold);
+    margin-bottom: var(--hp-space-2);
+}
+
+.hp-voile__aide {
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+    margin-bottom: var(--hp-space-4);
+}
+
+.hp-voile__statut {
+    font-weight: var(--hp-fw-medium);
+    color: var(--hp-text);
+    margin: var(--hp-space-4) 0 var(--hp-space-3);
+    word-break: break-word;
+}
+
+.hp-voile__progression.progress {
+    height: 1.25rem;
+    font-size: var(--hp-fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.hp-voile__temps {
+    margin-top: var(--hp-space-3);
+    font-size: var(--hp-fs-sm);
+    color: var(--hp-text-secondary);
+}
+
+.hp-voile__actions {
+    margin-top: var(--hp-space-6);
+    padding-top: var(--hp-space-4);
+    border-top: 1px solid var(--hp-border-subtle);
+}
+
+.hp-voile__confirmation p {
+    font-size: var(--hp-fs-sm);
+    margin-bottom: var(--hp-space-3);
+}
+
+.hp-voile.is-erreur .hp-voile__icone,
+.hp-voile.is-erreur .hp-voile__titre {
+    color: var(--hp-crit-text);
+}
+
+.hp-voile.is-erreur .hp-voile__progression,
+.hp-voile.is-erreur .hp-voile__temps {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hp-voile .progress-bar-animated {
+        animation: none;
+    }
+}

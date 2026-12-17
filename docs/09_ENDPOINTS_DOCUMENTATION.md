@@ -122,11 +122,11 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone |
+| POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone ; **409** (`deja_en_cours`) si un calcul récent est déjà marqué en cours pour le projet |
 | GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) |
 | POST | `/stop_simulation/<project_id>` | Arrêt d'urgence de la simulation active du projet |
-| POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) |
-| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) |
+| POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
 | POST | `/apply_extraction_to_daily_inputs` | Injection des données extraites dans les chroniques journalières |

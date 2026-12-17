@@ -589,6 +589,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
       uniquement).
 - [ ] S Rapport (`/report/<projet>`) : débordement horizontal en mobile.
+- [ ] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
+      `web_routes_workflow.py`) ne passent pas par `require_project_access` — contrôle par organisation
+      (stealth 404, ADR 0002) à ajouter.
+- [ ] S Comparaison des 4 scénarios : pour un projet d'organisation, `/get_project_results` ne renvoie pas
+      `workflow_auto` (écrit dans `results_core.json`) ; le classement ne s'affiche jamais et l'atelier
+      conclut à un dépassement de délai après 2 minutes.
+- [ ] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
+      remplacer par un formulaire avec la refonte des résultats (phase 6 de la refonte UI).
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
       l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
