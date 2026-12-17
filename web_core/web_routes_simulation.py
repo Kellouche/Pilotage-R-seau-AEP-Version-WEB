@@ -72,36 +72,63 @@ def simulation_select():
     return render_template('simulation_select.html', projects=projects)
 
 
-@bp_simulation.route('/simulation/<project_id>')
-def simulation(project_id):
-    """Page de configuration de simulation EPANET."""
-    actor, org, role = resolve_actor()
+PROJETS_PARTAGES = ('Test', 'demo', 'sample')
 
+
+def _projet_atelier(project_id):
+    """Projet ouvert dans l'atelier, filtré par organisation (ADR 0002).
+
+    Renvoie (accessible, infos) ; infos = dict d'affichage (nom, effectifs du réseau) ou None
+    pour les projets de démonstration partagés lus sur disque.
+    """
+    actor, org, role = resolve_actor()
     if org:
         with get_db_session() as session:
             project = session.execute(
                 select(Project).where(
-                    (Project.slug == project_id) | (Project.id == project_id)
+                    Project.org_id == org.id,
+                    (Project.slug == project_id) | (Project.id == project_id),
                 )
             ).scalar_one_or_none()
+            if project:
+                return True, {
+                    'nom': project.name,
+                    'noeuds': project.nodes_count,
+                    'conduites': project.pipes_count,
+                    'reservoirs': project.tanks_count,
+                    'pompes': project.pumps_count,
+                }
+        # Projets de démonstration/tutoriel partagés (ex. 'Test')
+        return os.path.exists(f'projects/{project_id}') and project_id in PROJETS_PARTAGES, None
+    return os.path.exists(f'projects/{project_id}'), None
 
-            if not project or project.org_id != org.id:
-                # Permettre l'accès aux projets de démonstration/tutoriel partagés (ex: 'Test')
-                project_path = f'projects/{project_id}'
-                if not (os.path.exists(project_path) and project_id in ('Test', 'demo', 'sample')):
-                    return "Projet non trouvé", 404
-    else:
-        project_path = f'projects/{project_id}'
-        if not os.path.exists(project_path):
-            return "Projet non trouvé", 404
+
+def _rendre_atelier(project_id, vue):
+    accessible, infos = _projet_atelier(project_id)
+    if not accessible:
+        return "Projet non trouvé", 404
 
     from core.simulation_profiles import PROFILE_PRESETS
 
     return render_template(
         'simulation_v2.html',
         project_id=project_id,
+        projet_infos=infos,
+        vue=vue,
         profiles=PROFILE_PRESETS
     )
+
+
+@bp_simulation.route('/simulation/<project_id>')
+def simulation(project_id):
+    """Atelier de simulation EPANET (réglages, plan du réseau, lancement)."""
+    return _rendre_atelier(project_id, 'atelier')
+
+
+@bp_simulation.route('/simulation/<project_id>/resultats')
+def simulation_resultats(project_id):
+    """Résultats de la dernière simulation du projet (page distincte de l'atelier)."""
+    return _rendre_atelier(project_id, 'resultats')
 
 
 @bp_simulation.route('/run_web_simulation', methods=['POST'])

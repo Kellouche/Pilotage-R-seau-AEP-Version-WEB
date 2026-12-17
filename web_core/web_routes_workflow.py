@@ -11,6 +11,7 @@ from flask import Blueprint, jsonify, request
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import build_workflow_readiness_gate
 from core.project_manager import ensure_units_reference
+from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 
 
@@ -608,6 +609,8 @@ def _register_routes_on(app):
 
             if not Path(project_path).exists():
                 return jsonify({'error': 'Projet non trouvé'}), 404
+            if simulation_en_cours(project_path):
+                return jsonify({'error': MESSAGE_DEJA_EN_COURS, 'deja_en_cours': True}), 409
 
             def _resolve_inp_path() -> str:
                 data_dir_local = Path(project_path) / 'data'
@@ -1101,6 +1104,8 @@ def _register_routes_on(app):
                 return jsonify({'success': False, 'error': 'project_id manquant'}), 400
 
             project_path = f'projects/{project_id}'
+            if simulation_en_cours(project_path):
+                return jsonify({'success': False, 'error': MESSAGE_DEJA_EN_COURS, 'deja_en_cours': True}), 409
             data_dir = Path(project_path) / 'data'
             inp_candidates = sorted(data_dir.glob('*.inp')) if data_dir.exists() else []
             if not inp_candidates:
@@ -1423,6 +1428,8 @@ def _register_routes_on(app):
                 return jsonify({'success': False, 'error': 'project_id manquant'}), 400
 
             project_path = f'projects/{project_id}'
+            if simulation_en_cours(project_path):
+                return jsonify({'success': False, 'error': MESSAGE_DEJA_EN_COURS, 'deja_en_cours': True}), 409
             pending_file = f'{project_path}/workflow_auto_pending.json'
             if not os.path.exists(pending_file):
                 return jsonify({'success': False, 'error': 'Aucun screening en attente de confirmation trouvé.'}), 400

@@ -1,137 +1,136 @@
-    <div>
-        <div class="config-section">
-            <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
-                <li class="nav-item">
-                    <button class="nav-link active" id="config-tab" type="button">
-                        <i class="fas fa-sliders-h me-2"></i>Configuration
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="simulation-tab" type="button">
-                        <i class="fas fa-play-circle me-2"></i>Simulation
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="results-tab" type="button">
-                        <i class="fas fa-chart-bar me-2"></i>Résultats
-                    </button>
-                </li>
-            </ul>
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Atelier de simulation, identité « Poste de pilotage ». Deux vues d'une même page :
+          - vue = 'atelier'   : colonne des réglages + plan du réseau sur fond encre, lancement
+                                verrouillé tant qu'un réglage est invalide ;
+          - vue = 'resultats' : page distincte (/simulation/<projet>/resultats) : synthèse puis
+                                analyse détaillée.
+          Les éléments de l'autre vue restent présents mais masqués : le script historique
+          (simulation_v2/_scripts.html) les adresse par identifiant. Interface : hp-atelier.js,
+          plan et synthèse : hp-poste.js et hp-carte.js.
+#}
+{% set url_atelier = url_for('simulation.simulation', project_id=project_id) %}
+{% set url_resultats = url_for('simulation.simulation_resultats', project_id=project_id) %}
+{% set nom_projet = projet_infos.nom if projet_infos else project_id %}
+<div class="hp-atelier hp-poste" data-projet="{{ project_id }}" data-vue="{{ vue }}"
+     data-url-atelier="{{ url_atelier }}" data-url-resultats="{{ url_resultats }}">
 
-            <!-- CONTENU ONGLET CONFIGURATION -->
-            <div id="configPane">
+    {# ================= En-tête ================= #}
+    <header class="hp-poste__entete">
+        <div class="hp-poste__projet">
+            <p class="hp-poste__surtitre">{{ 'Résultats de la simulation' if vue == 'resultats' else 'Atelier de simulation' }}</p>
+            <h1 class="hp-poste__nom">{{ nom_projet }}</h1>
+        </div>
+        <ul class="hp-puces" aria-label="Caractéristiques">
+            {% if vue == 'resultats' %}
+                <li class="hp-puce" id="puceDate" hidden><i class="far fa-clock" aria-hidden="true"></i><span></span></li>
+                <li class="hp-puce" id="puceScenario" hidden><i class="fas fa-sliders" aria-hidden="true"></i><span></span></li>
+                <li class="hp-puce hp-puce--warn" id="puceMode" hidden><i class="fas fa-circle-info" aria-hidden="true"></i><span></span></li>
+            {% elif projet_infos %}
+                <li class="hp-puce"><i class="fas fa-circle-nodes" aria-hidden="true"></i>{{ projet_infos.noeuds }} nœuds</li>
+                <li class="hp-puce"><i class="fas fa-grip-lines" aria-hidden="true"></i>{{ projet_infos.conduites }} conduites</li>
+                {% if projet_infos.pompes or projet_infos.reservoirs %}
+                <li class="hp-puce"><i class="fas fa-fan" aria-hidden="true"></i>{{ projet_infos.pompes }} pompe{{ 's' if projet_infos.pompes > 1 }} · {{ projet_infos.reservoirs }} réservoir{{ 's' if projet_infos.reservoirs > 1 }}</li>
+                {% endif %}
+            {% endif %}
+        </ul>
+        <div class="hp-poste__actions">
+            {% if vue == 'resultats' %}
+                <a class="btn btn-outline-secondary" href="{{ url_atelier }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à l'atelier</a>
+                <a class="btn btn-primary" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
+            {% else %}
+                <a class="btn btn-outline-secondary" href="{{ url_for('report.project_dashboard', project_id=project_id) }}"><i class="fas fa-gauge" aria-hidden="true"></i> Tableau de bord</a>
+                <a class="btn btn-outline-secondary is-desactive" id="lienResultats" href="{{ url_resultats }}" aria-disabled="true" tabindex="-1"><i class="fas fa-chart-column" aria-hidden="true"></i> Résultats</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {# ================= Vue résultats : synthèse + analyse détaillée ================= #}
+    <div class="hp-poste__resultats" {% if vue != 'resultats' %}hidden{% endif %}>
+        {% if vue == 'resultats' %}{% include "simulation_v2/_synthese.html" %}{% endif %}
+        <section id="resultsPane" class="hp-poste__details" aria-labelledby="detailsTitre">
+            <h2 class="hp-poste__section" id="detailsTitre">Analyse détaillée</h2>
+            {% include "simulation_v2/_results_pane.html" %}
+        </section>
+    </div>
+
+    {# ================= Vue atelier : réglages + plan du réseau ================= #}
+    <div class="hp-poste__corps" {% if vue == 'resultats' %}hidden{% endif %}>
+        <aside class="hp-poste__reglages" aria-labelledby="essentielTitre">
+            <div class="hp-poste__defile" id="configPane">
                 {% include "simulation_v2/_config_pane.html" %}
+                <button type="button" class="hp-ligne-repli" id="donnees-tab" data-bs-toggle="offcanvas" data-bs-target="#voletDonnees" aria-controls="voletDonnees">
+                    <i class="fas fa-database hp-repli__icone" aria-hidden="true"></i>
+                    <span class="hp-repli__titre">Données terrain</span>
+                    <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Mesures et extraction</span></span>
+                    <i class="fas fa-chevron-right hp-ligne-repli__fleche" aria-hidden="true"></i>
+                </button>
             </div>
+            <div class="hp-poste__lancer" id="barreLancement">
+                <p class="hp-atelier__etat mb-0" id="etatLancement" data-etat="pret" aria-live="polite">
+                    <i class="fas fa-circle-check" aria-hidden="true"></i>
+                    <span id="etatLancementTexte">Réglages prêts.</span>
+                </p>
+                <button type="button" class="btn btn-primary btn-lg" id="launchSimBtn">
+                    <i class="fas fa-play" aria-hidden="true"></i> Lancer la simulation
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="autoWorkflowBtn" aria-describedby="aideQuatreScenarios">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i> Comparer les 4 scénarios
+                </button>
+                <p class="visually-hidden" id="aideQuatreScenarios">Teste les scénarios normal, jour, nuit et pointe, puis recommande le plus défavorable.</p>
+            </div>
+        </aside>
 
-            <!-- CONTENU ONGLET SIMULATION -->
-            <div id="simulationPane" style="display:none;">
-                {% include "simulation_v2/_simulation_pane.html" %}
+        <section class="hp-scene" aria-labelledby="sceneTitre">
+            <div class="hp-scene__hud">
+                <h2 class="hp-scene__titre" id="sceneTitre">Plan du réseau</h2>
+                <span class="hp-scene__sous" id="sceneSous">Chargement du plan…</span>
+                <div class="hp-bascule" role="group" aria-label="Coloration du plan" id="basculePlan" hidden>
+                    <button type="button" class="is-actif" data-mode="pression" aria-pressed="true">Pression</button>
+                    <button type="button" data-mode="vitesse" aria-pressed="false">Vitesse</button>
+                    <button type="button" data-mode="neutre" aria-pressed="false">Neutre</button>
+                </div>
             </div>
+            <svg class="hp-scene__plan" id="planReseau" role="img" aria-labelledby="sceneTitre sceneSous"></svg>
 
-            <!-- CONTENU ONGLET RÉSULTATS -->
-            <div id="resultsPane" style="display:none;">
-                {% include "simulation_v2/_results_pane.html" %}
+            <aside class="hp-dernier" id="carteDernier" hidden aria-labelledby="dernierTitre">
+                <p class="hp-dernier__tete"><span id="dernierTitre">Dernier calcul</span> <span id="dernierDate"></span></p>
+                <p class="hp-dernier__verdict"><b id="dernierVerdict"></b> <span id="dernierMode"></span></p>
+                <dl class="hp-dernier__liste">
+                    <dt>Pression min / max</dt><dd id="dernierPression"></dd>
+                    <dt>Nœuds en sous- / surpression</dt><dd id="dernierSurpression"></dd>
+                    <dt>Conduites hors plage de vitesse</dt><dd id="dernierVitesse"></dd>
+                </dl>
+                <a class="hp-dernier__lien" href="{{ url_resultats }}">Ouvrir les résultats <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </aside>
+
+            <ul class="hp-legende" id="legendePlan" hidden aria-label="Légende du plan"></ul>
+
+            <div class="hp-scene__donnees" aria-label="Données terrain">
+                <span class="hp-scene__donnees-titre">Données terrain</span>
+                <ul class="hp-exigences hp-exigences--plan" id="listeExigencesPlan" data-exigences>
+                    <li data-libelle="Modèle INP du réseau"><i class="far fa-circle" aria-hidden="true"></i><span>Modèle INP</span></li>
+                    <li data-libelle="Série temporelle de pression avec au moins 3 points"><i class="far fa-circle" aria-hidden="true"></i><span>Série de pression</span></li>
+                    <li data-libelle="Série temporelle de débit entrant"><i class="far fa-circle" aria-hidden="true"></i><span>Débit entrant</span></li>
+                    <li data-libelle="Profil horaire de demande"><i class="far fa-circle" aria-hidden="true"></i><span>Profil horaire</span></li>
+                </ul>
             </div>
+        </section>
+    </div>
+
+    <div class="offcanvas offcanvas-end hp-volet" tabindex="-1" id="voletDonnees" aria-labelledby="voletDonneesTitre">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title h5" id="voletDonneesTitre">Données terrain</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body" id="etapeDonnees">
+            {% include "simulation_v2/_donnees_pane.html" %}
         </div>
     </div>
-    
-    <script>
-    (function() {
-        var tabs = document.querySelectorAll('#mainTabs .nav-link');
-        var configPane = document.getElementById('configPane');
-        var simulationPane = document.getElementById('simulationPane');
-        var resultsPane = document.getElementById('resultsPane');
-        
-        window.isSimulationRunning = false;
+</div>
 
-        window.setSimulationLocked = function(isLocked) {
-            window.isSimulationRunning = !!isLocked;
-            var configTab = document.getElementById('config-tab');
-            var resultsTab = document.getElementById('results-tab');
-            var launchBtn = document.getElementById('launchSimBtn');
-            var autoBtn = document.getElementById('autoWorkflowBtn');
-
-            if (isLocked) {
-                if (configTab) {
-                    configTab.classList.add('disabled', 'disabled-tab');
-                    configTab.setAttribute('disabled', 'disabled');
-                    configTab.setAttribute('aria-disabled', 'true');
-                    configTab.title = 'Simulation en cours de calcul... Onglet verrouillé';
-                }
-                if (resultsTab) {
-                    resultsTab.classList.add('disabled', 'disabled-tab');
-                    resultsTab.setAttribute('disabled', 'disabled');
-                    resultsTab.setAttribute('aria-disabled', 'true');
-                    resultsTab.title = 'Simulation en cours de calcul... Onglet verrouillé';
-                }
-                if (launchBtn) {
-                    launchBtn.disabled = true;
-                    launchBtn.classList.add('disabled');
-                }
-                if (autoBtn) {
-                    autoBtn.disabled = true;
-                    autoBtn.classList.add('disabled');
-                }
-            } else {
-                if (configTab) {
-                    configTab.classList.remove('disabled', 'disabled-tab');
-                    configTab.removeAttribute('disabled');
-                    configTab.removeAttribute('aria-disabled');
-                    configTab.title = '';
-                }
-                if (resultsTab) {
-                    resultsTab.classList.remove('disabled', 'disabled-tab');
-                    resultsTab.removeAttribute('disabled');
-                    resultsTab.removeAttribute('aria-disabled');
-                    resultsTab.title = '';
-                }
-                if (launchBtn) {
-                    launchBtn.disabled = false;
-                    launchBtn.classList.remove('disabled');
-                }
-                if (autoBtn) {
-                    autoBtn.disabled = false;
-                    autoBtn.classList.remove('disabled');
-                }
-            }
-        };
-
-        function showTab(tabName) {
-            if (window.isSimulationRunning && tabName !== 'simulation') {
-                return;
-            }
-            tabs.forEach(function(tab) {
-                tab.classList.remove('active');
-            });
-            
-            configPane.style.display = 'none';
-            simulationPane.style.display = 'none';
-            resultsPane.style.display = 'none';
-            
-            if (tabName === 'config') {
-                document.getElementById('config-tab').classList.add('active');
-                configPane.style.display = 'block';
-            } else if (tabName === 'simulation') {
-                document.getElementById('simulation-tab').classList.add('active');
-                simulationPane.style.display = 'block';
-            } else if (tabName === 'results') {
-                document.getElementById('results-tab').classList.add('active');
-                resultsPane.style.display = 'block';
-            }
-        }
-
-        window.showMainTab = showTab;
-        
-        tabs.forEach(function(tab) {
-            tab.addEventListener('click', function(e) {
-                if (window.isSimulationRunning && this.id !== 'simulation-tab') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                }
-                var tabName = this.id.replace('-tab', '');
-                showTab(tabName);
-            });
-        });
-    })();
-    </script>
+{% include "simulation_v2/_simulation_pane.html" %}
+{% include "simulation_v2/_dialogues.html" %}

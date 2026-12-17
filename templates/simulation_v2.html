@@ -1,13 +1,28 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-10-26
+  Date de modification : 2026-12-17
+  Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
+          identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
+          atelier-resultats.css (analyse détaillée) ; interface : js/hp-carte.js, hp-poste.js,
+          hp-atelier.js, chargés avant le script historique simulation_v2/_scripts.html.
+#}
+{% set hp_menu = 'poste' %}
 {% extends "layouts/app.html" %}
 
-{% block title %}Simulation HydroPilot{% endblock %}
+{% block title %}HydroPilot — {{ 'Résultats de la simulation' if vue == 'resultats' else 'Atelier de simulation' }}{% endblock %}
+
+{% block body_class %}hp-app hp-app--poste{% endblock %}
 
 {% block extra_css %}
-    <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
-{% include "simulation_v2/_head.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/poste.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier-resultats.css') }}">
+<script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
 {% endblock %}
 
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Atelier de simulation</li>{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li>{% if vue == 'resultats' %}<li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">Atelier de simulation</a></li><li class="breadcrumb-item active" aria-current="page">Résultats</li>{% else %}<li class="breadcrumb-item active" aria-current="page">Atelier de simulation</li>{% endif %}{% endblock %}
 
 {% block content_class %}hp-content--full{% endblock %}
 
@@ -17,5 +32,8 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-atelier.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>
 {% include "simulation_v2/_scripts.html" %}
 {% endblock %}

@@ -5,7 +5,7 @@
  * Date de modification : 2026-12-17
  * Objet : Thème Bootstrap 5.3 branché sur les tokens HydroPilot (tokens.css). Les composants Bootstrap
  *         (boutons, champs, cartes, tableaux, badges, navigation, modales, menus) prennent l'apparence
- *         « instrument d'ingénierie » sans classe supplémentaire dans les templates.
+ *         « Poste de pilotage » sans classe supplémentaire dans les templates.
  */
 
 /* ---------- Variables globales Bootstrap ---------- */
@@ -32,20 +32,20 @@
     --bs-border-radius-lg: var(--hp-radius-md);
     --bs-border-radius-xl: var(--hp-radius-lg);
     --bs-link-color: var(--hp-text-link);
-    --bs-link-color-rgb: 27, 100, 190;
+    --bs-link-color-rgb: 8, 120, 131;
     --bs-link-hover-color: var(--hp-accent-active);
-    --bs-link-hover-color-rgb: 23, 87, 172;
+    --bs-link-hover-color-rgb: 5, 74, 82;
     --bs-box-shadow: var(--hp-shadow-md);
     --bs-box-shadow-sm: var(--hp-shadow-xs);
     --bs-box-shadow-lg: var(--hp-shadow-lg);
-    --bs-focus-ring-color: rgba(35, 112, 205, 0.35);
+    --bs-focus-ring-color: rgba(15, 163, 177, 0.35);
     --bs-focus-ring-width: 3px;
 
-    --bs-primary: #2370cd;
-    --bs-primary-rgb: 35, 112, 205;
-    --bs-primary-text-emphasis: var(--hp-info-text);
+    --bs-primary: var(--hp-accent);
+    --bs-primary-rgb: 8, 120, 131;
+    --bs-primary-text-emphasis: var(--hp-accent-text);
     --bs-primary-bg-subtle: var(--hp-accent-subtle);
-    --bs-primary-border-subtle: var(--hp-blue-100);
+    --bs-primary-border-subtle: var(--hp-accent-border);
     --bs-success-rgb: 11, 107, 31;
     --bs-success-text-emphasis: var(--hp-ok-text);
     --bs-success-bg-subtle: var(--hp-ok-bg);
@@ -63,7 +63,7 @@
 body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "cv11", "ss01", "tnum";
     letter-spacing: var(--hp-tracking-tight);
 }
 
@@ -148,7 +148,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 
 .btn-outline-primary {
     --bs-btn-color: var(--hp-accent-text);
-    --bs-btn-border-color: var(--hp-blue-200);
+    --bs-btn-border-color: var(--hp-accent-border);
     --bs-btn-hover-color: var(--hp-accent-text);
     --bs-btn-hover-bg: var(--hp-accent-subtle);
     --bs-btn-hover-border-color: var(--hp-accent);

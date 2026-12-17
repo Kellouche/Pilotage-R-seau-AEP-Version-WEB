@@ -15,6 +15,7 @@
     <title>{% block title %}HydroPilot — Pilotage et analyse hydraulique AEP{% endblock %}</title>
     {% include "partials/_hp_head_assets.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/menu.css') }}">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="hp {% block body_class %}{% endblock %}">
