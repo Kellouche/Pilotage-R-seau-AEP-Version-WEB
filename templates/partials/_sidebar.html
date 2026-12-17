@@ -1,0 +1,100 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Menu latéral de l'application (espace client) et de la console opérateur (hp_espace = 'admin').
+          Fixe à partir de 992 px, panneau coulissant (offcanvas) en dessous.
+#}
+{% set ep = request.endpoint or '' %}
+{% set projet_actif = project_id if (project_id is defined and project_id) else None %}
+
+{% macro lien(href, icone, libelle, actif=False, attrs='') -%}
+<li><a class="hp-nav__link{% if actif %} is-active{% endif %}" href="{{ href }}"{% if actif %} aria-current="page"{% endif %} {{ attrs|safe }}><i class="fas {{ icone }}" aria-hidden="true"></i><span>{{ libelle }}</span></a></li>
+{%- endmacro %}
+
+<aside class="hp-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="hpSidebar" aria-label="Navigation principale">
+    <div class="hp-sidebar__head">
+        <a class="hp-logo" href="{{ url_for('admin.cockpit') if hp_espace == 'admin' else url_for('projects.list_projects') }}">
+            <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+            <span>HydroPilot</span>
+        </a>
+        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#hpSidebar" aria-label="Fermer le menu"></button>
+    </div>
+
+    <div class="hp-sidebar__body">
+        {% if hp_espace == 'admin' %}
+            <div>
+                <p class="hp-nav-group__title">Console opérateur <span class="hp-console-tag ms-1">Super-admin</span></p>
+                <ul class="hp-nav">
+                    {{ lien(url_for('admin.cockpit'), 'fa-compass', 'Cockpit commercial', ep == 'admin.cockpit') }}
+                    {{ lien(url_for('admin.list_licenses'), 'fa-file-signature', 'Licences', ep == 'admin.list_licenses') }}
+                    {{ lien(url_for('admin.list_subscribers'), 'fa-building-user', 'Abonnés', ep == 'admin.list_subscribers') }}
+                </ul>
+            </div>
+            <div>
+                <p class="hp-nav-group__title">Compte</p>
+                <ul class="hp-nav">
+                    {{ lien(url_for('auth.profile_settings'), 'fa-user-gear', 'Mon compte', ep == 'auth.profile_settings') }}
+                </ul>
+            </div>
+        {% else %}
+            <div>
+                <p class="hp-nav-group__title">Espace de travail</p>
+                <ul class="hp-nav">
+                    {{ lien(url_for('projects.list_projects'), 'fa-folder', 'Projets', ep == 'projects.list_projects') }}
+                    {{ lien(url_for('simulation.simulation_select'), 'fa-sliders', 'Simulation', ep == 'simulation.simulation_select') }}
+                </ul>
+            </div>
+
+            {% if projet_actif %}
+            <div>
+                <p class="hp-nav-group__title">Projet actif</p>
+                <div class="hp-project-chip" title="{{ projet_actif }}">
+                    <i class="fas fa-diagram-project hp-text-tertiary" aria-hidden="true"></i>
+                    <span>{{ projet_actif }}</span>
+                </div>
+                <ul class="hp-nav">
+                    {{ lien(url_for('report.project_dashboard', project_id=projet_actif), 'fa-gauge-high', 'Tableau de bord', ep in ['report.project_dashboard', 'report.dashboard']) }}
+                    {{ lien(url_for('simulation.simulation', project_id=projet_actif), 'fa-play', 'Atelier de simulation', ep == 'simulation.simulation') }}
+                    {{ lien(url_for('outputs.outputs_viewer', project_id=projet_actif), 'fa-chart-line', 'Sorties graphiques', ep == 'outputs.outputs_viewer') }}
+                    {{ lien(url_for('report.report', project_id=projet_actif), 'fa-file-lines', 'Rapport', ep in ['report.report', 'report.view_text_report']) }}
+                </ul>
+            </div>
+            {% endif %}
+
+            <div>
+                <p class="hp-nav-group__title">Organisation</p>
+                <ul class="hp-nav">
+                    {{ lien(url_for('organization.view_license'), 'fa-file-invoice', 'Licence et facturation', ep == 'organization.view_license') }}
+                    {% if can_manage_collaborators %}
+                        {{ lien(url_for('organization.list_collaborators'), 'fa-users', 'Collaborateurs', ep == 'organization.list_collaborators') }}
+                    {% endif %}
+                    {{ lien(url_for('auth.profile_settings'), 'fa-user-gear', 'Profil et organisation', ep == 'auth.profile_settings') }}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if hp_espace != 'admin' and current_org %}
+    <div class="hp-sidebar__foot">
+        <div class="hp-org-card" title="Organisation active">
+            <span class="hp-org-card__name"><i class="fas fa-building hp-text-tertiary me-1" aria-hidden="true"></i>{{ current_org.name }}</span>
+            <div class="hp-org-card__tags">
+                {% if current_org.billing_plan in ['trial', 'demo', 'essai'] %}
+                    <span class="hp-tag hp-tag--warn" title="Version démo ({{ trial_status.days_remaining }} jours restants)">Démo ({{ trial_status.days_remaining }}j)</span>
+                {% elif current_org.billing_plan in ['bet', 'pro'] %}
+                    <span class="hp-tag hp-tag--accent" title="Profil bureau d'études">BET</span>
+                {% elif current_org.billing_plan in ['exploitation', 'entreprise'] %}
+                    <span class="hp-tag hp-tag--ok" title="Profil exploitation et régie">Exploitation</span>
+                {% else %}
+                    <span class="hp-tag" title="Profil académique et recherche">Recherche</span>
+                {% endif %}
+                {% if current_role and current_org.billing_plan not in ['trial', 'demo', 'essai'] %}
+                    <span class="hp-tag">{% if current_role in ['super_admin', 'owner'] %}Directeur{% elif current_role == 'admin' %}Administrateur d'équipe{% elif current_role == 'engineer' %}Ingénieur{% else %}Observateur{% endif %}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</aside>

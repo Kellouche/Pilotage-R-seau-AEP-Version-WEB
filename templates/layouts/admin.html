@@ -1,0 +1,12 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Gabarit de la console opérateur (super-administrateur) : même structure que l'application,
+          menu latéral propre à la console (hp_espace = 'admin').
+#}
+{% set hp_espace = 'admin' %}
+{% extends "layouts/app.html" %}
+
+{% block body_class %}hp-app hp-admin{% endblock %}

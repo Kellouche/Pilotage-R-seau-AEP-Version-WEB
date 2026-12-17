@@ -1,0 +1,79 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Gabarit de la vitrine publique : barre haute (ancres de la page d'accueil), contenu, pied de page.
+          Les ancres pointent vers la page d'accueil depuis toute autre page publique.
+#}
+{% extends "layouts/_racine.html" %}
+
+{% block body_class %}hp-public{% endblock %}
+
+{% block body %}
+{% set accueil = '' if request.endpoint == 'misc.index' else url_for('misc.index') %}
+<a class="hp-skip" href="#contenu">Aller au contenu</a>
+<header class="hp-public-nav">
+    <nav class="navbar navbar-expand-md">
+        <div class="container">
+            <a class="hp-logo" href="{{ url_for('misc.index') }}">
+                <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+                <span>HydroPilot</span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#hpPublicNav" aria-controls="hpPublicNav" aria-expanded="false" aria-label="Ouvrir le menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="hpPublicNav">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ accueil }}#objectifs">Objectifs métier</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ accueil }}#tarifs">Tarifs et offres (DA)</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ accueil }}#securite">Sécurité et confidentialité</a></li>
+                </ul>
+                <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-md-0">
+                    <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Connexion</a>
+                    <a class="btn btn-primary" href="{{ url_for('auth.register', plan='trial') }}">Essai démo (14j)</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<main id="contenu">
+    <div class="container">{% include "partials/_flash.html" %}</div>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="hp-public-footer">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-5">
+                <a class="hp-logo mb-3" href="{{ url_for('misc.index') }}">
+                    <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+                    <span>HydroPilot</span>
+                </a>
+                <p class="mb-0 hp-public-footer__pitch">Plateforme d'intelligence et d'analyse hydraulique pour l'alimentation en eau potable.</p>
+            </div>
+            <div class="col-6 col-md-3">
+                <h2>Produit</h2>
+                <ul>
+                    <li><a href="{{ accueil }}#objectifs">Objectifs métier</a></li>
+                    <li><a href="{{ accueil }}#tarifs">Tarifs et offres (DA)</a></li>
+                    <li><a href="{{ accueil }}#securite">Sécurité et confidentialité</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4">
+                <h2>Accès</h2>
+                <ul>
+                    <li><a href="{{ url_for('auth.login') }}">Connexion</a></li>
+                    <li><a href="{{ url_for('auth.register', plan='trial') }}">Essai démo (14j)</a></li>
+                    <li><a href="#" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal">Conception et paternité</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="hp-public-footer__bottom d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; 2026 HydroPilot. Tous droits réservés.</span>
+            <span>Conception scientifique : Dr Abdelhakim KELLOUCHE</span>
+        </div>
+    </div>
+</footer>
+{% endblock %}

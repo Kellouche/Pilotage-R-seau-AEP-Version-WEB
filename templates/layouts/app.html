@@ -1,0 +1,42 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Gabarit de l'application (espace client) : menu latéral, barre haute, zone de contenu.
+          Blocs propres : breadcrumb (éléments <li> du fil d'Ariane), topbar_actions (actions de la
+          page dans la barre haute), content_class (hp-content--full ou hp-content--flush), content.
+#}
+{% extends "layouts/_racine.html" %}
+
+{% block body_class %}hp-app{% endblock %}
+
+{% block body %}
+<a class="hp-skip" href="#contenu">Aller au contenu</a>
+<div class="hp-shell">
+    {% include "partials/_sidebar.html" %}
+    <div class="hp-shell__main">
+        <header class="hp-topbar">
+            <button class="btn btn-ghost btn-sm hp-topbar__burger d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#hpSidebar" aria-controls="hpSidebar" aria-label="Ouvrir le menu">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
+            <nav class="hp-topbar__crumbs" aria-label="Fil d'Ariane">
+                <ol class="breadcrumb hp-breadcrumb">{% block breadcrumb %}{% endblock %}</ol>
+            </nav>
+            <div class="hp-topbar__actions">
+                {% block topbar_actions %}{% endblock %}
+                {% if app_env == "production" %}
+                    <span class="hp-env hp-env--prod d-none d-xl-inline-flex" title="HydroPilot SaaS hébergé en production"><i class="fas fa-globe" aria-hidden="true"></i> En ligne</span>
+                {% else %}
+                    <span class="hp-env d-none d-xl-inline-flex" title="HydroPilot en cours de développement local (sur votre machine)"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i> Dev local</span>
+                {% endif %}
+                {% include "partials/_user_menu.html" %}
+            </div>
+        </header>
+        <main id="contenu" class="hp-content {% block content_class %}{% endblock %}">
+            {% include "partials/_flash.html" %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

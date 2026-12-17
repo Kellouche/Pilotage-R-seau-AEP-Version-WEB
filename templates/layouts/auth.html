@@ -1,0 +1,30 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Gabarit des pages d'authentification (connexion, inscription, vérification, mot de passe) :
+          écran épuré, logo, contenu centré, sans navigation applicative.
+#}
+{% extends "layouts/_racine.html" %}
+
+{% block body_class %}hp-auth{% endblock %}
+
+{% block body %}
+<div class="hp-auth-shell">
+    <header class="hp-auth-shell__head">
+        <a class="hp-logo" href="{{ url_for('misc.index') }}">
+            <span class="hp-logo__mark"><i class="fas fa-water" aria-hidden="true"></i></span>
+            <span>HydroPilot</span>
+        </a>
+        {% block auth_head_action %}{% endblock %}
+    </header>
+    <main id="contenu" class="hp-auth-shell__main">
+        {% include "partials/_flash.html" %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="hp-auth-shell__foot">
+        &copy; 2026 HydroPilot · <a href="#" class="link-secondary" data-bs-toggle="modal" data-bs-target="#aboutCreatorModal">Conception et paternité</a>
+    </footer>
+</div>
+{% endblock %}
