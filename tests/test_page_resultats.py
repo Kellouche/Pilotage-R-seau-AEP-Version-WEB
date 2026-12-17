@@ -9,7 +9,8 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         (/dashboard, /project_dashboard) ; structure de la vue résultats : barre latérale, quatre
         groupes (décision, diagnostic, leviers, fiabilité), trois thèmes du diagnostic et formulaire
         de retour terrain (qui remplace les prompt() de recordFeedback) ; listes de choix des
-        nœuds et des conduites ; outils des plans (zoom, échelle, curseur).
+        nœuds et des conduites ; outils des plans (zoom, échelle, curseur) ; bouton du journal
+        d'audit de la page rapport.
 """
 
 import pytest
@@ -136,6 +137,17 @@ def test_outils_des_plans(client):
         assert page.count(f'data-zoom="{zoom}"') == 3
     for sortie in ['data-role="echelle"', 'data-role="curseur"', 'data-role="zoom"']:
         assert page.count(sortie) == 3
+
+
+def test_bouton_du_journal_d_audit_appelle_la_route_existante(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/report/reseau-a").get_data(as_text=True)
+    assert "/decision_audit_export" in page and "/export_audit/" not in page
+    assert 'id="exportAuditMessage"' in page
+    # Sans journal, la route répond par un message lisible que la page affiche.
+    reponse = client.get("/project/reseau-a/decision_audit_export")
+    assert reponse.status_code == 404
+    assert "Aucun journal d'audit disponible" in reponse.get_data(as_text=True)
 
 
 def test_formulaire_de_retour_terrain(client):

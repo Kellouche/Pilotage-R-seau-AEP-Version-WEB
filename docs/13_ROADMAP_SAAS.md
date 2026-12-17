@@ -629,6 +629,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
+- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
+      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) n'ont ni
+      `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
+      organisme connaissant l'identifiant lirait rapport et journal d'audit — protéger (404 discret, ADR 0002)
+      et tester, avec `/project/<id>/feedback`.
 - [ ] S Tests : `test_app_routes_and_logic.py::TestApplyVariantRoute::test_apply_variant_success` échoue par
       intermittence dans la suite complète (2 passes lentes sur 3, 17/12/2026) et passe seul — isolation ou
       dépendance au temps à diagnostiquer.
