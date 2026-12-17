@@ -1,22 +1,9 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Créer un compte — HydroPilot SaaS</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
-    <style>
-        body {
-            background: linear-gradient(135deg, #0d6efd 0%, #084298 50%, #052c65 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            padding: 30px 20px;
-        }
+{% extends "layouts/auth.html" %}
+
+{% block title %}Créer un compte — HydroPilot SaaS{% endblock %}
+
+{% block extra_css %}
+<style>
         .auth-card {
             background: #ffffff;
             border-radius: 16px;
@@ -74,9 +61,9 @@
             letter-spacing: 0.3px;
         }
     </style>
-</head>
-<body>
+{% endblock %}
 
+{% block content %}
 <div class="auth-card">
     <div class="auth-header">
         <div class="auth-brand-icon">
@@ -87,17 +74,6 @@
     </div>
 
     <div class="auth-body">
-        <!-- Messages d'alerte / Flash -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show rounded-3 small" role="alert">
-                        <i class="fas fa-info-circle me-1"></i> {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
 
         <!-- Bannière contextuelle spécifique à l'offre choisie -->
         {% if selected_plan == 'education' %}
@@ -126,7 +102,7 @@
         {% elif selected_plan in ['bet', 'pro'] %}
             <div class="card border-0 mb-4" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 12px;">
                 <div class="card-body py-3 px-3">
-                    <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center me-2">
                             <div class="me-3 text-primary" style="font-size: 1.4rem;">
                                 <i class="fas fa-drafting-compass"></i>
@@ -148,7 +124,7 @@
         {% elif selected_plan in ['exploitation', 'entreprise'] %}
             <div class="card border-0 mb-4" style="background-color: #f0fdf4; border: 1px solid #bbf7d0 !important; border-radius: 12px;">
                 <div class="card-body py-3 px-3">
-                    <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center me-2">
                             <div class="me-3 text-success" style="font-size: 1.4rem;">
                                 <i class="fas fa-water"></i>
@@ -170,7 +146,7 @@
         {% else %}
             <div class="card border-0 mb-4" style="background-color: #f0f9ff; border: 1px solid #bae6fd !important; border-radius: 12px;">
                 <div class="card-body py-3 px-3">
-                    <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center me-2">
                             <div class="me-3 text-primary" style="font-size: 1.4rem;">
                                 <i class="fas fa-stopwatch"></i>
@@ -432,8 +408,9 @@
         </a>
     </div>
 </div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}
 <script>
     // Bascule d'affichage mot de passe
     function setupPasswordToggle(inputId, toggleBtnId) {
@@ -485,5 +462,4 @@
         });
     }
 </script>
-</body>
-</html>
+{% endblock %}

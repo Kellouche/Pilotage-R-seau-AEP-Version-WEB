@@ -16,7 +16,8 @@ body.hp {
 .hp-skip {
     position: absolute;
     left: var(--hp-space-2);
-    top: -40px;
+    top: 0;
+    transform: translateY(-120%);
     z-index: 1100;
     padding: var(--hp-space-2) var(--hp-space-3);
     background: var(--hp-bg-surface);
@@ -26,7 +27,7 @@ body.hp {
 }
 
 .hp-skip:focus {
-    top: var(--hp-space-2);
+    transform: translateY(var(--hp-space-2));
 }
 
 /* Logo */
