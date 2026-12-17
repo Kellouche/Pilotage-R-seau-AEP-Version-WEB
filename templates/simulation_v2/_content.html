@@ -6,11 +6,12 @@
   Objet : Atelier de simulation, identité « Poste de pilotage ». Deux vues d'une même page :
           - vue = 'atelier'   : colonne des réglages + plan du réseau sur fond encre, lancement
                                 verrouillé tant qu'un réglage est invalide ;
-          - vue = 'resultats' : page distincte (/simulation/<projet>/resultats) : synthèse puis
-                                analyse détaillée.
+          - vue = 'resultats' : page distincte (/simulation/<projet>/resultats) lue comme une
+                                décision (_resultats.html, hp-resultats.js) ; l'ancien
+                                volet (_results_pane.html) reste masqué.
           Les éléments de l'autre vue restent présents mais masqués : le script historique
           (simulation_v2/_scripts.html) les adresse par identifiant. Interface : hp-atelier.js,
-          plan et synthèse : hp-poste.js et hp-carte.js.
+          plan de l'atelier : hp-poste.js et hp-carte.js.
 #}
 {% set url_atelier = url_for('simulation.simulation', project_id=project_id) %}
 {% set url_resultats = url_for('simulation.simulation_resultats', project_id=project_id) %}
@@ -18,18 +19,15 @@
 <div class="hp-atelier hp-poste" data-projet="{{ project_id }}" data-vue="{{ vue }}"
      data-url-atelier="{{ url_atelier }}" data-url-resultats="{{ url_resultats }}">
 
-    {# ================= En-tête ================= #}
+    {# ================= En-tête (atelier ; la vue résultats a sa barre latérale) ================= #}
+    {% if vue != 'resultats' %}
     <header class="hp-poste__entete">
         <div class="hp-poste__projet">
             <p class="hp-poste__surtitre">{{ 'Résultats de la simulation' if vue == 'resultats' else 'Atelier de simulation' }}</p>
             <h1 class="hp-poste__nom">{{ nom_projet }}</h1>
         </div>
         <ul class="hp-puces" aria-label="Caractéristiques">
-            {% if vue == 'resultats' %}
-                <li class="hp-puce" id="puceDate" hidden><i class="far fa-clock" aria-hidden="true"></i><span></span></li>
-                <li class="hp-puce" id="puceScenario" hidden><i class="fas fa-sliders" aria-hidden="true"></i><span></span></li>
-                <li class="hp-puce hp-puce--warn" id="puceMode" hidden><i class="fas fa-circle-info" aria-hidden="true"></i><span></span></li>
-            {% elif projet_infos %}
+            {% if projet_infos %}
                 <li class="hp-puce"><i class="fas fa-circle-nodes" aria-hidden="true"></i>{{ projet_infos.noeuds }} nœuds</li>
                 <li class="hp-puce"><i class="fas fa-grip-lines" aria-hidden="true"></i>{{ projet_infos.conduites }} conduites</li>
                 {% if projet_infos.pompes or projet_infos.reservoirs %}
@@ -38,23 +36,22 @@
             {% endif %}
         </ul>
         <div class="hp-poste__actions">
-            {% if vue == 'resultats' %}
-                <a class="btn btn-outline-secondary" href="{{ url_atelier }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à l'atelier</a>
-                <a class="btn btn-primary" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
-            {% else %}
-                <a class="btn btn-outline-secondary" href="{{ url_for('report.project_dashboard', project_id=project_id) }}"><i class="fas fa-gauge" aria-hidden="true"></i> Tableau de bord</a>
-                <a class="btn btn-outline-secondary is-desactive" id="lienResultats" href="{{ url_resultats }}" aria-disabled="true" tabindex="-1"><i class="fas fa-chart-column" aria-hidden="true"></i> Résultats</a>
-            {% endif %}
+            <a class="btn btn-outline-secondary is-desactive" id="lienResultats" href="{{ url_resultats }}" aria-disabled="true" tabindex="-1"><i class="fas fa-chart-column" aria-hidden="true"></i> Résultats</a>
         </div>
     </header>
+    {% endif %}
 
-    {# ================= Vue résultats : synthèse + analyse détaillée ================= #}
+    {# ================= Vue résultats : décision, diagnostic, leviers, fiabilité ================= #}
     <div class="hp-poste__resultats" {% if vue != 'resultats' %}hidden{% endif %}>
-        {% if vue == 'resultats' %}{% include "simulation_v2/_synthese.html" %}{% endif %}
-        <section id="resultsPane" class="hp-poste__details" aria-labelledby="detailsTitre">
-            <h2 class="hp-poste__section" id="detailsTitre">Analyse détaillée</h2>
-            {% include "simulation_v2/_results_pane.html" %}
-        </section>
+        {% if vue == 'resultats' %}
+            {% include "simulation_v2/_resultats.html" %}
+        {% endif %}
+        {# Ancien volet, masqué : _scripts.html y écrit encore (chargement, sous-onglets). #}
+        <div hidden>
+            <section id="resultsPane" aria-hidden="true">
+                {% include "simulation_v2/_results_pane.html" %}
+            </section>
+        </div>
     </div>
 
     {# ================= Vue atelier : réglages + plan du réseau ================= #}

@@ -306,7 +306,7 @@
     </style>
 {% endblock %}
 
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('report.project_dashboard', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Rapport</li>{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Rapport</li>{% endblock %}
 
 {% block content_class %}hp-content--full{% endblock %}
 
@@ -435,6 +435,7 @@
             <button class="btn btn-export" id="exportAuditBtn">
                 <i class="fas fa-file-download me-2"></i>Télécharger le journal d'audit
             </button>
+            <p class="text-muted small mt-2 mb-0" id="exportAuditMessage" role="status" hidden></p>
         </div>
 
         <div class="report-section">
@@ -695,20 +696,31 @@
         }
 
         document.getElementById('exportAuditBtn').addEventListener('click', async () => {
+            const message = document.getElementById('exportAuditMessage');
+            message.hidden = true;
             try {
-                const response = await fetch(`/export_audit/${projectId}`);
+                const response = await fetch(`/project/${encodeURIComponent(projectId)}/decision_audit_export`);
+                if (!response.ok) {
+                    // Le serveur explique pourquoi (ex. aucun journal d'audit) : on l'affiche au lieu de télécharger l'erreur.
+                    const texte = (response.headers.get('Content-Type') || '').startsWith('text/html') ? '' : (await response.text()).trim();
+                    message.textContent = texte || 'Le journal d\'audit n\'a pas pu être téléchargé.';
+                    message.hidden = false;
+                    return;
+                }
                 const blob = await response.blob();
+                const entete = response.headers.get('Content-Disposition') || '';
+                const nom = (entete.match(/filename="?([^";]+)"?/) || [])[1] || `journal_audit_${projectId}.txt`;
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `journal_audit_${projectId}.txt`;
+                a.download = nom;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
                 document.body.removeChild(a);
             } catch (error) {
-                console.error('Erreur export:', error);
-                alert('Erreur lors de l\'export du journal d\'audit');
+                message.textContent = 'Le journal d\'audit n\'a pas pu être téléchargé (connexion au serveur impossible).';
+                message.hidden = false;
             }
         });
 

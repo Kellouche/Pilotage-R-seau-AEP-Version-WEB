@@ -7,7 +7,7 @@
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
  *         - carte « Dernier calcul » et lien vers la page de résultats ;
- *         - synthèse de la page de résultats ;
+ *         - publication du réseau (« hp:reseau ») pour la vue résultats (hp-resultats.js) ;
  *         - frise des phases du calcul, pilotée par le pourcentage réel renvoyé par le serveur.
  *         Les résultats arrivent par l'événement « hp:resultats » publié par loadResults()
  *         (simulation_v2/_scripts.html) : un seul téléchargement.
@@ -187,157 +187,6 @@
     }
     brancherBascule($('basculePlan'), function (mode) { modeAtelier = mode; rendreAtelier(); });
 
-    // ---------- Vue résultats ----------
-    var modeResultats = 'vitesse';
-
-    function tuile(parent, o) {
-        var t = document.createElement('div');
-        t.className = 'hp-indicateur';
-        t.dataset.etat = o.etat;
-        t.innerHTML = '<p class="hp-indicateur__libelle"></p><p class="hp-indicateur__valeur"><span></span><small></small></p><p class="hp-indicateur__critere"></p>';
-        t.querySelector('.hp-indicateur__libelle').textContent = o.libelle;
-        t.querySelector('.hp-indicateur__valeur span').textContent = o.valeur;
-        t.querySelector('.hp-indicateur__valeur small').textContent = o.unite || '';
-        t.querySelector('.hp-indicateur__critere').textContent = o.critere;
-        parent.appendChild(t);
-    }
-
-    function puce(id, texte) {
-        var p = $(id);
-        if (!p || !texte) { return; }
-        p.querySelector('span').textContent = texte;
-        p.hidden = false;
-    }
-
-    function rendrePlanResultats() {
-        var modele = window.HPCarte.preparer(reseau, resultats);
-        window.HPCarte.dessiner($('planResultats'), modele, { mode: modeResultats, rayon: 3.5, epaisseur: 2.4, marquer: true });
-        $('planResultatsSous').textContent = modeResultats === 'vitesse' ? 'vitesses maximales' : 'pressions extrêmes';
-        legende($('legendeResultats'), modeResultats, modele.seuils);
-    }
-    brancherBascule($('basculeResultats'), function (mode) { modeResultats = mode; rendrePlanResultats(); });
-
-    var AGENTS = [['hydraulic', 'Hydraulicien', 'fa-water'], ['pressure', 'Pression', 'fa-gauge'], ['energy', 'Énergie', 'fa-bolt']];
-    var HORIZONS = [['immediat_0_24h', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'Structurel', 'au-delà de 7 jours']];
-
-    function rendreResultats() {
-        if (!reseau || !resultats) { return; }
-        var r = resultats, s = r.summary || {}, sim = r.simulation || {}, st = statut(s.overall_status);
-        var modele = window.HPCarte.preparer(reseau, r);
-        var compte = window.HPCarte.dessiner(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), modele, {});
-        var se = modele.seuils;
-        var nbLiens = Object.keys(sim.link_velocity_stats || {}).length;
-        var nbNoeuds = s.nodes_total || Object.keys(sim.node_pressure_stats || {}).length;
-        var heures = modele.heures;
-        var duree = heures.length ? heures[heures.length - 1] - heures[0] : null;
-        var params = r.params_used || {};
-
-        puce('puceDate', dateFr((r.project_info || {}).timestamp));
-        puce('puceScenario', 'Scénario ' + (params.scenario_name || (r.project_info || {}).scenario || '—') + (duree ? ' · ' + fr(duree) + ' h' : ''));
-        if (modeIndicatif(r)) { puce('puceMode', 'Mode indicatif'); }
-
-        var bandeau = $('synBandeau');
-        bandeau.dataset.etat = st.etat;
-        $('synSceau').className = 'fas ' + st.icone;
-        $('synVerdict').textContent = st.texte.toLowerCase();
-        var d = decomptes(r, compte);
-        var constats = $('synConstats');
-        constats.textContent = '';
-        [
-            ['fa-gauge-high', fr(d.vitesse) + ' conduite' + (d.vitesse > 1 ? 's' : '') + ' sur ' + fr(nbLiens) + ' hors plage de vitesse (' + fr(se.vmin, 1) + ' à ' + fr(se.vmax, 1) + ' m/s)'],
-            ['fa-arrow-down-wide-short', d.sous ? fr(d.sous) + ' nœud' + (d.sous > 1 ? 's' : '') + ' en sous-pression (minimum ' + fr(s.pressure_min, 1) + ' m)' : 'Aucun nœud en sous-pression (minimum ' + fr(s.pressure_min, 1) + ' m)'],
-            ['fa-arrow-up-wide-short', d.sur ? fr(d.sur) + ' nœud' + (d.sur > 1 ? 's' : '') + ' en surpression (maximum ' + fr(s.pressure_max, 1) + ' m)' : 'Aucun nœud en surpression (maximum ' + fr(s.pressure_max, 1) + ' m)']
-        ].forEach(function (c) {
-            var li = document.createElement('li');
-            li.innerHTML = '<i class="fas ' + c[0] + '" aria-hidden="true"></i>';
-            li.appendChild(document.createTextNode(c[1]));
-            constats.appendChild(li);
-        });
-
-        var conf = (r.decision_intelligence || {}).confidence || {};
-        if (isFinite(conf.score)) {
-            var manque = Array.isArray(conf.missing_inputs_count) ? conf.missing_inputs_count.length : 0;
-            var niveaux = { low: 'Faible', medium: 'Moyen', high: 'Élevé' };
-            $('synScore').textContent = fr(conf.score);
-            $('synJauge').style.width = Math.max(0, Math.min(100, conf.score)) + '%';
-            $('synConfiance').dataset.niveau = conf.level || '';
-            $('synNiveau').textContent = (niveaux[conf.level] || 'Niveau non précisé') + (manque ? ' — ' + manque + ' donnée' + (manque > 1 ? 's' : '') + ' terrain manquante' + (manque > 1 ? 's' : '') : '');
-            $('synConfiance').hidden = false;
-        }
-
-        var zone = $('synIndicateurs');
-        zone.textContent = '';
-        tuile(zone, { libelle: 'Pression minimale', valeur: fr(s.pressure_min, 1), unite: ' m', critere: 'critère ≥ ' + fr(se.min) + ' m', etat: s.pressure_min < se.min ? 'crit' : 'ok' });
-        tuile(zone, { libelle: 'Pression maximale', valeur: fr(s.pressure_max, 1), unite: ' m', critere: 'critère ≤ ' + fr(se.max) + ' m' + (d.sur ? ' · ' + fr(d.sur) + ' nœud' + (d.sur > 1 ? 's' : '') + ' au-delà' : ''), etat: s.pressure_max > se.max ? 'warn' : 'ok' });
-        tuile(zone, { libelle: 'Nœuds en sous-pression', valeur: fr(d.sous), unite: ' / ' + fr(nbNoeuds), critere: 'sous ' + fr(se.min) + ' m', etat: d.sous ? 'crit' : 'ok' });
-        tuile(zone, { libelle: 'Conduites hors plage de vitesse', valeur: fr(d.vitesse), unite: ' / ' + fr(nbLiens), critere: fr(se.vmin, 1) + ' à ' + fr(se.vmax, 1) + ' m/s', etat: d.vitesse ? 'crit' : 'ok' });
-
-        rendrePlanResultats();
-
-        $('synPire').textContent = modele.pire || '—';
-        $('synPireSous').textContent = 'Pression sur ' + (duree ? fr(duree) + ' h' : 'la période simulée') + ' · plage admissible ' + fr(se.min) + ' à ' + fr(se.max) + ' m';
-        if (!window.HPCarte.courbe($('courbePire'), modele)) {
-            $('synPireSous').textContent = 'Série horaire non disponible pour ce nœud.';
-        }
-
-        var agents = $('synAgents');
-        agents.textContent = '';
-        AGENTS.forEach(function (a) {
-            var donnee = (r.agents || {})[a[0]];
-            if (!donnee) { return; }
-            var sa = statut(donnee.status);
-            var li = document.createElement('li');
-            li.className = 'hp-agent';
-            li.innerHTML = '<span class="hp-agent__icone"><i class="fas ' + a[2] + '" aria-hidden="true"></i></span><span class="hp-agent__texte"><b></b><small></small></span><span class="hp-status hp-status--' + sa.etat + '"><i class="fas ' + sa.icone + '" aria-hidden="true"></i> </span>';
-            li.querySelector('b').textContent = a[1];
-            li.querySelector('small').textContent = String(donnee.analysis || '').replace(/^\[[^\]]*\]\s*/, '');
-            li.querySelector('.hp-status').appendChild(document.createTextNode(sa.texte));
-            agents.appendChild(li);
-        });
-
-        var parHorizon = (r.decision_intelligence || {}).actions_by_horizon || {};
-        var total = 0;
-        var actions = $('synActions');
-        actions.textContent = '';
-        HORIZONS.forEach(function (h) {
-            var liste = Array.isArray(parHorizon[h[0]]) ? parHorizon[h[0]] : [];
-            if (!liste.length) { return; }
-            total += liste.length;
-            var col = document.createElement('section');
-            col.className = 'hp-horizon';
-            col.innerHTML = '<h4 class="hp-horizon__titre"><span></span><small></small><span class="hp-horizon__nombre"></span></h4><ol class="hp-horizon__liste"></ol>';
-            col.querySelector('h4 span').textContent = h[1];
-            col.querySelector('h4 small').textContent = h[2];
-            col.querySelector('.hp-horizon__nombre').textContent = liste.length;
-            var ol = col.querySelector('ol');
-            liste.forEach(function (a, i) {
-                var li = document.createElement('li');
-                li.textContent = typeof a === 'string' ? a : (a.action || '');
-                if (i >= 3) { li.hidden = true; li.dataset.reste = '1'; }
-                ol.appendChild(li);
-            });
-            if (liste.length > 3) {
-                var plus = document.createElement('button');
-                plus.type = 'button';
-                plus.className = 'btn btn-ghost btn-sm hp-horizon__plus';
-                plus.textContent = 'Voir les ' + (liste.length - 3) + ' autres';
-                plus.addEventListener('click', function () {
-                    ol.querySelectorAll('[data-reste]').forEach(function (li) { li.hidden = false; });
-                    plus.remove();
-                });
-                col.appendChild(plus);
-            }
-            actions.appendChild(col);
-        });
-        if (total) {
-            $('synActionsSous').textContent = total + ' action' + (total > 1 ? 's' : '') + ' proposée' + (total > 1 ? 's' : '') + ' par les agents, classée' + (total > 1 ? 's' : '') + ' par horizon.';
-            $('synActionsBloc').hidden = false;
-        }
-
-        $('syntheseAttente').hidden = true;
-        $('syntheseContenu').hidden = false;
-    }
-
     // ---------- Carte de contexte du menu ----------
     function contexteMenu() {
         var carte = document.querySelector('.hp-project-chip');
@@ -351,7 +200,7 @@
     }
 
     function rendre() {
-        if (vue === 'resultats') { rendreResultats(); } else { rendreAtelier(); }
+        if (vue !== 'resultats') { rendreAtelier(); }
         contexteMenu();
     }
 
@@ -365,23 +214,13 @@
         .then(function (donnees) {
             reseau = donnees && donnees.success !== false ? donnees : { nodes: [], links: [] };
             rendre();
+            document.dispatchEvent(new CustomEvent('hp:reseau', { detail: reseau }));
         })
         .catch(function () {
             reseau = { nodes: [], links: [] };
+            document.dispatchEvent(new CustomEvent('hp:reseau', { detail: reseau }));
             $('sceneSous').textContent = 'plan indisponible';
         });
-
-    if (vue === 'resultats') {
-        // Sans résultat (projet jamais simulé), la page l'indique au lieu de rester en attente.
-        fetch('/simulation_status/' + encodeURIComponent(projetId))
-            .then(function (rep) { return rep.ok ? rep.json() : {}; })
-            .then(function (etat) {
-                if (etat.status === 'not_started' || etat.status === 'error') {
-                    $('syntheseAttente').textContent = 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.';
-                }
-            })
-            .catch(function () { /* l'attente reste affichée */ });
-    }
 
     // ---------- Frise des phases du calcul (jalons réels du serveur) ----------
     var PHASES = [[0, 'Préparation du réseau'], [35, 'Simulation EPANET'], [55, 'Post-traitement'], [62, 'Rapports et cartes'], [85, 'Finalisation']];

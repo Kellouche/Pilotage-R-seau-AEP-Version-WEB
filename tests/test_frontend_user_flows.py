@@ -180,9 +180,14 @@ def test_application_visualizer_and_admin_pages(web_client):
     assert "Collaborateurs" in resp_collab.get_data(as_text=True)
 
     # Pages d'analyse du projet de référence "Test"
+    # Les deux anciens tableaux de bord sont fusionnés dans la page de résultats (phase 6a).
+    for ancienne in ["/dashboard/Test", "/project_dashboard/Test"]:
+        resp = web_client.get(ancienne)
+        assert resp.status_code == 302, f"{ancienne} devrait rediriger : status {resp.status_code}"
+        assert resp.headers["Location"].endswith("/simulation/Test/resultats")
+
     for route in [
-        "/dashboard/Test",
-        "/project_dashboard/Test",
+        "/simulation/Test/resultats",
         "/report/Test",
         "/outputs/Test",
         "/report_text/Test",

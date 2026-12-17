@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import logging
 
-from flask import Blueprint, Response, current_app, jsonify, render_template, request, send_file, url_for
+from flask import Blueprint, Response, current_app, jsonify, redirect, render_template, request, send_file, url_for
 from sqlalchemy import select
 
 from core.decision_intelligence import append_field_feedback
@@ -53,22 +53,17 @@ def _load_project_results(project_id: str, load_export: bool = False):
 
 @bp_report.route('/dashboard/<project_id>')
 def dashboard(project_id):
-    """Tableau de bord pour un projet analysé (ArtifactStore avec fallback)."""
-    try:
-        results = _load_project_results(project_id, load_export=False)
-    except ResultsNotFoundError:
-        return render_template('dashboard.html', results={}, project_id=project_id)
-    except Exception as e:
-        logger.warning("Erreur dashboard projet %s: %s", project_id, e)
-        return render_template('dashboard.html', results={}, project_id=project_id)
+    """Ancien tableau de bord simple : fusionné dans la page de résultats (phase 6a).
 
-    return render_template('dashboard.html', results=results, project_id=project_id)
+    La page de résultats applique le filtrage par organisation (stealth 404).
+    """
+    return redirect(url_for('simulation.simulation_resultats', project_id=project_id))
 
 
 @bp_report.route('/project_dashboard/<project_id>')
 def project_dashboard(project_id):
-    """Tableau de bord KPI avancé pour un projet."""
-    return render_template('project_dashboard.html', project_id=project_id)
+    """Ancien tableau de bord avancé : fusionné dans la page de résultats (phase 6a)."""
+    return redirect(url_for('simulation.simulation_resultats', project_id=project_id))
 
 
 @bp_report.route('/report/<project_id>')

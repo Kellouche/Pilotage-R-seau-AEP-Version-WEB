@@ -1,0 +1,238 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-17
+  Date de modification : 2026-12-17
+  Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
+          encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
+          groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
+          2. Diagnostic (pressions, vitesses, chemins critiques : constat → preuve → détail →
+          implications), 3. Leviers (actions par horizon avec retour terrain, variantes, thèses des
+          agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
+          confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
+          sur mobile). Plans à grille graduée x, y et barre d'outils (zoom, échelle, curseur). Rempli par hp-resultats.js à partir des résultats réellement produits par le
+          calcul ; aucune valeur saisie dans le gabarit. Remplace _synthese.html et _analyse.html.
+#}
+{% macro entree(cible, libelle) -%}
+<a class="hp-res-nav__entree" href="#{{ cible }}" data-cible="{{ cible }}"><span class="hp-res-pastille" data-etat="neutre" role="img" aria-label="Information"></span><span>{{ libelle }}</span><span class="hp-res-nav__chiffre"></span></a>
+{%- endmacro %}
+{# Liste de choix d'un élément (champ de recherche relié à la liste « liste-<thème> ») : dans la barre
+   latérale en bureau, dans l'étape Détail du thème sous 992 px (bascule en CSS). #}
+{% macro choix(theme, libelle, indice, lieu) -%}
+<div class="hp-res-choix hp-res-choix--{{ lieu }}" data-choix-bloc="{{ theme }}" hidden>
+    <label class="hp-res-choix__libelle" for="choix-{{ theme }}-{{ lieu }}">{{ libelle }} <span data-choix-courant="{{ theme }}"></span></label>
+    <div class="hp-res-choix__champ"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="choix-{{ theme }}-{{ lieu }}" list="liste-{{ theme }}" data-choix="{{ theme }}" placeholder="{{ indice }}" autocomplete="off" spellcheck="false"></div>
+</div>
+{%- endmacro %}
+{% macro etape(nom) -%}
+<div class="hp-res-etape"><div class="hp-res-etape__nom">{{ nom }}</div><div class="hp-res-etape__corps">{{ caller() }}</div></div>
+{%- endmacro %}
+{% macro theme(id, titre, sous_plan, titre_graphe, sous_graphe, entetes, titre_courbe, sous_courbe, choix_libelle=none) -%}
+<section class="hp-res-theme" id="theme-{{ id }}" aria-labelledby="theme-{{ id }}-titre">
+    <header class="hp-res-theme__tete"><h3 id="theme-{{ id }}-titre">{{ titre }}</h3><span class="hp-res-etat" data-role="etat"></span></header>
+    {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p><div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
+    {% call etape('Preuve') %}
+    <div class="hp-res-preuve">
+        <div class="hp-res-scene">
+            <div class="hp-res-scene__hud"><strong>{{ titre_graphe[0] }}</strong><span>{{ sous_plan }}</span>
+                <button type="button" class="hp-res-scene__outil" data-role="exporter" title="Exporter le plan (SVG)" aria-label="Exporter le plan au format SVG"><i class="fas fa-download" aria-hidden="true"></i></button></div>
+            <svg data-role="plan" role="img" aria-label="{{ titre_graphe[0] }} — {{ sous_plan }}"></svg>
+            <div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
+                <div class="hp-plan-barre__zoom">
+                    <button type="button" data-zoom="moins" title="Zoom arrière" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                    <output data-role="zoom" aria-label="Niveau de zoom">×1</output>
+                    <button type="button" data-zoom="plus" title="Zoom avant (ou Ctrl + molette)" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                    <button type="button" data-zoom="ajuster" title="Vue d'ensemble" aria-label="Revenir à la vue d'ensemble"><i class="fas fa-expand" aria-hidden="true"></i></button>
+                </div>
+                <div class="hp-plan-echelle" title="Échelle graphique"><span class="hp-plan-echelle__trait" data-role="echelle-trait"></span><output data-role="echelle"></output></div>
+                <output class="hp-plan-curseur" data-role="curseur" aria-label="Position du curseur">x — · y —</output>
+            </div>
+            <ul class="hp-res-scene__legende" data-role="legende" aria-label="Légende du plan"></ul>
+        </div>
+        <div class="hp-res-graphe">
+            <p class="hp-res-graphe__titre">{{ titre_graphe[1] }}</p><p class="hp-res-graphe__sous">{{ sous_graphe }}</p>
+            <svg data-role="graphe" role="img" aria-label="{{ titre_graphe[1] }}"></svg>
+        </div>
+    </div>
+    {% endcall %}
+    {% call etape('Détail') %}
+    {% if choix_libelle %}{{ choix(id, choix_libelle, 'Rechercher', 'theme') }}<datalist id="liste-{{ id }}"></datalist>{% endif %}
+    <div class="hp-res-detail">
+        <div>
+            <p class="hp-res-vide" data-role="vide" hidden></p>
+            <div class="table-responsive"><table class="hp-res-table"><thead><tr>{{ entetes|safe }}</tr></thead><tbody data-role="lignes"></tbody></table></div>
+            <button type="button" class="btn btn-ghost btn-sm hp-res-detail__plus" data-role="plus" hidden></button>
+        </div>
+        <div data-role="courbe-bloc">
+            <p class="hp-res-courbe__tete">{{ titre_courbe }} <span data-role="choisi"></span></p><p class="hp-res-courbe__sous">{{ sous_courbe }}</p>
+            <svg data-role="courbe" role="img" aria-label="{{ titre_courbe }}"></svg>
+            <p class="hp-res-courbe__resume" data-role="resume" aria-live="polite"></p>
+        </div>
+    </div>
+    {% endcall %}
+    {% call etape('Implications') %}<div class="hp-res-implications" data-role="implications"></div>{% endcall %}
+</section>
+{%- endmacro %}
+
+<div class="hp-res" id="resultats">
+    {# ================= Barre latérale : sommaire et tableau de bord ================= #}
+    <aside class="hp-res-nav" aria-label="Sommaire des résultats">
+        <div class="hp-res-nav__tete">
+            <p class="hp-res-nav__surtitre">Résultats du calcul</p>
+            <p class="hp-res-nav__projet">{{ nom_projet }}</p>
+            <p class="hp-res-nav__meta" id="resMeta"></p>
+            <p class="hp-res-nav__mode" id="resMode" hidden><i class="fas fa-flask" aria-hidden="true"></i> Mode indicatif</p>
+        </div>
+        <nav class="hp-res-nav__sommaire" aria-label="Sections des résultats">
+            <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDecision"><b>1</b>Décision</a>
+                {{ entree('resVerdict', 'Verdict') }}{{ entree('resConfiance', 'Confiance') }}{{ entree('resPriorites', 'Priorités immédiates') }}{{ entree('resCoordinateur', 'Décision du coordinateur') }}</div>
+            <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDiagnostic"><b>2</b>Diagnostic</a>
+                {{ entree('theme-pressions', 'Pressions') }}{{ choix('pressions', 'Nœud à examiner', 'Rechercher', 'nav') }}
+                {{ entree('theme-vitesses', 'Vitesses') }}{{ choix('vitesses', 'Conduite à examiner', 'Rechercher', 'nav') }}
+                {{ entree('theme-chemins', 'Chemins critiques') }}</div>
+            <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resLeviers"><b>3</b>Leviers</a>
+                {{ entree('resActions', 'Actions par horizon') }}{{ entree('resVariantes', 'Variantes comparées') }}{{ entree('resTheses', 'Thèses des agents') }}</div>
+            <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resFiabilite"><b>4</b>Fiabilité</a>
+                {{ entree('resDonnees', 'Données terrain') }}{{ entree('resHypotheses', 'Hypothèses et seuils') }}{{ entree('resAmeliorer', 'Pour fiabiliser') }}</div>
+        </nav>
+        <ul class="hp-res-nav__legende" aria-label="Pastilles d'état">
+            <li><i data-etat="crit"></i>critique</li><li><i data-etat="warn"></i>vigilance</li><li><i data-etat="ok"></i>conforme</li>
+        </ul>
+    </aside>
+
+    <div class="hp-res-corps">
+        <div class="hp-res-mobile">
+            <p class="hp-res-mobile__meta" id="resMetaMobile"></p>
+            <div class="hp-res-mobile__actions d-sm-none">
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_atelier }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i> Atelier</a>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
+            </div>
+        </div>
+        <p class="hp-res-attente" id="resAttente" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement des résultats…</p>
+
+        <div id="resContenu" hidden>
+            {# ================= 1. Décision ================= #}
+            <section class="hp-res-groupe" id="resDecision" aria-labelledby="resDecisionTitre">
+                <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">1</span><div><h2 id="resDecisionTitre">Décision</h2><p>Que faire maintenant, et avec quelle assurance</p></div></header>
+
+                <article class="hp-res-verdict" id="resVerdict" aria-labelledby="resVerdictMot">
+                    <div class="hp-res-verdict__sceau" aria-hidden="true"><i class="fas fa-minus" id="resVerdictIcone"></i></div>
+                    <div>
+                        <p class="hp-res-verdict__surtitre">Verdict global</p>
+                        <p class="hp-res-verdict__mot" id="resVerdictMot"></p>
+                        <p class="hp-res-verdict__phrase" id="resVerdictPhrase"></p>
+                    </div>
+                    <div class="hp-res-verdict__confiance" id="resConfiance" hidden>
+                        <svg class="hp-res-jauge" id="resJauge" aria-hidden="true"></svg>
+                        <p class="hp-res-verdict__score"><span id="resScore"></span><small> / 100</small></p>
+                        <p class="hp-res-verdict__niveau" id="resNiveau"></p>
+                        <a class="hp-res-verdict__pourquoi" href="#resAmeliorer">Pourquoi ? <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                </article>
+
+                <section class="hp-res-bloc" id="resPriorites" aria-labelledby="resPrioritesTitre">
+                    <h3 class="hp-res-bloc__titre" id="resPrioritesTitre">Priorités immédiates <small>0 à 24 h</small></h3>
+                    <ol class="hp-res-priorites" id="resPrioritesListe"></ol>
+                    <p class="hp-res-vide" id="resPrioritesVide" hidden>Les agents ne proposent aucune action immédiate.</p>
+                </section>
+
+                <section class="hp-res-bloc hp-res-coordinateur" id="resCoordinateur" aria-labelledby="resCoordTitre">
+                    <i class="fas fa-scale-balanced hp-res-coordinateur__icone" aria-hidden="true"></i>
+                    <div><h3 class="hp-res-bloc__titre" id="resCoordTitre">Décision du coordinateur</h3><p class="hp-res-coordinateur__texte" id="resCoordTexte"></p></div>
+                </section>
+            </section>
+
+            {# ================= 2. Diagnostic ================= #}
+            <section class="hp-res-groupe" id="resDiagnostic" aria-labelledby="resDiagnosticTitre">
+                <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">2</span><div><h2 id="resDiagnosticTitre">Diagnostic</h2><p>Où et pourquoi le réseau décroche</p></div></header>
+                {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des jonctions'],
+                         'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
+                         '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
+                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés', 'Nœud à examiner') }}
+                {{ theme('vitesses', 'Vitesses', 'vitesse maximale de chaque conduite', ['Plan des vitesses', 'Répartition des conduites'],
+                         'vitesse maximale, par classe de 0,5 m/s · seuils en pointillés',
+                         '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Max (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col">État</th>',
+                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuil en pointillés', 'Conduite à examiner') }}
+                {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
+                         'mètres perdus de la source au nœud, couleur par goulot',
+                         '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',
+                         'Profil de charge vers', 'perte de charge cumulée le long du chemin le plus pénalisant · goulot en rouge') }}
+            </section>
+
+            {# ================= 3. Leviers ================= #}
+            <section class="hp-res-groupe" id="resLeviers" aria-labelledby="resLeviersTitre">
+                <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">3</span><div><h2 id="resLeviersTitre">Leviers</h2><p>Ce qui peut être fait, à quel horizon, et ce qu'en dit le terrain</p></div></header>
+                <section class="hp-res-bloc" id="resActions" aria-labelledby="resActionsTitre">
+                    <h3 class="hp-res-bloc__titre" id="resActionsTitre">Actions par horizon</h3>
+                    <p class="hp-res-bloc__sous">Chaque action reçoit un retour terrain : résultat observé, efficacité, opérateur.</p>
+                    <div class="hp-res-horizons" id="resHorizons"></div>
+                </section>
+                <section class="hp-res-bloc" id="resVariantes" aria-labelledby="resVariantesTitre">
+                    <h3 class="hp-res-bloc__titre" id="resVariantesTitre">Variantes comparées</h3>
+                    <div id="resVariantesCorps"></div>
+                </section>
+                <section class="hp-res-bloc" id="resTheses" aria-labelledby="resThesesTitre">
+                    <h3 class="hp-res-bloc__titre" id="resThesesTitre">Thèses des agents</h3>
+                    <div class="hp-res-theses" id="resThesesCorps"></div>
+                </section>
+            </section>
+
+            {# ================= 4. Fiabilité ================= #}
+            <section class="hp-res-groupe" id="resFiabilite" aria-labelledby="resFiabiliteTitre">
+                <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">4</span><div><h2 id="resFiabiliteTitre">Fiabilité</h2><p>Sur quoi repose ce résultat</p></div></header>
+                <div class="hp-res-fiabilite">
+                    <section class="hp-res-bloc" id="resDonnees" aria-labelledby="resDonneesTitre">
+                        <h3 class="hp-res-bloc__titre" id="resDonneesTitre">Données terrain</h3>
+                        <ul class="hp-res-donnees" id="resDonneesListe"></ul>
+                    </section>
+                    <section class="hp-res-bloc" id="resHypotheses" aria-labelledby="resHypothesesTitre">
+                        <h3 class="hp-res-bloc__titre" id="resHypothesesTitre">Hypothèses et seuils</h3>
+                        <dl class="hp-res-liste" id="resHypothesesListe"></dl>
+                    </section>
+                    <section class="hp-res-bloc hp-res-bloc--accent" id="resAmeliorer" aria-labelledby="resAmeliorerTitre">
+                        <h3 class="hp-res-bloc__titre" id="resAmeliorerTitre">Ce qui ferait monter la confiance</h3>
+                        <ol class="hp-res-ameliorer" id="resAmeliorerListe"></ol>
+                        <a class="btn btn-primary btn-sm" href="{{ url_atelier }}"><i class="fas fa-file-arrow-up" aria-hidden="true"></i> Importer des données terrain</a>
+                    </section>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+{# ================= Retour terrain : formulaire (remplace les prompt() de recordFeedback) ================= #}
+<dialog class="hp-retour" id="retourTerrain" aria-labelledby="retourTitre">
+    <form id="retourForm" novalidate>
+        <header class="hp-retour__tete">
+            <h2 id="retourTitre">Retour terrain</h2>
+            <button type="button" class="hp-retour__fermer" data-retour-fermer aria-label="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <p class="hp-retour__action"><span class="hp-res-code" id="retourCode" hidden></span><span id="retourAction"></span></p>
+        <div class="hp-retour__champ">
+            <label for="retourObserve">Résultat observé <em>obligatoire</em></label>
+            <textarea class="form-control" id="retourObserve" rows="3" required aria-describedby="retourErreur" placeholder="Ex. pression remontée à 22 m au nœud après ouverture de la vanne"></textarea>
+        </div>
+        <fieldset class="hp-retour__champ">
+            <legend>Efficacité</legend>
+            <div class="hp-retour__segments">
+                <label><input type="radio" name="efficacite" value="efficace"><span>Efficace</span></label>
+                <label><input type="radio" name="efficacite" value="partiellement_efficace"><span>Partiellement</span></label>
+                <label><input type="radio" name="efficacite" value="inefficace"><span>Inefficace</span></label>
+                <label><input type="radio" name="efficacite" value="non_renseigne" checked><span>Non évaluée</span></label>
+            </div>
+        </fieldset>
+        <div class="hp-retour__champ">
+            <label for="retourOperateur">Opérateur</label>
+            <input type="text" class="form-control" id="retourOperateur" maxlength="120" placeholder="Ex. équipe d'exploitation secteur nord">
+        </div>
+        <div class="hp-retour__champ">
+            <label for="retourNotes">Notes</label>
+            <textarea class="form-control" id="retourNotes" rows="2" placeholder="Facultatif"></textarea>
+        </div>
+        <p class="hp-retour__erreur" id="retourErreur" role="alert" hidden></p>
+        <footer class="hp-retour__pied">
+            <button type="button" class="btn btn-outline-secondary" data-retour-fermer>Annuler</button>
+            <button type="submit" class="btn btn-primary" id="retourEnregistrer"><i class="fas fa-check" aria-hidden="true"></i> Enregistrer le retour</button>
+        </footer>
+    </form>
+</dialog>

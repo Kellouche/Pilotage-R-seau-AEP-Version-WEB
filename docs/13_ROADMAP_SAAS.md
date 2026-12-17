@@ -610,8 +610,33 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
 - [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
       seul) : dépendance d'ordre ou de fichiers `projects/` à isoler.
-- [ ] S Page de résultats : l'analyse détaillée (script historique) répète le verdict et des
-      indicateurs de la synthèse — à refondre en phase 6 avec la note de résultats.
+- [x] S Page de résultats : l'analyse détaillée (script historique) répète le verdict et des
+      indicateurs de la synthèse — refondue en phase 6a : vue lue comme une décision (barre latérale
+      sommaire et tableau de bord ; Décision, Diagnostic, Leviers, Fiabilité ; grammaire constat → preuve →
+      détail → implications ; retour terrain par formulaire au lieu des `prompt()`) — `_resultats.html`,
+      `hp-resultats.js`, `hp-analyse.js`, `hp-retour-terrain.js`, `resultats.css` ; `/dashboard` et
+      `/project_dashboard` redirigent vers la page de résultats ; menu « Projet actif » à trois entrées.
+- [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
+      suppression différée, à confirmer par le propriétaire.
+- [ ] S Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
+      `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
+      `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
+- [ ] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
+      ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
+- [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
+      (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
+- [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
+      jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
+- [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
+      critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
+- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
+      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) n'ont ni
+      `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
+      organisme connaissant l'identifiant lirait rapport et journal d'audit — protéger (404 discret, ADR 0002)
+      et tester, avec `/project/<id>/feedback`.
+- [ ] S Tests : `test_app_routes_and_logic.py::TestApplyVariantRoute::test_apply_variant_success` échoue par
+      intermittence dans la suite complète (2 passes lentes sur 3, 17/12/2026) et passe seul — isolation ou
+      dépendance au temps à diagnostiquer.
 
 ---
 

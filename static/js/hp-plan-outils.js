@@ -1,0 +1,166 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-17
+ * Date de modification : 2026-12-17
+ * Objet : Outils des plans de la vue résultats (window.HPPlanOutils) : grille graduée en
+ *         coordonnées du modèle (axes x et y), barre d'outils (zoom avant, zoom arrière, vue
+ *         d'ensemble, échelle graphique, position du curseur en x et y), déplacement du plan à la
+ *         souris (glisser) et zoom Ctrl + molette centré sur le curseur. Le plan est dessiné par
+ *         hp-carte.js (svg.hpRepere) ; les coordonnées affichées sont celles du fichier .inp.
+ */
+(function () {
+    'use strict';
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var ZOOM_MAX = 40, PAS = 1.5;
+
+    function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
+    function fr(v, n) { return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }); }
+    function el(nom, attrs, parent) {
+        var e = document.createElementNS(NS, nom);
+        Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+        if (parent) { parent.appendChild(e); }
+        return e;
+    }
+    /* Pas « rond » (1, 2 ou 5 × 10^k) proche de la valeur demandée. */
+    function pasRond(brut) {
+        var p = Math.pow(10, Math.floor(Math.log10(brut))), r = brut / p;
+        return (r < 1.5 ? 1 : (r < 3.5 ? 2 : (r < 7.5 ? 5 : 10))) * p;
+    }
+    function decimales(pas) { return pas >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(pas))); }
+
+    /* Repère : plan (unités du viewBox) ↔ coordonnées du modèle. brut = { minX, maxX, minY, maxY }
+       des coordonnées du .inp ; sans elles, le plan est gradué dans ses propres unités. */
+    function repere(svg, brut, unite) {
+        var R = svg.hpRepere || { L: 1000, H: 1000 };
+        var ok = brut && isFinite(brut.minX) && brut.maxX > brut.minX;
+        var k = ok ? (brut.maxX - brut.minX) / R.L : 1;
+        return {
+            x: function (u) { return ok ? brut.minX + u * k : u; },
+            y: function (v) { return ok ? brut.minY + (R.H - v) * k : R.H - v; },
+            k: k,
+            unite: ok ? (unite || '') : ''
+        };
+    }
+
+    function equiper(scene, svg, brut, unite) {
+        var barre = scene.querySelector('[data-role="barre"]');
+        if (!barre || !svg.getAttribute('viewBox')) { return null; }
+        var base = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+        var vue = base.slice();
+        var rep = repere(svg, brut, unite);
+        var grille = el('g', { class: 'hp-plan-grille', 'pointer-events': 'none' });
+        svg.insertBefore(grille, svg.firstChild);
+        var c = { trait: jeton('--hp-carte-lien'), texte: jeton('--hp-carte-texte'), fond: jeton('--hp-carte-fond') };
+        var sortieEchelle = barre.querySelector('[data-role="echelle"]');
+        var traitEchelle = barre.querySelector('[data-role="echelle-trait"]');
+        var sortieCurseur = barre.querySelector('[data-role="curseur"]');
+        var sortieZoom = barre.querySelector('[data-role="zoom"]');
+
+        function pixelsParUnite() {
+            var b = svg.getBoundingClientRect();
+            return b.width ? Math.min(b.width / vue[2], b.height / vue[3]) : 0;
+        }
+        /* Grille : lignes aux valeurs rondes des coordonnées du modèle, libellés sur les bords. */
+        function dessinerGrille() {
+            grille.textContent = '';
+            var ppu = pixelsParUnite();
+            if (!ppu) { return; }
+            var parPixel = 1 / ppu, police = 10.5 * parPixel;
+            var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
+            var x0 = vue[0], y0 = vue[1], x1 = vue[0] + vue[2], y1 = vue[1] + vue[3];
+            var depart = Math.ceil(rep.x(x0) / pas) * pas;
+            for (var vx = depart; (vx - rep.x(0)) / rep.k <= x1; vx += pas) {
+                var u = (vx - rep.x(0)) / rep.k;
+                el('line', { x1: u, x2: u, y1: y0, y2: y1, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
+                el('text', { x: u + 3 * parPixel, y: y1 - 4 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vx, dec);
+            }
+            var hautModele = rep.y(y0), basModele = rep.y(y1);
+            for (var vy = Math.ceil(basModele / pas) * pas; vy <= hautModele; vy += pas) {
+                var v = (rep.y(0) - vy) / rep.k;
+                el('line', { x1: x0, x2: x1, y1: v, y2: v, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
+                el('text', { x: x0 + 4 * parPixel, y: v - 3 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vy, dec);
+            }
+            el('text', { x: x1 - 4 * parPixel, y: y0 + 12 * parPixel, 'font-size': police, 'text-anchor': 'end', fill: c.texte }, grille)
+                .textContent = 'x, y' + (rep.unite ? ' (' + rep.unite + ')' : ' (unités du plan)') + ' · maille ' + fr(pas, dec) + (rep.unite ? ' ' + rep.unite : '');
+            // Échelle graphique : longueur ronde proche de 80 px.
+            var longueur = pasRond(rep.k * 80 * parPixel);
+            traitEchelle.style.width = (longueur / rep.k * ppu).toFixed(1) + 'px';
+            sortieEchelle.textContent = longueur >= 1000 && rep.unite === 'm' ? fr(longueur / 1000, decimales(longueur / 1000)) + ' km' : fr(longueur, decimales(longueur)) + (rep.unite ? ' ' + rep.unite : ' u.');
+        }
+        /* Taille des symboles : grossit moins vite que le zoom, pour garder un plan lisible. */
+        function symboles(z) {
+            var f = Math.pow(z, 0.75);
+            svg.querySelectorAll('line[data-id], circle').forEach(function (e) {
+                if (e.tagName === 'line') { e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 2) / f; }
+                else { e.style.r = (parseFloat(e.getAttribute('r')) || 3) / f; e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 1) / f; }
+            });
+        }
+        function appliquer() {
+            svg.setAttribute('viewBox', vue.join(' '));
+            var z = base[2] / vue[2];
+            symboles(z);
+            dessinerGrille();
+            sortieZoom.textContent = '×' + fr(z, z < 10 ? 1 : 0);
+            svg.style.touchAction = z > 1.01 ? 'none' : '';
+            svg.classList.toggle('is-zoome', z > 1.01);
+        }
+        function zoomer(facteur, cx, cy) {
+            var z = base[2] / (vue[2] / facteur);
+            if (z > ZOOM_MAX) { facteur = vue[2] / (base[2] / ZOOM_MAX); }
+            if (z < 1) { vue = base.slice(); appliquer(); return; }
+            if (cx === undefined) { cx = vue[0] + vue[2] / 2; cy = vue[1] + vue[3] / 2; }
+            vue = [cx - (cx - vue[0]) / facteur, cy - (cy - vue[1]) / facteur, vue[2] / facteur, vue[3] / facteur];
+            appliquer();
+        }
+        function versPlan(ev) {
+            var p = svg.createSVGPoint();
+            p.x = ev.clientX; p.y = ev.clientY;
+            return p.matrixTransform(svg.getScreenCTM().inverse());
+        }
+
+        barre.addEventListener('click', function (ev) {
+            var b = ev.target.closest('[data-zoom]');
+            if (!b) { return; }
+            if (b.dataset.zoom === 'plus') { zoomer(PAS); }
+            else if (b.dataset.zoom === 'moins') { zoomer(1 / PAS); }
+            else { vue = base.slice(); appliquer(); }
+        });
+        svg.addEventListener('wheel', function (ev) {
+            if (!ev.ctrlKey && !ev.metaKey) { return; }
+            ev.preventDefault();
+            var p = versPlan(ev);
+            zoomer(ev.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y);
+        }, { passive: false });
+
+        var glisse = null;
+        svg.addEventListener('pointerdown', function (ev) {
+            if (ev.button !== 0 || base[2] / vue[2] <= 1.01) { return; }
+            ev.preventDefault();   // pas de sélection de texte pendant le glisser
+            glisse = { x: ev.clientX, y: ev.clientY, vue: vue.slice(), ppu: pixelsParUnite() };
+            svg.setPointerCapture(ev.pointerId);
+            svg.classList.add('is-glisse');
+        });
+        svg.addEventListener('pointermove', function (ev) {
+            if (glisse) {
+                vue[0] = glisse.vue[0] - (ev.clientX - glisse.x) / glisse.ppu;
+                vue[1] = glisse.vue[1] - (ev.clientY - glisse.y) / glisse.ppu;
+                svg.setAttribute('viewBox', vue.join(' '));
+                dessinerGrille();
+            }
+            var p = versPlan(ev), dec = decimales(rep.k / pixelsParUnite());
+            sortieCurseur.textContent = 'x ' + fr(rep.x(p.x), dec) + ' · y ' + fr(rep.y(p.y), dec) + (rep.unite ? ' ' + rep.unite : '');
+        });
+        function lacher() { glisse = null; svg.classList.remove('is-glisse'); }
+        svg.addEventListener('pointerup', lacher);
+        svg.addEventListener('pointercancel', lacher);
+        svg.addEventListener('pointerleave', function () { if (!glisse) { sortieCurseur.textContent = 'x — · y —'; } });
+        if (window.ResizeObserver) { new ResizeObserver(function () { dessinerGrille(); }).observe(svg); }
+
+        appliquer();
+        return { rafraichir: function () { symboles(base[2] / vue[2]); } };
+    }
+
+    window.HPPlanOutils = { equiper: equiper };
+}());
