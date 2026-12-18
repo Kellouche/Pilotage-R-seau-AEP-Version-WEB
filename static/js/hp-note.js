@@ -214,6 +214,32 @@
             var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
             legende(f3, m3 ? 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.' : 'Série horaire indisponible.');
         }
+        if (noeuds.length) {
+            var f4 = figure('note-figure--large', '', true);
+            var cadre4 = f4.querySelector('.note-figure__cadre');
+            var scene4 = window.HPPlans ? window.HPPlans.scene('notePlanModele') : null;
+            if (scene4) {
+                cadre4.appendChild(scene4);
+                scene4.querySelector('.hp-res-scene__hud strong').textContent = 'Heures sous le seuil minimal par nœud';
+                scene4.querySelector('.hp-res-scene__hud span').textContent = 'durée hors plage de chaque nœud';
+                var svg4 = scene4.querySelector('[data-role="plan"]');
+                var durees4 = {};
+                noeuds.forEach(function (x) {
+                    durees4[x.id] = {
+                        sous: A.dureeHors(tp[x.id], heures, function (v) { return v < s.min; }),
+                        dessus: A.dureeHors(tp[x.id], heures, function (v) { return v > s.max; }),
+                        min: x.min, max: x.max
+                    };
+                });
+                var res4 = A.carteDurees(svg4, RESEAU, durees4, { min: s.min, max: s.max }, { total: totalH, unite: 'm' });
+                window.HPPlans.legende(scene4, res4 ? res4.legende : []);
+                if (window.HPPlanOutils) { window.HPPlanOutils.equiper(scene4, svg4, window.HPPlans.cadre(RESEAU), unitePlan); }
+                legende(f4, 'Heures passées sous ' + fr(s.min) + ' m, par jonction ; anneau rouge : dépassement de ' + fr(s.max) + ' m.'
+                    + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
+            } else {
+                f4.remove();
+            }
+        }
         var nbGalerie = GALERIE && GALERIE.figures ? GALERIE.figures.length : null;
         if (nbGalerie !== null) {
             $('noteGalerieLien').textContent = 'Toutes les sorties graphiques (' + fr(nbGalerie) + ')';
