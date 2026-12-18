@@ -4,8 +4,8 @@ Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
 Date de modification : 2026-12-18
 Objet : Galerie des sorties graphiques — classement des figures produites par le calcul.
-        Titres français et thèmes dans l'ordre de lecture de l'exploitant (où, pourquoi,
-        que faire), doublons repérés par empreinte, figures écartées (méthode défectueuse,
+        Titres français et thèmes dans l'ordre de lecture unique (pressions, vitesses, chemins
+        critiques, interventions, annexes), doublons repérés par empreinte, figures écartées (méthode défectueuse,
         en attente de correction : roadmap phase 6c) et vignettes WebP mises en cache.
         Aucun calcul hydraulique ici : seulement la lecture des fichiers existants.
 """
@@ -25,30 +25,33 @@ from PIL import Image
 EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
 LARGEUR_VIGNETTE = 640
 
-# Ordre de lecture de l'exploitant : où le service est dégradé, pourquoi, que faire.
+# Ordre de lecture unique (galerie, note et page de résultats) : ce qu'on observe, par grandeur,
+# puis pourquoi, que faire, et les pièces à consulter au besoin.
 THEMES = (
-    ("ou", "Où : pressions hors critère"),
-    ("chemins", "Pourquoi : chemins critiques et pertes de charge"),
-    ("interventions", "Que faire : interventions proposées"),
-    ("autres", "Autres figures"),
-    ("anterieures", "Figures d'un calcul antérieur"),
+    ("pressions", "Pressions"),
+    ("vitesses", "Vitesses"),
+    ("chemins", "Chemins critiques"),
+    ("interventions", "Interventions"),
+    ("annexes", "Annexes"),
 )
 # Une figure plus ancienne que la plus récente de plus de cet écart vient d'un calcul antérieur
 # (les sorties ne sont pas vidées entre deux simulations).
 ECART_CALCUL_ANTERIEUR_S = 3600
 
 # [motif du nom de fichier, thème, titre, sous-titre ({0} = source captée par le motif)]
+# Les identifiants de source peuvent contenir des tirets (R-1) : les motifs les acceptent.
 REGLES = (
-    (r"non_conformites", "ou", "Non-conformités de pression", "situation actuelle sur la période simulée"),
-    (r"pressure_time_series", "ou", "Pressions horaires", "jonctions les plus défavorables"),
-    (r"velocity_time_series", "ou", "Vitesses horaires", "conduites les plus défavorables"),
-    (r"branches_critiques_.*_source_(\w+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
+    (r"non_conformites", "pressions", "Non-conformités de pression", "situation actuelle sur la période simulée"),
+    (r"carte_durees_hors_plage", "pressions", "Carte des durées hors plage", "heures sous le seuil de pression par nœud"),
+    (r"pressure_time_series", "pressions", "Pressions horaires", "jonctions les plus défavorables"),
+    (r"velocity_time_series", "vitesses", "Vitesses horaires", "conduites les plus défavorables"),
+    (r"branches_critiques_.*_source_(.+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
     (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
-    (r"carte_profils_chute_pression_(\w+)", "chemins", "Chute de pression le long des chemins", "source {0}"),
-    (r"profil_pdc_profils_chute_pression_ensemble_(\w+)", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
-    (r"profil_pdc_profils_chute_pression_source_(\w+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
-    (r"profil_pdc_ensemble_(\w+)", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
-    (r"profil_pdc_source_(\w+)", "chemins", "Profil de perte de charge", "source {0} seule"),
+    (r"carte_profils_chute_pression_(.+)$", "chemins", "Chute de pression le long des chemins", "source {0}"),
+    (r"profil_pdc_profils_chute_pression_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
+    (r"profil_pdc_profils_chute_pression_source_(.+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
+    (r"profil_pdc_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
+    (r"profil_pdc_source_(.+)$", "chemins", "Profil de perte de charge", "source {0} seule"),
     (r"recommandations", "interventions", "Carte des interventions", "variante proposée"),
 )
 
@@ -94,7 +97,7 @@ def decrire(chemin: str) -> dict:
             source = trouve.group(1) if trouve.groups() else ""
             return {"ecartee": False, "theme": theme, "titre": titre, "sous": sous.format(source), "rang": rang}
     libelle = nom.replace("_", " ").strip()
-    return {"ecartee": False, "theme": "autres", "titre": libelle[:1].upper() + libelle[1:], "sous": "", "rang": len(REGLES)}
+    return {"ecartee": False, "theme": "annexes", "titre": libelle[:1].upper() + libelle[1:], "sous": "", "rang": len(REGLES)}
 
 
 def empreinte_et_dimensions(octets: bytes) -> tuple[str, tuple[int, int]]:
@@ -152,7 +155,7 @@ def classer(images: Iterable[dict]) -> dict:
         vues[image["empreinte"]] = image["chemin"]
         if plus_recente and image.get("date") and image["date"] < plus_recente - ECART_CALCUL_ANTERIEUR_S:
             jour = dt.datetime.fromtimestamp(image["date"]).strftime("%d/%m/%Y")
-            description["theme"] = "anterieures"
+            description["theme"] = "annexes"
             description["sous"] = ", ".join(x for x in (description["sous"], f"calcul du {jour}") if x)
         figures.append({**image, **description})
     figures.sort(key=lambda f: (_RANG_THEME.get(f["theme"], len(THEMES)), f["rang"], f["chemin"]))

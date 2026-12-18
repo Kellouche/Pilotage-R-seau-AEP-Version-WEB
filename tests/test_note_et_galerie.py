@@ -108,9 +108,13 @@ def _connecter(client, email):
 # ---------- Classement (sans serveur) ----------
 
 def test_titres_themes_et_figures_ecartees():
-    assert decrire("cartes/non_conformites.png")["theme"] == "ou"
+    assert decrire("cartes/non_conformites.png")["theme"] == "pressions"
     source = decrire("cartes/branches_critiques_X_source_wNode_7.png")
     assert source["titre"] == "Chemins critiques" and "wNode_7 seule" in source["sous"]
+    # Les identifiants de source à tiret ne sont plus fondus dans « toutes les sources ensemble ».
+    tiret = decrire("cartes/branches_critiques_ky9_source_R-1.png")
+    assert "source R-1 seule" in tiret["sous"]
+    assert "source R" in decrire("cartes/carte_profils_chute_pression_R-1.png")["sous"]
     assert decrire("courbes/pression_vitesse/profil_pdc_source_wNode_1.png")["theme"] == "chemins"
     assert decrire("cartes/recommandations.png")["theme"] == "interventions"
     for ecartee in ("equilibre_zones_pression_vitesse", "carte_comparatif_pression_distance_wNode_1",
@@ -119,8 +123,10 @@ def test_titres_themes_et_figures_ecartees():
         assert decrire(f"x/{ecartee}.png")["ecartee"] is True
     for corrigee in ("pressure_time_series", "velocity_time_series"):
         classe = decrire(f"courbes/pression_vitesse/{corrigee}.png")
-        assert classe["ecartee"] is False and classe["theme"] == "ou"
-    assert decrire("x/figure_inconnue.png")["theme"] == "autres"
+        assert classe["ecartee"] is False
+    assert decrire("courbes/pression_vitesse/pressure_time_series.png")["theme"] == "pressions"
+    assert decrire("courbes/pression_vitesse/velocity_time_series.png")["theme"] == "vitesses"
+    assert decrire("x/figure_inconnue.png")["theme"] == "annexes"
 
 
 def test_doublons_et_calcul_anterieur():
@@ -136,8 +142,8 @@ def test_doublons_et_calcul_anterieur():
     assert resultat["doublons"] == [{"chemin": "cartes/branches_critiques_P_ensemble.png", "identique_a": "cartes/branches_critiques_P.png"}]
     assert [e["chemin"] for e in resultat["ecartees"]] == ["courbes/scatter_pression_vitesse.png"]
     ancienne = next(f for f in resultat["figures"] if f["chemin"] == "courbes/ancienne.png")
-    assert ancienne["theme"] == "anterieures" and "calcul du" in ancienne["sous"]
-    assert [t["cle"] for t in resultat["themes"]] == ["ou", "chemins", "anterieures"]
+    assert ancienne["theme"] == "annexes" and "calcul du" in ancienne["sous"]
+    assert [t["cle"] for t in resultat["themes"]] == ["pressions", "chemins", "annexes"]
 
 
 def test_vignette_webp_et_chemins_surs():
@@ -162,7 +168,7 @@ def test_route_des_figures_pour_le_proprietaire(client):
     assert donnees["doublons"][0]["identique_a"] == "cartes/branches_critiques_reseau-a.png"
     assert donnees["ecartees"][0]["chemin"].endswith("equilibre_zones_pression_vitesse.png")
     ancienne = next(f for f in donnees["figures"] if f["chemin"].endswith("top_noeuds_critiques.png"))
-    assert ancienne["theme"] == "anterieures"
+    assert ancienne["theme"] == "annexes"
     assert donnees["documents"][0]["chemin"] == "rapports/chemins_critiques_analyse.txt"
     assert donnees["figures"][0]["dimensions"] == [900, 600]
     assert donnees["figures"][0]["vignette"] == "/galerie/reseau-a/vignette/cartes/non_conformites.png"
