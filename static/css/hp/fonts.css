@@ -2,8 +2,9 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
- * Objet : Police d'interface Inter (variable, hébergée localement — licence OFL dans static/vendor/inter-5.3.2).
+ * Date de modification : 2026-12-18
+ * Objet : Polices hébergées localement (licence OFL) : Inter pour l'interface (static/vendor/inter-5.3.2),
+ *         Source Serif 4 pour les titres de la note de résultats (static/vendor/source-serif-4.005).
  */
 
 @font-face {
@@ -24,4 +25,29 @@
     src: url("../../vendor/inter-5.3.2/inter-latin-wght-normal.woff2") format("woff2-variations");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
         U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Source Serif 4 : titres et chiffres de la note de résultats (jeton --hp-font-serif). */
+@font-face {
+    font-family: "Source Serif 4";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url("../../vendor/source-serif-4.005/SourceSerif4-Regular.ttf.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Source Serif 4";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url("../../vendor/source-serif-4.005/SourceSerif4-Semibold.ttf.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Source Serif 4";
+    font-style: italic;
+    font-display: swap;
+    font-weight: 400;
+    src: url("../../vendor/source-serif-4.005/SourceSerif4-It.ttf.woff2") format("woff2");
 }

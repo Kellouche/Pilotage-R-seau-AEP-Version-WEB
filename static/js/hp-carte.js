@@ -2,12 +2,12 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-18
  * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
  *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats.
  *         Lecture seule : coordonnées de /network_data/<projet>, statistiques et séries de
  *         /get_project_results/<projet>, seuils = paramètres réellement utilisés par le calcul.
- *         Couleurs : jetons --hp-carte-* et --hp-chart-* (tokens.css). Aucune valeur inventée :
+ *         Couleurs : jetons --hp-carte-* (ou --hp-carte-papier-* à l'impression) et --hp-chart-*. Aucune valeur inventée :
  *         sans résultat, le plan reste neutre.
  */
 (function () {
@@ -100,10 +100,11 @@
         while (svg.firstChild) { svg.removeChild(svg.firstChild); }
         if (!modele.noeuds.length) { return { surpression: 0, souspression: 0, vitesse: 0 }; }
 
+        var p = options.palette || '--hp-carte-';   // '--hp-carte-papier-' : plan imprimé sur fond clair
         var c = {
-            fond: jeton('--hp-carte-fond'), lien: jeton('--hp-carte-lien'), noeud: jeton('--hp-carte-noeud'),
-            ok: jeton('--hp-carte-ok'), warn: jeton('--hp-carte-warn'), crit: jeton('--hp-carte-crit'),
-            faible: jeton('--hp-carte-faible'), pompe: jeton('--hp-carte-pompe'), reservoir: jeton('--hp-carte-reservoir')
+            fond: jeton(p + 'fond'), lien: jeton(p + 'lien'), noeud: jeton(p + 'noeud'),
+            ok: jeton(p + 'ok'), warn: jeton(p + 'warn'), crit: jeton(p + 'crit'),
+            faible: jeton(p + 'faible'), pompe: jeton(p + 'pompe'), reservoir: jeton(p + 'reservoir')
         };
         var s = modele.seuils;
         var rayon = options.rayon || 5;

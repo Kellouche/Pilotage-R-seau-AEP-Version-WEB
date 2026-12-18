@@ -1,729 +1,139 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-03-27
+  Date de modification : 2026-12-18
+  Objet : Note de résultats (/report/<projet>) — phase 6b : feuille imprimable en sept sections
+          (conclusion, indicateurs, figures, avis des agents, actions, fiabilité, retours terrain)
+          et annexe de traçabilité, volet latéral (impression, journal d'audit, sorties, sommaire).
+          Remplie par js/hp-note.js à partir des résultats réels ; styles : css/hp/note.css.
+#}
 {% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
 
-{% block title %}Rapport HydroPilot{% endblock %}
+{% block title %}HydroPilot — Note de résultats {{ project_id }}{% endblock %}
+
+{% block body_class %}hp-app hp-app--note{% endblock %}
 
 {% block extra_css %}
-<style>
-        :root {
-            --hp-blue: #007bff;
-            --hp-green: #28a745;
-            --hp-orange: #fd7e14;
-            --hp-red: #dc3545;
-            --hp-purple: #6f42c1;
-        }
-        
-        .report-header { 
-            background: white; 
-            padding: 24px; 
-            margin-bottom: 20px; 
-            border-radius: 8px; 
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        .report-header h1 { font-size: 1.8rem; margin: 0; color: #333; font-weight: 700; }
-        .report-header .meta { color: #6c757d; font-size: 0.9rem; margin-top: 8px; }
-        
-        .report-section { 
-            background: white; 
-            padding: 24px; 
-            margin-bottom: 20px; 
-            border-radius: 8px; 
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        .report-section h3 { 
-            font-size: 1.3rem; 
-            font-weight: 700; 
-            color: #333; 
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #e9ecef;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .report-section h4 { 
-            font-size: 1.1rem; 
-            font-weight: 700; 
-            color: #495057; 
-            margin: 20px 0 12px 0;
-        }
-        
-        .kpi-summary { 
-            display: grid; 
-            grid-template-columns: 1fr 1fr; 
-            gap: 24px; 
-            margin-bottom: 20px;
-        }
-        .verdict-panel {
-            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-            border: 2px solid #dee2e6;
-            border-radius: 12px;
-            padding: 32px;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            min-height: 280px;
-        }
-        .verdict-panel .verdict-label {
-            font-size: 0.9rem;
-            color: #6c757d;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 16px;
-        }
-        .verdict-panel .verdict-value {
-            font-size: 3rem;
-            font-weight: 900;
-            margin-bottom: 24px;
-            padding: 16px 32px;
-            border-radius: 12px;
-        }
-        .verdict-panel .verdict-value.conforme {
-            background: #d4edda;
-            color: #155724;
-            border: 3px solid #28a745;
-        }
-        .verdict-panel .verdict-value.non-conforme {
-            background: #f8d7da;
-            color: #721c24;
-            border: 3px solid #dc3545;
-        }
-        .verdict-panel .verdict-value.critique {
-            background: #f8d7da;
-            color: #721c24;
-            border: 3px solid #dc3545;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
-        .verdict-panel .verdict-meta {
-            font-size: 0.85rem;
-            color: #6c757d;
-            line-height: 1.6;
-        }
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
-        .kpi-box { 
-            background: white;
-            border: 2px solid #e9ecef;
-            border-radius: 10px;
-            padding: 20px;
-            text-align: center;
-            transition: all 0.3s;
-        }
-        .kpi-box:hover {
-            border-color: var(--hp-blue);
-            box-shadow: 0 4px 12px rgba(0,123,255,0.15);
-            transform: translateY(-2px);
-        }
-        .kpi-box.hidden { display: none; }
-        .kpi-box .label { 
-            font-size: 0.8rem; 
-            color: #6c757d; 
-            font-weight: 600; 
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .kpi-box .value { 
-            font-size: 2.2rem; 
-            font-weight: 700; 
-            color: #333; 
-        }
-        .kpi-box .unit { font-size: 1rem; color: #6c757d; margin-left: 4px; }
-        .kpi-box.critical .value { color: #dc3545; }
-        .kpi-box.warning .value { color: #fd7e14; }
-        .kpi-box.success .value { color: #28a745; }
-        
-        .data-table { 
-            width: 100%; 
-            border-collapse: collapse; 
-            margin: 16px 0;
-            font-size: 0.9rem;
-        }
-        .data-table thead { background: #f8f9fa; }
-        .data-table th { 
-            padding: 12px; 
-            text-align: left; 
-            font-weight: 700; 
-            color: #495057;
-            border-bottom: 2px solid #dee2e6;
-        }
-        .data-table td { 
-            padding: 10px 12px; 
-            border-bottom: 1px solid #e9ecef;
-            color: #333;
-        }
-        .data-table tbody tr:hover { background: #f8f9fa; }
-        
-        .recommendation-card { 
-            background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%);
-            border: 1px solid #ffe69c;
-            border-left: 4px solid var(--hp-orange);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-        .recommendation-card.urgent { 
-            background: linear-gradient(135deg, #ffe6e6 0%, #ffcccc 100%);
-            border-color: #ff9999;
-            border-left-color: var(--hp-red);
-        }
-        .recommendation-card.normal { 
-            background: linear-gradient(135deg, #e6f7ff 0%, #cceeff 100%);
-            border-color: #99d6ff;
-            border-left-color: var(--hp-blue);
-        }
-        
-        .recommendation-card .rec-header { 
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .recommendation-card .rec-title { font-weight: 700; color: #333; font-size: 1.05rem; }
-        .recommendation-card .rec-badge { 
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-        .recommendation-card .rec-badge.court-terme { background: #dc3545; color: white; }
-        .recommendation-card .rec-badge.moyen-terme { background: #fd7e14; color: white; }
-        .recommendation-card .rec-badge.long-terme { background: #007bff; color: white; }
-        
-        .recommendation-card .rec-body { color: #555; line-height: 1.6; margin-bottom: 12px; }
-        .recommendation-card .rec-meta { 
-            display: flex;
-            gap: 16px;
-            font-size: 0.85rem;
-            color: #6c757d;
-        }
-        .recommendation-card .rec-meta span { 
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-        
-        .agent-section { 
-            background: #e7f3ff;
-            border: 1px solid #b3d9ff;
-            border-left: 4px solid var(--hp-blue);
-            border-radius: 8px;
-            padding: 16px;
-            margin: 16px 0;
-        }
-        .agent-section .agent-name { 
-            font-weight: 700;
-            color: #004085;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .agent-section .agent-content { color: #004085; line-height: 1.6; }
-        
-        .verdict-box { 
-            display: inline-block;
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 1.1rem;
-            margin: 16px 0;
-        }
-        .verdict-box.conforme { background: #d4edda; color: #155724; }
-        .verdict-box.non-conforme { background: #f8d7da; color: #721c24; }
-        .verdict-box.partiel { background: #fff3cd; color: #856404; }
-        
-        .export-section { 
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 20px 0;
-            text-align: center;
-        }
-        .export-section h5 { font-weight: 700; color: #333; margin-bottom: 16px; }
-        
-        .btn-export { 
-            background: linear-gradient(135deg, #28a745 0%, #34c759 100%);
-            border: none;
-            color: white;
-            font-weight: 700;
-            padding: 12px 32px;
-            border-radius: 50px;
-            box-shadow: 0 4px 12px rgba(40,167,69,0.3);
-            transition: all 0.3s;
-        }
-        .btn-export:hover { 
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(40,167,69,0.4);
-            background: linear-gradient(135deg, #34c759 0%, #28a745 100%);
-        }
-        
-        .trace-item { 
-            background: white;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 12px;
-        }
-        .trace-item .trace-header { 
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-        .trace-item .trace-timestamp { font-size: 0.8rem; color: #6c757d; }
-        .trace-item .trace-agent { font-weight: 700; color: var(--hp-blue); font-size: 0.9rem; }
-        .trace-item .trace-content { color: #555; font-size: 0.9rem; line-height: 1.5; }
-        
-        .confidence-meter { 
-            background: #e9ecef;
-            border-radius: 20px;
-            height: 24px;
-            overflow: hidden;
-            margin: 8px 0;
-        }
-        .confidence-meter .confidence-fill { 
-            height: 100%;
-            background: linear-gradient(90deg, #28a745 0%, #34c759 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 700;
-            font-size: 0.8rem;
-        }
-    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/note.css') }}">
 {% endblock %}
 
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Rapport</li>{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Note de résultats</li>{% endblock %}
 
-{% block content_class %}hp-content--full{% endblock %}
+{% block content_class %}hp-content--flush{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}"><i class="fas fa-chart-column" aria-hidden="true"></i>&nbsp;Résultats</a>
+<button type="button" class="btn btn-primary btn-sm d-none d-sm-inline-flex" data-note="imprimer"><i class="fas fa-print" aria-hidden="true"></i>&nbsp;Imprimer</button>
+{% endblock %}
 
 {% block content %}
-    
+<div class="note-page" id="note" data-projet="{{ project_id }}">
+    <article class="note" aria-labelledby="noteTitre">
+        <p class="note__surtitre" id="noteSurtitre">Note de résultats</p>
+        <h1 class="note__titre" id="noteTitre">Résultats de simulation <span>— {{ project_id }}</span></h1>
+        <p class="note-etat" id="noteEtat" role="status">Chargement des résultats du calcul…</p>
+        <dl class="note__fiche" id="noteFiche"></dl>
 
-    <div>
-        <div class="report-header">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h1><i class="fas fa-file-alt me-2"></i>Rapport d'intelligence hydraulique</h1>
-                    <div class="meta">
-                        Projet: <strong>{{ project_id }}</strong> | 
-                        Généré par: <strong>Agent Hydraulique HydroPilot</strong> |
-                        Date: <strong id="reportDate">-</strong>
-                    </div>
-                </div>
-                <div>
-                    <a href="/simulation/{{ project_id }}" class="btn btn-primary">
-                        <i class="fas fa-cogs me-1"></i>Simulation
-                    </a>
-                </div>
-            </div>
-        </div>
+        <div id="noteCorps" hidden>
+            <section class="note-section" id="s-conclusion" aria-labelledby="h-conclusion">
+                <h2 id="h-conclusion"><b>1.</b>Conclusion</h2>
+                <div class="note-conclusion" id="noteConclusion"></div>
+                <blockquote class="note-decision" id="noteDecision" hidden></blockquote>
+            </section>
 
-        <div class="report-section">
-            <h3><i class="fas fa-chart-bar me-2"></i>Vue d'ensemble</h3>
-            
-            <div class="kpi-summary">
-                <div class="verdict-panel">
-                    <div class="verdict-label">Verdict global</div>
-                    <div class="verdict-value" id="kpiVerdict">-</div>
-                    <div class="verdict-meta" id="verdictMeta">
-                        <div><strong id="verdictNodesTotal">-</strong> nœuds analysés</div>
-                        <div><strong id="verdictNodesNC">-</strong> nœuds non-conformes</div>
-                    </div>
-                </div>
-                
-                <div class="kpi-grid">
-                    <div class="kpi-box" id="kpiPressureBox">
-                        <div class="label">Conformité pression</div>
-                        <div class="value" id="kpiPressure">-<span class="unit">%</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpiVelocityBox">
-                        <div class="label">Conformité vitesse</div>
-                        <div class="value" id="kpiVelocity">-<span class="unit">%</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpiCriticalHourBox">
-                        <div class="label">Heure critique</div>
-                        <div class="value" id="kpiCriticalHour">-<span class="unit">h</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpiNodesUnderPressureBox">
-                        <div class="label">Nœuds sous-pression</div>
-                        <div class="value" id="kpiNodesUnderPressure">-</div>
-                    </div>
-                    <div class="kpi-box" id="kpiNodesVelocityNCBox">
-                        <div class="label">Tronçons vitesse NC</div>
-                        <div class="value" id="kpiNodesVelocityNC">-</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="agent-section">
-                <div class="agent-name">
-                    <i class="fas fa-robot"></i>
-                    Agent hydraulique — Analyse globale
-                </div>
-                <div class="agent-content" id="agentAnalysis">
-                    L'Agent Hydraulique a effectué une analyse complète du réseau et identifié les points critiques nécessitant une attention particulière.
-                </div>
-            </div>
-        </div>
-
-        <div class="report-section">
-            <h3><i class="fas fa-gauge-high me-2"></i>Niveau de confiance des recommandations</h3>
-            
-            <div class="card border-info mb-4">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-md-8">
-                            <h5 class="card-title mb-3"><i class="fas fa-brain me-2"></i>Indice de confiance : <span id="confidenceScore" class="text-primary fw-bold">0%</span></h5>
-                            <p class="card-text text-muted mb-0">
-                                <i class="fas fa-info-circle me-2"></i><strong>Intérêt:</strong> Cet indicateur reflète la fiabilité des recommandations émises par les agents hydrauliques. 
-                                Un niveau élevé (>70%) signifie que les actions proposées sont basées sur des données complètes et des analyses convergentes. 
-                                Un niveau faible (<50%) indique des incertitudes nécessitant une validation terrain avant mise en œuvre.
-                            </p>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="confidence-meter">
-                                <div class="confidence-fill" id="confidenceFill" style="width: 0%;">0%</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="report-section">
-            <h3><i class="fas fa-tasks me-2"></i>Recommandations opérationnelles</h3>
-            
-            <div class="table-responsive">
-                <table class="table table-bordered" id="actionsTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width: 20%;">Agent</th>
-                            <th style="width: 27%;"><i class="fas fa-bolt me-1"></i>Immédiat (0-24h)</th>
-                            <th style="width: 27%;"><i class="fas fa-exclamation-circle me-1"></i>Court terme (1-7j)</th>
-                            <th style="width: 26%;"><i class="fas fa-calendar-alt me-1"></i>Structurel (>7j)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="actionsTableBody">
-                    </tbody>
+            <section class="note-section" id="s-indicateurs" aria-labelledby="h-indicateurs">
+                <h2 id="h-indicateurs"><b>2.</b>Indicateurs<small id="noteIndicPied"></small></h2>
+                <table class="note-table">
+                    <thead><tr><th scope="col">Indicateur</th><th scope="col" class="num">Valeur</th><th scope="col" class="num">Critère</th><th scope="col" class="num">Statut</th></tr></thead>
+                    <tbody id="noteIndicateurs"></tbody>
                 </table>
-            </div>
-        </div>
+            </section>
 
-        <div class="report-section">
-            <h3><i class="fas fa-history me-2"></i>Annexe — Traçabilité des décisions</h3>
-            
-            <div id="traceabilityContainer" class="mt-3"></div>
-        </div>
+            <section class="note-section" id="s-figures" aria-labelledby="h-figures">
+                <h2 id="h-figures"><b>3.</b>Figures<small><a href="{{ url_for('outputs.outputs_viewer', project_id=project_id) }}" id="noteGalerieLien">Toutes les sorties graphiques</a></small></h2>
+                <div class="note-figures" id="noteFigures"></div>
+            </section>
 
-        <div class="export-section">
-            <h5><i class="fas fa-download me-2"></i>Export du journal d'audit</h5>
-            <p class="text-muted mb-3">Téléchargez le journal d'audit synthétique au format TXT</p>
-            <button class="btn btn-export" id="exportAuditBtn">
-                <i class="fas fa-file-download me-2"></i>Télécharger le journal d'audit
-            </button>
-            <p class="text-muted small mt-2 mb-0" id="exportAuditMessage" role="status" hidden></p>
-        </div>
+            <section class="note-section" id="s-agents" aria-labelledby="h-agents">
+                <h2 id="h-agents"><b>4.</b>Avis des agents</h2>
+                <div id="noteAgents"></div>
+            </section>
 
-        <div class="report-section">
-            <h3><i class="fas fa-comments me-2"></i>Retours terrain</h3>
-            <div id="feedbackContainer">
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle me-2"></i>Aucun retour terrain enregistré pour le moment.
+            <section class="note-section" id="s-actions" aria-labelledby="h-actions">
+                <h2 id="h-actions"><b>5.</b>Actions recommandées<small id="noteActionsPied"></small></h2>
+                <table class="note-table note-table--empile">
+                    <thead><tr><th scope="col">Action</th><th scope="col">Éléments visés</th><th scope="col">Agent</th></tr></thead>
+                    <tbody id="noteActions"></tbody>
+                </table>
+            </section>
+
+            <section class="note-section" id="s-fiabilite" aria-labelledby="h-fiabilite">
+                <h2 id="h-fiabilite"><b>6.</b>Fiabilité et hypothèses</h2>
+                <p class="note-p" id="noteFiabPhrase"></p>
+                <div class="note-fiab">
+                    <div><h3>Données terrain</h3><ul class="note-liste" id="noteDonnees"></ul></div>
+                    <div><h3>Hypothèses de calcul</h3><ul class="note-liste" id="noteHypotheses"></ul></div>
                 </div>
-            </div>
+            </section>
+
+            <section class="note-section" id="s-retours" aria-labelledby="h-retours">
+                <h2 id="h-retours"><b>7.</b>Retours terrain<small id="noteRetoursPied"></small></h2>
+                <div id="noteRetours"></div>
+            </section>
+
+            <details class="note-annexe" id="s-annexe">
+                <summary>Annexe — traçabilité des actions<small id="noteAnnexePied"></small></summary>
+                <table class="note-table note-table--empile">
+                    <thead><tr><th scope="col">Action</th><th scope="col">Impact attendu</th><th scope="col">Preuves</th></tr></thead>
+                    <tbody id="noteTrace"></tbody>
+                </table>
+            </details>
+
+            <footer class="note-pied"><span id="notePied">{{ project_id }}</span><span>HydroPilot · note générée à partir des résultats du calcul</span></footer>
         </div>
-    </div>
+    </article>
+
+    <aside class="note-volet" aria-label="Actions et sommaire de la note">
+        <div class="volet-carte volet-carte--encre">
+            <h2>Cette note</h2>
+            <p id="voletOrigine">Elle reprend les chiffres de la page de résultats.</p>
+            <div class="volet-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-note="imprimer"><i class="fas fa-file-pdf" aria-hidden="true"></i> Imprimer ou enregistrer en PDF</button>
+                <a class="btn btn-sm volet-bouton" href="{{ url_for('report.decision_audit_export', project_id=project_id) }}" id="exportAuditBtn"><i class="fas fa-file-arrow-down" aria-hidden="true"></i> Journal d'audit (TXT)</a>
+                <a class="btn btn-sm volet-bouton" href="{{ url_for('outputs.outputs_viewer', project_id=project_id) }}" id="voletGalerie"><i class="fas fa-images" aria-hidden="true"></i> Sorties graphiques</a>
+            </div>
+            <p class="volet-message" id="exportAuditMessage" role="status" hidden></p>
+            {% if report_files %}
+            <p class="volet-sous-titre">Rapports du calcul</p>
+            <ul class="volet-rapports">
+                {% for fichier in report_files[:4] %}
+                <li><a href="{{ url_for('report.view_text_report', project_id=project_id, filename=fichier.name) }}">{{ 'Journal d\'audit' if fichier.kind == 'audit' else ('Rapport de décision' if fichier.kind == 'decision' else fichier.name) }}<small>{{ fichier.mtime }}</small></a></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        <nav class="volet-carte" aria-label="Sommaire de la note">
+            <p class="volet-titre">Sommaire</p>
+            <ol class="volet-sommaire">
+                <li><a href="#s-conclusion"><b>1</b>Conclusion</a></li>
+                <li><a href="#s-indicateurs"><b>2</b>Indicateurs</a></li>
+                <li><a href="#s-figures"><b>3</b>Figures</a></li>
+                <li><a href="#s-agents"><b>4</b>Avis des agents</a></li>
+                <li><a href="#s-actions"><b>5</b>Actions recommandées</a></li>
+                <li><a href="#s-fiabilite"><b>6</b>Fiabilité et hypothèses</a></li>
+                <li><a href="#s-retours"><b>7</b>Retours terrain</a></li>
+                <li><a href="#s-annexe"><b>A</b>Annexe — traçabilité</a></li>
+            </ol>
+        </nav>
+    </aside>
+</div>
+<script type="application/json" id="noteRetoursTerrain">{{ feedback_items|tojson }}</script>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        const projectId = "{{ project_id }}";
-        const results = {{ results | tojson | safe }};
-
-        function loadReport() {
-            const summary = results.summary || {};
-            const decisionIntel = results.decision_intelligence || {};
-            const traceableActions = decisionIntel.traceable_actions || [];
-            
-            // Construire actions_by_horizon depuis traceable_actions
-            const actions = {
-                'immediat_0_24h': [],
-                'court_terme': [],
-                'moyen_terme': [],
-                'long_terme': []
-            };
-            
-            traceableActions.forEach(action => {
-                const horizon = action.horizon || 'moyen_terme';
-                if (horizon === 'immediat_0_24h') {
-                    actions.immediat_0_24h.push(action);
-                } else if (horizon === 'court_terme_1_7j') {
-                    actions.court_terme.push(action);
-                } else if (horizon === 'structurel_plus_7j') {
-                    actions.long_terme.push(action);
-                } else {
-                    actions.moyen_terme.push(action);
-                }
-            });
-
-            if (results.project_info && results.project_info.timestamp) {
-                document.getElementById('reportDate').textContent = 
-                    new Date(results.project_info.timestamp).toLocaleString('fr-FR');
-            }
-
-            const verdictElement = document.getElementById('kpiVerdict');
-            const verdict = summary.overall_status || '-';
-            const verdictClass = verdict === 'CONFORME' ? 'conforme' : verdict === 'CRITIQUE' ? 'critique' : 'non-conforme';
-            verdictElement.textContent = verdict;
-            verdictElement.className = `verdict-value ${verdictClass}`;
-            
-            document.getElementById('verdictNodesTotal').textContent = summary.nodes_total || '-';
-            document.getElementById('verdictNodesNC').textContent = summary.nodes_non_conform || '-';
-
-            // Calculer conformité pression
-            const pressureConformPct = summary.nodes_total > 0 
-                ? Math.round(((summary.nodes_total - summary.nodes_pressure_non_conform_total) / summary.nodes_total) * 100)
-                : 0;
-            document.getElementById('kpiPressure').innerHTML = 
-                `${pressureConformPct}<span class="unit">%</span>`;
-            
-            // Calculer conformité vitesse
-            const velocityConformPct = summary.nodes_total > 0 && summary.links_non_conform !== undefined
-                ? Math.round(((summary.nodes_total - summary.links_non_conform) / summary.nodes_total) * 100)
-                : 0;
-            document.getElementById('kpiVelocity').innerHTML = 
-                `${velocityConformPct}<span class="unit">%</span>`;
-            
-            // Heure critique depuis kpi.service - masquer si non disponible
-            const kpiData = results.kpi || {};
-            const serviceData = kpiData.service || {};
-            const criticalHourH = serviceData.critical_hour_h;
-            const criticalHourBox = document.getElementById('kpiCriticalHourBox');
-            
-            if (criticalHourH !== null && criticalHourH !== undefined) {
-                const criticalHourDisplay = Math.round(criticalHourH);
-                document.getElementById('kpiCriticalHour').innerHTML = 
-                    `${criticalHourDisplay}<span class="unit">h</span>`;
-                criticalHourBox.classList.remove('hidden');
-            } else {
-                criticalHourBox.classList.add('hidden');
-            }
-            
-            // Appliquer classes de couleur selon valeurs
-            const pressureBox = document.getElementById('kpiPressureBox');
-            if (pressureConformPct < 50) pressureBox.classList.add('critical');
-            else if (pressureConformPct < 80) pressureBox.classList.add('warning');
-            else pressureBox.classList.add('success');
-            
-            const velocityBox = document.getElementById('kpiVelocityBox');
-            if (velocityConformPct < 50) velocityBox.classList.add('critical');
-            else if (velocityConformPct < 80) velocityBox.classList.add('warning');
-            else velocityBox.classList.add('success');
-            
-            document.getElementById('kpiNodesUnderPressure').textContent = 
-                summary.nodes_pressure_non_conform_total || summary.nodes_non_conform || '-';
-            document.getElementById('kpiNodesVelocityNC').textContent = 
-                summary.links_non_conform || '-';
-
-            // Afficher le niveau de confiance
-            const confidenceData = decisionIntel.confidence || {};
-            const confidenceScore = confidenceData.score || 0;
-            document.getElementById('confidenceScore').textContent = Math.round(confidenceScore) + '%';
-            const confidenceFill = document.getElementById('confidenceFill');
-            confidenceFill.style.width = confidenceScore + '%';
-            confidenceFill.textContent = Math.round(confidenceScore) + '%';
-
-            loadActions(actions);
-            loadTraceability();
-        }
-
-        function loadActions(actions) {
-            // Collecter tous les agents uniques
-            const allAgents = new Set();
-            Object.values(actions).forEach(actionsList => {
-                actionsList.forEach(action => {
-                    const agent = action.agent_source || 'Agent Hydraulique';
-                    allAgents.add(agent);
-                });
-            });
-
-            // Créer le tableau croisé
-            const tbody = document.getElementById('actionsTableBody');
-            tbody.innerHTML = '';
-
-            allAgents.forEach(agent => {
-                const row = document.createElement('tr');
-                
-                // Colonne Agent
-                const agentCell = document.createElement('td');
-                agentCell.innerHTML = `<strong><i class="fas fa-user-cog me-2"></i>${agent}</strong>`;
-                row.appendChild(agentCell);
-
-                // Colonnes pour chaque horizon
-                ['immediat_0_24h', 'court_terme', 'long_terme'].forEach(horizon => {
-                    const cell = document.createElement('td');
-                    const actionsList = actions[horizon] || [];
-                    const agentActions = actionsList.filter(a => (a.agent_source || 'Agent Hydraulique') === agent);
-
-                    if (agentActions.length === 0) {
-                        cell.innerHTML = '<span class="text-muted">-</span>';
-                    } else {
-                        let bulletList = '<ul class="mb-0">';
-                        agentActions.forEach(action => {
-                            const actionText = action.action || action.description || '';
-                            bulletList += `<li class="mb-1">${actionText}</li>`;
-                        });
-                        bulletList += '</ul>';
-                        cell.innerHTML = bulletList;
-                    }
-                    
-                    row.appendChild(cell);
-                });
-
-                tbody.appendChild(row);
-            });
-        }
-
-        function loadTables() {
-            const criticalNodes = results.critical_nodes || [];
-            const tbody = document.querySelector('#criticalNodesTable tbody');
-            tbody.innerHTML = '';
-
-            if (criticalNodes.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Aucun nœud critique identifié</td></tr>';
-            } else {
-                criticalNodes.slice(0, 10).forEach(node => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${node.id || '-'}</td>
-                        <td>${node.pressure_min?.toFixed(2) || '-'}</td>
-                        <td>${node.pressure_max?.toFixed(2) || '-'}</td>
-                        <td>${node.critical_hour || '-'}</td>
-                        <td><span class="badge bg-${node.status === 'OK' ? 'success' : 'danger'}">${node.status || 'NC'}</span></td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            }
-
-            const velocityPipes = results.velocity_pipes || [];
-            const tbody2 = document.querySelector('#velocityPipesTable tbody');
-            tbody2.innerHTML = '';
-
-            if (velocityPipes.length === 0) {
-                tbody2.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Aucun tronçon à vitesse non-conforme</td></tr>';
-            } else {
-                velocityPipes.slice(0, 10).forEach(pipe => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${pipe.id || '-'}</td>
-                        <td>${pipe.velocity_avg?.toFixed(2) || '-'}</td>
-                        <td>${pipe.velocity_max?.toFixed(2) || '-'}</td>
-                        <td>${pipe.diameter || '-'}</td>
-                        <td><span class="badge bg-${pipe.status === 'OK' ? 'success' : 'warning'}">${pipe.status || 'NC'}</span></td>
-                    `;
-                    tbody2.appendChild(tr);
-                });
-            }
-        }
-
-        function loadTraceability() {
-            const decisionIntel = results.decision_intelligence || {};
-            const traceableActions = decisionIntel.traceable_actions || [];
-            const container = document.getElementById('traceabilityContainer');
-            container.innerHTML = '';
-
-            if (traceableActions.length === 0) {
-                container.innerHTML = '<div class="alert alert-secondary">Aucune trace de décision disponible.</div>';
-                return;
-            }
-            
-            // Regrouper par agent
-            const actionsByAgent = {};
-            traceableActions.forEach(trace => {
-                const agent = trace.agent_source || 'Agent Hydraulique';
-                if (!actionsByAgent[agent]) {
-                    actionsByAgent[agent] = [];
-                }
-                actionsByAgent[agent].push(trace);
-            });
-            
-            // Afficher par agent
-            Object.keys(actionsByAgent).forEach(agent => {
-                const agentActions = actionsByAgent[agent];
-                const agentSection = document.createElement('div');
-                agentSection.className = 'mb-4';
-                
-                let actionsHtml = '';
-                agentActions.forEach(trace => {
-                    const evidence = trace.evidence || [];
-                    const evidenceText = evidence.length > 0 ? evidence.join(' | ') : '';
-                    
-                    actionsHtml += `
-                        <div class="trace-item">
-                            <div class="trace-header">
-                                <span class="trace-timestamp"><i class="fas fa-clock me-1"></i>${trace.horizon || ''}</span>
-                            </div>
-                            <div class="trace-content">
-                                <strong>Action:</strong> ${trace.action || ''}<br>
-                                ${trace.expected_impact ? `<strong>Impact:</strong> ${trace.expected_impact}<br>` : ''}
-                                ${evidenceText ? `<strong>Preuves:</strong> ${evidenceText}` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-                
-                agentSection.innerHTML = `
-                    <h5 class="mb-3"><i class="fas fa-user-cog me-2"></i>${agent} <span class="badge bg-info">${agentActions.length} action(s)</span></h5>
-                    ${actionsHtml}
-                `;
-                
-                container.appendChild(agentSection);
-            });
-        }
-
-        document.getElementById('exportAuditBtn').addEventListener('click', async () => {
-            const message = document.getElementById('exportAuditMessage');
-            message.hidden = true;
-            try {
-                const response = await fetch(`/project/${encodeURIComponent(projectId)}/decision_audit_export`);
-                if (!response.ok) {
-                    // Le serveur explique pourquoi (ex. aucun journal d'audit) : on l'affiche au lieu de télécharger l'erreur.
-                    const texte = (response.headers.get('Content-Type') || '').startsWith('text/html') ? '' : (await response.text()).trim();
-                    message.textContent = texte || 'Le journal d\'audit n\'a pas pu être téléchargé.';
-                    message.hidden = false;
-                    return;
-                }
-                const blob = await response.blob();
-                const entete = response.headers.get('Content-Disposition') || '';
-                const nom = (entete.match(/filename="?([^";]+)"?/) || [])[1] || `journal_audit_${projectId}.txt`;
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = nom;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-            } catch (error) {
-                message.textContent = 'Le journal d\'audit n\'a pas pu être téléchargé (connexion au serveur impossible).';
-                message.hidden = false;
-            }
-        });
-
-        loadReport();
-    </script>
+<script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-note.js') }}"></script>
 {% endblock %}

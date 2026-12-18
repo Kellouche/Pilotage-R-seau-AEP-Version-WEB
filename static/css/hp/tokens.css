@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-18
  * Objet : Tokens du design system, identité « Poste de pilotage » : encre profonde (menu, panneaux
  *         sombres), accent eau, neutres ardoise (couleurs, typographie, espacements, rayons, ombres,
  *         états métier). Seule source des valeurs visuelles : aucun template ne doit contenir de
@@ -124,6 +124,7 @@
 
     /* ---- Typographie ---- */
     --hp-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --hp-font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
     --hp-font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
     --hp-fs-xs: 0.75rem;     /* 12px — légendes, badges */
     --hp-fs-sm: 0.8125rem;   /* 13px — tableaux denses, aides */
@@ -193,6 +194,16 @@
     --hp-carte-pompe: #c084fc;
     --hp-carte-reservoir: #8fa7be;
     --hp-carte-texte: #9db4c9;
+    /* Plan imprimé sur papier (note de résultats) : fond clair, même sens des couleurs */
+    --hp-carte-papier-fond: var(--hp-gray-0);
+    --hp-carte-papier-lien: var(--hp-gray-300);
+    --hp-carte-papier-noeud: var(--hp-gray-500);
+    --hp-carte-papier-ok: var(--hp-eau-600);
+    --hp-carte-papier-warn: var(--hp-warn-mark);
+    --hp-carte-papier-crit: var(--hp-crit-mark);
+    --hp-carte-papier-faible: var(--hp-gray-400);
+    --hp-carte-papier-pompe: var(--hp-series-7);
+    --hp-carte-papier-reservoir: var(--hp-ink-700);
 
     /* ---- Graphiques (palette validée : skill dataviz, surfaces #ffffff / #151a21) ---- */
     --hp-chart-surface: #ffffff;

@@ -2,11 +2,11 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-18
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément (seuil concerné en
  *         pointillés, minimum et maximum marqués), profil de charge d'un chemin, barres de perte de
- *         charge, jauge de confiance, comparaison actuel/variante, tableau classé à ligne choisie
+ *         charge, enveloppe horaire du réseau (minimum, médiane, maximum, heure critique), jauge de confiance, comparaison actuel/variante, tableau classé à ligne choisie
  *         (pilotable par une liste de choix), durée hors plage. Graphiques SVG en lecture seule : aucune
  *         valeur inventée, couleurs = jetons de tokens.css.
  */
@@ -148,6 +148,61 @@
         return { min: vmin, max: vmax, heureMin: heures[iMin], heureMax: heures[iMax] };
     }
 
+    // ---------- Enveloppe horaire : minimum, médiane et maximum de toutes les séries à chaque instant ----------
+    function enveloppe(svg, series, heures, lo, hi, unite) {
+        svg.textContent = '';
+        var c = couleurs(), W = 720, H = 230, g = 44, d = 64, t = 26, b = 24;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var n = heures.length;
+        series = series.filter(function (sr) { return sr && sr.length >= n; });
+        if (n < 2 || !series.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
+        var pts = heures.map(function (h, i) {
+            var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
+            var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+            return { h: h, min: v[0], med: med, max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
+        });
+        var bas = Math.min(lo, Math.min.apply(null, pts.map(function (p) { return p.min; })));
+        var haut = Math.max(hi, Math.max.apply(null, pts.map(function (p) { return p.max; })));
+        var marge = (haut - bas) * 0.06; bas -= marge; haut += marge;
+        var pas = pasRond(haut - bas), dec = pas >= 1 ? 0 : 1, h0 = heures[0], h1 = heures[n - 1];
+        var X = function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); };
+        var Y = function (v) { return t + (1 - (v - bas) / (haut - bas || 1)) * (H - t - b); };
+        el('rect', { x: g, y: Y(hi), width: W - g - d, height: Y(lo) - Y(hi), fill: c.plage }, svg);
+        for (var v0 = Math.ceil(bas / pas) * pas; v0 <= haut; v0 += pas) {
+            el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
+            etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, dec), 'end');
+        }
+        [lo, hi].forEach(function (s0) {
+            el('line', { x1: g, x2: W - d, y1: Y(s0), y2: Y(s0), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            var lib = etiquette(svg, g + 6, Y(s0) - 5, 'seuil ' + fr(s0) + ' ' + unite, 'start', c.encre), bo = lib.getBBox();
+            svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
+        });
+        for (var k = 0; k <= 4; k++) {
+            etiquette(svg, X(h0 + (h1 - h0) * k / 4), H - 6, fr(h0 + (h1 - h0) * k / 4) + ' h', k === 0 ? 'start' : (k === 4 ? 'end' : 'middle'));
+        }
+        var ligne = function (cle) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.h).toFixed(1) + ' ' + Y(p[cle]).toFixed(1); }).join(''); };
+        var aire = ligne('max') + pts.slice().reverse().map(function (p) { return 'L' + X(p.h).toFixed(1) + ' ' + Y(p.min).toFixed(1); }).join('') + 'Z';
+        el('path', { d: aire, fill: c.trait, 'fill-opacity': 0.14, stroke: 'none' }, svg);
+        el('path', { d: ligne('max'), fill: 'none', stroke: c.trait, 'stroke-width': 1.2 }, svg);
+        el('path', { d: ligne('med'), fill: 'none', stroke: c.trait, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, svg);
+        el('path', { d: ligne('min'), fill: 'none', stroke: c.sous, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+        var crit = pts.reduce(function (a, p) { return p.hors > a.hors || (p.hors === a.hors && p.min < a.min) ? p : a; }, pts[0]);
+        el('line', { x1: X(crit.h), x2: X(crit.h), y1: t - 4, y2: H - b, stroke: c.encre, 'stroke-width': 1 }, svg);
+        etiquette(svg, X(crit.h), t - 10, fr(crit.h, crit.h % 1 ? 2 : 0) + ' h : ' + fr(crit.hors) + ' hors plage', X(crit.h) > W / 2 ? 'end' : 'start', c.encre);
+        var dernier = pts[n - 1];
+        [['max', dernier.max], ['médiane', dernier.med], ['min', dernier.min]].forEach(function (x, i, tab) {
+            var y = Y(x[1]);
+            if (i && Math.abs(y - Y(tab[i - 1][1])) < 12) { y = Y(tab[i - 1][1]) + 12; }
+            etiquette(svg, W - d + 6, y + 4, x[0], 'start', x[0] === 'min' ? c.sous : c.trait);
+        });
+        var larg = (W - g - d) / (n - 1 || 1);
+        pts.forEach(function (p) {
+            var zone = el('rect', { x: X(p.h) - larg / 2, y: t, width: larg, height: H - t - b, fill: 'transparent' }, svg);
+            bulle(zone, fr(p.h, 2) + ' h · min ' + fr(p.min, 1) + ' · médiane ' + fr(p.med, 1) + ' · max ' + fr(p.max, 1) + ' ' + unite + ' · ' + fr(p.hors) + ' / ' + fr(p.total) + ' hors plage');
+        });
+        return { heureCritique: crit.h, horsCritique: crit.hors, total: crit.total, minCritique: crit.min, medianeCritique: crit.med };
+    }
+
     // ---------- Profil de charge : perte cumulée le long d'un chemin, goulot en rouge ----------
     function profilCharge(svg, segments, goulot) {
         svg.textContent = '';
@@ -270,7 +325,7 @@
     }
 
     window.HPAnalyse = {
-        fr: fr, nombre: nombre, texte: texte, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe,
+        fr: fr, nombre: nombre, texte: texte, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
     };
 }());

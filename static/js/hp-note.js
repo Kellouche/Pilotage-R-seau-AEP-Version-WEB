@@ -1,0 +1,290 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-18
+ * Date de modification : 2026-12-18
+ * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
+ *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
+ *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
+ *         main. Figures : plan des pressions (version papier pour l'impression), enveloppe horaire du
+ *         réseau, courbe du nœud le plus défavorable. Actions regroupées quand seul l'élément change.
+ */
+(function () {
+    'use strict';
+    var racine = document.getElementById('note');
+    if (!racine || !window.HPAnalyse || !window.HPCarte) { return; }
+    var A = window.HPAnalyse, C = window.HPCarte, fr = A.fr, num = A.nombre, esc = A.texte;
+    var projet = racine.dataset.projet, P = encodeURIComponent(projet);
+    var $ = function (id) { return document.getElementById(id); };
+    var STATUT = { OK: ['ok', 'Conforme'], ALERTE: ['warn', 'Vigilance'], CRITIQUE: ['crit', 'Critique'] };
+    var HORIZONS = [['immediat_0_24h', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'Structurel', 'au-delà de 7 jours']];
+    var DONNEES = { inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
+    var EFFICACITE = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' };
+    var RE = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
+    var pluriel = function (n, m, mp) { return n > 1 ? (mp || m + 's') : m; };
+    var statut = function (c) { return STATUT[String(c || '').toUpperCase()] || ['neutre', 'Non évalué']; };
+    // Plusieurs propositions de même modèle : « sur 4 éléments » s'il n'y a qu'un élément par phrase,
+    // sinon le premier cas en entier suivi du nombre de cas semblables.
+    var resumer = function (modele, n, textes) {
+        if ((modele.match(/\{\}/g) || []).length === 1) { return modele.replace('{}', fr(n) + ' éléments'); }
+        var autres = textes.length - 1;
+        return textes[0] + ' — et ' + fr(autres) + ' ' + pluriel(autres, 'cas semblable', 'cas semblables') + '.';
+    };
+    var heure = function (h) { return fr(h, h % 1 ? 2 : 0) + ' h'; };
+    var dateFr = function (ts) { ts = String(ts || ''); return ts.length >= 16 ? ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16) : ''; };
+    var lire = function (url) { return fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+
+    document.querySelectorAll('[data-note="imprimer"]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+    brancherAudit();
+
+    Promise.all([lire('/get_project_results/' + P), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
+        var R = r[0] || {}, sim = R.simulation || {};
+        if (!sim.node_pressure_stats || !(sim.time_hours || []).length) {
+            $('noteEtat').textContent = 'Aucun résultat de calcul pour ce projet : lancez une simulation depuis l\'atelier, puis revenez à la note.';
+            return;
+        }
+        remplir(R, r[1] || {}, r[2]);
+        $('noteEtat').hidden = true;
+        $('noteCorps').hidden = false;
+        suivreSommaire();
+        document.documentElement.dataset.notePrete = '1';
+    });
+
+    function remplir(R, RESEAU, GALERIE) {
+        var sim = R.simulation || {}, p = R.params_used || {}, dr = R.desktop_result || {}, di = R.decision_intelligence || {}, sum = R.summary || {};
+        var s = { min: num(p.seuil, 20), max: num(p.seuil_max, 70), vmin: num(p.seuil_vitesse_min, 0.3), vmax: num(p.seuil_vitesse_max, 2) };
+        var heures = (sim.time_hours || []).map(Number), totalH = heures.length ? heures[heures.length - 1] - heures[0] : 0;
+
+        // ---------- Dérivations (identiques à la page de résultats) ----------
+        var jonctions = {};
+        (RESEAU.nodes || []).forEach(function (n) { if (n.type === 'junction') { jonctions[String(n.id)] = true; } });
+        var sp = sim.node_pressure_stats || {}, tp = sim.node_pressure_ts || {};
+        var noeuds = Object.keys(sp).filter(function (id) { return jonctions[id] && Array.isArray(tp[id]); }).map(function (id) {
+            return { id: id, min: num(sp[id].min, NaN), max: num(sp[id].max, NaN), h: A.dureeHors(tp[id], heures, function (v) { return v < s.min || v > s.max; }) };
+        });
+        var horsP = noeuds.filter(function (n) { return n.h > 0; });
+        var sousToujours = horsP.filter(function (n) { return n.h >= totalH && n.max < s.min; }).length;
+        var surP = noeuds.filter(function (n) { return n.max > s.max; }).length;
+        var pire = noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0];
+        var heurePire = pire ? heures[tp[pire.id].indexOf(Math.min.apply(null, tp[pire.id]))] : NaN;
+        var maxP = noeuds.length ? Math.max.apply(null, noeuds.map(function (n) { return n.max; })) : NaN;
+        var sv = sim.link_velocity_stats || {}, tv = sim.link_velocity_ts || {};
+        var liens = Object.keys(sv).filter(function (id) { return Array.isArray(tv[id]); }).map(function (id) {
+            return { id: id, max: num(sv[id].max, NaN) };
+        });
+        var surV = liens.filter(function (l) { return l.max > s.vmax; }), sousV = liens.filter(function (l) { return l.max < s.vmin; });
+        var rapide = liens.slice().sort(function (a, b) { return b.max - a.max; })[0];
+        var chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
+        var cheminMax = Object.keys(chemins).sort(function (a, b) { return num(chemins[b].total_head_loss_m, 0) - num(chemins[a].total_head_loss_m, 0); })[0];
+        var conf = di.confidence || {}, rd = dr.decision_data_readiness || {}, manque = rd.missing_inputs || [];
+        var indicatif = conf.status_data === 'indicatif_uniquement';
+        var st = statut(sum.overall_status);
+
+        // Actions regroupées quand seul l'élément visé change.
+        var groupes = {}, nbProp = 0;
+        HORIZONS.forEach(function (h) {
+            var liste = [], idx = {};
+            ((di.actions_by_horizon || {})[h[0]] || []).forEach(function (a) {
+                var t = String((a && a.action) || a || '').trim(); if (!t) { return; }
+                nbProp += 1;
+                var m = t.replace(RE, '{}'), ag = (a && a.agent_source) || '', k = m + '|' + ag;
+                if (!idx[k]) { idx[k] = { modele: m, elements: [], agent: ag, textes: [] }; liste.push(idx[k]); }
+                idx[k].textes.push(t);
+                (t.match(RE) || []).forEach(function (e) { if (idx[k].elements.indexOf(e) < 0) { idx[k].elements.push(e); } });
+            });
+            groupes[h[0]] = liste;
+        });
+        var nbImmediat = groupes.immediat_0_24h.length;
+
+        // ---------- En-tête ----------
+        var info = R.project_info || {}, date = dateFr(info.timestamp);
+        var scen = { POINTE: 'Pointe', NORMAL: 'Normal', CREUSE: 'Heures creuses', FUTUR: 'Futur' }[String(p.scenario_name || info.scenario || '').toUpperCase()] || (p.scenario_name || '—');
+        var niveau = { low: 'faible', medium: 'moyenne', high: 'élevée' }[conf.level] || '';
+        $('noteSurtitre').textContent = 'Note de résultats' + (date ? ' · calcul du ' + date : '');
+        $('noteTitre').innerHTML = 'Résultats de simulation <span>— ' + esc(info.name || projet) + '</span>';
+        $('noteFiche').innerHTML = [
+            ['Scénario', esc(scen) + ' · ' + fr(totalH) + ' h'],
+            ['Critères', fr(s.min) + ' à ' + fr(s.max) + ' m · ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
+            ['Mode', indicatif ? 'Indicatif' : 'Décisionnel', indicatif ? 'warn' : ''],
+            ['Confiance', isFinite(num(conf.score, NaN)) ? fr(num(conf.score, NaN)) + ' / 100' + (niveau ? ' (' + niveau + ')' : '') : 'Non évaluée']
+        ].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' data-etat="' + x[2] + '"' : '') + '>' + x[1] + '</dd></div>'; }).join('');
+        $('voletOrigine').textContent = 'Générée à partir du calcul' + (date ? ' du ' + date : '') + ' (scénario ' + String(scen).toLowerCase() + '). Elle reprend les chiffres de la page de résultats.';
+        $('notePied').textContent = (info.name || projet) + (date ? ' · calcul du ' + date : '');
+
+        // ---------- 1. Conclusion ----------
+        var phrases = [];
+        if (pire && horsP.length) { phrases.push(fr(horsP.length) + ' jonctions sur ' + fr(noeuds.length) + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au moins une heure, dont ' + fr(sousToujours) + ' restent sous ' + fr(s.min) + ' m toute la période ; pression minimale ' + fr(pire.min, 1) + ' m (' + esc(pire.id) + ' à ' + heure(heurePire) + ').'); }
+        else if (noeuds.length) { phrases.push('Les ' + fr(noeuds.length) + ' jonctions restent dans la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m sur toute la période.'); }
+        if (sousV.length || surV.length) { phrases.push(fr(sousV.length) + ' conduites ne dépassent jamais ' + fr(s.vmin, 1) + ' m/s (stagnation) et ' + fr(surV.length) + ' dépassent ' + fr(s.vmax, 1) + ' m/s au moins une heure.'); }
+        if (indicatif) { phrases.push('Conclusion indicative : ' + fr(manque.length) + ' ' + pluriel(manque.length, 'donnée terrain manque', 'données terrain manquent') + '.'); }
+        $('noteConclusion').dataset.etat = st[0];
+        $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
+            + '<p class="note-conclusion__chiffre"><strong>' + fr(nbImmediat) + '</strong><span>' + pluriel(nbImmediat, 'action immédiate', 'actions immédiates') + '</span></p>';
+        var decision = String((dr.agent_conference || {}).coordinator_decision || '').replace(/^\[[^\]]*\]\s*/, '');
+        $('noteDecision').innerHTML = decision ? '« ' + esc(decision) + ' »<cite>Décision du coordinateur des agents</cite>' : '';
+        $('noteDecision').hidden = !decision;
+
+        // ---------- 2. Indicateurs ----------
+        var ligne = function (lib, val, crit, etat, mot) {
+            return '<tr><td>' + lib + '</td><td class="num">' + val + '</td><td class="num crit">' + crit + '</td><td class="num"><span class="note-statut" data-etat="' + etat + '">' + mot + '</span></td></tr>';
+        };
+        var etatN = function (n, e) { return n ? [e || 'crit', 'Hors critère'] : ['ok', 'Conforme']; };
+        var groupe = function (titre, detail) { return '<tr class="note-table__groupe"><th colspan="4">' + titre + '<small>' + detail + '</small></th></tr>'; };
+        var lignes = '';
+        if (pire) {
+            var e1 = etatN(pire.min < s.min), e2 = etatN(maxP > s.max, 'warn'), e3 = etatN(horsP.length), e4 = etatN(sousToujours), e5 = etatN(surP, 'warn');
+            lignes += groupe('Pressions', fr(noeuds.length) + ' jonctions')
+                + ligne('Pression minimale · ' + esc(pire.id) + ' à ' + heure(heurePire), fr(pire.min, 1) + ' m', '≥ ' + fr(s.min) + ' m', e1[0], e1[1])
+                + ligne('Pression maximale', fr(maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1])
+                + ligne('Jonctions hors plage au moins une heure', fr(horsP.length) + ' / ' + fr(noeuds.length), '0', e3[0], e3[1])
+                + ligne('Jonctions sous ' + fr(s.min) + ' m toute la période', fr(sousToujours) + ' / ' + fr(noeuds.length), '0', e4[0], e4[1])
+                + ligne('Jonctions en surpression', fr(surP) + ' / ' + fr(noeuds.length), '0', e5[0], e5[1]);
+        }
+        if (rapide) {
+            var e6 = etatN(rapide.max > s.vmax), e7 = etatN(surV.length);
+            lignes += groupe('Vitesses', fr(liens.length) + ' conduites')
+                + ligne('Vitesse maximale · ' + esc(rapide.id), fr(rapide.max, 2) + ' m/s', '≤ ' + fr(s.vmax, 1) + ' m/s', e6[0], e6[1])
+                + ligne('Conduites au-delà de ' + fr(s.vmax, 1) + ' m/s au moins une heure', fr(surV.length) + ' / ' + fr(liens.length), '0', e7[0], e7[1])
+                + ligne('Conduites jamais au-dessus de ' + fr(s.vmin, 1) + ' m/s', fr(sousV.length) + ' / ' + fr(liens.length), '0', sousV.length ? 'warn' : 'ok', sousV.length ? 'Stagnation' : 'Conforme');
+        }
+        if (cheminMax) {
+            lignes += groupe('Chemins critiques', fr(Object.keys(chemins).length) + ' chemins analysés')
+                + ligne('Perte de charge maximale · vers ' + esc(cheminMax), fr(chemins[cheminMax].total_head_loss_m, 1) + ' m', '—', 'neutre', 'Information');
+        }
+        $('noteIndicateurs').innerHTML = lignes;
+        $('noteIndicPied').textContent = 'calculés sur ' + fr(heures.length) + ' instants';
+
+        // ---------- 3. Figures ----------
+        var figs = $('noteFigures'), n = 0;
+        var figure = function (classe, contenu, carte) {
+            n += 1;
+            var f = document.createElement('figure');
+            f.className = 'note-figure' + (classe ? ' ' + classe : '');
+            f.innerHTML = '<div class="note-figure__cadre' + (carte ? ' note-figure__cadre--carte' : '') + '">' + contenu + '</div><figcaption><b>Figure ' + n + '.</b> </figcaption>';
+            figs.appendChild(f);
+            return f;
+        };
+        var legende = function (f, texte) { f.querySelector('figcaption').insertAdjacentHTML('beforeend', texte); };
+        var modele = C.preparer(RESEAU, R);
+        var f1 = figure('note-figure--large', '<svg class="note-figure__ecran" role="img" aria-label="Plan des pressions"></svg><svg class="note-figure__papier" aria-hidden="true"></svg>', true);
+        C.dessiner(f1.querySelector('.note-figure__ecran'), modele, { mode: 'pression', rayon: 3.5, epaisseur: 2 });
+        C.dessiner(f1.querySelector('.note-figure__papier'), modele, { mode: 'pression', rayon: 3.5, epaisseur: 2, palette: '--hp-carte-papier-' });
+        legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.');
+        var f2 = figure('note-figure--large', '<svg role="img" aria-label="Enveloppe horaire des pressions du réseau"></svg>');
+        var env = A.enveloppe(f2.querySelector('svg'), noeuds.map(function (x) { return tp[x.id]; }), heures, s.min, s.max, 'm');
+        legende(f2, env ? 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.' : 'Séries horaires indisponibles.');
+        if (pire) {
+            var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
+            var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
+            legende(f3, m3 ? 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.' : 'Série horaire indisponible.');
+        }
+        var nbGalerie = GALERIE && GALERIE.figures ? GALERIE.figures.length : null;
+        if (nbGalerie !== null) {
+            $('noteGalerieLien').textContent = 'Toutes les sorties graphiques (' + fr(nbGalerie) + ')';
+            $('voletGalerie').innerHTML = '<i class="fas fa-images" aria-hidden="true"></i> Sorties graphiques (' + fr(nbGalerie) + ')';
+        }
+
+        // ---------- 4. Avis des agents ----------
+        var theses = (dr.agent_theses || (dr.agent_conference || {}).theses || []).filter(function (t) { return t.agent !== 'Coordinateur'; });
+        $('noteAgents').innerHTML = theses.map(function (t) {
+            var prio = String(t.priorite || '').toLowerCase(), dl = function (k, v) { return v ? '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>' : ''; };
+            return '<div class="note-agent"><p class="note-agent__nom">' + esc(t.agent) + (prio ? '<span class="note-statut" data-etat="' + (prio === 'haute' ? 'crit' : 'warn') + '">Priorité ' + esc(prio) + '</span>' : '') + '</p>'
+                + '<dl>' + dl('Constat', t.constat) + dl('Proposition', t.proposition) + dl('Impact', t.impact_attendu) + '</dl></div>';
+        }).join('') || '<p class="note-p">Aucun avis d\'agent enregistré pour ce calcul.</p>';
+
+        // ---------- 5. Actions ----------
+        var tab = '';
+        HORIZONS.forEach(function (h) {
+            var g = groupes[h[0]], brut = ((di.actions_by_horizon || {})[h[0]] || []).length;
+            tab += '<tr class="note-table__groupe"><th colspan="3">' + h[1] + '<small>' + h[2] + ' · ' + fr(brut) + ' ' + pluriel(brut, 'proposition') + (brut > g.length ? ' regroupées en ' + fr(g.length) : '') + '</small></th></tr>';
+            tab += g.map(function (a) {
+                // Une seule proposition : son texte d'origine ; plusieurs : le modèle commun, éléments à part.
+                var t = a.textes.length === 1 ? a.textes[0] : resumer(a.modele, a.elements.length, a.textes);
+                return '<tr><td>' + esc(t) + '</td><td><span class="note-elements">' + esc(a.elements.join(', ') || '—') + '</span></td><td>' + esc(a.agent.replace(/^Agent\s+/, '')) + '</td></tr>';
+            }).join('') || '<tr><td colspan="3">Aucune action à cet horizon.</td></tr>';
+        });
+        $('noteActions').innerHTML = tab;
+        $('noteActionsPied').textContent = fr(nbProp) + ' ' + pluriel(nbProp, 'proposition') + ' des agents';
+
+        // ---------- 6. Fiabilité ----------
+        var checks = rd.checks || {}, cles = Object.keys(checks);
+        $('noteFiabPhrase').textContent = (isFinite(num(conf.score, NaN)) ? 'Indice de confiance ' + fr(num(conf.score, NaN)) + ' / 100' + (niveau ? ' (' + niveau + ')' : '') + '. ' : '')
+            + (manque.length ? 'Le calcul repose sur le modèle et un profil de demande ; ' + fr(manque.length) + ' ' + pluriel(manque.length, 'série mesurée manque', 'séries mesurées manquent') + ' pour le passer en mode décisionnel.' : 'Toutes les données terrain attendues sont présentes.')
+            + (num(conf.conflicts_count, 0) ? '' : ' Aucune contradiction entre agents.');
+        $('noteDonnees').innerHTML = cles.map(function (k) {
+            var ok = !!checks[k].ok;
+            return '<li><i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '" aria-hidden="true"></i><span>' + esc(DONNEES[k] || k) + '</span><span>' + (ok ? 'présente' : 'manquante') + '</span></li>';
+        }).join('') || '<li><span>Contrôle des données non disponible</span></li>';
+        var meta = R.simulation_metadata || {}, pc = dr.pumping_context || {};
+        $('noteHypotheses').innerHTML = [
+            ['Pression admissible', fr(s.min) + ' à ' + fr(s.max) + ' m'],
+            ['Vitesse admissible', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
+            ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(heures.length) + ' instants' : null],
+            ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
+            ['Profil de demande', p.profile ? String(p.profile).toLowerCase() : null],
+            ['Alimentation', pc.mode || null]
+        ].filter(function (x) { return x[1]; }).map(function (x) { return '<li><span>' + x[0] + '</span><span>' + esc(x[1]) + '</span></li>'; }).join('');
+
+        // ---------- 7. Retours terrain ----------
+        var retours = [];
+        try { retours = JSON.parse($('noteRetoursTerrain').textContent || '[]') || []; } catch (e) { retours = []; }
+        $('noteRetoursPied').textContent = retours.length ? fr(retours.length) + ' ' + pluriel(retours.length, 'retour') : '';
+        $('noteRetours').innerHTML = retours.length
+            ? '<table class="note-table note-table--empile"><thead><tr><th scope="col">Action</th><th scope="col">Résultat observé</th><th scope="col">Efficacité</th></tr></thead><tbody>'
+                + retours.slice().reverse().map(function (x) {
+                    return '<tr><td>' + esc(x.action) + '<span class="note-elements">' + esc(dateFr(x.timestamp)) + (x.operator ? ' · ' + esc(x.operator) : '') + '</span></td><td>' + esc(x.observed_result || '—') + (x.notes ? '<span class="note-elements">' + esc(x.notes) + '</span>' : '') + '</td><td>' + esc(EFFICACITE[x.effectiveness] || 'non évaluée') + '</td></tr>';
+                }).join('') + '</tbody></table>'
+            : '<p class="note-p">Aucun retour terrain enregistré pour ce projet. Les retours saisis depuis la page de résultats (résultat observé, efficacité, opérateur) apparaîtront ici, rattachés à leur action.</p>';
+
+        // ---------- Annexe ----------
+        var trace = {}, ordre = [];
+        (di.traceable_actions || []).forEach(function (t) {
+            var k = String(t.action || '').replace(RE, '{}') + '|' + (t.expected_impact || '');
+            if (!trace[k]) { trace[k] = { t: t, elements: [], n: 0, textes: [] }; ordre.push(k); }
+            trace[k].n += 1;
+            trace[k].textes.push(String(t.action || ''));
+            (String(t.action || '').match(RE) || []).forEach(function (e) { if (trace[k].elements.indexOf(e) < 0) { trace[k].elements.push(e); } });
+        });
+        $('noteTrace').innerHTML = ordre.map(function (k) {
+            var x = trace[k], t = x.t, txt = x.n === 1 ? String(t.action || '') : resumer(String(t.action || '').replace(RE, '{}'), x.elements.length, x.textes);
+            return '<tr><td>' + esc(txt) + '<span class="note-elements">' + esc(t.agent_source || '') + (x.elements.length > 1 ? ' · ' + esc(x.elements.join(', ')) : '') + '</span></td><td>' + esc(t.expected_impact || '') + '</td><td>' + esc((t.evidence || []).join(' · ')) + '</td></tr>';
+        }).join('') || '<tr><td colspan="3">Aucune action tracée.</td></tr>';
+        var nbTrace = (di.traceable_actions || []).length;
+        $('noteAnnexePied').textContent = fr(nbTrace) + ' ' + pluriel(nbTrace, 'action tracée', 'actions tracées') + (nbTrace > ordre.length ? ', regroupées en ' + fr(ordre.length) : '');
+    }
+
+    // ---------- Sommaire : section en cours de lecture ----------
+    function suivreSommaire() {
+        var liens = Array.prototype.slice.call(document.querySelectorAll('.volet-sommaire a'));
+        var suivre = function () {
+            var actif = liens[0];
+            liens.forEach(function (a) { var c = document.querySelector(a.getAttribute('href')); if (c && c.getBoundingClientRect().top < 160) { actif = a; } });
+            liens.forEach(function (a) { a.classList.toggle('is-actif', a === actif); });
+        };
+        window.addEventListener('scroll', suivre, { passive: true });
+        suivre();
+    }
+
+    // ---------- Journal d'audit : téléchargement, ou message lisible s'il n'existe pas ----------
+    function brancherAudit() {
+        var bouton = $('exportAuditBtn'), message = $('exportAuditMessage');
+        if (!bouton) { return; }
+        bouton.addEventListener('click', function (e) {
+            e.preventDefault();
+            message.hidden = true;
+            fetch(bouton.href).then(function (r) {
+                if (!r.ok) { return r.text().then(function (t) { throw new Error(t || 'Journal indisponible'); }); }
+                var nom = ((r.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/) || [])[1] || 'journal_audit_' + projet + '.txt';
+                return r.blob().then(function (b) {
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(b); a.download = nom;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+                });
+            }).catch(function (err) {
+                message.textContent = String(err.message || err).replace(/<[^>]*>/g, '').trim().slice(0, 240);
+                message.hidden = false;
+            });
+        });
+    }
+}());

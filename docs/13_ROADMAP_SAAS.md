@@ -616,6 +616,32 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       détail → implications ; retour terrain par formulaire au lieu des `prompt()`) — `_resultats.html`,
       `hp-resultats.js`, `hp-analyse.js`, `hp-retour-terrain.js`, `resultats.css` ; `/dashboard` et
       `/project_dashboard` redirigent vers la page de résultats ; menu « Projet actif » à trois entrées.
+- [x] S Note de résultats et galerie des sorties — phase 6b : `/report/<projet>` devient une note imprimable
+      (conclusion, indicateurs, figures, avis des agents, actions regroupées, fiabilité, retours terrain,
+      annexe de traçabilité ; police Source Serif 4 hébergée localement, plan imprimé sur fond clair,
+      enveloppe horaire du réseau) ; `/outputs/<projet>` devient une galerie classée où, pourquoi, que faire
+      (titres français, vignettes WebP côté serveur, doublons masqués, figures d'un calcul antérieur
+      regroupées, figures défectueuses écartées) — `report.html`, `outputs_viewer.html`, `hp-note.js`,
+      `hp-galerie.js`, `note.css`, `galerie.css`, `core/galerie_sorties.py`, `web_routes_galerie.py`.
+- [ ] H Figures du calcul — phase 6c (expertise du 18/12/2026, figures écartées de la galerie en attendant) :
+      `equilibre_zones_pression_vitesse.png` est tracée sur des valeurs fictives (`35 + 8·sin`,
+      `0,9 + 0,5·cos`, `core/performance_curves.py`) et produite à chaque calcul — à supprimer ;
+      `carte_comparatif_pression_distance_*` remplace les pressions manquantes par le seuil
+      (`core/pressure_map_overlay.py`) et relie source et terminaux à vol d'oiseau — à supprimer.
+- [ ] M Figures du calcul — phase 6c : séries horaires de pression et de vitesse limitées aux 12 premiers
+      éléments par ordre alphabétique avec seuils écrits en dur 20–70 m et 0,3–2 m/s
+      (`web_simulation_pipeline.py`, `csv_curve_exporter.py`, valeurs par défaut du pipeline) — tracer les
+      éléments les plus défavorables avec les seuils du projet ; supprimer le nuage pression-vitesse et le
+      croisement temporel-spatial illisible ; échelle de couleurs des cartes de chute de pression bornée à
+      25 m (tout le déficit du même rouge) et source affichée « P : 0,0 m » ; profil « source seule » de
+      wNode_7 à axe de pression vide ; textes des figures en anglais ; filigrane au milieu des plans.
+- [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
+      cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
+      d'une variante simulée.
+- [ ] S Sorties : les figures ne sont pas vidées entre deux calculs (Test : cartes du 27/10 à côté d'un
+      calcul du 17/12) — la galerie les regroupe en « calcul antérieur » ; nettoyage ou archivage à décider.
+- [ ] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
+      classe jamais (repli systématique sur le disque) — la galerie retire ce préfixe.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
       suppression différée, à confirmer par le propriétaire.
 - [ ] S Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
@@ -634,9 +660,6 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
       organisme connaissant l'identifiant lirait rapport et journal d'audit — protéger (404 discret, ADR 0002)
       et tester, avec `/project/<id>/feedback`.
-- [ ] S Tests : `test_app_routes_and_logic.py::TestApplyVariantRoute::test_apply_variant_success` échoue par
-      intermittence dans la suite complète (2 passes lentes sur 3, 17/12/2026) et passe seul — isolation ou
-      dépendance au temps à diagnostiquer.
 
 ---
 

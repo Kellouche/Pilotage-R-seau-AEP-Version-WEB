@@ -1,7 +1,7 @@
 # Documentation Complète des Endpoints API — HydroPilot SaaS
 
-**Dernière mise à jour :** 28 Octobre 2026  
-**Total endpoints actifs :** 104 routes réparties sur 12 Blueprints  
+**Dernière mise à jour :** 18 décembre 2026  
+**Total endpoints actifs :** 106 routes réparties sur 13 Blueprints  
 **Architecture :** Application Factory Flask (`hydropilot.create_app`), Multi-Tenant PostgreSQL, Stockage S3/MinIO, Worker Asynchrone, RBAC et Console Opérateur SaaS.
 
 ---
@@ -157,7 +157,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 |---------|----------|-------------|
 | GET | `/dashboard/<project_id>` | Redirection (302) vers `/simulation/<project_id>/resultats` : tableau de bord fusionné dans la page de résultats |
 | GET | `/project_dashboard/<project_id>` | Redirection (302) vers `/simulation/<project_id>/resultats` : tableau de bord avancé fusionné dans la page de résultats |
-| GET | `/report/<project_id>` | Rapport d'audit global unifié (synthèse multi-agents, aide à la décision) |
+| GET | `/report/<project_id>` | Note de résultats imprimable (conclusion, indicateurs, figures, agents, actions, fiabilité, retours terrain) |
 | GET | `/report_files/<project_id>` | Inventaire des rapports textuels disponibles |
 | GET | `/report/<project_id>/rapports/<path:filename>` | Visualisation en ligne d'un rapport textuel |
 | GET | `/project/<project_id>/decision_audit_export` | Export du journal d'audit décisionnel |
@@ -182,7 +182,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| GET | `/outputs/<project_id>` | Explorateur interactif des résultats et artefacts |
+| GET | `/outputs/<project_id>` | Galerie des sorties graphiques (classement, vignettes, visionneuse, exports) |
 | GET | `/get_outputs_list/<project_id>` | Index structuré des graphiques, cartes et rapports |
 | GET | `/static/curves/<project_id>/<filename>` | Distribution sécurisée des courbes de performance |
 | GET | `/data_csv/<project_id>/<filename>` | Distribution des fichiers CSV exportés |
@@ -192,6 +192,14 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | GET | `/download_data_csv/<project_id>` | Archive ZIP groupée des exports tabulaires |
 | GET | `/generate_pressure_loss_profiles/<project_id>` | Génération des profils de pertes de charge linéaires |
 | GET | `/get_pressure_loss_data/<project_id>` | Données numériques des pertes de charge |
+
+### Galerie des sorties (2 routes)
+*Module : `web_core/web_routes_galerie.py` (`bp_galerie`) — `require_project_access` (404 discret, ADR 0002)*
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/galerie/<project_id>/figures` | Figures classées (thèmes, titres français, doublons, figures écartées, calcul antérieur) et documents |
+| GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
 
 ---
 
