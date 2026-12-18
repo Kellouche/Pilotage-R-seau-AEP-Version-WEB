@@ -279,7 +279,7 @@
     }
 
     function themeChemins(d, modele) {
-        var sec = $('theme-chemins'), ids = Object.keys(d.chemins), nb = ids.length, g1 = d.goulots[d.ordreG[0]];
+        var sec = $('theme-chemins'), ids = Object.keys(d.chemins), nb = ids.length, g1 = d.goulots[d.ordreG[0]], s = d.s;
         var dn = function (g) { return (g.raison.match(/DN\d+/) || [''])[0] || (g.seg ? 'DN' + fr(g.seg.diameter_mm) : ''); };
         etatTheme(sec, nb ? 'warn' : 'ok', nb ? 'Vigilance' : 'Conforme');
         role(sec, 'phrase').textContent = nb
@@ -297,12 +297,59 @@
             return { libelle: k, valeur: num(d.chemins[k].total_head_loss_m, 0), groupe: d.chemins[k].bottleneck_pipe };
         }), d.ordreG, 'm');
         vide(sec, nb ? '' : 'Aucun chemin critique à détailler.');
+        // Ligne piézométrique du chemin choisi : même gabarit que les courbes 6c-ter.
+        var bloc = document.createElement('div');
+        bloc.innerHTML = '<p class="hp-res-courbe__tete">Ligne piézométrique du chemin <span data-role="piezo-choix"></span></p>'
+            + '<p class="hp-res-courbe__sous">charge et cote du terrain le long du chemin · seuil de pression traduit en charge</p>'
+            + '<div class="hp-res-choix"><label class="hp-res-choix__libelle" for="piezo-chemin">Chemin</label>'
+            + '<div class="hp-res-choix__champ"><select id="piezo-chemin"></select></div></div>'
+            + '<svg data-role="piezo" role="img" aria-label="Ligne piézométrique du chemin critique"></svg>'
+            + '<ul class="hp-res-scene__legende" data-role="piezo-legende"></ul>'
+            + '<p class="hp-res-courbe__resume" data-role="piezo-source"></p>';
+        role(sec, 'courbe-bloc').appendChild(bloc);
+        var selectPiezo = bloc.querySelector('select');
+        var noeudsParId = {};
+        (reseau.nodes || []).forEach(function (n) { noeudsParId[String(n.id)] = n; });
+        var elevations = {};
+        Object.keys(noeudsParId).forEach(function (id) {
+            var noeud = noeudsParId[id], elevation = num(noeud.elevation, NaN), tete = num(noeud.head, NaN);
+            elevations[id] = isFinite(elevation) ? elevation : tete;
+        });
+        var trouveHeure = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/);
+        var instant = trouveHeure ? num(trouveHeure[1], NaN) : NaN;
+        selectPiezo.innerHTML = ids.map(function (k) {
+            return '<option value="' + esc(k) + '">vers ' + esc((d.chemins[k] || {}).target || k) + '</option>';
+        }).join('');
+        function dessinerPiezo(cle) {
+            var chemin = d.chemins[cle] || {}, source = noeudsParId[String(chemin.source)] || {};
+            var charge = num(source.head, NaN);
+            if (!isFinite(charge)) { charge = num(source.elevation, NaN); }
+            var svgP = role(sec, 'piezo'), resumeP = role(sec, 'piezo-source'), listeP = role(sec, 'piezo-legende');
+            role(sec, 'piezo-choix').textContent = cle + (chemin.target ? ' vers ' + chemin.target : '');
+            svgP.textContent = '';
+            listeP.innerHTML = '';
+            if (!isFinite(charge) || !window.HPAnalysePiezo) {
+                resumeP.textContent = "Charge du réservoir d'origine indisponible pour ce chemin : ligne piézométrique non tracée.";
+                return;
+            }
+            var donnees = window.HPAnalysePiezo.points(chemin, elevations, charge, s.min);
+            window.HPAnalysePiezo.profil(svgP, donnees, { chargeSource: charge, instant: isFinite(instant) ? heure(instant) : '' });
+            listeP.innerHTML = window.HPAnalysePiezo.legende(donnees, { min: s.min, max: s.max }).map(function (it) {
+                return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
+            }).join('');
+            resumeP.textContent = 'Source : calcul analysé' + (isFinite(instant) ? ', ' + heure(instant) : '') + '.'
+                + (donnees.notes.length ? ' ' + donnees.notes.join(' ') : '');
+        }
+        selectPiezo.addEventListener('change', function () { dessinerPiezo(selectPiezo.value); });
+        dessinerPiezo(ids[0]);
         A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.ordreG.map(function (k) { return d.goulots[k]; }), function (g) {
             var causes = g.raison.replace(/Diamètre très faible \(DN\d+\)\s*\+?\s*/, '').split(' + ').filter(Boolean);
             return '<td><strong>' + esc(g.id) + '</strong></td><td>' + esc(dn(g) || '—') + '</td><td class="hp-col-num">' + fr(g.cibles.length) + '</td><td>' + esc(causes.join(' · ')) + '</td>';
         }, function (g) {
             role(sec, 'choisi').textContent = g.pire;
             A.profilCharge(role(sec, 'courbe'), (d.chemins[g.pire] || {}).segments, g.id);
+            dessinerPiezo(g.pire);
+            selectPiezo.value = g.pire;
             var etats = {}, actifs = {};
             ids.forEach(function (cible) {
                 (d.chemins[cible].segments || []).forEach(function (sg) {
