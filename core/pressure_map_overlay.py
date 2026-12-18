@@ -28,9 +28,17 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 from matplotlib.patches import FancyArrowPatch
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize, LinearSegmentedColormap
+from matplotlib.colors import Normalize, LinearSegmentedColormap, to_rgba
 
-from core.plot_layout import add_slim_colorbar, create_flexible_figure, habiller_figure, sauvegarder_figure, tighten_axes
+from core.plot_layout import (
+    add_slim_colorbar,
+    create_flexible_figure,
+    formater_coordonnees_plan,
+    formater_nombre,
+    habiller_figure,
+    sauvegarder_figure,
+    tighten_axes,
+)
 from core.network_map import _build_network_geometry, _plot_base_network, _apply_fixed_extent
 from core.pressure_profiles import extract_pressure_profiles
 from core.performance_curves import _build_topology_with_lengths, _shortest_path
@@ -149,43 +157,27 @@ def export_pressure_drop_map(
     
     # Créer la colormap pour le gradient de pression
     cmap = create_pressure_gradient_colormap()
-    norm = Normalize(vmin=pressure_min, vmax=pressure_max)
+    norm = Normalize(vmin=pressure_min, vmax=pressure_max, clip=True)
     
     # Tracer les chemins depuis la source vers chaque terminal
     source_coords = geometry['node_coords'].get(source_node)
     if not source_coords:
         raise ValueError(f"Nœud source {source_node} introuvable dans la géométrie")
     
-    source_pressure = data['profiles'].get(source_node, {}).get('mean_pressure', pressure_max)
+    source_pressure = data['profiles'].get(source_node, {}).get('mean_pressure')
     
-    # Calculer toutes les chutes de pression d'abord pour échelle dynamique
+    # Pression terminale mesurée de chaque cible (aucune valeur par défaut)
     all_drops = []
     for target_id in target_nodes:
         if target_id not in geometry['node_coords']:
             continue
-        target_data = data['profiles'].get(target_id, {})
-        target_pressure = target_data.get('mean_pressure', pressure_min)
-        pressure_drop = abs(source_pressure - target_pressure)
-        all_drops.append((target_id, pressure_drop, target_pressure))
+        target_pressure = data['profiles'].get(target_id, {}).get('mean_pressure')
+        if target_pressure is None:
+            continue
+        all_drops.append((target_id, target_pressure))
     
     if not all_drops:
         raise ValueError("Aucun noeud cible trouvé")
-    
-    max_drop = max(d[1] for d in all_drops)
-    min_drop = min(d[1] for d in all_drops)
-    drop_range = max_drop - min_drop if max_drop != min_drop else 1
-    
-    # Fonction pour obtenir couleur basée sur le rang relatif
-    def get_color_from_rank(drop_value):
-        # Normaliser entre 0 et 1
-        normalized = (drop_value - min_drop) / drop_range
-        # Rouge pour les plus élevées, vert pour les plus basses
-        if normalized > 0.66:
-            return '#dc2626'  # rouge
-        elif normalized > 0.33:
-            return '#f59e0b'  # orange
-        else:
-            return '#10b981'  # vert
     
     # Récupérer les données de simulation pour calculer PDC par segment
     wn_sim = charger_reseau(inp_path)
@@ -221,29 +213,18 @@ def export_pressure_drop_map(
             # PDC = différence de pression (valeur absolue)
             link_pdc[link_id] = abs(p1 - p2)
     
+    # Altitude de la source : pour un réservoir EPANET, la cote EST la charge
+    source_elevation = None
+    try:
+        source_elevation = float(wn_sim.getNodeElevations(wn_sim.getNodeIndex(source_node)))
+    except Exception:
+        source_elevation = None
+    
     # Décharger le réseau de simulation
     if wn_sim:
         wn_sim.unload()
     
-    # Calculer toutes les PDC de segments pour échelle dynamique
-    all_segment_drops = list(link_pdc.values())
-    if all_segment_drops:
-        max_seg_drop = max(all_segment_drops)
-        min_seg_drop = min(all_segment_drops)
-        seg_drop_range = max_seg_drop - min_seg_drop if max_seg_drop != min_seg_drop else 1
-    else:
-        max_seg_drop = min_seg_drop = seg_drop_range = 1
-    
-    def get_seg_color(pdc_value):
-        normalized = (pdc_value - min_seg_drop) / seg_drop_range if seg_drop_range > 0 else 0
-        if normalized > 0.66:
-            return '#dc2626'
-        elif normalized > 0.33:
-            return '#f59e0b'
-        else:
-            return '#10b981'
-    
-    for target_id, pressure_drop, target_pressure in all_drops:
+    for target_id, target_pressure in all_drops:
         target_coords = geometry['node_coords'].get(target_id)
         if not target_coords:
             continue
@@ -275,8 +256,8 @@ def export_pressure_drop_map(
                     max_seg_pdc = pdc
                     worst_segment = link_id
         
-        # Couleur basée sur le rang relatif de la chute de pression
-        path_color = get_color_from_rank(pressure_drop)
+        # Couleur de la pression terminale sur l'échelle du projet (rouge sous le seuil)
+        path_color = cmap(norm(target_pressure))
         
         # Extraire x et y pour le tracé
         x_coords = [coord[0] for coord in path_coords]
@@ -311,25 +292,18 @@ def export_pressure_drop_map(
         if worst_segment and max_seg_pdc > 0:
             annotation_text = (
                 f"{target_id}\n"
-                f"ΔP: {pressure_drop:.1f}m\n"
-                f"Max seg: {worst_segment} ({max_seg_pdc:.2f}m)"
+                f"P : {formater_nombre(target_pressure)} m\n"
+                f"Segment max : {worst_segment} ({formater_nombre(max_seg_pdc, 2)} m)"
             )
         else:
             annotation_text = (
                 f"{target_id}\n"
-                f"ΔP: {pressure_drop:.1f}m"
+                f"P : {formater_nombre(target_pressure)} m"
             )
         
-        # Couleur basée sur le rang relatif (même logique que le chemin)
-        if get_color_from_rank(pressure_drop) == '#dc2626':
-            bbox_color = '#fee2e2'
-            edge_color = '#dc2626'
-        elif get_color_from_rank(pressure_drop) == '#f59e0b':
-            bbox_color = '#fef3c7'
-            edge_color = '#f59e0b'
-        else:
-            bbox_color = '#d1fae5'
-            edge_color = '#10b981'
+        # Étiquette de la même couleur que le chemin
+        bbox_color = to_rgba(path_color, 0.15)
+        edge_color = path_color
         
         ax.annotate(
             annotation_text,
@@ -365,11 +339,14 @@ def export_pressure_drop_map(
         edgecolors='white',
         linewidths=2,
         zorder=11,
-        label=f'Source: {source_node}',
+        label=f'Source : {source_node}',
     )
     
+    lignes_source = [source_node]
+    if source_pressure is not None and source_elevation is not None:
+        lignes_source.append(f"Charge : {formater_nombre(source_elevation + source_pressure)} m")
     ax.annotate(
-        f"{source_node}\nP: {source_pressure:.1f}m",
+        "\n".join(lignes_source),
         xy=source_coords,
         xytext=(-15, -25),
         textcoords='offset points',
@@ -403,13 +380,11 @@ def export_pressure_drop_map(
         cbar = add_slim_colorbar(
             ax,
             sm,
-            'Mean Pressure (m)',
+            'Pression moyenne (m)',
             width="2.5%",
             pad=0.02,
             ticksize=8,
         )
-        cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
-        cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     else:
         cbar = add_slim_colorbar(
             ax,
@@ -419,11 +394,10 @@ def export_pressure_drop_map(
             pad=0.35,
             ticksize=8,
         )
-        cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
-        cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     
     # Configuration des axes
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
+    formater_coordonnees_plan(ax)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect('equal', adjustable='box')
     ax.set_xlabel('X (m)', fontsize=10)
@@ -447,10 +421,10 @@ def export_pressure_drop_map(
         if title:
             titre_figure = title
         else:
-            titre_figure = f"Pressure Drop Profiles: {source_node} → Terminals"
+            titre_figure = f"Profils de chute de pression : {source_node} → terminaux"
             if scenario_name:
                 titre_figure += f" | {scenario_name}"
-    note_scenario = f"Scenario: {scenario_name}" if scenario_name else None
+    note_scenario = f"Scénario : {scenario_name}" if scenario_name else None
     habiller_figure(fig, titre_figure, note_pied=note_scenario)
     
     # Titre désactivable (via style overrides)

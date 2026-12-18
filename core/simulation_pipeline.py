@@ -905,7 +905,7 @@ def execute_simulation(args, progress_cb=None):
         inp_path=args.inp,
         node_non_conformity=final_analysis.get("node_non_conformity", []),
         output_path=args.carte_reseau,
-        title="Current map - pressure non-compliance (24h simulation)",
+        title="Carte actuelle - non-conformités de pression (simulation sur 24 h)",
         metadata=map_metadata,
     )
     network_map_future_path = None
@@ -927,7 +927,7 @@ def execute_simulation(args, progress_cb=None):
                 asset_info=assets,
                 agent_recommendations=conference.get("map_recommendations", []),
                 output_path=args.carte_reseau_futur,
-                title=f"Future map - {selected_variant_label}",
+                title=f"Carte future - {selected_variant_label}",
                 metadata=v_meta,
             )
             future_variant_maps = [{"key": "best", "label": selected_variant_label, "map": network_map_future_path}]

@@ -222,7 +222,7 @@ def _generate_initial_network_map(project_dir, inp_path):
         inp_path=str(inp_path),
         node_non_conformity=[],
         output_path=str(map_path),
-        title="Initial network layout",
+        title="Plan initial du réseau",
         metadata=metadata,
         show_non_conformity_scale=False,
         uniform_junction_color="#4f9bbd",

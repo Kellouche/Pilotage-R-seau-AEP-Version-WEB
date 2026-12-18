@@ -17,6 +17,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.text import Text
+from matplotlib.ticker import FuncFormatter
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 
@@ -264,6 +265,13 @@ def apply_dual_layout(fig: plt.Figure) -> None:
 
 def tighten_axes(ax: plt.Axes, x_pad: float = 0.02, y_pad: float = 0.04) -> None:
     ax.margins(x=x_pad, y=y_pad)
+
+
+def formater_coordonnees_plan(ax: plt.Axes) -> None:
+    """Affiche les coordonnées du plan en entier (jamais la notation « 1e6 »)."""
+    formateur = FuncFormatter(lambda valeur, position: f"{int(round(valeur))}")
+    ax.xaxis.set_major_formatter(formateur)
+    ax.yaxis.set_major_formatter(formateur)
 
 
 def add_slim_colorbar(

@@ -16,11 +16,11 @@ import matplotlib.pyplot as plt
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FuncFormatter
 
 from core.plot_layout import (
     add_slim_colorbar,
     create_flexible_figure,
+    formater_coordonnees_plan,
     habiller_figure,
     sauvegarder_figure,
     tighten_axes,
@@ -265,11 +265,11 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
     handles = []
     kinds = {seg.get("kind") for seg in geometry.get("segments", [])}
     if "pipe" in kinds:
-        handles.append(Line2D([0], [0], color="#97a3b6", lw=2.0, ls="-", label="Pipe"))
+        handles.append(Line2D([0], [0], color="#97a3b6", lw=2.0, ls="-", label="Conduite"))
     if "pump" in kinds:
-        handles.append(Line2D([0], [0], color="#1f77b4", lw=2.8, ls="--", label="Pump"))
+        handles.append(Line2D([0], [0], color="#1f77b4", lw=2.8, ls="--", label="Pompe"))
     if "valve" in kinds:
-        handles.append(Line2D([0], [0], color="#ff8c42", lw=2.4, ls="-.", label="Valve"))
+        handles.append(Line2D([0], [0], color="#ff8c42", lw=2.4, ls="-.", label="Vanne"))
     if geometry.get("junctions"):
         handles.append(
             Line2D(
@@ -280,7 +280,7 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
                 markerfacecolor=junction_color,
                 markeredgecolor="#1e2430",
                 linestyle="None",
-                label="Junction",
+                label="Jonction",
             )
         )
     if geometry.get("reservoirs"):
@@ -293,7 +293,7 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
                 markerfacecolor="#2f6fa6",
                 markeredgecolor="#1e2430",
                 linestyle="None",
-                label="Reservoir",
+                label="Réservoir",
             )
         )
     if geometry.get("tanks"):
@@ -306,15 +306,10 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
                 markerfacecolor="#8f97a8",
                 markeredgecolor="#1e2430",
                 linestyle="None",
-                label="Tank",
+                label="Bâche",
             )
         )
     return handles
-
-
-def _apply_clear_layout_x(ax):
-    ax.set_xscale("linear")
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{int(v):d}"))
 
 
 def _apply_fixed_extent(ax, geometry, pad_ratio=0.01):
@@ -338,22 +333,22 @@ def _add_simulation_cartouche(ax, meta):
     lines = []
     dt = meta.get("datetime")
     if dt:
-        lines.append(f"Simulation: {dt}")
+        lines.append(f"Simulation : {dt}")
     if meta.get("scenario"):
-        lines.append(f"Scenario: {meta.get('scenario')}")
+        lines.append(f"Scénario : {meta.get('scenario')}")
     if meta.get("mode_pompe"):
-        lines.append(f"Pump mode: {_libelle_mode_pompe(meta['mode_pompe'])}")
+        lines.append(f"Mode de pompe : {_libelle_mode_pompe(meta['mode_pompe'])}")
     if meta.get("consigne") is not None:
-        lines.append(f"Setpoint: {meta['consigne']}")
+        lines.append(f"Consigne : {meta['consigne']}")
     if meta.get("seuil_min") is not None and meta.get("seuil_max") is not None:
-        lines.append(f"Pressure limits: [{meta['seuil_min']}, {meta['seuil_max']}] m")
+        lines.append(f"Seuils de pression : [{meta['seuil_min']} ; {meta['seuil_max']}] m")
     if meta.get("steps_valid") is not None and meta.get("steps_total") is not None:
         lines.append(
-            f"Valid steps: {meta['steps_valid']}/{meta['steps_total']}"
+            f"Pas de temps valides : {meta['steps_valid']}/{meta['steps_total']}"
         )
     if meta.get("seuil_recurrence_pression") is not None and meta.get("seuil_recurrence_energie") is not None:
         lines.append(
-            f"Recurrence trigger: P>={meta['seuil_recurrence_pression']}, "
+            f"Déclencheur de récurrence : P>={meta['seuil_recurrence_pression']}, "
             f"E>={meta['seuil_recurrence_energie']}"
         )
     if not lines:
@@ -384,7 +379,7 @@ def export_non_conformity_map(
     inp_path,
     node_non_conformity,
     output_path=DEFAULT_NETWORK_MAP_PATH,
-    title="Pressure non-compliance map",
+    title="Carte des non-conformités de pression",
     metadata=None,
     show_non_conformity_scale=True,
     uniform_junction_color=None,
@@ -419,7 +414,7 @@ def export_non_conformity_map(
             add_slim_colorbar(
                 ax,
                 ScalarMappable(norm=norm, cmap=cmap),
-                "Pressure non-compliance rate (%)",
+                "Taux de non-conformité de pression (%)",
                 width="2.5%",
                 pad=0.2,
                 ticksize=8,
@@ -433,7 +428,7 @@ def export_non_conformity_map(
                 fontsize=8.5,
             )
 
-    _apply_clear_layout_x(ax)
+    formater_coordonnees_plan(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect("equal", adjustable="box")
@@ -442,7 +437,7 @@ def export_non_conformity_map(
     ax.grid(True, alpha=0.15, linestyle="--")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
-    note_sim = f"Sim: {metadata['datetime']}" if metadata and metadata.get("datetime") else None
+    note_sim = f"Simulation : {metadata['datetime']}" if metadata and metadata.get("datetime") else None
     habiller_figure(fig, title, note_pied=note_sim)
     return _save_figure(fig, output_path)
 
@@ -454,7 +449,7 @@ def export_recommended_map(
     asset_info,
     agent_recommendations=None,
     output_path=DEFAULT_NETWORK_MAP_FUTURE_PATH,
-    title="Target map with recommendations",
+    title="Carte des interventions proposées",
     metadata=None,
     export_profile="STANDARD",
 ):
@@ -534,7 +529,7 @@ def export_recommended_map(
         add_slim_colorbar(
             ax,
             ScalarMappable(norm=norm, cmap=cmap),
-            "Pressure non-compliance rate (%)",
+            "Taux de non-conformité de pression (%)",
             width="2.5%",
             pad=0.2,
             ticksize=8,
@@ -543,7 +538,7 @@ def export_recommended_map(
         if export_profile != "MINIMAL":
             ax.legend(handles=handles, loc="upper right", fontsize=8.2)
 
-    _apply_clear_layout_x(ax)
+    formater_coordonnees_plan(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect("equal", adjustable="box")
