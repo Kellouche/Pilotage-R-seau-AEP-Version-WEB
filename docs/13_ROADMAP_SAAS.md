@@ -649,8 +649,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       répartition du linéaire par classe, tableau et courbe par conduite (longueur, diamètre) ; ordre unique
       Pressions, Vitesses, Chemins critiques, Interventions, Annexes ; note limitée à quatre figures ;
       vocabulaire « seuil d'autocurage » et « seuil haut » ; suppression du lissage spline ; seuils et style
-      des routes d'export ; persistance de `source_node_ids` ; ligne piézométrique et écart avant/après
-      (étape 4 de la 6c fusionnée) ; pression nocturne en priorité basse et qualitative (« risque de fuites
+      des routes d'export ; persistance de `source_node_ids` ; ligne piézométrique du chemin critique
+      (étape 4 de la 6c fusionnée) ; constat et navigation justes en régime permanent (un seul instant) ;
+      pression nocturne en priorité basse et qualitative (« risque de fuites
       accru » : le modèle ne simule pas de fuites).
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
@@ -659,9 +660,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
       avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
       d'audit) ; affiché à l'import, avant le calcul et en lien depuis une pression négative des résultats.
-- [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
-      cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
-      d'une variante simulée.
+- [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
+      (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses
+      maximales est livrée en 6c-ter, la ligne piézométrique y est rattachée.
+- [ ] M Note de calcul : alignement complet des sections de la note sur les thèmes de la page de résultats
+      (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) — étape distincte après la 6c-ter
+      (décision du 18/12/2026).
 - [ ] S Sorties : les figures ne sont pas vidées entre deux calculs (Test : cartes du 27/10 à côté d'un
       calcul du 17/12) — la galerie les regroupe en « calcul antérieur » ; nettoyage ou archivage à décider.
 - [ ] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
@@ -678,6 +682,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
       organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
       (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
+- [ ] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
+      absents de la base : `require_project_access` (`core/auth_decorators.py`) laisse passer tout projet sans
+      enregistrement en base, quelle que soit l'organisation de l'utilisateur connecté (galerie et note de
+      SC2026-Base ouvertes), alors que la page de résultats (`_projet_atelier`) exige l'appartenance à
+      l'organisation (404). Risque de fuite entre organisations (ADR 0002) : définir la règle des projets
+      partagés et de démonstration (`PROJETS_PARTAGES`), l'appliquer à toutes les routes, et tester.
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
 - [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
