@@ -640,7 +640,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `static/css/hp/plan.css`, `hp-plans.js`, route en lecture seule `/galerie/<projet>/plans`, dessin à la
       demande par IntersectionObserver, survol de la légende) ; `/network_data` est cloisonnée par organisation
       et ne fabrique plus de pressions ; les cartes de publication reçoivent grille en coordonnées complètes,
-      légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied).
+      légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied) ;
+      pressions négatives conservées (plus de troncature à 0 dans `core/profils_critiques.py`), signalées
+      « pression négative » avec la note « valeur calculée non physique (calcul en demande imposée) ».
+- [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
+      imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
+      commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
+      classe avec nombre, pourcentage et linéaire ; alerte factuelle si une même rugosité couvre 100 % des
+      conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
+      avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
+      d'audit) ; affiché à l'import, avant le calcul et en lien depuis une valeur non physique des résultats.
 - [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
       cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
       d'une variante simulée.
@@ -655,23 +664,33 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
 - [ ] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
       ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
-- [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
-      (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
-- [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
-      jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
-- [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
-      critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
 - [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
       `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) et `/simulation_results/<id>`
       n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
       organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
       (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
-- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
 - [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
 - [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
       quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
+
+### Session de vérification des calculs (après la refonte UI, décision du 18/12/2026)
+
+> Session dédiée, après l'ergonomie et le design : le propriétaire doute de plusieurs résultats. Toute
+> correction qui change un résultat figé passe par un ADR et une décision explicite sur le Golden Master.
+
+- [ ] M Unités américaines : pour un modèle en GPM (ky9), les diamètres sont en pouces mais aucune conversion
+      vers le millimètre n'existe dans le code (aucun « 25,4 ») — les chemins critiques rangent 6 pouces sous
+      `diameter_mm = 6.0` et les présentent « DN6, diamètre très faible » ; vérifier aussi pieds, psi et débits.
+- [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
+- [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
+      (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
+- [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
+      jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
+- [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
+      critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
+- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
 - [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
       dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
       ADR et nouveau Golden Master à décider par le propriétaire.
