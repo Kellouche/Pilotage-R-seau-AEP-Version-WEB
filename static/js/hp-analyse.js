@@ -140,7 +140,8 @@
         etiquette(svg, g, H - 8, 'Régime permanent : un seul instant simulé, aucune durée à lire', 'start');
         return { min: valeur, max: valeur, heureMin: NaN, heureMax: NaN, permanent: true };
     }
-    function courbe(svg, serie, heures, lo, hi, unite) {
+    function courbe(svg, serie, heures, lo, hi, unite, options) {
+        options = options || {};
         svg.textContent = '';
         var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -164,16 +165,17 @@
             el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
             etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, dec), 'end');
         }
+        var nomsSeuils = { min: options.libelleSeuilMin || 'seuil min', max: options.libelleSeuilMax || 'seuil max' };
         [[lo, 'min'], [hi, 'max']].forEach(function (s) {
             if (!isFinite(s[0]) || s[0] < bas || s[0] > haut) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
-            var lib = etiquette(svg, W - d - 4, Y(s[0]) - 5, 'seuil ' + s[1] + ' ' + fr(s[0], s[0] < 10 ? 1 : 0) + ' ' + unite, 'end', c.encre);
+            var lib = etiquette(svg, W - d - 4, Y(s[0]) - 5, nomsSeuils[s[1]] + ' ' + valeurCourte(s[0]) + ' ' + unite, 'end', c.encre);
             var bo = lib.getBBox();
             svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
         });
         var horsCadre = [];
-        if (isFinite(lo) && vmin >= lo) { horsCadre.push('seuil min ' + fr(lo, lo < 10 ? 1 : 0) + ' ' + unite); }
-        if (isFinite(hi) && vmax <= hi) { horsCadre.push('seuil max ' + fr(hi, hi < 10 ? 1 : 0) + ' ' + unite); }
+        if (isFinite(lo) && vmin >= lo) { horsCadre.push(nomsSeuils.min + ' ' + valeurCourte(lo) + ' ' + unite); }
+        if (isFinite(hi) && vmax <= hi) { horsCadre.push(nomsSeuils.max + ' ' + valeurCourte(hi) + ' ' + unite); }
         if (horsCadre.length) { etiquette(svg, g + 4, t + 10, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre); }
         graduationsTemps(svg, h0, h1, function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); }, H - 6);
         var trace = '';
@@ -185,7 +187,8 @@
         });
         for (var j = 0; j < n; j++) {
             var v = vals[j], hors = v > hi || v < lo;
-            var point = el('circle', { cx: X(j), cy: Y(v), r: hors ? 4 : 7, fill: hors ? (v > hi ? c.sur : c.sous) : 'transparent' }, svg);
+            var critique = options.critiqueAuDessus ? (v > hi) : (v < lo);
+            var point = el('circle', { cx: X(j), cy: Y(v), r: hors ? 4 : 7, fill: hors ? (critique ? c.sous : c.sur) : 'transparent' }, svg);
             if (hors) { point.setAttribute('stroke', c.fond); point.setAttribute('stroke-width', 1.5); }
             bulle(point, fr(heures[j], 2) + ' h · ' + fr(v, 2) + ' ' + unite);
         }
