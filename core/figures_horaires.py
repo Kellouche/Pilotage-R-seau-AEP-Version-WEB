@@ -124,12 +124,29 @@ def geometrie_reseau(inp_path: str | Path) -> Dict[str, Any]:
         liens = []
         nodes_idx = wn.getLinkNodesIndex()
         longueurs = wn.getLinkLength()
+        diametres = wn.getLinkDiameter()
+        conduites = set(as_list(wn.getLinkPipeNameID()))
+        pompes = set(as_list(wn.getLinkPumpNameID()))
+        vannes = set(as_list(wn.getLinkValveNameID()))
+        types_liens, diametres_liens, longueurs_liens = {}, {}, {}
         for i, lid in enumerate(as_list(wn.getLinkNameID())):
             a, b = nodes_idx[i]
             try:
                 longueur = float(longueurs[i])
             except (TypeError, ValueError, IndexError):
                 longueur = 0.0
+            try:
+                diametre = float(diametres[i])
+            except (TypeError, ValueError, IndexError):
+                diametre = 0.0
+            types_liens[str(lid)] = (
+                "pipe" if lid in conduites
+                else "pump" if lid in pompes
+                else "valve" if lid in vannes
+                else "link"
+            )
+            diametres_liens[str(lid)] = diametre
+            longueurs_liens[str(lid)] = longueur
             liens.append({
                 "id": str(lid),
                 "from": noeuds[int(a) - 1],
@@ -138,7 +155,14 @@ def geometrie_reseau(inp_path: str | Path) -> Dict[str, Any]:
             })
     finally:
         wn.unload()
-    return {"node_coords": coords, "node_types": types, "segments": liens}
+    return {
+        "node_coords": coords,
+        "node_types": types,
+        "segments": liens,
+        "link_types": types_liens,
+        "link_diameters": diametres_liens,
+        "link_lengths": longueurs_liens,
+    }
 
 
 def _valeur_courte(valeur: float) -> str:
