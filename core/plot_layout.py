@@ -85,6 +85,47 @@ def formater_nombre(valeur: Any, decimales: int = 1) -> str:
     return signe + entier + ("," + decimale if decimale else "")
 
 
+# Note unique des figures lorsque le calcul produit des pressions non physiques.
+NOTE_PRESSION_NEGATIVE = (
+    "Valeur calculée non physique (calcul en demande imposée) : "
+    "cette source seule ne peut pas servir la demande"
+)
+
+# Libellés de scénarios en casse de phrase (jamais de majuscules de titre).
+_SCENARIOS_AFFICHAGE = {
+    "NORMAL": "normal",
+    "JOUR": "jour",
+    "NUIT": "nuit",
+    "POINTE": "pointe",
+    "CREUSE": "heures creuses",
+    "FUTUR": "futur",
+    "ETE": "été",
+    "HIVER": "hiver",
+    "INCENDIE": "incendie",
+    "PANNE_POMPE": "panne pompe",
+    "FUTUR_10ANS": "futur 10 ans",
+    "SECHERESSE": "sécheresse",
+    "BASE": "base",
+    "ENSEMBLE": "ensemble",
+}
+
+
+def formater_scenario(valeur: Any) -> str:
+    """Nom de scénario lisible en casse de phrase (« normal », « source wNode_7 seule »)."""
+    texte = str(valeur or "").strip()
+    if not texte:
+        return ""
+    if texte.lower().startswith("source_only:"):
+        source = texte.split(":", 1)[1].strip()
+        return f"source {source} seule" if source else "source seule"
+    cle = texte.upper()
+    if cle in _SCENARIOS_AFFICHAGE:
+        return _SCENARIOS_AFFICHAGE[cle]
+    if texte.isupper():
+        return texte.lower().replace("_", " ")
+    return texte
+
+
 # --- PROFILS D'EXPORTATION STANDARDS ---
 EXPORT_PROFILES = {
     "STANDARD": {

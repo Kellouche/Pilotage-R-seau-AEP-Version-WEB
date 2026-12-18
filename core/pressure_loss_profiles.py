@@ -31,9 +31,17 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
-from core.plot_layout import create_flexible_figure, formater_nombre, habiller_figure, sauvegarder_figure
+from core.plot_layout import (
+    NOTE_PRESSION_NEGATIVE,
+    create_flexible_figure,
+    formater_nombre,
+    formater_scenario,
+    habiller_figure,
+    sauvegarder_figure,
+)
 from core.pressure_loss_utils import (
     _build_segment_annotations,
+    _placer_note_pression_negative,
     export_profiles_csv,
     load_profiles_from_branch_data,
     load_profiles_from_csv,
@@ -260,14 +268,10 @@ def plot_pressure_loss_profiles(
             zorder=8,
         )
 
-    # Pression négative : visible avec sa valeur, jamais masquée
+    # Pression négative : signalée sans masquer la valeur sur l'axe de pression
     if pressions_toutes and min(pressions_toutes) < 0:
-        ax_pdc.text(
-            0.01, 0.02,
-            "Pression négative : cette source seule ne peut pas servir la demande",
-            transform=ax_pdc.transAxes, ha='left', va='bottom', fontsize=9, color='#b91c1c',
-            bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#fca5a5', alpha=0.95),
-            zorder=12,
+        _placer_note_pression_negative(
+            ax_pdc, ax_pressure, fig, profiles_to_plot, NOTE_PRESSION_NEGATIVE,
         )
 
     # Configuration de l'axe principal (PDC)
@@ -293,7 +297,7 @@ def plot_pressure_loss_profiles(
     else:
         fig_title = f"Profils de perte de charge - {source_id}"
         if scenario_name and scenario_name != "unknown":
-            fig_title += f" | {scenario_name}"
+            fig_title += f" | {formater_scenario(scenario_name)}"
 
     if ax_leg:
         ax_leg.axis("off")
@@ -430,7 +434,7 @@ def plot_all_sources_comparison(
 
     fig_title = title or "Profils de perte de charge - toutes les sources"
     if not title and scenario_name and scenario_name != "unknown":
-        fig_title += f" | Scénario : {scenario_name}"
+        fig_title += f" | Scénario : {formater_scenario(scenario_name)}"
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     habiller_figure(fig, fig_title, signature=show_branding)
 

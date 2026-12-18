@@ -35,7 +35,17 @@ import pandas as pd
 
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.carte_habillage import coin_le_plus_libre, placer_etiquette
-from core.plot_layout import apply_standard_layout, create_standard_figure, formater_nombre, habiller_carte, habiller_figure, sauvegarder_figure, tighten_axes
+from core.plot_layout import (
+    NOTE_PRESSION_NEGATIVE,
+    apply_standard_layout,
+    create_standard_figure,
+    formater_nombre,
+    formater_scenario,
+    habiller_carte,
+    habiller_figure,
+    sauvegarder_figure,
+    tighten_axes,
+)
 from core.profils_critiques import (
     _export_profile_csv,
     _links_touching_reservoirs,
@@ -135,7 +145,7 @@ def _draw_map(
         pass
 
     fig, ax, ax_leg = create_standard_figure(has_legend=False)
-    title_txt = f"{title} | Scénario : {scenario_name}" if scenario_name else title
+    title_txt = f"{title} | Scénario : {formater_scenario(scenario_name)}" if scenario_name else title
     fit_x = []
     fit_y = []
 
@@ -227,7 +237,12 @@ def _draw_map(
                 pression = float(rows[-1].get("pression_m"))
             except (TypeError, ValueError):
                 pression = None
-            texte = target + (" · " + formater_nombre(pression) + " m" if pression is not None else "")
+            if pression is None:
+                texte = target
+            elif pression < 0:
+                texte = f"{target} · pression négative"
+            else:
+                texte = target + " · " + formater_nombre(pression) + " m"
             if pression is not None and pression < 0:
                 pressions_negatives.append(pression)
             terminaux_a_etiqueter.append((ex, ey, texte, color))
@@ -348,7 +363,7 @@ def _draw_map(
         spine.set_color("#64748b")
     # Branding standardisé au-dessus du cadre (à l'extérieur)
     apply_standard_layout(fig)
-    note_negative = "Pression négative : cette source seule ne peut pas servir la demande" if pressions_negatives else None
+    note_negative = NOTE_PRESSION_NEGATIVE if pressions_negatives else None
     habiller_figure(fig, _wrap_title(title_txt) if add_title else None, note_pied=note_negative, signature=add_branding)
     sauvegarder_figure(fig, output_png, dpi=300, bbox_inches=None)
     plt.close(fig)
@@ -358,7 +373,7 @@ def _draw_map(
         f.write(f"Programme: {PROGRAM_NAME}\n")
         f.write(f"Auteur: {AUTHOR_NAME}\n")
         if scenario_name:
-            f.write(f"Scenario: {scenario_name}\n")
+            f.write(f"Scenario: {formater_scenario(scenario_name)}\n")
         f.write(f"Generated at: {pd.Timestamp.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write("=" * 80 + "\n\n")
         if not selected:

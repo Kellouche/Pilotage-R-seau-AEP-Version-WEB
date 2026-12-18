@@ -2,8 +2,9 @@
 Auteur            : Dr Kellouche Abdelhakim
 Application       : Hydropilot
 Date de création  : 27/03/2026
-Date de modification : 10/04/2026
-Descriptif        : Utilitaires de traitement des données de profils de pertes de charge.
+Date de modification : 18/12/2026
+Descriptif        : Utilitaires de traitement des données de profils de pertes de charge,
+                    dont le placement de l'encadré de pression négative hors des courbes.
 """
 
 import csv
@@ -11,6 +12,78 @@ import math
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+
+def _placer_note_pression_negative(
+    ax: Any,
+    ax_pressure: Any,
+    fig: Any,
+    profils: List[Dict[str, Any]],
+    texte: str,
+) -> None:
+    """Place l'encadré de la note hors des courbes, dans la zone restée vide."""
+    style = dict(
+        fontsize=9,
+        color="#b91c1c",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#fca5a5", alpha=0.95),
+        zorder=12,
+    )
+    try:
+        ax.relim()
+        ax.autoscale_view()
+        if ax_pressure is not None:
+            ax_pressure.relim()
+            ax_pressure.autoscale_view()
+        x0, x1 = ax.get_xlim()
+        y0, y1 = ax.get_ylim()
+        ex = (x1 - x0) or 1.0
+        ey = (y1 - y0) or 1.0
+        py0 = py1 = epy = None
+        if ax_pressure is not None:
+            py0, py1 = ax_pressure.get_ylim()
+            epy = (py1 - py0) or 1.0
+        points: List[Tuple[float, float]] = []
+        for profil in profils:
+            for row in profil.get("rows") or []:
+                try:
+                    abscisse = (float(row["distance_km"]) - x0) / ex
+                    ordonnee = (float(row["chute_pression_m"]) - y0) / ey
+                except (KeyError, TypeError, ValueError):
+                    continue
+                points.append((abscisse, ordonnee))
+                if py0 is not None and row.get("pression_m") is not None:
+                    try:
+                        points.append((abscisse, (float(row["pression_m"]) - py0) / epy))
+                    except (TypeError, ValueError):
+                        continue
+        boite = ax.get_position()
+        largeur_axes = max(1e-6, fig.get_figwidth() * boite.width)
+        hauteur_axes = max(1e-6, fig.get_figheight() * boite.height)
+        largeur = min(0.96, (len(texte) * 5.0 / 72.0 + 0.25) / largeur_axes)
+        hauteur = max(0.06, min(0.2, (9.0 * 1.5 + 6.0) / 72.0 / hauteur_axes))
+        meilleure = None
+        pas = 24
+        for i in range(pas + 1):
+            bx = 0.01 + (0.98 - largeur) * i / pas
+            if bx + largeur > 0.99:
+                continue
+            for j in range(pas + 1):
+                by = 0.02 + (0.96 - hauteur) * j / pas
+                if by + hauteur > 0.98:
+                    continue
+                dedans = sum(
+                    1 for px, py in points
+                    if bx - 0.01 <= px <= bx + largeur + 0.01 and by - 0.01 <= py <= by + hauteur + 0.01
+                )
+                distance_centre = ((bx + largeur / 2) - 0.5) ** 2 + ((by + hauteur / 2) - 0.5) ** 2
+                cle = (dedans, distance_centre)
+                if meilleure is None or cle < meilleure[0]:
+                    meilleure = (cle, bx, by)
+        bx, by = (meilleure[1], meilleure[2]) if meilleure else (0.02, 0.5)
+        ax.text(bx, by, texte, transform=ax.transAxes, ha="left", va="bottom", **style)
+    except Exception:
+        ax.text(0.01, 0.5, texte, transform=ax.transAxes, ha="left", va="bottom", **style)
+
 
 def _safe_float(value, default=0.0) -> float:
     """Conversion sécurisée en float."""

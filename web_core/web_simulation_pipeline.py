@@ -918,7 +918,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
             project_path=project_dir,
             output_dir=cartes_dir,
             top_per_zone=5,
-            scenario_name=str(scenario or "").upper() or None,
+            scenario_name=str(scenario or "").strip() or None,
         )
     except Exception:
         pass

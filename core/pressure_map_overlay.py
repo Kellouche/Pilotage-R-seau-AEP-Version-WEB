@@ -32,8 +32,10 @@ from matplotlib.colors import Normalize, LinearSegmentedColormap, to_rgba
 
 from core.carte_habillage import placer_etiquette
 from core.plot_layout import (
+    NOTE_PRESSION_NEGATIVE,
     create_flexible_figure,
     formater_nombre,
+    formater_scenario,
     habiller_carte,
     habiller_figure,
     sauvegarder_figure,
@@ -289,8 +291,10 @@ def export_pressure_drop_map(
             )
             ax.add_patch(arrow)
         
-        # Annotation sur le nœud terminal avec le segment le plus défavorable
-        if worst_segment and max_seg_pdc > 0:
+        # Annotation sur le nœud terminal : pression non physique signalée sans valeur
+        if target_pressure < 0:
+            annotation_text = f"{target_id} · pression négative"
+        elif worst_segment and max_seg_pdc > 0:
             annotation_text = (
                 f"{target_id}\n"
                 f"P : {formater_nombre(target_pressure)} m\n"
@@ -430,11 +434,11 @@ def export_pressure_drop_map(
         else:
             titre_figure = f"Profils de chute de pression : {source_node} → terminaux"
             if scenario_name:
-                titre_figure += f" | {scenario_name}"
-    note_scenario = f"Scénario : {scenario_name}" if scenario_name else None
+                titre_figure += f" | {formater_scenario(scenario_name)}"
+    note_scenario = f"Scénario : {formater_scenario(scenario_name)}" if scenario_name else None
     note_negative = None
     if any(pression < 0 for _, pression in all_drops):
-        note_negative = "Pression négative : cette source seule ne peut pas servir la demande"
+        note_negative = NOTE_PRESSION_NEGATIVE
     note_pied = " · ".join(x for x in (note_scenario, note_negative) if x) or None
     habiller_figure(fig, titre_figure, note_pied=note_pied)
     

@@ -1897,7 +1897,7 @@ def _register_routes_on(app):
                             project_path=Path(project_path),
                             output_dir=cartes_dir,
                             top_per_zone=5,
-                            scenario_name=str(worst_scenario or '').upper() or None,
+                            scenario_name=str(worst_scenario or '').strip() or None,
                         )
                     except Exception:
                         pass

@@ -20,6 +20,7 @@ from matplotlib.lines import Line2D
 from core.plot_layout import (
     add_slim_colorbar,
     create_flexible_figure,
+    formater_scenario,
     habiller_carte,
     habiller_figure,
     sauvegarder_figure,
@@ -343,7 +344,7 @@ def _add_simulation_cartouche(ax, meta):
     if dt:
         lines.append(f"Simulation : {dt}")
     if meta.get("scenario"):
-        lines.append(f"Scénario : {meta.get('scenario')}")
+        lines.append(f"Scénario : {formater_scenario(meta.get('scenario'))}")
     if meta.get("mode_pompe"):
         lines.append(f"Mode de pompe : {_libelle_mode_pompe(meta['mode_pompe'])}")
     if meta.get("consigne") is not None:
