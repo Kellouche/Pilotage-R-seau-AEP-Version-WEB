@@ -135,10 +135,10 @@
                          'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
                          '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
                          'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés', 'Nœud à examiner') }}
-                {{ theme('vitesses', 'Vitesses', 'vitesse maximale de chaque conduite', ['Plan des vitesses', 'Répartition des conduites'],
-                         'vitesse maximale, par classe de 0,5 m/s · seuils en pointillés',
-                         '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Max (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col">État</th>',
-                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuil en pointillés', 'Conduite à examiner') }}
+                {{ theme('vitesses', 'Vitesses', 'vitesse de pointe de chaque conduite', ['Plan des vitesses', 'Répartition du linéaire'],
+                         'km, pourcentage et effectif par classe de vitesse de pointe · seuils du projet',
+                         '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Pointe (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col" class="hp-col-num">Longueur (m)</th><th scope="col" class="hp-col-num">Diamètre (mm)</th><th scope="col">Sous autocurage</th><th scope="col">Au-dessus du seuil haut</th><th scope="col">Classe</th>',
+                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés', 'Conduite à examiner') }}
                 {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
                          'mètres perdus de la source au nœud, couleur par goulot',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',

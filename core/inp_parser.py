@@ -88,12 +88,18 @@ def parse_inp_file(inp_path):
                     link_id = parts[0]
                     from_node = parts[1]
                     to_node = parts[2]
-                    links.append({
+                    lien = {
                         'id': link_id,
                         'from': from_node,
                         'to': to_node,
                         'type': 'pipe'
-                    })
+                    }
+                    try:
+                        lien['length'] = float(parts[3])
+                        lien['diameter'] = float(parts[4])
+                    except (IndexError, ValueError):
+                        pass
+                    links.append(lien)
 
             elif section == 'PUMPS':
                 parts = line.split()

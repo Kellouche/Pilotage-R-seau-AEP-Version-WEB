@@ -85,13 +85,38 @@
 
         var statsV = sim.link_velocity_stats || {}, seriesV = sim.link_velocity_ts || {};
         d.seriesV = seriesV;
-        d.liens = Object.keys(statsV).filter(function (id) { return Array.isArray(seriesV[id]); }).map(function (id) {
-            return { id: id, max: num(statsV[id].max, NaN), moy: num(statsV[id].avg, NaN), h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }) };
+        d.classesV = A.classesVitesse ? A.classesVitesse({ min: s.vmin, max: s.vmax }) : [];
+        var infoL = {};
+        (reseau.links || []).forEach(function (l) { infoL[String(l.id)] = l; });
+        d.liens = Object.keys(statsV).filter(function (id) {
+            var type = (infoL[id] || {}).type;
+            return Array.isArray(seriesV[id]) && (!type || type === 'pipe');
+        }).map(function (id) {
+            var pointe = num(statsV[id].max, NaN);
+            var classe = d.classesV.length ? A.classeVitesse(pointe, d.classesV) : null;
+            var infos = infoL[id] || {};
+            return {
+                id: id, max: pointe, moy: num(statsV[id].avg, NaN),
+                sous: A.dureeHors(seriesV[id], heures, function (v) { return v < s.vmin; }),
+                dessus: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
+                h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
+                classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
+                longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN)
+            };
         }).filter(function (l) { return isFinite(l.max); });
         d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });
         d.sousV = d.liens.filter(function (l) { return l.max < s.vmin; }).sort(function (a, b) { return a.max - b.max; });
-        d.horsV = d.surV.concat(d.sousV);
+        d.horsV = d.liens.filter(function (l) { return l.sous > 0 || l.dessus > 0; })
+            .sort(function (a, b) { return (b.dessus - a.dessus) || (b.sous - a.sous) || a.max - b.max; });
         d.rapide = d.liens.slice().sort(function (a, b) { return b.max - a.max; })[0] || null;
+        d.repartitionV = d.classesV.map(function (cl) {
+            var elements = d.liens.filter(function (l) { return l.classe === cl.cle; });
+            return {
+                libelle: cl.libelle, couleur: cl.couleur, n: elements.length,
+                valeur: elements.reduce(function (t, l) { return t + (isFinite(l.longueur) ? l.longueur : 0); }, 0) / 1000
+            };
+        });
+        d.totalKm = d.repartitionV.reduce(function (t, r) { return t + r.valeur; }, 0);
 
         d.chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
         d.goulots = {}; d.ordreG = [];
@@ -231,10 +256,10 @@
         return true;
     }
     function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
-    function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg) {
+    function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg, options) {
         var dec = unite === 'm' ? 1 : 2;
         role(sec, 'choisi').textContent = e.id;
-        var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite);
+        var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite, options);
         var jumeaux = liste.filter(function (x) { return x !== e && memeSerie(series[x.id], series[e.id]); }).map(function (x) { return x.id; });
         role(sec, 'resume').innerHTML = m
             ? 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax)
@@ -304,25 +329,50 @@
         var etat = d.surV.length ? 'crit' : (d.sousV.length ? 'warn' : 'ok');
         etatTheme(sec, etat, statut(d.summary.velocity_status)[1]);
         role(sec, 'phrase').textContent = d.horsV.length
-            ? (d.sousV.length ? 'Eau trop lente dans ' + majorite(d.sousV.length / (nb || 1)) + ' conduites, avec un risque de stagnation' : 'Vitesses suffisantes partout')
-              + (d.surV.length ? ' ; ' + (d.sousV.length ? 'quelques' : 'des') + ' tronçons dépassent la vitesse maximale.' : '.')
+            ? (d.sousV.length ? 'Eau trop lente dans ' + majorite(d.sousV.length / (nb || 1)) + ' conduites : vitesse de pointe journalière sous le seuil d\'autocurage' : 'Vitesses suffisantes partout')
+              + (d.surV.length ? ' ; ' + (d.sousV.length ? 'quelques' : 'des') + ' tronçons dépassent le seuil haut.' : '.')
             : 'Toutes les conduites restent entre ' + fr(s.vmin, 1) + ' et ' + fr(s.vmax, 1) + ' m/s.';
         role(sec, 'chiffres').innerHTML = d.rapide
-            ? chiffre(fr(d.sousV.length), '', 'conduites qui ne dépassent jamais ' + fr(s.vmin, 1) + ' m/s', d.sousV.length ? 'warn' : 'ok')
-              + chiffre(fr(d.surV.length), '', 'conduites au-delà de ' + fr(s.vmax, 1) + ' m/s au moins une heure', d.surV.length ? 'crit' : 'ok')
-              + chiffre(fr(d.rapide.max, 2), ' m/s', 'vitesse maximale · ' + esc(d.rapide.id), d.rapide.max > s.vmax ? 'crit' : 'ok')
+            ? chiffre(fr(d.sousV.length), '', 'conduites avec une vitesse de pointe sous le seuil d\'autocurage (' + fr(s.vmin, 1) + ' m/s)', d.sousV.length ? 'warn' : 'ok')
+              + chiffre(fr(d.surV.length), '', 'conduites au-dessus du seuil haut (' + fr(s.vmax, 1) + ' m/s) au moins une heure', d.surV.length ? 'crit' : 'ok')
+              + chiffre(fr(d.rapide.max, 2), ' m/s', 'vitesse de pointe maximale · ' + esc(d.rapide.id), d.rapide.max > s.vmax ? 'crit' : 'ok')
             : '';
         nav('theme-vitesses', etat, fr(d.horsV.length) + '<small> / ' + fr(nb) + '</small>');
-        var svg = preparerPlan(sec, 'vitesses', modele, { mode: 'vitesse', rayon: 3, epaisseur: 2.4 });
-        legende(role(sec, 'legende'), [['ok', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'], ['crit', '> ' + fr(s.vmax, 1) + ' m/s'], ['faible', '< ' + fr(s.vmin, 1) + ' m/s'], ['pompe', 'Pompe']]);
-        A.histogramme(role(sec, 'graphe'), d.liens.map(function (l) { return l.max; }), 0.5,
-            [[s.vmin, fr(s.vmin, 1)], [s.vmax, fr(s.vmax, 1) + ' m/s']], 'm/s', function (a, b, c) { return b <= s.vmin ? c.faible : (a >= s.vmax ? c.sous : c.ok); });
+        var svg = preparerPlan(sec, 'vitesses', modele, { mode: 'neutre', rayon: 3, epaisseur: 2.4 });
+        var api;
+        var elements = d.liens.map(function (l) {
+            return { id: l.id, classe: l.classe, couleur: l.couleur, libelle: l.libelle, pointe: l.max, longueur: l.longueur, diametre: l.diametre };
+        });
+        var carte = A.carteVitesses ? A.carteVitesses(svg, reseau, elements, {
+            classes: d.classesV,
+            selection: d.horsV.length ? d.horsV[0].id : null,
+            choisir: function (id) {
+                var l = d.liens.filter(function (x) { return x.id === id; })[0];
+                if (l && api) { api.choisir(l); }
+            }
+        }) : null;
+        role(sec, 'legende').innerHTML = carte ? carte.legende.map(function (it) {
+            var style = 'background:' + it.couleur;
+            if (it.forme === 'trait') { style += ';width:16px;height:3px;border-radius:2px'; }
+            if (it.forme === 'carre') { style += ';border-radius:2px'; }
+            return '<li><span class="hp-res-pastille-carte" style="' + style + '"></span>' + it.libelle + '</li>';
+        }).join('') : '';
+        A.repartition(role(sec, 'graphe'), d.repartitionV, d.totalKm);
         vide(sec, d.horsV.length ? '' : 'Aucune conduite ne sort de la plage de vitesse admissible.');
-        var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsV, function (l) {
-            return '<td><strong>' + esc(l.id) + '</strong></td><td class="hp-col-num">' + fr(l.max, 2) + '</td><td class="hp-col-num">' + fr(l.moy, 2) + '</td><td>'
-                + (l.max > s.vmax ? A.barreDuree(l.h, d.totalH, 'crit') : '<span class="hp-res-etat" data-etat="warn">Stagnation</span>') + '</td>';
-        }, function (l) { montrerElement(sec, 'vitesses', l, d.seriesV, d.horsV, s.vmin, s.vmax, 'm/s', svg); });
-        brancherChoix('vitesses', d.horsV, api, pluriel(d.horsV.length, 'conduite'), function (l) { return 'max ' + fr(l.max, 2) + ' m/s · ' + (l.max > s.vmax ? fr(l.h) + ' h au-delà' : 'stagnation'); });
+        api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsV, function (l) {
+            var etatClasse = l.classe === 'haut' ? 'crit' : (l.classe === 'ok' ? 'ok' : (l.classe === 'nul' ? 'neutre' : 'warn'));
+            return '<td><strong>' + esc(l.id) + '</strong></td><td class="hp-col-num">' + fr(l.max, 2) + '</td><td class="hp-col-num">' + fr(l.moy, 2) + '</td>'
+                + '<td class="hp-col-num">' + (isFinite(l.longueur) ? fr(l.longueur, l.longueur % 1 ? 1 : 0) : '—') + '</td>'
+                + '<td class="hp-col-num">' + (isFinite(l.diametre) ? fr(l.diametre, l.diametre % 1 ? 1 : 0) : '—') + '</td>'
+                + '<td>' + A.barreDuree(l.sous, d.totalH, 'bas') + '</td><td>' + A.barreDuree(l.dessus, d.totalH, 'haut') + '</td>'
+                + '<td><span class="hp-res-etat" data-etat="' + etatClasse + '">' + esc(l.libelle) + '</span></td>';
+        }, function (l) {
+            montrerElement(sec, 'vitesses', l, d.seriesV, d.horsV, s.vmin, s.vmax, 'm/s', svg,
+                { critiqueAuDessus: true, libelleSeuilMin: "seuil d'autocurage", libelleSeuilMax: 'seuil haut' });
+        });
+        brancherChoix('vitesses', d.horsV, api, pluriel(d.horsV.length, 'conduite'), function (l) {
+            return 'pointe ' + fr(l.max, 2) + ' m/s · ' + fr(l.sous) + ' h sous autocurage · ' + fr(l.dessus) + ' h au-dessus';
+        });
         implications(sec, d, 'vitesses');
     }
 
