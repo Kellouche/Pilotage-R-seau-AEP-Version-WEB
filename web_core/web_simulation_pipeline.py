@@ -40,6 +40,7 @@ from core.series_horaires import (
     selectionner_conduites_defavorables,
     selectionner_noeuds_defavorables,
     seuils_projet,
+    style_serie,
 )
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 from core.high_res_output import generate_high_res_outputs, is_high_res_enabled
@@ -522,7 +523,7 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
     if pressure_ts:
         fig_p, ax_p, ax_leg_p = create_standard_figure(has_legend=True)
         selected_nodes = selectionner_noeuds_defavorables(pressure_ts, exclure=sources)
-        for node_id in selected_nodes:
+        for rang, node_id in enumerate(selected_nodes):
             series = [float(v) for v in pressure_ts.get(node_id, [])]
             if not series:
                 continue
@@ -530,7 +531,8 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
                 t = list(time_hours)
             else:
                 t = [float(i) for i in range(len(series))]
-            ax_p.plot(t, series, lw=1.15, alpha=0.92, label=node_id)
+            couleur, style = style_serie(rang)
+            ax_p.plot(t, series, lw=1.15, alpha=0.92, label=node_id, color=couleur, ls=style)
         if seuils.get("pression_min") is not None:
             ax_p.axhline(
                 seuils["pression_min"], color="#d62728", ls="--", lw=1.0,
@@ -556,7 +558,7 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
     if velocity_ts:
         fig_v, ax_v, ax_leg_v = create_standard_figure(has_legend=True)
         selected_links = selectionner_conduites_defavorables(velocity_ts)
-        for link_id in selected_links:
+        for rang, link_id in enumerate(selected_links):
             series = [abs(float(v)) for v in velocity_ts.get(link_id, [])]
             if not series:
                 continue
@@ -564,7 +566,8 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
                 t = list(time_hours)
             else:
                 t = [float(i) for i in range(len(series))]
-            ax_v.plot(t, series, lw=1.15, alpha=0.92, label=link_id)
+            couleur, style = style_serie(rang)
+            ax_v.plot(t, series, lw=1.15, alpha=0.92, label=link_id, color=couleur, ls=style)
         if seuils.get("vitesse_min") is not None:
             ax_v.axhline(
                 seuils["vitesse_min"], color="#d97706", ls="--", lw=1.0,
@@ -1252,6 +1255,8 @@ class WebSimulationPipeline:
                                 pressure_max=_pression_max,
                                 scenario_name=scenario,
                             )
+                        else:
+                            print(f"[WARN] Carte profils {source_id} non produite : seuils de pression absents du calcul.")
                     except Exception as ex:
                         pass
                     

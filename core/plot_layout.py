@@ -20,6 +20,8 @@ from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
+from core.carte_habillage import ajouter_echelle, ajouter_nord, grille_coordonnees, habiller_carte  # noqa: F401 (réexport)
+
 
 # --- THÈME UNIQUE DES FIGURES DU CALCUL ---
 THEME_FIGURE: Dict[str, Any] = {
@@ -293,9 +295,11 @@ def unite_plan(coordonnees, liens, segments) -> str:
         if not a or not b:
             continue
         try:
-            distance = ((float(a["x"]) - float(b["x"])) ** 2 + (float(a["y"]) - float(b["y"])) ** 2) ** 0.5
+            ax, ay = (float(a["x"]), float(a["y"])) if isinstance(a, dict) else (float(a[0]), float(a[1]))
+            bx, by = (float(b["x"]), float(b["y"])) if isinstance(b, dict) else (float(b[0]), float(b[1]))
+            distance = ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
             longueur = float(segment.get("length_m"))
-        except (TypeError, ValueError, KeyError):
+        except (TypeError, ValueError, KeyError, IndexError):
             continue
         if distance > 0 and longueur > 0:
             rapports.append(longueur / distance)

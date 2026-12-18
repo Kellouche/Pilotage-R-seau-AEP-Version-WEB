@@ -78,3 +78,20 @@ def selectionner_conduites_defavorables(
         classement.append((-max(valeurs), link_id))
     classement.sort(key=lambda item: (item[0], item[1]))
     return [link_id for _, link_id in classement[:limite]]
+
+
+# Couleurs distinctes au-delà du cycle matplotlib (10) ; le style de trait varie ensuite.
+COULEURS_SERIES = (
+    "#1e40af", "#dc2626", "#059669", "#d97706", "#7c3aed", "#0891b2",
+    "#be185d", "#65a30d", "#ea580c", "#4b5563", "#9333ea", "#0d9488",
+    "#b45309", "#1d4ed8", "#a21caf", "#15803d",
+)
+STYLES_SERIES = ("-", "--", "-.", ":")
+
+
+def style_serie(index: int) -> tuple[str, str]:
+    """Couleur et style de trait d'une série : 12 courbes restent distinguables."""
+    return (
+        COULEURS_SERIES[index % len(COULEURS_SERIES)],
+        STYLES_SERIES[(index // len(COULEURS_SERIES)) % len(STYLES_SERIES)],
+    )

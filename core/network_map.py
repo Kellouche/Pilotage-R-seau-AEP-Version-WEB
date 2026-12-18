@@ -20,7 +20,7 @@ from matplotlib.lines import Line2D
 from core.plot_layout import (
     add_slim_colorbar,
     create_flexible_figure,
-    formater_coordonnees_plan,
+    habiller_carte,
     habiller_figure,
     sauvegarder_figure,
     tighten_axes,
@@ -76,9 +76,17 @@ def _link_segments(wn, node_coords):
             kind = "pipe"
         else:
             kind = "link"
+        try:
+            length_m = float(wn.getLinkLength(i + 1))
+        except Exception:
+            length_m = None
         segments.append(
             {
                 "kind": kind,
+                "link_id": str(link_id),
+                "from": from_node,
+                "to": to_node,
+                "length_m": length_m,
                 "x1": x1,
                 "y1": y1,
                 "x2": x2,
@@ -428,13 +436,12 @@ def export_non_conformity_map(
                 fontsize=8.5,
             )
 
-    formater_coordonnees_plan(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect("equal", adjustable="box")
+    habiller_carte(ax, reseau=geometry)
     ax.set_xlabel("X (m)")
     ax.set_ylabel("Y (plan)")
-    ax.grid(True, alpha=0.15, linestyle="--")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
     note_sim = f"Simulation : {metadata['datetime']}" if metadata and metadata.get("datetime") else None
@@ -538,13 +545,12 @@ def export_recommended_map(
         if export_profile != "MINIMAL":
             ax.legend(handles=handles, loc="upper right", fontsize=8.2)
 
-    formater_coordonnees_plan(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect("equal", adjustable="box")
+    habiller_carte(ax, reseau=geometry)
     ax.set_xlabel("X (m)")
     ax.set_ylabel("Y (plan)")
-    ax.grid(True, alpha=0.15, linestyle="--")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
     habiller_figure(fig, title)

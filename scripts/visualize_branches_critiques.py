@@ -34,7 +34,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
-from core.plot_layout import apply_standard_layout, create_standard_figure, habiller_figure, sauvegarder_figure, tighten_axes
+from core.carte_habillage import coin_le_plus_libre, placer_etiquette
+from core.plot_layout import apply_standard_layout, create_standard_figure, formater_nombre, habiller_carte, habiller_figure, sauvegarder_figure, tighten_axes
 from core.profils_critiques import (
     _export_profile_csv,
     _links_touching_reservoirs,
@@ -134,7 +135,7 @@ def _draw_map(
         pass
 
     fig, ax, ax_leg = create_standard_figure(has_legend=False)
-    title_txt = f"{title} | Scenario: {scenario_name}" if scenario_name else title
+    title_txt = f"{title} | Scénario : {scenario_name}" if scenario_name else title
     fit_x = []
     fit_y = []
 
@@ -163,7 +164,7 @@ def _draw_map(
             fit_x.extend(rx)
             fit_y.extend(ry)
             h = ax.scatter(rx, ry, marker="s", c="#0f766e", s=100, edgecolors="#134e4a", linewidth=1.0, zorder=7)
-            legend_handles.append(h); legend_labels.append("Reservoirs")
+            legend_handles.append(h); legend_labels.append("Réservoirs")
     if tanks:
         tx = [coordinates[n][0] for n in tanks if n in coordinates]
         ty = [coordinates[n][1] for n in tanks if n in coordinates]
@@ -171,7 +172,7 @@ def _draw_map(
             fit_x.extend(tx)
             fit_y.extend(ty)
             h = ax.scatter(tx, ty, marker="D", c="#0369a1", s=90, edgecolors="#164e63", linewidth=1.0, zorder=7)
-            legend_handles.append(h); legend_labels.append("Tanks")
+            legend_handles.append(h); legend_labels.append("Bâches")
     pump_x, pump_y = [], []
     for _, n1, n2 in pumps:
         if n1 in coordinates and n2 in coordinates:
@@ -179,7 +180,7 @@ def _draw_map(
             pump_x.append((x1 + x2) * 0.5); pump_y.append((y1 + y2) * 0.5)
     if pump_x:
         h = ax.scatter(pump_x, pump_y, marker="^", c="#b91c1c", s=100, edgecolors="#7f1d1d", linewidth=1.0, zorder=7)
-        legend_handles.append(h); legend_labels.append("Pumps")
+        legend_handles.append(h); legend_labels.append("Pompes")
     valve_x, valve_y = [], []
     for _, n1, n2 in valves:
         if n1 in coordinates and n2 in coordinates:
@@ -187,12 +188,13 @@ def _draw_map(
             valve_x.append((x1 + x2) * 0.5); valve_y.append((y1 + y2) * 0.5)
     if valve_x:
         h = ax.scatter(valve_x, valve_y, marker="P", c="#9333ea", s=100, edgecolors="#581c87", linewidth=1.0, zorder=7)
-        legend_handles.append(h); legend_labels.append("Valves")
+        legend_handles.append(h); legend_labels.append("Vannes")
 
     zone_colors = ZONE_COLORS
     prof_legend = False
     source_legend_handles = []
     source_legend_labels = []
+    terminaux_a_etiqueter = []
     min_drop_m = 1e-3
     for zidx, src in enumerate(sorted(selected.keys())):
         src_profiles = [
@@ -206,7 +208,7 @@ def _draw_map(
         # Entree de legende par source (utile surtout pour le cas ensemble).
         h_src = ax.plot([], [], color=color, linewidth=2.0)[0]
         source_legend_handles.append(h_src)
-        source_legend_labels.append(f"Profiles from {src}")
+        source_legend_labels.append(f"Profils depuis {src}")
         for pidx, (target, _md, _l) in enumerate(src_profiles, start=1):
             rows = branches[target]["rows"]
             xs = [coordinates[r["noeud"]][0] for r in rows if r["noeud"] in coordinates]
@@ -220,32 +222,34 @@ def _draw_map(
             ax.plot(xs, ys, color=color, linewidth=2.0, alpha=0.9, zorder=6, label=label)
             ex, ey = xs[-1], ys[-1]
             ax.scatter(ex, ey, c=color, s=80, marker="*", edgecolors="white", linewidth=0.8, zorder=8)
-            ax.annotate(
-                f"{src}-P{pidx}",
-                (ex, ey),
-                xytext=(5, -10),
-                textcoords="offset points",
-                fontsize=7,
-                color=color,
-                fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.15", facecolor="white", alpha=0.9, edgecolor=color),
-            )
+            try:
+                pression = float(rows[-1].get("pression_m"))
+            except (TypeError, ValueError):
+                pression = None
+            texte = target + (" · " + formater_nombre(pression) + " m" if pression is not None else "")
+            terminaux_a_etiqueter.append((ex, ey, texte, color))
 
     h_full = ax.plot([], [], color="#94a3b8", linewidth=1.0, alpha=0.6)[0]
-    legend_handles.insert(0, h_full); legend_labels.insert(0, "Full network")
+    legend_handles.insert(0, h_full); legend_labels.insert(0, "Réseau complet")
     h_nodes = ax.scatter([], [], c="#6b7280", s=7, alpha=0.45)
-    legend_handles.insert(1, h_nodes); legend_labels.insert(1, "Other junctions")
+    legend_handles.insert(1, h_nodes); legend_labels.insert(1, "Autres jonctions")
     if prof_legend:
         h_prof = ax.plot([], [], color=zone_colors[0], linewidth=2.0)[0]
-        legend_handles.append(h_prof); legend_labels.append("Critical profiles")
+        legend_handles.append(h_prof); legend_labels.append("Profils critiques")
     if source_legend_handles:
         legend_handles.extend(source_legend_handles)
         legend_labels.extend(source_legend_labels)
+    coin_legende = coin_le_plus_libre((coordinates or {}).values())
+    ancrage = {
+        "bas-gauche": (0.02, 0.02), "bas-droite": (0.98, 0.02),
+        "haut-gauche": (0.02, 0.98), "haut-droite": (0.98, 0.98),
+    }[coin_legende]
     ax.legend(
         legend_handles,
         legend_labels,
-        loc="upper right",
-        bbox_to_anchor=(0.98, 0.98),
+        loc={"bas-gauche": "lower left", "bas-droite": "lower right",
+             "haut-gauche": "upper left", "haut-droite": "upper right"}[coin_legende],
+        bbox_to_anchor=ancrage,
         ncol=min(3, max(1, len(legend_labels))),
         borderaxespad=0.3,
         fontsize=LEGEND_FONTSIZE,
@@ -277,6 +281,26 @@ def _draw_map(
         yspan = max(1.0, ymax - ymin)
         ax.set_xlim(xmin - 0.005 * xspan, xmax + 0.005 * xspan)
         ax.set_ylim(ymin - 0.005 * yspan, ymax + 0.005 * yspan)
+    # Étiquettes des terminaux : placées après les limites, sans chevauchement.
+    places = []
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    for ex, ey, texte, color in terminaux_a_etiqueter:
+        position = placer_etiquette(ex, ey, texte, places, xlim, ylim)
+        ax.annotate(
+            texte,
+            (ex, ey),
+            xytext=position,
+            textcoords="data",
+            ha="left",
+            va="bottom",
+            fontsize=7,
+            color=color,
+            fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.15", facecolor="white", alpha=0.9, edgecolor=color),
+            annotation_clip=True,
+            zorder=12,
+        )
+
     # If no profile was plotted, state it explicitly on the figure.
     if not prof_legend:
         ax.text(
@@ -294,8 +318,27 @@ def _draw_map(
 
     ax.set_aspect("equal", adjustable="box")
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
-    ax.set_xticks([])
-    ax.set_yticks([])
+    segments_unite = []
+    for _target, _branche in (branches or {}).items():
+        _rows = _branche.get("rows") or []
+        for _avant, _apres in zip(_rows, _rows[1:]):
+            try:
+                _longueur = (float(_apres.get("distance_km", 0)) - float(_avant.get("distance_km", 0))) * 1000
+            except (TypeError, ValueError):
+                _longueur = None
+            segments_unite.append({
+                "link_id": _avant.get("segment"),
+                "from": _avant.get("noeud"),
+                "to": _apres.get("noeud"),
+                "length_m": _longueur,
+            })
+    habiller_carte(
+        ax,
+        reseau={"node_coords": coordinates or {}, "segments": segments_unite},
+        coins_reserves=(coin_legende,),
+    )
+    ax.set_xlabel("X (m)")
+    ax.set_ylabel("Y (m)")
     for spine in ax.spines.values():
         spine.set_visible(True)
         spine.set_linewidth(1.0)
@@ -396,7 +439,7 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
         _draw_map(
             output_png=png,
             output_txt=txt,
-            title=f"Critical Profiles - Source only (others off): {src} - {project_path.name}",
+            title=f"Profils critiques - source {src} seule (autres fermées) - {project_path.name}",
             coordinates=coordinates,
             pipes=pipes,
             pumps=pumps,
@@ -440,7 +483,7 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
     _draw_map(
         output_png=png_all,
         output_txt=txt_all,
-        title=f"Critical Profiles - Sources together - {project_path.name}",
+        title=f"Profils critiques - toutes les sources - {project_path.name}",
         coordinates=coordinates,
         pipes=pipes,
         pumps=pumps,

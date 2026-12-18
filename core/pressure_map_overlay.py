@@ -30,11 +30,11 @@ from matplotlib.patches import FancyArrowPatch
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize, LinearSegmentedColormap, to_rgba
 
+from core.carte_habillage import placer_etiquette
 from core.plot_layout import (
-    add_slim_colorbar,
     create_flexible_figure,
-    formater_coordonnees_plan,
     formater_nombre,
+    habiller_carte,
     habiller_figure,
     sauvegarder_figure,
     tighten_axes,
@@ -224,6 +224,7 @@ def export_pressure_drop_map(
     if wn_sim:
         wn_sim.unload()
     
+    etiquettes_placees = []
     for target_id, target_pressure in all_drops:
         target_coords = geometry['node_coords'].get(target_id)
         if not target_coords:
@@ -305,11 +306,17 @@ def export_pressure_drop_map(
         bbox_color = to_rgba(path_color, 0.15)
         edge_color = path_color
         
+        etiquette_xy = placer_etiquette(
+            target_coords[0], target_coords[1], annotation_text, etiquettes_placees,
+            ax.get_xlim(), ax.get_ylim(),
+        )
         ax.annotate(
             annotation_text,
             xy=target_coords,
-            xytext=(15, 15),
-            textcoords='offset points',
+            xytext=etiquette_xy,
+            textcoords='data',
+            ha='left',
+            va='bottom',
             fontsize=9,
             fontweight='bold',
             color='#1f2937',
@@ -326,7 +333,7 @@ def export_pressure_drop_map(
                 lw=1.5,
             ),
             zorder=10,
-            annotation_clip=False,
+            annotation_clip=True,
         )
     
     # Marquer le nœud source
@@ -345,11 +352,17 @@ def export_pressure_drop_map(
     lignes_source = [source_node]
     if source_pressure is not None and source_elevation is not None:
         lignes_source.append(f"Charge : {formater_nombre(source_elevation + source_pressure)} m")
+    xs_carte = [c[0] for c in geometry['node_coords'].values()]
+    ys_carte = [c[1] for c in geometry['node_coords'].values()]
+    a_droite = source_coords[0] > (min(xs_carte) + max(xs_carte)) / 2
+    en_haut = source_coords[1] > (min(ys_carte) + max(ys_carte)) / 2
     ax.annotate(
         "\n".join(lignes_source),
         xy=source_coords,
-        xytext=(-15, -25),
+        xytext=(-16 if a_droite else 16, -26 if en_haut else 14),
         textcoords='offset points',
+        ha='right' if a_droite else 'left',
+        va='top' if en_haut else 'bottom',
         fontsize=10,
         fontweight='bold',
         color='#1e40af',
@@ -368,41 +381,35 @@ def export_pressure_drop_map(
         zorder=10,
     )
     
-    # Barre de couleur pour le gradient de pression
-    sm = ScalarMappable(norm=norm, cmap=cmap)
-    sm.set_array([])
+    # Barre de couleur hors du cadre, seulement si elle couvre réellement les valeurs tracées
+    pressions_tracees = [pression for _, pression in all_drops]
+    if pressions_tracees and any(pressure_min <= v <= pressure_max for v in pressions_tracees):
+        sm = ScalarMappable(norm=norm, cmap=cmap)
+        sm.set_array([])
+        position = ax.get_position()
+        cax = fig.add_axes([
+            position.x1 + 0.008,
+            position.y0 + 0.1 * position.height,
+            0.008,
+            0.8 * position.height,
+        ])
+        cbar = fig.colorbar(sm, cax=cax)
+        cbar.set_label('Pression moyenne sur 24 h au terminal (m)', fontsize=8.5)
+        cbar.ax.tick_params(labelsize=8)
+
     if ax_leg is not None:
         ax_leg.axis("off")
         handles, labels = ax.get_legend_handles_labels()
         if handles:
             ax_leg.legend(handles, labels, loc='center', ncol=3, fontsize=9, framealpha=0.95)
-        
-        cbar = add_slim_colorbar(
-            ax,
-            sm,
-            'Pression moyenne (m)',
-            width="2.5%",
-            pad=0.02,
-            ticksize=8,
-        )
-    else:
-        cbar = add_slim_colorbar(
-            ax,
-            sm,
-            'Pression moyenne (m)',
-            width="2.0%",
-            pad=0.35,
-            ticksize=8,
-        )
     
     # Configuration des axes
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
-    formater_coordonnees_plan(ax)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
     ax.set_aspect('equal', adjustable='box')
+    habiller_carte(ax, reseau=geometry)
     ax.set_xlabel('X (m)', fontsize=10)
     ax.set_ylabel('Y (plan)', fontsize=10)
-    ax.grid(True, alpha=0.2, linestyle='--')
     
     # Legend - Professional style
     if ax_leg is None:

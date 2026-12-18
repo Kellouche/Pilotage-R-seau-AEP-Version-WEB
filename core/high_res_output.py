@@ -30,6 +30,7 @@ from core.series_horaires import (
     selectionner_conduites_defavorables,
     selectionner_noeuds_defavorables,
     seuils_projet,
+    style_serie,
 )
 
 def set_default_dpi():
@@ -183,7 +184,8 @@ def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels
     
     for i, (series, label) in enumerate(zip(y_list, labels)):
         xs, ys = _smooth_spline_xy(x_arr, series) if smooth else _sorted_unique_xy(x_arr, series)
-        ax.plot(xs, ys, label=label, color=PROFESSIONAL_COLORS[i % len(PROFESSIONAL_COLORS)], lw=2)
+        couleur, style = style_serie(i)
+        ax.plot(xs, ys, label=label, color=couleur, ls=style, lw=2)
     
     if horizontal_lines:
         for line in horizontal_lines:

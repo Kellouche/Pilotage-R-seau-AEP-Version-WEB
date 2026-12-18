@@ -417,7 +417,7 @@ def plot_all_sources_comparison(
     fig_title = title or "Profils de perte de charge - toutes les sources"
     if not title and scenario_name and scenario_name != "unknown":
         fig_title += f" | Scénario : {scenario_name}"
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     habiller_figure(fig, fig_title, signature=show_branding)
 
     if output_path:
