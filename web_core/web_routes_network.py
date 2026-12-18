@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """
-Routes Flask pour l'accès aux données réseau (INP) et chemins critiques (Blueprint).
-Utilise core.inp_parser pour le parsing des fichiers INP.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Routes Flask des données réseau (INP) et des chemins critiques (Blueprint).
+        /network_data est cloisonnée par organisation (require_project_access) et ne fabrique
+        plus de pressions : elle expose seulement la géométrie lue dans le .inp.
+        Utilise core.inp_parser pour le parsing des fichiers INP.
 """
 
 import logging
@@ -11,7 +17,7 @@ from flask import Blueprint, jsonify
 from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
-from core.auth_decorators import resolve_actor
+from core.auth_decorators import resolve_actor, require_feature, require_project_access
 from core.project_manager_saas import get_project_manager_saas
 
 logger = logging.getLogger(__name__)
@@ -20,6 +26,7 @@ bp_network = Blueprint('network', __name__)
 
 
 @bp_network.route('/network_data/<project_id>')
+@require_project_access(min_role='viewer')
 def get_network_data(project_id):
     """Parser le fichier INP et retourner les données du réseau pour la carte."""
     try:
@@ -58,13 +65,6 @@ def get_network_data(project_id):
 
         nodes, links, coordinates = parse_inp_file(inp_path)
 
-        # Ajouter la pression par défaut pour l'affichage web
-        for node in nodes:
-            if node['type'] == 'junction':
-                node['pressure'] = 30.0
-            elif node['type'] == 'reservoir':
-                node['pressure'] = node.get('head', 0)
-
         normalize_coordinates(nodes, coordinates)
         stats = get_network_stats(nodes, links)
 
@@ -91,9 +91,6 @@ def get_network_data(project_id):
             except Exception:
                 pass
         return jsonify({'error': f'Erreur parsing INP: {str(e)}'}), 500
-
-
-from core.auth_decorators import require_project_access, require_feature
 
 
 @bp_network.route('/get_critical_paths_data/<project_id>')
