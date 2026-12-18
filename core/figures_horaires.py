@@ -346,9 +346,9 @@ def figure_noeud_defavorable(sim, seuils, chemin, element: Optional[str] = None,
 def _classes_duree(total: float):
     return (
         (COULEURS_DUREE[0], "0 h"),
-        (COULEURS_DUREE[1], f"jusqu'à {formater_nombre(total * 0.25)} h"),
-        (COULEURS_DUREE[2], f"{formater_nombre(total * 0.25)} à {formater_nombre(total * 0.5)} h"),
-        (COULEURS_DUREE[3], f"plus de {formater_nombre(total * 0.5)} h"),
+        (COULEURS_DUREE[1], f"jusqu'à {_valeur_courte(total * 0.25)} h"),
+        (COULEURS_DUREE[2], f"{_valeur_courte(total * 0.25)} à {_valeur_courte(total * 0.5)} h"),
+        (COULEURS_DUREE[3], f"plus de {_valeur_courte(total * 0.5)} h"),
     )
 
 
@@ -424,12 +424,12 @@ def figure_carte_durees(durees, geometrie, seuils, chemin,
     ax.set_aspect("equal", adjustable="box")
     habiller_carte(ax, reseau=reseau, legende=None)
     fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.9, 0.5), fontsize=8, frameon=False)
-    seuil_texte = f"seuil min {formater_nombre(float(pmin))} m" if pmin is not None else "seuil min non défini"
+    seuil_texte = f"seuil min {_valeur_courte(pmin)} m" if pmin is not None else "seuil min non défini"
     if pmax is not None:
-        seuil_texte += f" · seuil max {formater_nombre(float(pmax))} m"
+        seuil_texte += f" · seuil max {_valeur_courte(pmax)} m"
     ax.text(0.01, 0.99,
             f"{len([n for n in coords if types.get(n) == 'junction'])} jonctions · "
-            f"{formater_nombre(total)} h simulées · {seuil_texte}",
+            f"{_valeur_courte(total)} h simulées · {seuil_texte}",
             transform=ax.transAxes, va="top", fontsize=8, color="#666666")
     habiller_figure(fig, titre)
     chemin = sauvegarder_figure(fig, chemin, dpi=300)
