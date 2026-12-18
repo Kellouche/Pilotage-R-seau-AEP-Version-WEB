@@ -30,8 +30,7 @@ from matplotlib.patches import FancyArrowPatch
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize, LinearSegmentedColormap
 
-from core.branding import add_branding_header
-from core.plot_layout import apply_dual_layout, tighten_axes, add_slim_colorbar
+from core.plot_layout import add_slim_colorbar, create_flexible_figure, habiller_figure, sauvegarder_figure, tighten_axes
 from core.network_map import _build_network_geometry, _plot_base_network, _apply_fixed_extent
 from core.pressure_profiles import extract_pressure_profiles
 from core.performance_curves import _build_topology_with_lengths, _shortest_path
@@ -140,13 +139,10 @@ def export_pressure_drop_map(
     geometry = _build_network_geometry(inp_path)
     
     # Créer le layout flexible
-    from core.plot_layout import create_flexible_figure
     axes_dict = create_flexible_figure(profile=export_profile)
     fig = axes_dict["fig"]
     ax = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
     
     # Tracer le réseau de base (gris clair)
     _plot_base_network(ax, geometry)
@@ -312,7 +308,6 @@ def export_pressure_drop_map(
             ax.add_patch(arrow)
         
         # Annotation sur le nœud terminal avec le segment le plus défavorable
-        conformity = target_data.get('conformity_rate', 0)
         if worst_segment and max_seg_pdc > 0:
             annotation_text = (
                 f"{target_id}\n"
@@ -396,13 +391,6 @@ def export_pressure_drop_map(
         zorder=10,
     )
     
-    # Gestion du Header
-    if ax_head:
-        ax_head.text(0.5, 0.5, f"{title.upper()}" if title else "PRESSURE DROP PROFILES", 
-                     ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    elif "header" not in axes_dict and export_profile == "STANDARD":
-        ax.set_title(title or "Pressure Drop Profiles")
-
     # Barre de couleur pour le gradient de pression
     sm = ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
@@ -434,16 +422,6 @@ def export_pressure_drop_map(
         cbar.ax.axhline(y=pressure_min, color='red', linestyle='--', linewidth=2, alpha=0.8)
         cbar.ax.text(1.15, pressure_min, f'{pressure_min}m (min)', va='center', fontsize=8, color='red', fontweight='bold')
     
-    # Titre (only if no header to avoid duplication)
-    if add_title and not ax_head:
-        if title:
-            ax.set_title(title, fontsize=14, fontweight='bold', pad=15)
-        else:
-            title_text = f"Pressure Drop Profiles: {source_node} → Terminals"
-            if scenario_name:
-                title_text += f" | {scenario_name}"
-            ax.set_title(title_text, fontsize=14, fontweight='bold', pad=15)
-    
     # Configuration des axes
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
@@ -463,24 +441,23 @@ def export_pressure_drop_map(
             fancybox=False,
         )
     
-    # Branding & Footer
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-        if scenario_name:
-            ax_foot.text(0.01, 0.5, f"Scenario: {scenario_name}", ha='left', va='center', 
-                         fontsize=8, color="#6b7280", transform=ax_foot.transAxes)
-    elif export_profile != "MINIMAL":
-        add_branding_header(fig, ax)
+    # Habillage centralisé : titre, note de scénario et signature en pied
+    titre_figure = None
+    if add_title:
+        if title:
+            titre_figure = title
+        else:
+            titre_figure = f"Pressure Drop Profiles: {source_node} → Terminals"
+            if scenario_name:
+                titre_figure += f" | {scenario_name}"
+    note_scenario = f"Scenario: {scenario_name}" if scenario_name else None
+    habiller_figure(fig, titre_figure, note_pied=note_scenario)
     
     # Titre désactivable (via style overrides)
-    if not add_title and ax.get_title():
-        ax.set_title("")
-    
     # Sauvegarder
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    apply_dual_layout(fig)
-    fig.savefig(out, dpi=600, bbox_inches='tight', pad_inches=0)
+    sauvegarder_figure(fig, out, dpi=600, bbox_inches='tight', pad_inches=0)
     plt.close(fig)
     
     return str(out)

@@ -1,10 +1,82 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Gabarits et habillage centralisés des figures du calcul (marges, grilles, titres,
+        notes de pied et signature en pied). Un seul thème et un seul point de pose de la
+        signature pour toutes les figures produites par les calculs et les profils.
+"""
+
 from __future__ import annotations
 
-from typing import Optional, Tuple, Dict, Any
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
 
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
+from matplotlib.text import Text
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+
+
+# --- THÈME UNIQUE DES FIGURES DU CALCUL ---
+THEME_FIGURE: Dict[str, Any] = {
+    "police": "DejaVu Sans",
+    "couleur_texte": "#111827",
+    "couleur_texte_secondaire": "#4b5563",
+    "couleur_signature": "#6b7280",
+    "couleur_grille": "#cbd5e1",
+    "couleur_axe": "#64748b",
+    "couleur_fond": "#ffffff",
+    "taille_titre": 12.5,
+    "taille_sous_titre": 11,
+    "taille_axe": 10.5,
+    "taille_coches": 9,
+    "taille_legende": 9,
+    "taille_note": 8.5,
+    "taille_signature": 8.5,
+    "alpha_grille": 0.3,
+    "style_grille": "-",
+    "epaisseur_grille": 0.5,
+    "marge_pied_figure": 0.008,
+}
+
+
+def configurer_style_figure() -> None:
+    """Applique le thème unique aux réglages matplotlib globaux."""
+    mpl.rcParams.update({
+        "font.family": THEME_FIGURE["police"],
+        "axes.unicode_minus": False,
+        "axes.titleweight": "bold",
+        "axes.labelweight": "normal",
+        "figure.titleweight": "bold",
+        "axes.linewidth": 1.0,
+        "grid.alpha": THEME_FIGURE["alpha_grille"],
+        "grid.linestyle": THEME_FIGURE["style_grille"],
+        "grid.linewidth": THEME_FIGURE["epaisseur_grille"],
+        "text.color": THEME_FIGURE["couleur_texte"],
+        "axes.labelcolor": THEME_FIGURE["couleur_texte"],
+        "axes.edgecolor": THEME_FIGURE["couleur_axe"],
+        "xtick.color": THEME_FIGURE["couleur_texte_secondaire"],
+        "ytick.color": THEME_FIGURE["couleur_texte_secondaire"],
+        "legend.framealpha": 0.95,
+        "legend.edgecolor": "#cccccc",
+        "legend.fancybox": False,
+        "figure.facecolor": THEME_FIGURE["couleur_fond"],
+        "savefig.facecolor": THEME_FIGURE["couleur_fond"],
+    })
+
+
+def formater_nombre(valeur: Any, decimales: int = 1) -> str:
+    """Formate un nombre à la française (virgule décimale)."""
+    try:
+        nombre = float(valeur)
+    except (TypeError, ValueError):
+        return str(valeur)
+    if nombre != nombre:
+        return "donnée indisponible"
+    return f"{nombre:.{decimales}f}".replace(".", ",")
 
 
 # --- PROFILS D'EXPORTATION STANDARDS ---
@@ -52,6 +124,7 @@ def create_flexible_figure(
     ratios = conf.get("ratios", [5, 80, 10, 5])
 
     fig = plt.figure(figsize=figsize, dpi=dpi)
+    fig._profil_figure = profile
     gs = GridSpec(nrows=len(ratios), ncols=1, height_ratios=ratios)
     gs.update(wspace=0.0, hspace=0.05, left=0.05, right=0.95, top=0.95, bottom=0.05)
 
@@ -61,22 +134,26 @@ def create_flexible_figure(
     if show_header:
         ax_head = fig.add_subplot(gs[current_row])
         ax_head.axis("off")
+        ax_head._role_figure = "header"
         axes["header"] = ax_head
         current_row += 1
 
     ax_map = fig.add_subplot(gs[current_row])
+    ax_map._role_figure = "map"
     axes["map"] = ax_map
     current_row += 1
 
     if show_legend:
         ax_leg = fig.add_subplot(gs[current_row])
         ax_leg.axis("off")
+        ax_leg._role_figure = "legend"
         axes["legend"] = ax_leg
         current_row += 1
 
     if show_footer:
         ax_foot = fig.add_subplot(gs[current_row])
         ax_foot.axis("off")
+        ax_foot._role_figure = "footer"
         axes["footer"] = ax_foot
         current_row += 1
 
@@ -99,6 +176,7 @@ def create_flexible_dual_figure(
     ratios = conf.get("ratios", [5, 80, 10, 5])
 
     fig = plt.figure(figsize=figsize, dpi=dpi)
+    fig._profil_figure = profile
     # On crée une grille avec N lignes (selon ratios) et 2 colonnes
     gs = GridSpec(nrows=len(ratios), ncols=2, height_ratios=ratios)
     gs.update(wspace=0.15, hspace=0.1, left=0.05, right=0.95, top=0.95, bottom=0.05)
@@ -107,15 +185,18 @@ def create_flexible_dual_figure(
     current_row = 0
 
     if show_header:
-        # L'entête occupe les deux colonnes
+        # L'en-tête occupe les deux colonnes
         ax_head = fig.add_subplot(gs[current_row, :])
         ax_head.axis("off")
+        ax_head._role_figure = "header"
         axes["header"] = ax_head
         current_row += 1
 
     # Zones de dessin principales (côte-à-côte)
     ax_left = fig.add_subplot(gs[current_row, 0])
     ax_right = fig.add_subplot(gs[current_row, 1])
+    ax_left._role_figure = "map"
+    ax_right._role_figure = "graph"
     axes["map"] = ax_left
     axes["graph"] = ax_right
     current_row += 1
@@ -124,6 +205,7 @@ def create_flexible_dual_figure(
         # La légende occupe les deux colonnes
         ax_leg = fig.add_subplot(gs[current_row, :])
         ax_leg.axis("off")
+        ax_leg._role_figure = "legend"
         axes["legend"] = ax_leg
         current_row += 1
 
@@ -131,6 +213,7 @@ def create_flexible_dual_figure(
         # Le pied de page occupe les deux colonnes
         ax_foot = fig.add_subplot(gs[current_row, :])
         ax_foot.axis("off")
+        ax_foot._role_figure = "footer"
         axes["footer"] = ax_foot
         current_row += 1
 
@@ -143,13 +226,17 @@ def create_standard_figure(has_legend: bool = True) -> Tuple[plt.Figure, plt.Axe
     Gabarit standard 15x10 avec zone dessin 6/8 et zone légende 2/8 si besoin.
     """
     fig = plt.figure(figsize=(15, 10))
+    fig._profil_figure = "STANDARD"
     if has_legend:
         gs = fig.add_gridspec(1, 2, width_ratios=[6, 2], wspace=0.03)
         ax = fig.add_subplot(gs[0, 0])
+        ax._role_figure = "map"
         ax_leg = fig.add_subplot(gs[0, 1])
         ax_leg.axis("off")
+        ax_leg._role_figure = "legend"
         return fig, ax, ax_leg
     ax = fig.add_subplot(1, 1, 1)
+    ax._role_figure = "map"
     return fig, ax, None
 
 
@@ -162,9 +249,12 @@ def create_dual_figure() -> Tuple[plt.Figure, plt.Axes, plt.Axes]:
     Gabarit 15x10.5 pour deux graphes de même taille.
     """
     fig = plt.figure(figsize=(15, 10.5))
+    fig._profil_figure = "STANDARD"
     gs = fig.add_gridspec(1, 2, width_ratios=[1, 1], wspace=0.08)
     ax_left = fig.add_subplot(gs[0, 0])
     ax_right = fig.add_subplot(gs[0, 1])
+    ax_left._role_figure = "map"
+    ax_right._role_figure = "graph"
     return fig, ax_left, ax_right
 
 
@@ -213,3 +303,173 @@ def move_legend_to_axis(ax: plt.Axes, ax_leg: Optional[plt.Axes], loc: str = "up
         ax.get_legend().remove()
     ax_leg.axis("off")
     return leg
+
+
+# --- HABILLAGE CENTRALISÉ ET SIGNATURE EN PIED ---
+
+def _trouver_axe_role(fig: plt.Figure, role: str) -> Optional[plt.Axes]:
+    for axe in getattr(fig, "axes", []) or []:
+        if getattr(axe, "_role_figure", None) == role:
+            return axe
+    return None
+
+
+def appliquer_theme_figure(fig: plt.Figure) -> None:
+    """Applique la police et le fond uniques à une figure existante."""
+    fig.patch.set_facecolor(THEME_FIGURE["couleur_fond"])
+    for artiste in fig.findobj(Text):
+        try:
+            artiste.set_fontfamily(THEME_FIGURE["police"])
+        except Exception:
+            pass
+
+
+def mettre_titre_figure(fig: plt.Figure, titre: str, axe_entete: Optional[plt.Axes] = None) -> Optional[Text]:
+    """Écrit le titre dans la bande d'en-tête, ou au-dessus de la figure s'il n'y en a pas."""
+    if not titre:
+        return None
+    entete = axe_entete if getattr(axe_entete, "_role_figure", None) == "header" else _trouver_axe_role(fig, "header")
+    if entete is not None:
+        texte = entete.text(
+            0.5, 0.5, titre,
+            ha="center", va="center",
+            fontsize=THEME_FIGURE["taille_titre"],
+            fontweight="bold",
+            color=THEME_FIGURE["couleur_texte"],
+            transform=entete.transAxes,
+        )
+    else:
+        texte = fig.suptitle(
+            titre,
+            x=0.5, y=0.985, va="top",
+            fontsize=THEME_FIGURE["taille_titre"],
+            fontweight="bold",
+            color=THEME_FIGURE["couleur_texte"],
+        )
+        texte._element_tag = "title"
+        return texte
+    texte._element_tag = "header"
+    return texte
+
+
+def ajouter_signature_pied(
+    fig: plt.Figure,
+    axe_pied: Optional[plt.Axes] = None,
+    *,
+    taille: Optional[float] = None,
+    couleur: Optional[str] = None,
+    decalage: float = 0.0,
+) -> Text:
+    """Pose la signature unique dans le pied (axe de pied dédié ou bande basse de la figure)."""
+    from core.branding import signature_figure
+
+    existante = getattr(fig, "_signature_figure_texte", None)
+    if existante is not None:
+        return existante
+    pied = axe_pied if getattr(axe_pied, "_role_figure", None) == "footer" else _trouver_axe_role(fig, "footer")
+    texte_signature = signature_figure()
+    taille = taille or THEME_FIGURE["taille_signature"]
+    couleur = couleur or THEME_FIGURE["couleur_signature"]
+    if pied is not None:
+        texte = pied.text(
+            0.99, 0.5, texte_signature,
+            ha="right", va="center",
+            transform=pied.transAxes,
+            fontsize=taille,
+            color=couleur,
+            fontweight="normal",
+        )
+    else:
+        texte = fig.text(
+            0.992,
+            float(THEME_FIGURE["marge_pied_figure"]) + float(decalage or 0.0),
+            texte_signature,
+            ha="right", va="bottom",
+            fontsize=taille,
+            color=couleur,
+            fontweight="normal",
+        )
+    texte._element_tag = "branding"
+    fig._signature_figure_texte = texte
+    return texte
+
+
+def ajouter_note_pied(
+    fig: plt.Figure,
+    note: Optional[str],
+    axe_pied: Optional[plt.Axes] = None,
+    *,
+    taille: Optional[float] = None,
+    couleur: Optional[str] = None,
+    alignement: str = "left",
+) -> Optional[Text]:
+    """Écrit une note de pied (scénario, date, conformité) à gauche du pied."""
+    if not note:
+        return None
+    pied = axe_pied if getattr(axe_pied, "_role_figure", None) == "footer" else _trouver_axe_role(fig, "footer")
+    taille = taille or THEME_FIGURE["taille_note"]
+    couleur = couleur or THEME_FIGURE["couleur_texte_secondaire"]
+    if pied is not None:
+        texte = pied.text(
+            0.01 if alignement == "left" else 0.5,
+            0.5,
+            note,
+            ha=alignement,
+            va="center",
+            transform=pied.transAxes,
+            fontsize=taille,
+            color=couleur,
+        )
+    else:
+        texte = fig.text(
+            0.008 if alignement == "left" else 0.5,
+            THEME_FIGURE["marge_pied_figure"],
+            note,
+            ha=alignement,
+            va="bottom",
+            fontsize=taille,
+            color=couleur,
+        )
+    texte._element_tag = "footer"
+    return texte
+
+
+def habiller_figure(
+    fig: plt.Figure,
+    titre: Optional[str] = None,
+    *,
+    note_pied: Optional[str] = None,
+    signature: bool = True,
+    profil: Optional[str] = None,
+) -> plt.Figure:
+    """
+    Point unique d'habillage d'une figure : thème, titre, note et signature en pied.
+    Le titre est masqué pour les profils ARTICLE et MINIMAL ; la signature est masquée
+    pour le profil MINIMAL. La signature n'est jamais posée sur la zone de dessin.
+    """
+    profil_effectif = profil or getattr(fig, "_profil_figure", None) or "STANDARD"
+    appliquer_theme_figure(fig)
+    if titre and profil_effectif not in ("ARTICLE", "MINIMAL"):
+        mettre_titre_figure(fig, titre)
+    if signature and profil_effectif != "MINIMAL":
+        ajouter_signature_pied(fig)
+    if note_pied and profil_effectif in ("STANDARD", "THESE"):
+        ajouter_note_pied(fig, note_pied)
+    return fig
+
+
+def sauvegarder_figure(fig: plt.Figure, chemin: str | Path, dpi: int = 300, **kwargs) -> Path:
+    """Enregistre la figure avec les réglages de sortie uniques (fond blanc, cadrage serré)."""
+    out = Path(chemin)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    options = {
+        "dpi": dpi,
+        "bbox_inches": "tight",
+        "facecolor": THEME_FIGURE["couleur_fond"],
+    }
+    options.update(kwargs)
+    fig.savefig(out, **options)
+    return out
+
+
+configurer_style_figure()

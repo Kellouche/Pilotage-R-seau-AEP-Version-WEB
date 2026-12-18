@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Générateur de rapports PDF pour HydroPilot
-- Amélioration des graphiques (format A4, lisibilité, lissage)
-- Génération de PDF avec sommaire, pagination
-- Intégration des graphiques et fichiers CSV
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Rapports PDF et amélioration des profils de chute de pression.
+        La signature en pied provient de core.branding via core.plot_layout.habiller_figure.
 """
 
 from __future__ import annotations
@@ -26,6 +28,9 @@ import matplotlib.lines as mlines
 import numpy as np
 import pandas as pd
 from matplotlib.ticker import MaxNLocator
+
+from core.branding import AUTHOR_NAME, PROGRAM_NAME
+from core.plot_layout import habiller_figure
 
 # Configuration A4 (dimensions en pouces pour matplotlib)
 A4_WIDTH_IN = 11.69
@@ -58,38 +63,6 @@ CURVE_COLORS = [
     "#0f766e", "#be185d", "#4b5563", "#0891b2", "#65a30d",
     "#9333ea", "#ca8a04", "#16a34a", "#db2777", "#0ea5e9",
 ]
-
-
-def get_branding_info():
-    """Récupère les informations de branding du projet."""
-    branding_path = Path(__file__).parent.parent / "core" / "branding.py"
-    program_name = "HydroPilot Multi-Agents AEP"
-    author_name = "Dr Kellouche Abdelhakim"
-    
-    if branding_path.exists():
-        try:
-            with open(branding_path, "r", encoding="utf-8") as f:
-                content = f.read()
-                for line in content.splitlines():
-                    if line.startswith("PROGRAM_NAME"):
-                        program_name = line.split("=")[1].strip().strip('"').strip("'")
-                    elif line.startswith("AUTHOR_NAME"):
-                        author_name = line.split("=")[1].strip().strip('"').strip("'")
-        except Exception:
-            pass
-    
-    return program_name, author_name
-
-
-PROGRAM_NAME, AUTHOR_NAME = get_branding_info()
-
-
-def add_branding_header(fig, ax=None, fontsize=9, color="#6b7280"):
-    """
-    Ajoute le branding en bas-gauche, de manière uniforme avec les autres figures du projet.
-    """
-    signature = f"{PROGRAM_NAME} | {AUTHOR_NAME}"
-    fig.text(0.012, 0.012, signature, ha='left', va='bottom', fontsize=fontsize, color=color, fontweight='normal')
 
 
 def _smooth_curve(y: list, window: int = 5) -> list:
@@ -275,10 +248,7 @@ def improve_pressure_drop_profile(
         base_title = title or "Profils de chute de pression"
         if n_pages > 1:
             base_title += f" (page {page_idx + 1}/{n_pages})"
-        fig.suptitle(base_title, fontsize=13, fontweight='bold', color=COLORS['text'], y=0.98)
-        
-        # Branding standardisé en haut
-        add_branding_header(fig)
+        habiller_figure(fig, base_title)
         
         # Légende globale avec symboles expliqués (horizontale, en haut à gauche)
         if show_legend:

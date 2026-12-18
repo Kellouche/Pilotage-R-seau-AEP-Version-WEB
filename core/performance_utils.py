@@ -142,12 +142,10 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from scipy.interpolate import UnivariateSpline
-        from core.plot_layout import create_flexible_figure
-        from core.branding import add_branding_header
+        from core.plot_layout import create_flexible_figure, habiller_figure, sauvegarder_figure
     except: return False
     axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
     fig, ax = axes_dict["fig"], axes_dict["map"]
-    ax_head, ax_foot = axes_dict.get("header"), axes_dict.get("footer")
     x_arr, y_arr = np.asarray(x), np.asarray(y)
     if len(x) > 5:
         try: y_smooth = UnivariateSpline(x_arr, y_arr, s=1.0)(x_arr)
@@ -161,10 +159,7 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
     ax.set_xlabel(xlabel or ("Cumulative Distance (km)" if "profile" in title.lower() or "drop" in title.lower() else "Time (h)"), fontsize=10, fontweight='medium', labelpad=6)
     ax.set_ylabel(ylabel, fontsize=10, fontweight='medium', labelpad=6)
     ax.grid(True, alpha=0.25, linestyle='-', linewidth=0.5)
-    if ax_head: ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
-    else: ax.set_title(title)
-    if ax_foot: add_branding_header(fig, ax=ax_foot)
-    else: add_branding_header(fig, ax)
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
+    habiller_figure(fig, title)
+    sauvegarder_figure(fig, path, dpi=300, bbox_inches='tight', pad_inches=0.02)
     plt.close(fig)
     return True

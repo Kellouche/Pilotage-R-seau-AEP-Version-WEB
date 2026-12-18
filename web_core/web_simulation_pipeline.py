@@ -27,8 +27,14 @@ from core.decision_intelligence import (
     build_curve_robustness_metrics,
     build_decision_confidence,
 )
-from core.branding import add_branding_header
-from core.plot_layout import create_standard_figure, apply_standard_layout, move_legend_to_axis, tighten_axes
+from core.plot_layout import (
+    apply_standard_layout,
+    create_standard_figure,
+    habiller_figure,
+    move_legend_to_axis,
+    sauvegarder_figure,
+    tighten_axes,
+)
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 from core.high_res_output import generate_high_res_outputs, is_high_res_enabled
 from core.results_manager import (
@@ -514,16 +520,15 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
             ax_p.plot(t, series, lw=1.15, alpha=0.92, label=node_id)
         ax_p.axhline(20.0, color="#d62728", ls="--", lw=1.0, label="Min pressure limit 20.0 m")
         ax_p.axhline(70.0, color="#2ca02c", ls="--", lw=1.0, label="Max pressure limit 70.0 m")
-        ax_p.set_title("Pressure time series by junction", fontsize=16, fontweight="bold")
         ax_p.set_xlabel("Simulation time (h)", fontsize=13)
         ax_p.set_ylabel("Pressure (m)", fontsize=13)
         ax_p.tick_params(axis="both", labelsize=11)
         ax_p.grid(True, linestyle="--", alpha=0.25)
         tighten_axes(ax_p)
         move_legend_to_axis(ax_p, ax_leg_p, loc="upper left", fontsize=11)
-        add_branding_header(fig_p)
         apply_standard_layout(fig_p)
-        fig_p.savefig(pressure_png, dpi=300)
+        habiller_figure(fig_p, "Pressure time series by junction")
+        sauvegarder_figure(fig_p, pressure_png, dpi=300)
         plt.close(fig_p)
 
     # Velocity
@@ -541,16 +546,15 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
             ax_v.plot(t, series, lw=1.15, alpha=0.92, label=link_id)
         ax_v.axhline(0.3, color="#d97706", ls="--", lw=1.0, label="Low velocity limit 0.3 m/s")
         ax_v.axhline(2.0, color="#dc2626", ls="--", lw=1.0, label="High velocity limit 2.0 m/s")
-        ax_v.set_title("Velocity time series (representative pipes)", fontsize=16, fontweight="bold")
         ax_v.set_xlabel("Simulation time (h)", fontsize=13)
         ax_v.set_ylabel("Velocity (m/s)", fontsize=13)
         ax_v.tick_params(axis="both", labelsize=11)
         ax_v.grid(True, linestyle="--", alpha=0.25)
         tighten_axes(ax_v)
         move_legend_to_axis(ax_v, ax_leg_v, loc="upper left", fontsize=11)
-        add_branding_header(fig_v)
         apply_standard_layout(fig_v)
-        fig_v.savefig(velocity_png, dpi=300)
+        habiller_figure(fig_v, "Velocity time series (representative pipes)")
+        sauvegarder_figure(fig_v, velocity_png, dpi=300)
         plt.close(fig_v)
 
     return {

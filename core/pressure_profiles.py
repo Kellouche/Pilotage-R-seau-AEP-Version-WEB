@@ -1,4 +1,11 @@
 """
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Profils de pression temporelle par jonction. Thème, titre et signature en pied
+        centralisés dans core.plot_layout (habiller_figure).
+
 Module de génération de profils de pression temporelle.
 
 Ce module fournit des fonctions pour extraire et visualiser les pressions
@@ -16,17 +23,10 @@ import matplotlib
 matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
-import matplotlib as mpl
 import numpy as np
 
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
-from core.plot_layout import create_standard_figure, apply_standard_layout, move_legend_to_axis, tighten_axes
+from core.plot_layout import create_flexible_figure, habiller_figure, sauvegarder_figure
 from core.epanet_interface import charger_reseau, lancer_simulation
-
-# Configuration matplotlib
-mpl.rcParams['font.family'] = 'Times New Roman'
-mpl.rcParams['axes.titleweight'] = 'bold'
-mpl.rcParams['axes.labelweight'] = 'normal'
 
 # Seuils de pression par défaut (en mètres)
 DEFAULT_PRESSURE_MIN = 20.0
@@ -120,8 +120,6 @@ def plot_pressure_profiles(
     Trace les courbes temporelles de pression avec seuils de conformité.
     Utilise le nouveau layout matriciel flexible.
     """
-    from core.plot_layout import create_flexible_figure
-    
     time_hours = data["time_hours"]
     profiles = data["profiles"]
     pressure_min = data["pressure_min"]
@@ -133,7 +131,6 @@ def plot_pressure_profiles(
     fig = axes_dict["fig"]
     ax = axes_dict["map"] # Zone de dessin centrale
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
     ax_foot = axes_dict.get("footer")
     
     # Couleurs pour les différentes jonctions
@@ -165,12 +162,7 @@ def plot_pressure_profiles(
     ax.set_xlim(0, max(time_hours))
     ax.set_xticks(range(0, int(max(time_hours)) + 1, 2))
     
-    # Gestion du Header
-    header_str = title if title else f"PRESSURE PROFILES - {network_name.upper()}"
-    if ax_head:
-        ax_head.text(0.5, 0.5, header_str, ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    elif export_profile == "STANDARD":
-        ax.set_title(header_str)
+    header_str = title if title else f"Pressure profiles - {network_name}"
     
     # Gestion de la Légende
     if ax_leg and show_legend:
@@ -186,17 +178,13 @@ def plot_pressure_profiles(
         else:
             ax.text(0.02, 0.02, f"Conf: {stats_text}", transform=ax.transAxes, fontsize=8, color="#4b5563", bbox=dict(facecolor='white', alpha=0.7))
 
-    # Branding & Footer
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-    elif export_profile != "MINIMAL":
-        add_branding_header(fig)
+    habiller_figure(fig, header_str, signature=export_profile != "MINIMAL")
     
     # Sauvegarder si output_path spécifié
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=300, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=300)
         plt.close(fig)
         return str(out)
     

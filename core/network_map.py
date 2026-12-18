@@ -1,31 +1,36 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Cartes réseau de non-conformité et de recommandations. L'habillage et la signature en pied
+        passent par core.plot_layout.habiller_figure (point unique des figures du calcul).
+"""
 from pathlib import Path
-import warnings
 
 # Configuration matplotlib pour environnement web (backend non-GUI)
 import matplotlib
 matplotlib.use('Agg')
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
-from core.plot_layout import create_standard_figure, apply_standard_layout, add_slim_colorbar, tighten_axes
-from matplotlib.gridspec import GridSpecFromSubplotSpec
+from core.plot_layout import (
+    add_slim_colorbar,
+    create_flexible_figure,
+    habiller_figure,
+    sauvegarder_figure,
+    tighten_axes,
+)
 from core.epanet_interface import charger_reseau
 from core.network_inventory import as_list
 
 DEFAULT_NETWORK_MAP_PATH = "reports/cartes/non_conformite_pression_actuelle.png"
 DEFAULT_NETWORK_MAP_FUTURE_PATH = "reports/cartes/non_conformite_pression_futur.png"
 REPORT_FIGSIZE = (14.8, 6.6)
-
-# Force a Unicode-capable font so accents render correctly on all maps.
-mpl.rcParams["font.family"] = "DejaVu Sans"
-mpl.rcParams["axes.unicode_minus"] = False
-
 
 def _libelle_mode_pompe(mode):
     m = str(mode).strip().lower()
@@ -367,26 +372,10 @@ def _add_simulation_cartouche(ax, meta):
     )
 
 
-def _add_branding(fig, title_text=None):
-    """Ajoute le branding programme/auteur en bas-gauche de la figure."""
-    fig.text(
-        0.988,
-        0.014,
-        f"{PROGRAM_NAME} | {AUTHOR_NAME}",
-        ha="right",
-        va="bottom",
-        fontsize=8,
-        color="#6b7280",
-        fontweight="normal",
-    )
-
-
 def _save_figure(fig, output_path, add_branding=True, add_title=True, add_cartouche=True):
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-
-    apply_standard_layout(fig)
-    fig.savefig(out, dpi=300)
+    sauvegarder_figure(fig, out, dpi=300, bbox_inches=None)
     plt.close(fig)
     return str(out)
 
@@ -401,7 +390,6 @@ def export_non_conformity_map(
     uniform_junction_color=None,
     export_profile="STANDARD",
 ):
-    from core.plot_layout import create_flexible_figure
     
     rate_by_node = {item["node"]: float(item["rate_pct"]) for item in node_non_conformity}
     geometry = _build_network_geometry(inp_path)
@@ -411,21 +399,12 @@ def export_non_conformity_map(
     fig = axes_dict["fig"]
     ax = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
 
     _plot_base_network(ax, geometry)
     norm, cmap, junction_legend_color = _plot_nodes_with_rates(
         ax, geometry, rate_by_node, uniform_junction_color=uniform_junction_color
     )
     
-    # Gestion du Header
-    if ax_head:
-        ax_head.text(0.5, 0.5, f"{title.upper()}", ha='center', va='center', 
-                     fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    elif "header" not in axes_dict and export_profile == "STANDARD":
-        ax.set_title(title)
-
     # Gestion de la Légende
     if ax_leg is not None:
         ax_leg.legend(
@@ -454,16 +433,6 @@ def export_non_conformity_map(
                 fontsize=8.5,
             )
 
-    # Gestion du Footer & Branding
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-        if metadata and metadata.get("datetime"):
-            ax_foot.text(0.01, 0.5, f"Sim: {metadata['datetime']}", ha='left', va='center', 
-                         fontsize=8, color="#6b7280", transform=ax_foot.transAxes)
-    else:
-        # Fallback branding discret si pas d'axe footer (sauf minimal)
-        if export_profile != "MINIMAL":
-            add_branding_header(fig)
     _apply_clear_layout_x(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
@@ -473,6 +442,8 @@ def export_non_conformity_map(
     ax.grid(True, alpha=0.15, linestyle="--")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
+    note_sim = f"Sim: {metadata['datetime']}" if metadata and metadata.get("datetime") else None
+    habiller_figure(fig, title, note_pied=note_sim)
     return _save_figure(fig, output_path)
 
 
@@ -487,7 +458,6 @@ def export_recommended_map(
     metadata=None,
     export_profile="STANDARD",
 ):
-    from core.plot_layout import create_flexible_figure
 
     rate_by_node = {item["node"]: float(item["rate_pct"]) for item in node_non_conformity}
     geometry = _build_network_geometry(inp_path)
@@ -497,8 +467,6 @@ def export_recommended_map(
     fig = axes_dict["fig"]
     ax = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
 
     _plot_base_network(ax, geometry)
     norm, cmap, junction_legend_color = _plot_nodes_with_rates(ax, geometry, rate_by_node)
@@ -554,12 +522,6 @@ def export_recommended_map(
 
     handles = _default_legend(cmap, norm, geometry, junction_color=junction_legend_color) + proposed_handles
     
-    # Gestion du Header
-    if ax_head:
-        ax_head.text(0.5, 0.5, title.upper(), ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    elif "header" not in axes_dict and export_profile == "STANDARD":
-        ax.set_title(title)
-
     if ax_leg is not None:
         ax_leg.legend(
             handles=handles,
@@ -581,11 +543,6 @@ def export_recommended_map(
         if export_profile != "MINIMAL":
             ax.legend(handles=handles, loc="upper right", fontsize=8.2)
 
-    # Footer & Branding
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-    elif export_profile != "MINIMAL":
-        add_branding_header(fig)
     _apply_clear_layout_x(ax)
     _apply_fixed_extent(ax, geometry, pad_ratio=0.005)
     tighten_axes(ax, x_pad=0.0, y_pad=0.0)
@@ -595,4 +552,5 @@ def export_recommended_map(
     ax.grid(True, alpha=0.15, linestyle="--")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
+    habiller_figure(fig, title)
     return _save_figure(fig, output_path)

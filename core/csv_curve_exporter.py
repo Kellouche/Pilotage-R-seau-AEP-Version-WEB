@@ -486,8 +486,8 @@ def export_crossing_results(
     scenario: str = "",
 ) -> str:
     """
-    Exporte les résultats d'analyse de croisement temporel-spatial.
-    Utilise exactement les mêmes données que le graphique generate_temporal_spatial_crossing_chart.
+    Exporte les résultats d'analyse de croisement temporel-spatial au format CSV
+    (le graphique de croisement dédié a été supprimé en phase 6c).
     """
     data_dir = _ensure_data_csv_dir(project_path)
     filename = f"croisement_temporel_spatial_{scenario or 'sim'}.csv"

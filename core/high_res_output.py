@@ -1,6 +1,10 @@
 """
-Gestion centralisée des graphiques haute résolution pour publications scientifiques.
-Matrice de suivi + Excel + Export 300 DPI automatisé.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Graphiques haute résolution (matrice de suivi, classeur Excel, export 300 DPI).
+        L'habillage et la signature en pied passent par core.plot_layout.habiller_figure.
 """
 
 import os
@@ -20,6 +24,8 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
+
+from core.plot_layout import habiller_figure, sauvegarder_figure
 
 def set_default_dpi():
     """Set the default DPI for matplotlib figures."""
@@ -178,14 +184,14 @@ def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels
         for line in horizontal_lines:
             ax.axhline(y=line['value'], color=line.get('color', 'red'), ls=line.get('style', '--'), label=line.get('label'))
             
-    ax.set_title(title, fontweight='bold')
     ax.set_xlabel(x_label)
     ax.set_ylabel(y_label)
     ax.legend(fontsize=8, loc='best')
     ax.grid(True, alpha=0.3)
-    
+    habiller_figure(fig, title)
+
     out_path = output_dir / f"{filename}.png"
-    fig.savefig(out_path, bbox_inches='tight')
+    sauvegarder_figure(fig, out_path, dpi=effective_dpi)
     plt.close(fig)
     _cleanup_memory()
     return str(out_path)

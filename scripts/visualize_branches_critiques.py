@@ -33,8 +33,8 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
-from core.plot_layout import apply_standard_layout, create_standard_figure, tighten_axes
+from core.branding import AUTHOR_NAME, PROGRAM_NAME
+from core.plot_layout import apply_standard_layout, create_standard_figure, habiller_figure, sauvegarder_figure, tighten_axes
 from core.profils_critiques import (
     _export_profile_csv,
     _links_touching_reservoirs,
@@ -134,9 +134,7 @@ def _draw_map(
         pass
 
     fig, ax, ax_leg = create_standard_figure(has_legend=False)
-    if add_title:
-        title_txt = f"{title} | Scenario: {scenario_name}" if scenario_name else title
-        ax.set_title(_wrap_title(title_txt), fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=12)
+    title_txt = f"{title} | Scenario: {scenario_name}" if scenario_name else title
     fit_x = []
     fit_y = []
 
@@ -303,10 +301,9 @@ def _draw_map(
         spine.set_linewidth(1.0)
         spine.set_color("#64748b")
     # Branding standardisé au-dessus du cadre (à l'extérieur)
-    if add_branding:
-        add_branding_header(fig, ax)
     apply_standard_layout(fig)
-    fig.savefig(output_png, dpi=300)
+    habiller_figure(fig, _wrap_title(title_txt) if add_title else None, signature=add_branding)
+    sauvegarder_figure(fig, output_png, dpi=300, bbox_inches=None)
     plt.close(fig)
 
     with output_txt.open("w", encoding="utf-8", newline="") as f:

@@ -28,11 +28,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import matplotlib
 matplotlib.use('Agg')
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from core.branding import add_branding_header
-from core.plot_layout import apply_standard_layout
+from core.plot_layout import create_flexible_figure, habiller_figure, sauvegarder_figure
 from core.pressure_loss_utils import (
     _build_segment_annotations,
     export_profiles_csv,
@@ -48,15 +46,6 @@ __all__ = [
     "plot_all_sources_comparison",
     "generate_all_pressure_loss_profiles",
 ]
-
-# Configuration matplotlib
-mpl.rcParams['font.family'] = 'DejaVu Sans'
-mpl.rcParams['axes.titleweight'] = 'bold'
-mpl.rcParams['axes.labelweight'] = 'normal'
-mpl.rcParams['figure.titleweight'] = 'bold'
-mpl.rcParams['axes.linewidth'] = 1.2
-mpl.rcParams['grid.alpha'] = 0.3
-mpl.rcParams['grid.linewidth'] = 0.5
 
 # Taille des figures
 FIGSIZE_WIDE = (16, 9)
@@ -140,13 +129,10 @@ def plot_pressure_loss_profiles(
         return None
 
     # Créer le layout flexible
-    from core.plot_layout import create_flexible_figure
     axes_dict = create_flexible_figure(profile="STANDARD", figsize=figsize, dpi=dpi)
     fig = axes_dict["fig"]
     ax_pdc = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
 
     # Axe secondaire pour la pression
     ax_pressure = None
@@ -279,14 +265,9 @@ def plot_pressure_loss_profiles(
     if title:
         fig_title = title
     else:
-        fig_title = f"PRESSURE LOSS PROFILES - {source_id.upper()}"
+        fig_title = f"Pressure loss profiles - {source_id}"
         if scenario_name and scenario_name != "unknown":
             fig_title += f" | {scenario_name}"
-
-    if ax_head:
-        ax_head.text(0.5, 0.5, fig_title.upper(), ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    else:
-        ax_pdc.set_title(fig_title, fontsize=TITLE_FONTSIZE, fontweight='bold', pad=12)
 
     if ax_leg:
         ax_leg.axis("off")
@@ -304,20 +285,13 @@ def plot_pressure_loss_profiles(
         if handles_pdc:
             ax_pdc.legend(handles_pdc, labels_pdc, loc='upper right', fontsize=LEGEND_FONTSIZE)
 
-    # Branding
-    if show_branding:
-        if ax_foot:
-            add_branding_header(fig, ax=ax_foot)
-        else:
-            add_branding_header(fig, ax_pdc)
-
-    apply_standard_layout(fig)
+    habiller_figure(fig, fig_title, signature=show_branding)
 
     # Sauvegarder
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=dpi, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=dpi)
         plt.close(fig)
         return out
 
@@ -428,24 +402,16 @@ def plot_all_sources_comparison(
         col = sidx % ncols
         axes[row][col].set_visible(False)
 
-    # Titre général
-    if title:
-        fig.suptitle(title, fontsize=TITLE_FONTSIZE, fontweight='bold', y=1.01)
-    else:
-        fig_title = "Profils de Pertes de Charge - Toutes les Sources"
-        if scenario_name and scenario_name != "unknown":
-            fig_title += f" | Scénario: {scenario_name}"
-        fig.suptitle(fig_title, fontsize=TITLE_FONTSIZE, fontweight='bold', y=1.01)
-
+    fig_title = title or "Profils de Pertes de Charge - Toutes les Sources"
+    if not title and scenario_name and scenario_name != "unknown":
+        fig_title += f" | Scénario: {scenario_name}"
     fig.tight_layout()
-
-    if show_branding:
-        add_branding_header(fig, axes[0][0])
+    habiller_figure(fig, fig_title, signature=show_branding)
 
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=dpi, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=dpi)
         plt.close(fig)
         return out
 

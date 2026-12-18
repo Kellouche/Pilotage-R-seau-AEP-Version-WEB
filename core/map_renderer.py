@@ -12,7 +12,7 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
+from core.branding import add_branding_header
 from core.plot_layout import apply_standard_layout, tighten_axes
 from core.epanet_interface import charger_reseau
 from core.network_inventory import as_list
@@ -166,8 +166,8 @@ def _add_simulation_cartouche(ax, meta):
     ax.text(0.99, 0.01, "\n".join(lines), transform=ax.transAxes, ha="right", va="bottom", fontsize=8.2, color="#111827", bbox={"facecolor": "white", "edgecolor": "#9ca3af", "alpha": 0.9, "boxstyle": "round,pad=0.3"}, zorder=10)
 
 def _add_branding(fig, title_text=None):
-    """Ajoute le branding programme/auteur en bas-gauche de la figure."""
-    fig.text(0.988, 0.014, f"{PROGRAM_NAME} | {AUTHOR_NAME}", ha="right", va="bottom", fontsize=8, color="#6b7280", fontweight="normal")
+    """Signature en pied via le point central core.branding (jamais sur la zone de dessin)."""
+    return add_branding_header(fig)
 
 def _save_figure(fig, output_path, add_branding=True, add_title=True, add_cartouche=True):
     """Sauvegarde la figure au format PNG avec le layout standard."""
