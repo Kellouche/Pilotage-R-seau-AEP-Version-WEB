@@ -361,7 +361,10 @@ def generate_all_high_res(project_id):
             project_id=project_id,
             sim_snapshot=sim_snapshot,
             base_output_dir=f'{project_path}/outputs',
-            config_overrides={'genererGraphiquesHauteResolution': True}
+            config_overrides={
+                'genererGraphiquesHauteResolution': True,
+                'params_used': dict(results.get('params_used') or {}),
+            }
         )
 
         return jsonify({
@@ -435,7 +438,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             output_dir=dest_file.parent, filename=dest_file.stem,
             title="Pressions horaires aux jonctions les plus défavorables", x_data=x_data, y_data=y_data,
             labels=selected, x_label="Temps (h)", y_label="Pression (m)",
-            horizontal_lines=lignes or None,
+            horizontal_lines=lignes or None, style=style,
         )
         return True
 
@@ -455,7 +458,7 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             output_dir=dest_file.parent, filename=dest_file.stem,
             title="Vitesses horaires dans les conduites les plus défavorables", x_data=x_data, y_data=y_data,
             labels=selected, x_label="Temps (h)", y_label="Vitesse (m/s)",
-            horizontal_lines=lignes or None,
+            horizontal_lines=lignes or None, style=style,
         )
         return True
 

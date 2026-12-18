@@ -166,16 +166,7 @@ def _sorted_unique_xy(x, y):
     order = np.argsort(x_arr)
     return x_arr[order], y_arr[order]
 
-def _smooth_spline_xy(x, y, smoothing=1.0):
-    try:
-        from scipy.interpolate import UnivariateSpline
-        xs, ys = _sorted_unique_xy(x, y)
-        if len(xs) < 4: return xs, ys
-        spline = UnivariateSpline(xs, ys, s=smoothing * len(xs))
-        return xs, np.clip(spline(xs), np.min(ys)*0.9, np.max(ys)*1.1)
-    except: return _sorted_unique_xy(x, y)
-
-def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels, x_label="X", y_label="Y", horizontal_lines=None, smooth=True):
+def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels, x_label="X", y_label="Y", horizontal_lines=None, style=None):
     effective_dpi = _get_effective_dpi()
     fig, ax = plt.subplots(figsize=(8, 6), dpi=effective_dpi)
     
@@ -183,9 +174,10 @@ def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels
     y_list = y_data if isinstance(y_data[0], list) else [y_data]
     
     for i, (series, label) in enumerate(zip(y_list, labels)):
-        xs, ys = _smooth_spline_xy(x_arr, series) if smooth else _sorted_unique_xy(x_arr, series)
-        couleur, style = style_serie(i)
-        ax.plot(xs, ys, label=label, color=couleur, ls=style, lw=2)
+        xs, ys = _sorted_unique_xy(x_arr, series)
+        couleur, style_trait = style_serie(i)
+        ax.plot(xs, ys, label=label, color=couleur, ls=style_trait, lw=2,
+                marker='o' if len(xs) <= 48 else None, ms=3)
     
     if horizontal_lines:
         for line in horizontal_lines:
@@ -196,6 +188,9 @@ def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels
     ax.legend(fontsize=8, loc='best')
     ax.grid(True, alpha=0.3)
     habiller_figure(fig, title)
+    if style:
+        from core.export_apply import apply_style
+        apply_style(fig, ax, style=style)
 
     out_path = output_dir / f"{filename}.png"
     sauvegarder_figure(fig, out_path, dpi=effective_dpi)
