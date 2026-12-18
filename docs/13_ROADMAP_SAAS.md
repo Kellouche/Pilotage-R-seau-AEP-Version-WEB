@@ -694,6 +694,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
       dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
       ADR et nouveau Golden Master à décider par le propriétaire.
+- [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---
 
