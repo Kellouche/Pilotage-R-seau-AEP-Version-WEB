@@ -241,7 +241,7 @@
                     });
                     var pression = stats[cible] ? Number(stats[cible].min) : NaN;
                     series.push({
-                        id: cible, noeuds: noeuds,
+                        id: cible, noeuds: noeuds, valeur: pression,
                         etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
                         libelle: 'Vers ' + cible + ' · pression min ' + PL.fr(pression, 1) + ' m',
                         couleur: couleurEtat(pression)
@@ -257,7 +257,7 @@
                 Object.keys(groupes).forEach(function (cible) {
                     var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
                     series.push({
-                        id: cible, noeuds: points.map(function (pt) { return pt.noeud; }),
+                        id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
                         etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
                         libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m',
                         couleur: couleurEtat(pression)
@@ -279,6 +279,9 @@
                 { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
                 { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
             ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
+            if (series.some(function (serie) { return isFinite(serie.valeur) && serie.valeur < 0; })) {
+                items.push({ libelle: 'Pression négative : cette source seule ne peut pas servir la demande', note: true });
+            }
         }
 
         PL.legende(scene, items);

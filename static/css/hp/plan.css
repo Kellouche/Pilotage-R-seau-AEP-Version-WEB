@@ -37,6 +37,7 @@
 .hp-plan-curseur { margin-left: auto; font-family: var(--hp-font-mono); white-space: nowrap; }
 .hp-res-scene__legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) 0.875rem; margin: 0; padding: var(--hp-space-2) var(--hp-space-3) 0.625rem; list-style: none; font-size: var(--hp-fs-xs); color: var(--hp-carte-texte); }
 .hp-res-scene__legende li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.hp-res-scene__legende li.hp-plan-note { color: var(--hp-carte-warn); }
 .hp-res-pastille-carte { width: 10px; height: 10px; border-radius: 50%; background: var(--hp-carte-noeud); }
 .hp-res-pastille-carte[data-carte="ok"] { background: var(--hp-carte-ok); }
 .hp-res-pastille-carte[data-carte="warn"] { background: var(--hp-carte-warn); }

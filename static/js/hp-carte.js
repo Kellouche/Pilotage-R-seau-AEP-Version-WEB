@@ -228,7 +228,8 @@
         var py = function (y) { return cadre.H - (y - cadre.minY) / cadre.etendueY * cadre.H; };
         var couche = el('g', { class: 'hp-carte-chemins' }, svg);
         var places = [], legendes = [];
-        var couleurs = ['#ff6b5e', '#ffb547', '#35c3cf', '#c084fc', '#8fa7be', '#f472b6', '#a3e635', '#fb923c'];
+        var couleurs = ['#ff6b5e', '#ffb547', '#35c3cf', '#c084fc', '#8fa7be', '#f472b6', '#a3e635', '#fb923c',
+            '#60a5fa', '#34d399', '#facc15', '#e879f9', '#f87171', '#22d3ee', '#a78bfa', '#4ade80'];
 
         (series || []).forEach(function (serie, i) {
             var points = (serie.noeuds || []).filter(function (id) { return pos[id]; });
@@ -244,9 +245,15 @@
 
             var terminal = points[points.length - 1];
             var texte = serie.etiquette || serie.id;
-            var largeur = texte.length * 6.2, hauteur = 13;
+            // Taille écran minimale de 11 px : le facteur compense la réduction du plan.
+            var rectSvg = svg.getBoundingClientRect();
+            var ppu = rectSvg.width ? Math.min(rectSvg.width / cadre.L, rectSvg.height / cadre.H) : 1;
+            var facteur = ppu > 0 ? Math.max(1, 1 / ppu) : 1;
+            var largeur = texte.length * 6.2 * facteur, hauteur = 13 * facteur;
             var tx = px(pos[terminal].x), ty = py(pos[terminal].y);
-            var candidats = [[8, -8], [8, 10], [-largeur - 8, -8], [-largeur - 8, 10], [8, -22], [8, 24], [-largeur - 8, -22], [-largeur - 8, 24], [8, 0], [-largeur - 8, 0]];
+            var candidats = [[8, -8], [8, 10], [-largeur - 8, -8], [-largeur - 8, 10], [8, -22], [8, 24], [-largeur - 8, -22], [-largeur - 8, 24], [8, 0], [-largeur - 8, 0]].map(function (c) {
+                return [c[0] * facteur, c[1] * facteur];
+            });
             var place = null;
             for (var k = 0; k < candidats.length; k++) {
                 var x = Math.min(Math.max(2, tx + candidats[k][0]), cadre.L - largeur - 2);
@@ -260,9 +267,10 @@
             if (!place) { place = { x: Math.min(Math.max(2, tx + 8), cadre.L - largeur - 2), y: Math.min(Math.max(12, ty - 8), cadre.H - 4), w: largeur, h: hauteur }; }
             places.push(place);
             var etiquette = el('text', {
-                x: place.x, y: place.y + 10, 'font-size': 11, 'font-weight': 600,
+                x: place.x, y: place.y + 10 * facteur, 'font-size': 11 * facteur, 'font-weight': 600,
+                'data-etiquette': '1',
                 fill: options.couleurTexte || '#e5e7eb', stroke: options.couleurHalo || '#0b1220',
-                'stroke-width': 3, 'paint-order': 'stroke'
+                'stroke-width': 3 * facteur, 'paint-order': 'stroke'
             }, couche);
             etiquette.textContent = texte;
 

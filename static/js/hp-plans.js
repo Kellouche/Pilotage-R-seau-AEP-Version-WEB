@@ -16,7 +16,7 @@
 
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '—'; }
-        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }).replace('-', '\u2212');
     }
 
     /* Clone la scène du partiel Jinja (templates/partials/_plan_scene.html). */
@@ -41,6 +41,7 @@
         var liste = scene.querySelector('[data-role="legende"]');
         if (!liste) { return; }
         liste.innerHTML = (items || []).map(function (item) {
+            if (item.note) { return '<li class="hp-plan-note">' + item.libelle + '</li>'; }
             var style = 'background:' + item.couleur;
             var forme = item.forme || 'point';
             if (forme === 'trait') { style += ';width:18px;height:3px;border-radius:2px'; }

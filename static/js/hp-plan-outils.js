@@ -124,6 +124,13 @@
                 if (e.tagName === 'line') { e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 2) / f; }
                 else { e.style.r = (parseFloat(e.getAttribute('r')) || 3) / f; e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 1) / f; }
             });
+            // Étiquettes des terminaux : au moins 11 px à l'écran, quel que soit le zoom.
+            var ppu = pixelsParUnite();
+            if (!ppu) { return; }
+            svg.querySelectorAll('text[data-etiquette]').forEach(function (e) {
+                e.setAttribute('font-size', 11 / ppu);
+                e.setAttribute('stroke-width', 3 / ppu);
+            });
         }
         function appliquer() {
             svg.setAttribute('viewBox', vue.join(' '));

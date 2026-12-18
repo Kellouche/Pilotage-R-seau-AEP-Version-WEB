@@ -190,12 +190,16 @@
         if (scenePlan && window.HPPlanOutils) {
             window.HPPlanOutils.equiper(scenePlan, svgEcran, window.HPPlans.cadre(RESEAU), unitePlan);
             window.HPPlanOutils.orner(svgPapier, unitePlan);
-            window.HPPlans.legende(scenePlan, [
+            var entreesLegende = [
                 { libelle: 'Conforme', couleur: window.HPPlans.jeton('--hp-carte-ok') },
                 { libelle: 'Sous le seuil', couleur: window.HPPlans.jeton('--hp-carte-crit') },
                 { libelle: 'Au-delà du seuil', couleur: window.HPPlans.jeton('--hp-carte-warn') },
                 { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
-            ]);
+            ];
+            if (pire && pire.min < 0) {
+                entreesLegende.push({ libelle: 'Pression négative : cette source seule ne peut pas servir la demande', note: true });
+            }
+            window.HPPlans.legende(scenePlan, entreesLegende);
         }
         legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'
             + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
