@@ -14,7 +14,7 @@ import logging
 from pathlib import Path
 from flask import Blueprint, jsonify
 
-from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats
+from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats, unites_modele
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
 from core.auth_decorators import resolve_actor, require_feature, require_project_access
@@ -67,6 +67,7 @@ def get_network_data(project_id):
 
         normalize_coordinates(nodes, coordinates)
         stats = get_network_stats(nodes, links)
+        unite_modele, unites_us = unites_modele(inp_path)
 
         # Nettoyer le fichier temporaire si créé
         if temp_inp_path and temp_inp_path.exists():
@@ -80,7 +81,9 @@ def get_network_data(project_id):
             'nodes': nodes,
             'links': links,
             'coordinates': coordinates,
-            'stats': stats
+            'stats': stats,
+            'unites_modele': unite_modele,
+            'unites_us': unites_us
         })
 
     except Exception as e:
