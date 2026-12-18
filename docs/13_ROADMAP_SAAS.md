@@ -642,14 +642,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       et ne fabrique plus de pressions ; les cartes de publication reçoivent grille en coordonnées complètes,
       légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied) ;
       pressions négatives conservées (plus de troncature à 0 dans `core/profils_critiques.py`), signalées
-      « pression négative » avec la note « valeur calculée non physique (calcul en demande imposée) ».
+      en deux niveaux : « dépression » (0 à −10 m) et « demande non satisfaite » (sous la pression de vapeur, −10 m).
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
       commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
       classe avec nombre, pourcentage et linéaire ; alerte factuelle si une même rugosité couvre 100 % des
       conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
       avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
-      d'audit) ; affiché à l'import, avant le calcul et en lien depuis une valeur non physique des résultats.
+      d'audit) ; affiché à l'import, avant le calcul et en lien depuis une pression négative des résultats.
 - [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
       cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
       d'une variante simulée.
