@@ -4,12 +4,11 @@
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-18
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
- *         histogramme à seuils, courbe horaire à l'échelle de l'élément (seuil concerné en
- *         pointillés, minimum et maximum marqués), profil de charge d'un chemin, barres de perte de
- *         charge, enveloppe horaire du réseau (minimum, médiane, maximum, heure critique), jauge de confiance, comparaison actuel/variante, tableau classé à ligne choisie
- *         (pilotable par une liste de choix), durée hors plage. Graphiques SVG en lecture seule : aucune
- *         valeur inventée, couleurs = jetons de tokens.css. Casse des scénarios partagée
- *         (HPAnalyse.scenario).
+ *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
+ *         (centiles, médiane, maximum, heure critique), cartes des durées et des vitesses,
+ *         profil de charge, jauge, comparaison actuel/variante, tableau classé, durée hors plage.
+ *         Graphiques SVG en lecture seule : aucune valeur inventée, couleurs = jetons de
+ *         tokens.css. Casse des scénarios partagée (HPAnalyse.scenario).
  */
 (function () {
     'use strict';
@@ -292,11 +291,7 @@
         var c = couleurs(), L = 1000, m = 30;
         var co = (reseau || {}).coordinates || {}, noeuds = (reseau || {}).nodes || [], liens = (reseau || {}).links || [];
         var pts = noeuds.filter(function (n) { return co[n.id] && isFinite(co[n.id].x) && isFinite(co[n.id].y); });
-        if (!pts.length) {
-            svg.setAttribute('viewBox', '0 0 ' + L + ' 400');
-            etiquette(svg, L / 2, 200, 'Coordonnées du réseau indisponibles', 'middle');
-            return null;
-        }
+        if (!pts.length) { svg.setAttribute('viewBox', '0 0 ' + L + ' 400'); etiquette(svg, L / 2, 200, 'Coordonnées du réseau indisponibles', 'middle'); return null; }
         var xs = pts.map(function (n) { return +co[n.id].x; }), ys = pts.map(function (n) { return +co[n.id].y; });
         var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
         var etendueX = (maxX - minX) || 1, etendueY = (maxY - minY) || 1;
@@ -357,6 +352,100 @@
             groupes: groupes, total: pts.length, legende: legende,
             cadre: { minX: minX, maxX: maxX, minY: minY, maxY: maxY }
         };
+    }
+    // ---------- Classes de vitesse de pointe et répartition du linéaire ----------
+    /* Mêmes classes et mêmes couleurs que core/figures_vitesses.py (publication). */
+    var CLASSES_VITESSE = [
+        { cle: 'nul', max: 0, libelle: 'Débit nul', couleur: '#9ca3af' },
+        { cle: 'tres_bas', max: 0.1, libelle: 'Moins de 0,1 m/s', couleur: '#1d4ed8' },
+        { cle: 'bas', max: 0.3, libelle: '0,1 à 0,3 m/s', couleur: '#3b82f6' },
+        { cle: 'autocurage', max: null, libelle: '0,3 à 0,5 m/s', couleur: '#93c5fd' },
+        { cle: 'ok', max: null, libelle: '0,5 à 1,5 m/s', couleur: '#0fa3b1' },
+        { cle: 'haut', max: Infinity, libelle: 'Plus de 1,5 m/s', couleur: '#dc3c3d' }
+    ];
+    function classesVitesse(seuils) {
+        var vmin = nombre((seuils || {}).min, NaN), vmax = nombre((seuils || {}).max, NaN);
+        return CLASSES_VITESSE.map(function (cl) {
+            var x = { cle: cl.cle, max: cl.max, libelle: cl.libelle, couleur: cl.couleur };
+            if (cl.cle === 'autocurage') { x.max = vmin; x.libelle = '0,3 à ' + valeurCourte(vmin) + ' m/s'; }
+            if (cl.cle === 'ok') { x.max = vmax; x.libelle = valeurCourte(vmin) + ' à ' + valeurCourte(vmax) + ' m/s'; }
+            if (cl.cle === 'haut') { x.libelle = 'Plus de ' + valeurCourte(vmax) + ' m/s'; }
+            return x;
+        });
+    }
+    function classeVitesse(valeur, classes) {
+        if (!(valeur > 0)) { return classes[0]; }
+        for (var i = 1; i < classes.length; i++) { if (valeur <= classes[i].max) { return classes[i]; } }
+        return classes[classes.length - 1];
+    }
+    /* Barres horizontales du linéaire par classe : km, pourcentage et effectif écrits. */
+    function repartition(svg, lignes, total) {
+        svg.textContent = '';
+        var c = couleurs(), W = 640, g = 150, d = 210, H = 18 + lignes.length * 30;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var m = Math.max.apply(null, lignes.map(function (l) { return l.valeur; }).concat([0])) || 1;
+        lignes.forEach(function (l, i) {
+            var y = 8 + i * 30, larg = l.valeur / m * (W - g - d);
+            etiquette(svg, g - 8, y + 14, l.libelle, 'end');
+            var barre = el('rect', { x: g, y: y + 4, width: Math.max(1, larg), height: 14, rx: 3, fill: l.couleur }, svg);
+            var pct = total > 0 ? l.valeur / total * 100 : 0;
+            etiquette(svg, g + larg + 6, y + 15, fr(l.valeur, l.valeur < 1 ? 2 : 1) + ' km · ' + fr(pct, pct < 1 ? 1 : 0) + ' % · ' + fr(l.n), 'start', c.encre);
+            bulle(barre, l.libelle + ' · ' + fr(l.valeur, 2) + ' km · ' + fr(l.n) + ' conduites');
+        });
+    }
+    /* Carte des conduites colorées par classe de vitesse de pointe. Compatible avec HPPlanOutils
+       (repère du plan, grille, barre d'outils) ; renvoie la légende des classes présentes.
+       elements = [{id, classe, couleur, libelle, pointe, longueur, diametre}] ;
+       options = {selection, choisir, classes}. */
+    function carteVitesses(svg, reseau, elements, options) {
+        Array.prototype.slice.call(svg.childNodes).forEach(function (n) {
+            if (!(n.classList && n.classList.contains('hp-plan-grille'))) { svg.removeChild(n); }
+        });
+        options = options || {};
+        var c = couleurs(), L = 1000, m = 30;
+        var co = (reseau || {}).coordinates || {}, liens = (reseau || {}).links || [];
+        var noeuds = (reseau || {}).nodes || Object.keys(co).map(function (id) { return { id: id, type: ((reseau || {}).types || {})[id] || 'junction' }; });
+        var parId = {};
+        (elements || []).forEach(function (e) { parId[e.id] = e; });
+        var pts = noeuds.filter(function (n) { return co[n.id] && isFinite(co[n.id].x) && isFinite(co[n.id].y); });
+        if (!pts.length) { svg.setAttribute('viewBox', '0 0 ' + L + ' 400'); etiquette(svg, L / 2, 200, 'Coordonnées du réseau indisponibles', 'middle'); return null; }
+        var xs = pts.map(function (n) { return +co[n.id].x; }), ys = pts.map(function (n) { return +co[n.id].y; });
+        var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+        var etendueX = (maxX - minX) || 1, etendueY = (maxY - minY) || 1;
+        var H = Math.max(200, L * etendueY / etendueX);
+        svg.setAttribute('viewBox', (-m) + ' ' + (-m) + ' ' + (L + 2 * m) + ' ' + (H + 2 * m));
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svg.hpRepere = { L: L, H: H };
+        svg.hpCadre = { minX: minX, minY: minY, etendueX: etendueX, etendueY: etendueY, L: L, H: H };
+        var X = function (x) { return (x - minX) / etendueX * L; }, Y = function (y) { return H - (y - minY) / etendueY * H; };
+        liens.forEach(function (l) {
+            var a = co[l.from], b = co[l.to], info = parId[l.id];
+            if (!a || !b || !info) { return; }
+            var actif = options.selection === l.id;
+            var trait = el('line', { 'data-id': l.id, x1: X(a.x), y1: Y(a.y), x2: X(b.x), y2: Y(b.y), stroke: info.couleur, 'stroke-width': actif ? 5 : 2.4, 'stroke-linecap': 'round', 'stroke-opacity': actif ? 1 : 0.85 }, svg);
+            bulle(trait, l.id + ' · pointe ' + fr(info.pointe, 2) + ' m/s'
+                + (info.diametre !== undefined ? ' · DN' + fr(info.diametre, info.diametre % 1 ? 1 : 0) : '')
+                + (info.longueur !== undefined ? ' · ' + fr(info.longueur, 1) + ' m' : ''));
+            var zone = el('line', { x1: X(a.x), y1: Y(a.y), x2: X(b.x), y2: Y(b.y), stroke: 'transparent', 'stroke-width': 9, tabindex: 0, role: 'button', 'aria-label': l.id + ', choisir cette conduite' }, svg);
+            if (options.choisir) {
+                var choisir = function () { options.choisir(l.id); };
+                zone.addEventListener('click', choisir);
+                zone.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choisir(); } });
+            }
+        });
+        pts.forEach(function (n) {
+            var type = ((reseau || {}).types || {})[n.id] || n.type;
+            if (type === 'junction') { el('circle', { cx: X(co[n.id].x), cy: Y(co[n.id].y), r: 2.6, fill: c.faible }, svg); }
+            else { el('rect', { x: X(co[n.id].x) - 5, y: Y(co[n.id].y) - 5, width: 10, height: 10, rx: 2, fill: c.faible, stroke: c.fond }, svg); }
+        });
+        var legende = ((options.classes) || []).map(function (cl) {
+            var n = (elements || []).filter(function (e) { return e.classe === cl.cle; }).length;
+            return n ? { couleur: cl.couleur, libelle: cl.libelle + ' (' + fr(n) + ')', forme: 'trait' } : null;
+        }).filter(function (x) { return !!x; });
+        if (pts.some(function (n) { var type = ((reseau || {}).types || {})[n.id] || n.type; return type !== 'junction'; })) {
+            legende.push({ couleur: c.faible, libelle: 'réservoir, bâche', forme: 'carre' });
+        }
+        return { legende: legende, cadre: { minX: minX, maxX: maxX, minY: minY, maxY: maxY } };
     }
     function profilCharge(svg, segments, goulot) {
         svg.textContent = '';
@@ -500,6 +589,6 @@
 
     window.HPAnalyse = {
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
-        carteDurees: carteDurees, profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
+        carteDurees: carteDurees, carteVitesses: carteVitesses, classesVitesse: classesVitesse, classeVitesse: classeVitesse, repartition: repartition, profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
     };
 }());
