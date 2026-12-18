@@ -25,7 +25,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from core.plot_layout import create_flexible_figure, habiller_figure, sauvegarder_figure
+from core.plot_layout import create_flexible_figure, formater_nombre, habiller_figure, sauvegarder_figure
 from core.epanet_interface import charger_reseau, lancer_simulation
 
 # Seuils de pression par défaut (en mètres)
@@ -142,7 +142,7 @@ def plot_pressure_profiles(
         ax.plot(
             time_hours,
             pressures,
-            label=f"{node_id} (min={node_data['min_pressure']:.1f}m)",
+            label=f"{node_id} (min = {formater_nombre(node_data['min_pressure'])} m)",
             color=colors[idx],
             linewidth=2.0,
             marker='o' if len(time_hours) <= 24 else None,
@@ -151,18 +151,18 @@ def plot_pressure_profiles(
         )
     
     # Lignes horizontales pour les seuils
-    ax.axhline(y=pressure_min, color='#dc2626', linestyle='--', linewidth=1.5, label=f'Min {pressure_min}m', alpha=0.7)
-    ax.axhline(y=pressure_max, color='#ea580c', linestyle='--', linewidth=1.5, label=f'Max {pressure_max}m', alpha=0.7)
-    ax.axhspan(pressure_min, pressure_max, alpha=0.1, color='#22c55e', label='Compliance')
+    ax.axhline(y=pressure_min, color='#dc2626', linestyle='--', linewidth=1.5, label=f'Seuil minimal ({formater_nombre(pressure_min)} m)', alpha=0.7)
+    ax.axhline(y=pressure_max, color='#ea580c', linestyle='--', linewidth=1.5, label=f'Seuil maximal ({formater_nombre(pressure_max)} m)', alpha=0.7)
+    ax.axhspan(pressure_min, pressure_max, alpha=0.1, color='#22c55e', label='Plage conforme')
     
     # Configuration des axes
-    ax.set_xlabel('Time (hours)', fontsize=LABEL_FONTSIZE)
-    ax.set_ylabel('Pressure (m)', fontsize=LABEL_FONTSIZE)
+    ax.set_xlabel('Temps (h)', fontsize=LABEL_FONTSIZE)
+    ax.set_ylabel('Pression (m)', fontsize=LABEL_FONTSIZE)
     ax.grid(True, alpha=0.25, linestyle='-')
     ax.set_xlim(0, max(time_hours))
     ax.set_xticks(range(0, int(max(time_hours)) + 1, 2))
     
-    header_str = title if title else f"Pressure profiles - {network_name}"
+    header_str = title if title else f"Profils de pression - {network_name}"
     
     # Gestion de la Légende
     if ax_leg and show_legend:
@@ -174,9 +174,9 @@ def plot_pressure_profiles(
     if show_stats and profiles:
         stats_text = " | ".join([f"{nid}: {nd['conformity_rate']:.0f}%" for nid, nd in profiles.items()])
         if ax_foot:
-            ax_foot.text(0.01, 0.5, f"Conf: {stats_text}", ha='left', va='center', fontsize=8, color="#4b5563", transform=ax_foot.transAxes)
+            ax_foot.text(0.01, 0.5, f"Conformité : {stats_text}", ha='left', va='center', fontsize=8, color="#4b5563", transform=ax_foot.transAxes)
         else:
-            ax.text(0.02, 0.02, f"Conf: {stats_text}", transform=ax.transAxes, fontsize=8, color="#4b5563", bbox=dict(facecolor='white', alpha=0.7))
+            ax.text(0.02, 0.02, f"Conformité : {stats_text}", transform=ax.transAxes, fontsize=8, color="#4b5563", bbox=dict(facecolor='white', alpha=0.7))
 
     habiller_figure(fig, header_str, signature=export_profile != "MINIMAL")
     
@@ -294,7 +294,7 @@ def generate_pressure_profiles_for_crossing(
         base_name = f"{base_name}_{scenario_name}"
     
     # Generate the chart
-    title = f"Pressure profiles: {source_node} → {', '.join(target_nodes)}"
+    title = f"Profils de pression : {source_node} → {', '.join(target_nodes)}"
     if scenario_name:
         title = f"{title} | {scenario_name}"
     

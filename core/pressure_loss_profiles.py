@@ -30,7 +30,7 @@ matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
 
-from core.plot_layout import create_flexible_figure, habiller_figure, sauvegarder_figure
+from core.plot_layout import create_flexible_figure, formater_nombre, habiller_figure, sauvegarder_figure
 from core.pressure_loss_utils import (
     _build_segment_annotations,
     export_profiles_csv,
@@ -58,6 +58,9 @@ LABEL_FONTSIZE = 11
 TICK_FONTSIZE = 9
 LEGEND_FONTSIZE = 8
 ANNOTATION_FONTSIZE = 7.5
+
+# En dessous de cette variation (m), l'axe de pression n'apporterait aucune information.
+TOLERANCE_AXE_PRESSION_M = 0.1
 
 # Couleurs pour les profils (palette technique professionnelle)
 PROFILE_COLORS = [
@@ -133,10 +136,19 @@ def plot_pressure_loss_profiles(
     fig = axes_dict["fig"]
     ax_pdc = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
+    # Dégager le titre de l'axe des distances : la légende occupe la rangée du dessous
+    ax_pdc.get_subplotspec().get_gridspec().update(hspace=0.38)
 
-    # Axe secondaire pour la pression
+    # Axe secondaire pour la pression, seulement si la pression varie vraiment
+    pressions_toutes = [
+        float(r["pression_m"])
+        for profil in profiles_to_plot
+        for r in profil["rows"]
+        if r.get("pression_m") is not None
+    ]
+    variation_pression = (max(pressions_toutes) - min(pressions_toutes)) if pressions_toutes else 0.0
     ax_pressure = None
-    if show_pressure:
+    if show_pressure and variation_pression >= TOLERANCE_AXE_PRESSION_M:
         ax_pressure = ax_pdc.twinx()
 
     scenario_name = profiles_data.get("scenario", "")
@@ -157,7 +169,7 @@ def plot_pressure_loss_profiles(
         color = PROFILE_COLORS[idx % len(PROFILE_COLORS)]
 
         # Courbe de chute de pression cumulée (PDC)
-        label_pdc = f"{source_id} → {cible} (ΔH={max_chute:.1f}m, {taux:.1f}m/km)"
+        label_pdc = f"{source_id} → {cible} (ΔH = {formater_nombre(max_chute)} m, {formater_nombre(taux)} m/km)"
         ax_pdc.plot(
             distances, chutes,
             color=color,
@@ -218,7 +230,7 @@ def plot_pressure_loss_profiles(
 
                 y_off = y_offsets[sidx % len(y_offsets)]
                 ax_pdc.annotate(
-                    f"ΔPDC={abs(delta_pdc):.1f}m",
+                    f"ΔPDC = {formater_nombre(abs(delta_pdc))} m",
                     xy=(dist_mid, y_pos),
                     xytext=(8, y_off),
                     textcoords="offset points",
@@ -248,8 +260,8 @@ def plot_pressure_loss_profiles(
         )
 
     # Configuration de l'axe principal (PDC)
-    ax_pdc.set_xlabel('Distance from source (km)', fontsize=LABEL_FONTSIZE)
-    ax_pdc.set_ylabel('Cumulative pressure drop - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
+    ax_pdc.set_xlabel('Distance depuis la source (km)', fontsize=LABEL_FONTSIZE)
+    ax_pdc.set_ylabel('Chute de pression cumulée - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
     ax_pdc.tick_params(axis='both', labelsize=TICK_FONTSIZE)
     ax_pdc.tick_params(axis='y', labelcolor='#1e40af')
     ax_pdc.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
@@ -258,14 +270,14 @@ def plot_pressure_loss_profiles(
 
     # Configuration de l'axe secondaire (Pression)
     if ax_pressure is not None:
-        ax_pressure.set_ylabel('Node pressure (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
+        ax_pressure.set_ylabel('Pression au nœud (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
         ax_pressure.tick_params(axis='y', labelcolor='#6b7280', labelsize=TICK_FONTSIZE)
 
     # Titre
     if title:
         fig_title = title
     else:
-        fig_title = f"Pressure loss profiles - {source_id}"
+        fig_title = f"Profils de perte de charge - {source_id}"
         if scenario_name and scenario_name != "unknown":
             fig_title += f" | {scenario_name}"
 
@@ -375,7 +387,7 @@ def plot_all_sources_comparison(
                 markerfacecolor=color,
                 markeredgecolor='white',
                 markeredgewidth=0.8,
-                label=f"→ {cible} (ΔH={max_chute:.1f}m, {taux:.1f}m/km)",
+                label=f"→ {cible} (ΔH = {formater_nombre(max_chute)} m, {formater_nombre(taux)} m/km)",
                 zorder=5,
             )
             ax.fill_between(distances, chutes, alpha=0.05, color=color)
@@ -390,8 +402,8 @@ def plot_all_sources_comparison(
 
         # Configuration du sous-graphe
         ax.set_xlabel('Distance (km)', fontsize=LABEL_FONTSIZE - 1)
-        ax.set_ylabel('Cumulative PDC (m)', fontsize=LABEL_FONTSIZE - 1)
-        ax.set_title(f'Source: {source_id}', fontsize=SUBTITLE_FONTSIZE, fontweight='bold')
+        ax.set_ylabel('PDC cumulée (m)', fontsize=LABEL_FONTSIZE - 1)
+        ax.set_title(f'Source : {source_id}', fontsize=SUBTITLE_FONTSIZE, fontweight='bold')
         ax.grid(True, alpha=0.3)
         ax.tick_params(labelsize=TICK_FONTSIZE)
         ax.legend(fontsize=LEGEND_FONTSIZE - 1, loc='upper left', framealpha=0.9)
@@ -402,9 +414,9 @@ def plot_all_sources_comparison(
         col = sidx % ncols
         axes[row][col].set_visible(False)
 
-    fig_title = title or "Profils de Pertes de Charge - Toutes les Sources"
+    fig_title = title or "Profils de perte de charge - toutes les sources"
     if not title and scenario_name and scenario_name != "unknown":
-        fig_title += f" | Scénario: {scenario_name}"
+        fig_title += f" | Scénario : {scenario_name}"
     fig.tight_layout()
     habiller_figure(fig, fig_title, signature=show_branding)
 
