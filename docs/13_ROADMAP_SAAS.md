@@ -672,6 +672,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
 - [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
       quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
+- [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
+      dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
+      ADR et nouveau Golden Master à décider par le propriétaire.
 
 ---
 
