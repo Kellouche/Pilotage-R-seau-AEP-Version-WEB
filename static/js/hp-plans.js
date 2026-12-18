@@ -13,6 +13,7 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
+    var NOTE_PRESSION_NEGATIVE = 'Valeur calculée non physique (calcul en demande imposée) : cette source seule ne peut pas servir la demande';
 
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '—'; }
@@ -105,5 +106,5 @@
         return window.HPPlanOutils.unite(reseau.coordinates || {}, reseau.links || [], segments || []);
     }
 
-    window.HPPlans = { fr: fr, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
+    window.HPPlans = { fr: fr, NOTE_PRESSION_NEGATIVE: NOTE_PRESSION_NEGATIVE, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
 }());

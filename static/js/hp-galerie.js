@@ -240,9 +240,10 @@
                         segments.push(sg);
                     });
                     var pression = stats[cible] ? Number(stats[cible].min) : NaN;
+                    var negative = isFinite(pression) && pression < 0;
                     series.push({
                         id: cible, noeuds: noeuds, valeur: pression,
-                        etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
+                        etiquette: cible + (negative ? ' · pression négative' : ' · ' + PL.fr(pression, 1) + ' m'),
                         libelle: 'Vers ' + cible + ' · pression min ' + PL.fr(pression, 1) + ' m',
                         couleur: couleurEtat(pression)
                     });
@@ -256,9 +257,10 @@
                 });
                 Object.keys(groupes).forEach(function (cible) {
                     var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
+                    var negative = isFinite(pression) && pression < 0;
                     series.push({
                         id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
-                        etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
+                        etiquette: cible + (negative ? ' · pression négative' : ' · ' + PL.fr(pression, 1) + ' m'),
                         libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m',
                         couleur: couleurEtat(pression)
                     });
@@ -280,7 +282,7 @@
                 { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
             ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
             if (series.some(function (serie) { return isFinite(serie.valeur) && serie.valeur < 0; })) {
-                items.push({ libelle: 'Pression négative : cette source seule ne peut pas servir la demande', note: true });
+                items.push({ libelle: PL.NOTE_PRESSION_NEGATIVE, note: true });
             }
         }
 

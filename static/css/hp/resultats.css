@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-18
  * Objet : Vue résultats (simulation_v2/_resultats.html), identité « Poste de pilotage » :
  *         barre latérale encre (sommaire et tableau de bord), quatre groupes (décision,
  *         diagnostic, leviers, fiabilité), grammaire constat → preuve → détail → implications,
@@ -315,7 +315,7 @@
     .hp-res-nav__entree.is-actif::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 2px; }
     .hp-res-corps { padding: var(--hp-space-5) var(--hp-space-4) var(--hp-space-12); }
     .hp-res-mobile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hp-space-2) var(--hp-space-4); margin: 0 0 var(--hp-space-4); }
-    .hp-res-mobile__meta { margin: 0; font-size: var(--hp-fs-xs); text-transform: uppercase; letter-spacing: var(--hp-tracking-caps); color: var(--hp-text-tertiary); }
+    .hp-res-mobile__meta { margin: 0; font-size: var(--hp-fs-xs); color: var(--hp-text-tertiary); }
     .hp-res-mobile__actions { display: flex; gap: var(--hp-space-2); }
     .hp-res-groupe, .hp-res-bloc, .hp-res-verdict, .hp-res-theme, .hp-res-priorite, .hp-res-action { scroll-margin-top: calc(var(--hp-topbar-height) + 64px); }
 }

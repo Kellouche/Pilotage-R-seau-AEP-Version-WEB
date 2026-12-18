@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-18
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -448,7 +448,7 @@
             ['Vitesse admissible', fr(d.s.vmin, 1) + ' à ' + fr(d.s.vmax, 1) + ' m/s'],
             ['Récurrence P / E / V', recurrence],
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(d.heures.length) + ' instants' : null],
-            ['Scénario', p.scenario_name ? esc(p.scenario_name) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
+            ['Scénario', p.scenario_name ? esc(A.scenario(p.scenario_name)) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
             ['Profil de demande', p.profile ? esc(String(p.profile).toLowerCase()) : null],
             ['Alimentation', pc.mode ? esc(pc.mode) : null]
         ].filter(function (x) { return x[1]; });
@@ -472,7 +472,7 @@
         var info = d.r.project_info || {}, ts = String(info.timestamp || '');
         var morceaux = [];
         if (ts.length >= 16) { morceaux.push(ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16)); }
-        if (d.p.scenario_name || info.scenario) { morceaux.push(d.p.scenario_name || info.scenario); }
+        if (d.p.scenario_name || info.scenario) { morceaux.push(A.scenario(d.p.scenario_name || info.scenario)); }
         if (d.totalH) { morceaux.push(fr(d.totalH) + ' h'); }
         var indicatif = (d.di.confidence || {}).status_data === 'indicatif_uniquement';
         $('resMeta').textContent = morceaux.join(' · ');

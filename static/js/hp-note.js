@@ -98,7 +98,7 @@
 
         // ---------- En-tête ----------
         var info = R.project_info || {}, date = dateFr(info.timestamp);
-        var scen = { POINTE: 'Pointe', NORMAL: 'Normal', CREUSE: 'Heures creuses', FUTUR: 'Futur' }[String(p.scenario_name || info.scenario || '').toUpperCase()] || (p.scenario_name || '—');
+        var scen = A.scenario(p.scenario_name || info.scenario) || '—';
         var niveau = { low: 'faible', medium: 'moyenne', high: 'élevée' }[conf.level] || '';
         $('noteSurtitre').textContent = 'Note de résultats' + (date ? ' · calcul du ' + date : '');
         $('noteTitre').innerHTML = 'Résultats de simulation <span>— ' + esc(info.name || projet) + '</span>';
@@ -197,7 +197,7 @@
                 { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
             ];
             if (pire && pire.min < 0) {
-                entreesLegende.push({ libelle: 'Pression négative : cette source seule ne peut pas servir la demande', note: true });
+                entreesLegende.push({ libelle: window.HPPlans.NOTE_PRESSION_NEGATIVE || 'Valeur calculée non physique (calcul en demande imposée) : cette source seule ne peut pas servir la demande', note: true });
             }
             window.HPPlans.legende(scenePlan, entreesLegende);
         }

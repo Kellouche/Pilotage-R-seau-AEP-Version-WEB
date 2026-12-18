@@ -8,7 +8,8 @@
  *         pointillés, minimum et maximum marqués), profil de charge d'un chemin, barres de perte de
  *         charge, enveloppe horaire du réseau (minimum, médiane, maximum, heure critique), jauge de confiance, comparaison actuel/variante, tableau classé à ligne choisie
  *         (pilotable par une liste de choix), durée hors plage. Graphiques SVG en lecture seule : aucune
- *         valeur inventée, couleurs = jetons de tokens.css.
+ *         valeur inventée, couleurs = jetons de tokens.css. Casse des scénarios partagée
+ *         (HPAnalyse.scenario).
  */
 (function () {
     'use strict';
@@ -323,9 +324,28 @@
         var pct = total > 0 ? Math.min(100, duree / total * 100) : 0;
         return '<div class="hp-res-duree"><div class="hp-res-duree__jauge" data-etat="' + (etat || 'crit') + '"><div style="width:' + pct.toFixed(1) + '%"></div></div>' + fr(duree) + ' h</div>';
     }
+    // Nom de scénario en casse de phrase, identique aux figures du calcul.
+    function formaterScenario(valeur) {
+        var texte = String(valeur === null || valeur === undefined ? '' : valeur).trim();
+        if (!texte) { return ''; }
+        var connus = {
+            normal: 'normal', jour: 'jour', nuit: 'nuit', pointe: 'pointe',
+            creuse: 'heures creuses', futur: 'futur', ete: 'été', hiver: 'hiver',
+            incendie: 'incendie', panne_pompe: 'panne pompe', futur_10ans: 'futur 10 ans',
+            secheresse: 'sécheresse', base: 'base', ensemble: 'ensemble'
+        };
+        var cle = texte.toLowerCase();
+        if (connus[cle]) { return connus[cle]; }
+        if (/^source_only:/i.test(texte)) {
+            var source = texte.split(':')[1];
+            return source ? 'source ' + source.trim() + ' seule' : 'source seule';
+        }
+        if (texte === texte.toUpperCase()) { return texte.toLowerCase().replace(/_/g, ' '); }
+        return texte;
+    }
 
     window.HPAnalyse = {
-        fr: fr, nombre: nombre, texte: texte, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
+        fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
     };
 }());
