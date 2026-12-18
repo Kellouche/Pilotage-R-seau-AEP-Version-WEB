@@ -9,6 +9,7 @@
           écran (export haute définition par style, données CSV). Remplie par js/hp-galerie.js à
           partir de /galerie/<projet>/figures ; styles : css/hp/galerie.css.
 #}
+{% from "partials/_plan_scene.html" import plan_scene %}
 {% extends "layouts/app.html" %}
 {% set hp_menu = 'poste' %}
 
@@ -56,6 +57,8 @@
     </details>
 </div>
 
+<template id="galPlanModele">{{ plan_scene('', '', false, hud=false) }}</template>
+
 <dialog class="gal-vis" id="galVis" aria-labelledby="galVisTitre">
     <header class="gal-vis__tete">
         <div class="gal-vis__titre"><strong id="galVisTitre"></strong><span id="galVisSous"></span></div>
@@ -89,5 +92,8 @@
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie.js') }}"></script>
 {% endblock %}

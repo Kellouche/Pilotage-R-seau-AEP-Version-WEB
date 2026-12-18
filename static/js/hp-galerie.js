@@ -18,6 +18,8 @@
     var taille = function (o) { return !o ? '' : (o >= 1048576 ? fr(o / 1048576, 1) + ' Mo' : fr(Math.max(1, o / 1024)) + ' ko'); };
     var nomFichier = function (c) { return String(c || '').split('/').pop(); };
     var figures = [], themes = [], filtre = 'toutes', recherche = '', visibles = [];
+    var C = window.HPCarte, O = window.HPPlanOutils, PL = window.HPPlans;
+    var plansDonnees = null;
 
     fetch('/galerie/' + P + '/figures', { headers: { Accept: 'application/json' } })
         .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
@@ -51,6 +53,7 @@
             $('galRecherche').addEventListener('input', function () { recherche = this.value.trim(); dessiner(); });
         }
         dessiner();
+        chargerPlans();
 
         if (docs.length) {
             $('galDocsBloc').hidden = false;
@@ -89,11 +92,189 @@
             return '<section class="gal-groupe" aria-label="' + esc(t.libelle) + '"><div class="gal-groupe__tete"><h2>' + esc(t.libelle) + '</h2><span>' + fr(liste.length) + ' ' + (liste.length > 1 ? 'figures' : 'figure') + '</span></div><div class="gal-grille">'
                 + liste.map(function (f) {
                     var k = visibles.push(f) - 1, titre = f.titre + (f.sous ? ', ' + f.sous : '');
-                    return '<article class="gal-carte"><button type="button" class="gal-carte__ouvrir" data-ouvrir="' + k + '" aria-label="Agrandir : ' + esc(titre) + '"><img src="' + esc(f.vignette) + '" alt="" loading="lazy"></button>'
+                    var media = typePlan(f)
+                        ? '<div class="gal-carte__plan" data-plan="' + k + '"></div>'
+                        : '<button type="button" class="gal-carte__ouvrir" data-ouvrir="' + k + '" aria-label="Agrandir : ' + esc(titre) + '"><img src="' + esc(f.vignette) + '" alt="" loading="lazy"></button>';
+                    return '<article class="gal-carte' + (typePlan(f) ? ' gal-carte--plan' : '') + '">' + media
                         + '<div class="gal-carte__corps"><div class="gal-carte__texte"><p class="gal-carte__titre">' + esc(f.titre) + '</p><p class="gal-carte__sous">' + esc(f.sous) + (f.sous && f.taille ? ' · ' : '') + taille(f.taille) + '</p></div>'
                         + '<a class="gal-carte__dl" href="' + esc(f.url) + '" download title="Télécharger en haute définition" aria-label="Télécharger ' + esc(titre) + '"><i class="fas fa-download" aria-hidden="true"></i></a></div></article>';
                 }).join('') + '</div></section>';
         }).join('') || (figures.length ? '<p class="gal-vide">Aucune figure ne correspond à la recherche.</p>' : '');
+        observerPlans();
+    }
+
+    // ---------- Cartes en plan interactif ----------
+    var observateur = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+            if (e.isIntersecting && dessinerPlan(e.target)) { observateur.unobserve(e.target); }
+        });
+    }, { rootMargin: '200px' }) : null;
+
+    function typePlan(f) {
+        var nom = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '');
+        if (/^non_conformites/.test(nom)) { return 'non_conformites'; }
+        if (/^recommandations/.test(nom)) { return 'recommandations'; }
+        if (/^branches_critiques/.test(nom)) { return /_source_/.test(nom) ? 'branches_source' : 'branches'; }
+        if (/^carte_profils_chute_pression_/.test(nom)) { return 'profils'; }
+        return null;
+    }
+
+    function sourceDe(f) {
+        var nom = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '');
+        var m = nom.match(/_source_(\w+)$/) || nom.match(/^carte_profils_chute_pression_(\w+)/);
+        return m ? m[1] : null;
+    }
+
+    function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
+
+    function chargerPlans() {
+        if (!C || !O || !PL) { return; }
+        var lire = function (url) {
+            return fetch(url, { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; });
+        };
+        Promise.all([
+            lire('/network_data/' + P),
+            lire('/get_project_results/' + P),
+            lire('/galerie/' + P + '/plans')
+        ]).then(function (r) {
+            plansDonnees = { reseau: r[0], resultats: r[1], plans: r[2] };
+            // Les cartes déjà rendues sans données sont reconstruites, puis observées.
+            dessiner();
+        });
+    }
+
+    function observerPlans() {
+        document.querySelectorAll('[data-plan]').forEach(function (zone) {
+            if (zone.dataset.dessine) { return; }
+            if (observateur) { observateur.observe(zone); } else { dessinerPlan(zone); }
+        });
+    }
+
+    function cheminsCritiques() {
+        var r = (plansDonnees || {}).resultats || {};
+        return ((r.desktop_result || {}).critical_paths_analysis || (r.simulation || {}).critical_paths_analysis || {});
+    }
+
+    function seuilsProjet() {
+        var p = ((plansDonnees || {}).resultats || {}).params_used || {};
+        return { min: Number(p.seuil), max: Number(p.seuil_max) };
+    }
+
+    function couleurEtat(pression) {
+        var s = seuilsProjet();
+        if (!isFinite(pression)) { return jeton('--hp-carte-noeud'); }
+        if (isFinite(s.min) && pression < s.min) { return jeton('--hp-carte-crit'); }
+        if (isFinite(s.max) && pression > s.max) { return jeton('--hp-carte-warn'); }
+        return jeton('--hp-carte-ok');
+    }
+
+    function uniteProjet() {
+        var segments = [];
+        var chemins = cheminsCritiques();
+        Object.keys(chemins).forEach(function (k) {
+            (chemins[k].segments || []).forEach(function (sg) { segments.push(sg); });
+        });
+        return PL.unite(plansDonnees.reseau, segments);
+    }
+
+    function dessinerPlan(zone) {
+        var f = visibles[+zone.dataset.plan];
+        if (!f || !plansDonnees || !plansDonnees.reseau || !C) { return false; }
+        var scene = PL.scene('galPlanModele');
+        if (!scene) { return false; }
+        zone.dataset.dessine = '1';
+        zone.appendChild(scene);
+        var svg = scene.querySelector('[data-role="plan"]');
+        var modele = C.preparer(plansDonnees.reseau, plansDonnees.resultats || {});
+        var type = typePlan(f), source = sourceDe(f), items = [], segments = [];
+        var cadre = PL.cadre(plansDonnees.reseau), unite = uniteProjet();
+
+        if (type === 'non_conformites') {
+            C.dessiner(svg, modele, { mode: 'pression', rayon: 3, epaisseur: 1.4 });
+            items = [
+                { libelle: 'Conforme', couleur: jeton('--hp-carte-ok') },
+                { libelle: 'Sous le seuil', couleur: jeton('--hp-carte-crit') },
+                { libelle: 'Au-delà du seuil', couleur: jeton('--hp-carte-warn') },
+                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
+            ];
+        } else if (type === 'recommandations') {
+            var futur = (plansDonnees.plans || {}).reseau_futur;
+            if (!futur) {
+                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : réseau futur indisponible.");
+                scene.remove();
+                return true;
+            }
+            var modeleFutur = {
+                noeuds: (futur.nodes || []).map(function (n) {
+                    var c = (futur.coordinates || {})[n.id] || n;
+                    return { id: String(n.id), x: Number(c.x) || 0, y: Number(c.y) || 0, t: n.type, p: null };
+                }),
+                liens: (futur.links || []).map(function (l) { return { id: String(l.id), a: String(l.from), b: String(l.to), t: l.type, v: null }; }),
+                seuils: modele.seuils, avecResultats: false
+            };
+            C.dessiner(svg, modeleFutur, { mode: 'neutre', rayon: 3, epaisseur: 1.4 });
+            cadre = PL.cadre({ nodes: futur.nodes, coordinates: futur.coordinates });
+            items = [
+                { libelle: 'Réseau futur proposé', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
+                { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
+                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
+            ];
+            if (futur.variante && futur.variante.label) { items.push({ libelle: futur.variante.label, couleur: jeton('--hp-carte-ok'), forme: 'trait' }); }
+        } else {
+            C.dessiner(svg, modele, { mode: 'neutre', rayon: 2.4, epaisseur: 1.2 });
+            var series = [];
+            if (type === 'branches') {
+                var stats = ((plansDonnees.resultats || {}).simulation || {}).node_pressure_stats || {};
+                Object.keys(cheminsCritiques()).forEach(function (cible) {
+                    var noeuds = [];
+                    (cheminsCritiques()[cible].segments || []).forEach(function (sg, i) {
+                        if (!i) { noeuds.push(sg.node_from); }
+                        noeuds.push(sg.node_to);
+                        segments.push(sg);
+                    });
+                    var pression = stats[cible] ? Number(stats[cible].min) : NaN;
+                    series.push({
+                        id: cible, noeuds: noeuds,
+                        etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
+                        libelle: 'Vers ' + cible + ' · pression min ' + PL.fr(pression, 1) + ' m',
+                        couleur: couleurEtat(pression)
+                    });
+                });
+            } else {
+                var groupes = {};
+                ((plansDonnees.plans || {}).profils_chute_pression || []).forEach(function (pr) {
+                    if (source && pr.source !== source) { return; }
+                    if (!/^source_only:/.test(pr.scenario) && type === 'branches_source') { return; }
+                    (groupes[pr.cible] = groupes[pr.cible] || []).push.apply(groupes[pr.cible], pr.points);
+                });
+                Object.keys(groupes).forEach(function (cible) {
+                    var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
+                    series.push({
+                        id: cible, noeuds: points.map(function (pt) { return pt.noeud; }),
+                        etiquette: cible + ' · ' + PL.fr(pression, 1) + ' m',
+                        libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m',
+                        couleur: couleurEtat(pression)
+                    });
+                    points.forEach(function (pt, i) {
+                        if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
+                    });
+                });
+            }
+            var legendes = C.superposer(svg, modele, series);
+            unite = PL.unite(plansDonnees.reseau, segments);
+            items = [
+                { libelle: 'Conduite', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
+                { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
+                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
+            ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
+        }
+
+        PL.legende(scene, items);
+        O.equiper(scene, svg, cadre, unite);
+        PL.brancherLegende(scene, svg);
+        return true;
     }
 
     // ---------- Visionneuse ----------

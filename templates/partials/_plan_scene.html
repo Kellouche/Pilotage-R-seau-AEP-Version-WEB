@@ -7,10 +7,10 @@
           résultats, la galerie et la note. Styles communs : css/hp/plan.css ; outils :
           js/hp-plan-outils.js ; dessin : js/hp-carte.js.
 #}
-{% macro plan_scene(titre, sous_titre, exporter=true, classe='', attributs='', aria_legende='Légende du plan') -%}
+{% macro plan_scene(titre, sous_titre, exporter=true, classe='', attributs='', aria_legende='Légende du plan', hud=true) -%}
 <div class="hp-res-scene{{ ' ' + classe if classe }}" {{ attributs|safe }}>
-    <div class="hp-res-scene__hud"><strong>{{ titre }}</strong><span>{{ sous_titre }}</span>
-        {% if exporter %}<button type="button" class="hp-res-scene__outil" data-role="exporter" title="Exporter le plan (SVG)" aria-label="Exporter le plan au format SVG"><i class="fas fa-download" aria-hidden="true"></i></button>{% endif %}</div>
+    {% if hud %}<div class="hp-res-scene__hud"><strong>{{ titre }}</strong><span>{{ sous_titre }}</span>
+        {% if exporter %}<button type="button" class="hp-res-scene__outil" data-role="exporter" title="Exporter le plan (SVG)" aria-label="Exporter le plan au format SVG"><i class="fas fa-download" aria-hidden="true"></i></button>{% endif %}</div>{% endif %}
     <svg data-role="plan" role="img" aria-label="{{ titre }} — {{ sous_titre }}"></svg>
     <div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
         <div class="hp-plan-barre__zoom">

@@ -166,10 +166,39 @@
         };
         var legende = function (f, texte) { f.querySelector('figcaption').insertAdjacentHTML('beforeend', texte); };
         var modele = C.preparer(RESEAU, R);
-        var f1 = figure('note-figure--large', '<svg class="note-figure__ecran" role="img" aria-label="Plan des pressions"></svg><svg class="note-figure__papier" aria-hidden="true"></svg>', true);
-        C.dessiner(f1.querySelector('.note-figure__ecran'), modele, { mode: 'pression', rayon: 3.5, epaisseur: 2 });
-        C.dessiner(f1.querySelector('.note-figure__papier'), modele, { mode: 'pression', rayon: 3.5, epaisseur: 2, palette: '--hp-carte-papier-' });
-        legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.');
+        var f1 = figure('note-figure--large', '', true);
+        var cadreFigure = f1.querySelector('.note-figure__cadre');
+        var scenePlan = window.HPPlans ? window.HPPlans.scene('notePlanModele') : null;
+        var svgEcran, svgPapier;
+        if (scenePlan) {
+            cadreFigure.appendChild(scenePlan);
+            svgEcran = scenePlan.querySelector('[data-role="plan"]');
+        } else {
+            svgEcran = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svgEcran.setAttribute('class', 'note-figure__ecran');
+            cadreFigure.appendChild(svgEcran);
+        }
+        svgPapier = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svgPapier.setAttribute('class', 'note-figure__papier');
+        svgPapier.setAttribute('aria-hidden', 'true');
+        cadreFigure.appendChild(svgPapier);
+        C.dessiner(svgEcran, modele, { mode: 'pression', rayon: 3.5, epaisseur: 2 });
+        C.dessiner(svgPapier, modele, { mode: 'pression', rayon: 3.5, epaisseur: 2, palette: '--hp-carte-papier-' });
+        var segmentsPlan = [];
+        Object.keys(chemins).forEach(function (k) { (chemins[k].segments || []).forEach(function (sg) { segmentsPlan.push(sg); }); });
+        var unitePlan = window.HPPlans ? window.HPPlans.unite(RESEAU, segmentsPlan) : '';
+        if (scenePlan && window.HPPlanOutils) {
+            window.HPPlanOutils.equiper(scenePlan, svgEcran, window.HPPlans.cadre(RESEAU), unitePlan);
+            window.HPPlanOutils.orner(svgPapier, unitePlan);
+            window.HPPlans.legende(scenePlan, [
+                { libelle: 'Conforme', couleur: window.HPPlans.jeton('--hp-carte-ok') },
+                { libelle: 'Sous le seuil', couleur: window.HPPlans.jeton('--hp-carte-crit') },
+                { libelle: 'Au-delà du seuil', couleur: window.HPPlans.jeton('--hp-carte-warn') },
+                { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
+            ]);
+        }
+        legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'
+            + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
         var f2 = figure('note-figure--large', '<svg role="img" aria-label="Enveloppe horaire des pressions du réseau"></svg>');
         var env = A.enveloppe(f2.querySelector('svg'), noeuds.map(function (x) { return tp[x.id]; }), heures, s.min, s.max, 'm');
         legende(f2, env ? 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.' : 'Séries horaires indisponibles.');

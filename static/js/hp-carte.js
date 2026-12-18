@@ -122,6 +122,7 @@
         svg.setAttribute('viewBox', (-m) + ' ' + (-m) + ' ' + (L + 2 * m) + ' ' + (H + 2 * m));
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         svg.hpRepere = { L: L, H: H };   // étendue du réseau dans le repère du plan (hp-plan-outils.js)
+        svg.hpCadre = { minX: minX, minY: minY, etendueX: etendueX, etendueY: etendueY, L: L, H: H };
         var px = function (x) { return (x - minX) / etendueX * L; };
         var py = function (y) { return H - (y - minY) / etendueY * H; };
 
@@ -213,6 +214,63 @@
         return true;
     }
 
+
+    /* Superpose des chemins colorés (branches critiques, profils) au plan déjà dessiné.
+       series = [{ id, noeuds: [id...], libelle, etiquette, couleur }]. Les étiquettes des
+       terminaux restent dans le cadre et ne se chevauchent pas. Retourne les entrées de légende. */
+    function superposer(svg, modele, series, options) {
+        options = options || {};
+        var cadre = svg.hpCadre;
+        if (!cadre) { return []; }
+        var pos = {};
+        modele.noeuds.forEach(function (n) { pos[n.id] = n; });
+        var px = function (x) { return (x - cadre.minX) / cadre.etendueX * cadre.L; };
+        var py = function (y) { return cadre.H - (y - cadre.minY) / cadre.etendueY * cadre.H; };
+        var couche = el('g', { class: 'hp-carte-chemins' }, svg);
+        var places = [], legendes = [];
+        var couleurs = ['#ff6b5e', '#ffb547', '#35c3cf', '#c084fc', '#8fa7be', '#f472b6', '#a3e635', '#fb923c'];
+
+        (series || []).forEach(function (serie, i) {
+            var points = (serie.noeuds || []).filter(function (id) { return pos[id]; });
+            if (points.length < 2) { return; }
+            var couleur = serie.couleur || couleurs[i % couleurs.length];
+            var trace = el('polyline', {
+                points: points.map(function (id) { return px(pos[id].x).toFixed(1) + ',' + py(pos[id].y).toFixed(1); }).join(' '),
+                fill: 'none', stroke: couleur, 'stroke-width': options.epaisseur || 3.4,
+                'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-id': serie.id
+            }, couche);
+            var infobulleSerie = el('title', {}, trace);
+            infobulleSerie.textContent = serie.libelle || serie.id;
+
+            var terminal = points[points.length - 1];
+            var texte = serie.etiquette || serie.id;
+            var largeur = texte.length * 6.2, hauteur = 13;
+            var tx = px(pos[terminal].x), ty = py(pos[terminal].y);
+            var candidats = [[8, -8], [8, 10], [-largeur - 8, -8], [-largeur - 8, 10], [8, -22], [8, 24], [-largeur - 8, -22], [-largeur - 8, 24], [8, 0], [-largeur - 8, 0]];
+            var place = null;
+            for (var k = 0; k < candidats.length; k++) {
+                var x = Math.min(Math.max(2, tx + candidats[k][0]), cadre.L - largeur - 2);
+                var y = Math.min(Math.max(12, ty + candidats[k][1]), cadre.H - 4);
+                var rect = { x: x, y: y, w: largeur, h: hauteur };
+                var libre = !places.some(function (r) {
+                    return !(rect.x + rect.w < r.x || rect.x > r.x + r.w || rect.y + rect.h < r.y || rect.y > r.y + r.h);
+                });
+                if (libre) { place = rect; break; }
+            }
+            if (!place) { place = { x: Math.min(Math.max(2, tx + 8), cadre.L - largeur - 2), y: Math.min(Math.max(12, ty - 8), cadre.H - 4), w: largeur, h: hauteur }; }
+            places.push(place);
+            var etiquette = el('text', {
+                x: place.x, y: place.y + 10, 'font-size': 11, 'font-weight': 600,
+                fill: options.couleurTexte || '#e5e7eb', stroke: options.couleurHalo || '#0b1220',
+                'stroke-width': 3, 'paint-order': 'stroke'
+            }, couche);
+            etiquette.textContent = texte;
+
+            legendes.push({ id: serie.id, couleur: couleur, libelle: serie.libelle || serie.id });
+        });
+        return legendes;
+    }
+
     /* Surligne des conduites du plan : etats = { id: 'crit' | 'warn' }, actifs = { id: true } (les
        autres conduites surlignées sont estompées) ; appel sans état : retour au dessin neutre. */
     function surligner(svg, etats, actifs) {
@@ -260,5 +318,5 @@
         return true;
     }
 
-    window.HPCarte = { preparer: preparer, dessiner: dessiner, courbe: courbe, surligner: surligner, cibler: cibler, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
+    window.HPCarte = { preparer: preparer, dessiner: dessiner, superposer: superposer, courbe: courbe, surligner: surligner, cibler: cibler, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
 }());

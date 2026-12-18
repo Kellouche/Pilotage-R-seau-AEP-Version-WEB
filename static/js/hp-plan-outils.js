@@ -190,5 +190,36 @@
         return { rafraichir: function () { symboles(base[2] / vue[2]); } };
     }
 
-    window.HPPlanOutils = { equiper: equiper, unite: unite, pasRond: pasRond };
+    /* Échelle graphique et flèche du nord sur un plan exporté (version papier de la note).
+       Dessinées seulement si l'unité est métrique ; sinon une note de pied le dit. */
+    function orner(svg, unite) {
+        var R = svg.hpRepere, C = svg.hpCadre;
+        if (!R || !C) { return false; }
+        var base = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+        var x0 = base[0], y0 = base[1], w = base[2], h = base[3];
+        var trait = '#1f2937', fond = '#ffffff';
+        if (unite !== 'm') {
+            el('text', { x: x0 + w / 2, y: y0 + h - 6, 'text-anchor': 'middle', 'font-size': 11, fill: trait }, svg)
+                .textContent = 'Coordonnées sans unité vérifiée : échelle et orientation non garanties';
+            return false;
+        }
+        var parPlan = C.etendueX / C.L;
+        var pas = pasRond(parPlan * 160);
+        var longueur = pas / parPlan;
+        var x = x0 + w * 0.06, y = y0 + h * 0.93;
+        el('rect', { x: x - 6, y: y - 18, width: longueur + 12, height: 28, fill: fond, 'fill-opacity': 0.85 }, svg);
+        el('line', { x1: x, x2: x + longueur, y1: y, y2: y, stroke: trait, 'stroke-width': 2.5 }, svg);
+        [x, x + longueur].forEach(function (t) {
+            el('line', { x1: t, x2: t, y1: y - 5, y2: y + 5, stroke: trait, 'stroke-width': 2 }, svg);
+        });
+        el('text', { x: x + longueur / 2, y: y - 6, 'text-anchor': 'middle', 'font-size': 12, fill: trait }, svg)
+            .textContent = fr(pas, decimales(pas)) + ' m';
+        var nx = x0 + w * 0.95, ny = y0 + h * 0.08;
+        el('line', { x1: nx, x2: nx, y1: ny + 42, y2: ny + 6, stroke: trait, 'stroke-width': 2.5 }, svg);
+        el('polygon', { points: (nx - 6) + ',' + (ny + 14) + ' ' + nx + ',' + ny + ' ' + (nx + 6) + ',' + (ny + 14), fill: trait }, svg);
+        el('text', { x: nx, y: ny - 2, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 'bold', fill: trait }, svg).textContent = 'N';
+        return true;
+    }
+
+    window.HPPlanOutils = { equiper: equiper, unite: unite, pasRond: pasRond, orner: orner };
 }());
