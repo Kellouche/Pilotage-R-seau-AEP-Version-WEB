@@ -47,8 +47,10 @@
         };
     }
 
-    /* Durée (h) pendant laquelle la série vérifie le test : chaque instant vaut jusqu'au suivant. */
+    /* Durée (h) pendant laquelle la série vérifie le test : chaque instant vaut jusqu'au suivant.
+       Une série à un seul instant (régime permanent) n'a pas de durée mesurable : NaN, jamais 0. */
     function dureeHors(serie, heures, test) {
+        if (!serie || !heures || serie.length < 2 || heures.length < 2) { return NaN; }
         var total = 0;
         for (var i = 0; i < serie.length - 1 && i < heures.length - 1; i++) {
             if (test(serie[i])) { total += heures[i + 1] - heures[i]; }
@@ -89,50 +91,89 @@
     }
 
     // ---------- Courbe horaire d'un élément : échelle ajustée à ses valeurs ----------
+    /* Centile par interpolation linéaire entre valeurs voisines (q de 0 à 1). */
+    function centile(valeursTriees, q) {
+        if (!valeursTriees.length) { return 0; }
+        if (valeursTriees.length === 1) { return valeursTriees[0]; }
+        var pos = q * (valeursTriees.length - 1), bas = Math.floor(pos), haut = Math.min(bas + 1, valeursTriees.length - 1);
+        return valeursTriees[bas] + (valeursTriees[haut] - valeursTriees[bas]) * (pos - bas);
+    }
     /* Pas de graduation « rond » (1, 2 ou 5 × 10^k) pour environ quatre intervalles. */
     function pasRond(etendue) {
         var brut = etendue / 4, puissance = Math.pow(10, Math.floor(Math.log10(brut)));
         var r = brut / puissance;
         return (r <= 1 ? 1 : (r <= 2 ? 2 : (r <= 5 ? 5 : 10))) * puissance;
     }
+    /* Graduations de temps toutes les 3 h (journée courte) ou 6 h ; heures entières « 9 h ». */
+    function graduationsTemps(svg, h0, h1, X, y) {
+        var pas = (h1 - h0) <= 36 ? 3 : 6;
+        for (var v = Math.ceil(h0 / pas) * pas; v <= h1 + 1e-9; v += pas) {
+            var ancre = Math.abs(v - h0) < 1e-9 ? 'start' : (Math.abs(v - h1) < 1e-9 ? 'end' : 'middle');
+            etiquette(svg, X(v), y, fr(v, pas % 1 ? 2 : 0) + ' h', ancre);
+        }
+    }
     /* L'échelle couvre la série et le seuil concerné (celui qu'elle franchit, sinon le plus proche),
        pour que deux éléments différents donnent deux courbes lisibles. Renvoie le minimum et le
        maximum de la série et leurs indices, pour le résumé affiché sous la courbe. */
+    /* Régime permanent : un seul instant simulé (modèle sans variation horaire). Une valeur,
+       les seuils concernés, aucune durée à lire. */
+    function permanent(svg, valeur, lo, hi, unite) {
+        var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 14, b = 28;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var vals = [valeur];
+        if (isFinite(lo)) { vals.push(lo); }
+        if (isFinite(hi)) { vals.push(hi); }
+        var bas = Math.min.apply(null, vals), haut = Math.max.apply(null, vals);
+        var marge = Math.max((haut - bas) * 0.1, 0.5);
+        bas -= marge; haut += marge;
+        var Y = function (v) { return t + (1 - (v - bas) / (haut - bas || 1)) * (H - t - b); };
+        [[lo, 'min'], [hi, 'max']].forEach(function (s) {
+            if (!isFinite(s[0])) { return; }
+            el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            etiquette(svg, W - d - 4, Y(s[0]) - 5, 'seuil ' + s[1] + ' ' + fr(s[0], s[0] < 10 ? 1 : 0) + ' ' + unite, 'end', c.encre);
+        });
+        etiquette(svg, g - 6, Y(valeur) + 4, fr(valeur, 1), 'end');
+        el('line', { x1: g, x2: W - d, y1: Y(valeur), y2: Y(valeur), stroke: c.trait, 'stroke-width': 2 }, svg);
+        el('circle', { cx: (g + W - d) / 2, cy: Y(valeur), r: 6, fill: c.trait }, svg);
+        etiquette(svg, g, H - 8, 'Régime permanent : un seul instant simulé, aucune durée à lire', 'start');
+        return { min: valeur, max: valeur, heureMin: NaN, heureMax: NaN, permanent: true };
+    }
     function courbe(svg, serie, heures, lo, hi, unite) {
         svg.textContent = '';
         var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        if (!serie || serie.length < 2 || heures.length < 2) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
+        if (!serie || !serie.length || !heures || !heures.length) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
         var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
+        if (n < 2) { return permanent(svg, vals[0], lo, hi, unite); }
         var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
         var seuils = [];
         if (vmin < lo) { seuils.push(lo); }
         if (vmax > hi) { seuils.push(hi); }
-        if (!seuils.length) { seuils.push(vmin - lo <= hi - vmax ? lo : hi); }
         var bas = Math.min.apply(null, seuils.concat([vmin])), haut = Math.max.apply(null, seuils.concat([vmax]));
-        var etendue = Math.max(haut - bas, (hi - lo) * 0.1), marge = etendue * 0.08, milieu = (bas + haut) / 2;
-        bas = Math.min(bas, milieu - etendue / 2) - marge;
-        haut = Math.max(haut, milieu + etendue / 2) + marge;
+        var etendue = Math.max(haut - bas, 1e-6), marge = etendue * 0.08;
+        bas -= marge; haut += marge;
         var pas = pasRond(haut - bas), dec = pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2);
         var h0 = heures[0], h1 = heures[n - 1];
         var X = function (i) { return g + (heures[i] - h0) / (h1 - h0 || 1) * (W - g - d); };
         var Y = function (v) { return t + (1 - (v - bas) / (haut - bas || 1)) * (H - t - b); };
-        var yHaut = Y(Math.min(hi, haut)), yBas = Y(Math.max(lo, bas));
+        var yHaut = Math.max(t, Y(hi)), yBas = Math.min(H - b, Y(lo));
         if (yBas > yHaut) { el('rect', { x: g, y: yHaut, width: W - g - d, height: yBas - yHaut, fill: c.plage }, svg); }
         for (var v0 = Math.ceil(bas / pas) * pas; v0 <= haut; v0 += pas) {
             el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
             etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, dec), 'end');
         }
         [[lo, 'min'], [hi, 'max']].forEach(function (s) {
-            if (s[0] < bas || s[0] > haut) { return; }
+            if (!isFinite(s[0]) || s[0] < bas || s[0] > haut) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
             var lib = etiquette(svg, W - d - 4, Y(s[0]) - 5, 'seuil ' + s[1] + ' ' + fr(s[0], s[0] < 10 ? 1 : 0) + ' ' + unite, 'end', c.encre);
             var bo = lib.getBBox();
             svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
         });
-        for (var k = 0; k <= 4; k++) {
-            etiquette(svg, g + k / 4 * (W - g - d), H - 6, fr(h0 + (h1 - h0) * k / 4) + ' h', k === 0 ? 'start' : (k === 4 ? 'end' : 'middle'));
-        }
+        var horsCadre = [];
+        if (isFinite(lo) && vmin >= lo) { horsCadre.push('seuil min ' + fr(lo, lo < 10 ? 1 : 0) + ' ' + unite); }
+        if (isFinite(hi) && vmax <= hi) { horsCadre.push('seuil max ' + fr(hi, hi < 10 ? 1 : 0) + ' ' + unite); }
+        if (horsCadre.length) { etiquette(svg, g + 4, t + 10, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre); }
+        graduationsTemps(svg, h0, h1, function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); }, H - 6);
         var trace = '';
         for (var i = 0; i < n; i++) { trace += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(vals[i]).toFixed(1); }
         el('path', { d: trace, fill: 'none', stroke: c.trait, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
@@ -150,17 +191,41 @@
     }
 
     // ---------- Enveloppe horaire : minimum, médiane et maximum de toutes les séries à chaque instant ----------
+    /* Enveloppe d'un régime permanent : distribution des valeurs à l'unique instant simulé. */
+    function permanentEnveloppe(svg, series, lo, hi, unite) {
+        var c = couleurs(), W = 720, H = 230, g = 44, d = 64, t = 26, b = 40;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var v = series.map(function (sr) { return Number(sr[0]); }).filter(isFinite).sort(function (a, b) { return a - b; });
+        if (!v.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
+        var med = v.length % 2 ? v[(v.length - 1) >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+        var bas = Math.min(lo, v[0]), haut = Math.max(hi, v[v.length - 1]);
+        var marge = (haut - bas) * 0.06 || 1; bas -= marge; haut += marge;
+        var Y = function (x) { return t + (1 - (x - bas) / (haut - bas || 1)) * (H - t - b); };
+        el('rect', { x: g, y: Y(hi), width: W - g - d, height: Math.max(0, Y(lo) - Y(hi)), fill: c.plage }, svg);
+        [[lo, 'min'], [hi, 'max']].forEach(function (s) {
+            el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            etiquette(svg, W - d + 6, Y(s[0]) + 4, 'seuil ' + s[1] + ' ' + fr(s[0], 0) + ' ' + unite, 'start', c.encre);
+        });
+        [['max', v[v.length - 1], c.trait], ['médiane', med, c.trait], ['min', v[0], c.sous]].forEach(function (x) {
+            el('line', { x1: g, x2: W - d, y1: Y(x[1]), y2: Y(x[1]), stroke: x[2], 'stroke-width': x[0] === 'médiane' ? 2.4 : 1.4 }, svg);
+            etiquette(svg, W - d + 6, Y(x[1]) + 4, x[0], 'start', x[2]);
+        });
+        var hors = v.filter(function (x) { return x < lo || x > hi; }).length;
+        etiquette(svg, g, H - 10, 'Régime permanent : un seul instant simulé · ' + fr(v.length) + ' éléments · ' + fr(hors) + ' hors plage', 'start');
+        return { permanent: true, heureCritique: NaN, horsCritique: hors, total: v.length, minCritique: v[0], medianeCritique: med };
+    }
     function enveloppe(svg, series, heures, lo, hi, unite) {
         svg.textContent = '';
         var c = couleurs(), W = 720, H = 230, g = 44, d = 64, t = 26, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var n = heures.length;
         series = series.filter(function (sr) { return sr && sr.length >= n; });
-        if (n < 2 || !series.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
+        if (!n || !series.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
+        if (n === 1) { return permanentEnveloppe(svg, series, lo, hi, unite); }
         var pts = heures.map(function (h, i) {
             var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
             var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-            return { h: h, min: v[0], med: med, max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
+            return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
         });
         var bas = Math.min(lo, Math.min.apply(null, pts.map(function (p) { return p.min; })));
         var haut = Math.max(hi, Math.max.apply(null, pts.map(function (p) { return p.max; })));
@@ -168,43 +233,126 @@
         var pas = pasRond(haut - bas), dec = pas >= 1 ? 0 : 1, h0 = heures[0], h1 = heures[n - 1];
         var X = function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); };
         var Y = function (v) { return t + (1 - (v - bas) / (haut - bas || 1)) * (H - t - b); };
-        el('rect', { x: g, y: Y(hi), width: W - g - d, height: Y(lo) - Y(hi), fill: c.plage }, svg);
+        var yHaut = Math.max(t, Y(hi)), yBas = Math.min(H - b, Y(lo));
+        if (yBas > yHaut) { el('rect', { x: g, y: yHaut, width: W - g - d, height: yBas - yHaut, fill: c.plage }, svg); }
         for (var v0 = Math.ceil(bas / pas) * pas; v0 <= haut; v0 += pas) {
             el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
             etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, dec), 'end');
         }
         [lo, hi].forEach(function (s0) {
+            if (!isFinite(s0) || s0 < bas || s0 > haut) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s0), y2: Y(s0), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
             var lib = etiquette(svg, g + 6, Y(s0) - 5, 'seuil ' + fr(s0) + ' ' + unite, 'start', c.encre), bo = lib.getBBox();
             svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
         });
-        for (var k = 0; k <= 4; k++) {
-            etiquette(svg, X(h0 + (h1 - h0) * k / 4), H - 6, fr(h0 + (h1 - h0) * k / 4) + ' h', k === 0 ? 'start' : (k === 4 ? 'end' : 'middle'));
-        }
+        graduationsTemps(svg, h0, h1, X, H - 6);
         var ligne = function (cle) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.h).toFixed(1) + ' ' + Y(p[cle]).toFixed(1); }).join(''); };
-        var aire = ligne('max') + pts.slice().reverse().map(function (p) { return 'L' + X(p.h).toFixed(1) + ' ' + Y(p.min).toFixed(1); }).join('') + 'Z';
-        el('path', { d: aire, fill: c.trait, 'fill-opacity': 0.14, stroke: 'none' }, svg);
+        var bande = function (a, b) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.h).toFixed(1) + ' ' + Y(p[b]).toFixed(1); }).join('') + pts.slice().reverse().map(function (p) { return 'L' + X(p.h).toFixed(1) + ' ' + Y(p[a]).toFixed(1); }).join('') + 'Z'; };
+        el('path', { d: bande('min', 'max'), fill: c.trait, 'fill-opacity': 0.10, stroke: 'none' }, svg);
+        el('path', { d: bande('p10', 'p90'), fill: c.trait, 'fill-opacity': 0.24, stroke: 'none' }, svg);
         el('path', { d: ligne('max'), fill: 'none', stroke: c.trait, 'stroke-width': 1.2 }, svg);
+        el('path', { d: ligne('p90'), fill: 'none', stroke: c.trait, 'stroke-width': 1, 'stroke-dasharray': '4 3' }, svg);
         el('path', { d: ligne('med'), fill: 'none', stroke: c.trait, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, svg);
+        el('path', { d: ligne('p10'), fill: 'none', stroke: c.sous, 'stroke-width': 1, 'stroke-dasharray': '4 3' }, svg);
         el('path', { d: ligne('min'), fill: 'none', stroke: c.sous, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
         var crit = pts.reduce(function (a, p) { return p.hors > a.hors || (p.hors === a.hors && p.min < a.min) ? p : a; }, pts[0]);
         el('line', { x1: X(crit.h), x2: X(crit.h), y1: t - 4, y2: H - b, stroke: c.encre, 'stroke-width': 1 }, svg);
         etiquette(svg, X(crit.h), t - 10, fr(crit.h, crit.h % 1 ? 2 : 0) + ' h : ' + fr(crit.hors) + ' hors plage', X(crit.h) > W / 2 ? 'end' : 'start', c.encre);
         var dernier = pts[n - 1];
-        [['max', dernier.max], ['médiane', dernier.med], ['min', dernier.min]].forEach(function (x, i, tab) {
-            var y = Y(x[1]);
-            if (i && Math.abs(y - Y(tab[i - 1][1])) < 12) { y = Y(tab[i - 1][1]) + 12; }
-            etiquette(svg, W - d + 6, y + 4, x[0], 'start', x[0] === 'min' ? c.sous : c.trait);
-        });
+        var etiquettes = [['max', dernier.max], ['90e', dernier.p90], ['médiane', dernier.med], ['10e', dernier.p10], ['min', dernier.min]]
+            .map(function (x) { return { texte: x[0], y: Y(x[1]), couleur: (x[0] === 'min' || x[0] === '10e') ? c.sous : c.trait }; })
+            .sort(function (a, b) { return a.y - b.y; });
+        for (var j = 1; j < etiquettes.length; j++) {
+            if (etiquettes[j].y - etiquettes[j - 1].y < 11) { etiquettes[j].y = etiquettes[j - 1].y + 11; }
+        }
+        etiquettes.forEach(function (e) { etiquette(svg, W - d + 6, e.y + 4, e.texte, 'start', e.couleur); });
         var larg = (W - g - d) / (n - 1 || 1);
         pts.forEach(function (p) {
             var zone = el('rect', { x: X(p.h) - larg / 2, y: t, width: larg, height: H - t - b, fill: 'transparent' }, svg);
-            bulle(zone, fr(p.h, 2) + ' h · min ' + fr(p.min, 1) + ' · médiane ' + fr(p.med, 1) + ' · max ' + fr(p.max, 1) + ' ' + unite + ' · ' + fr(p.hors) + ' / ' + fr(p.total) + ' hors plage');
+            bulle(zone, fr(p.h, 2) + ' h · min ' + fr(p.min, 1) + ' · 10e ' + fr(p.p10, 1) + ' · médiane ' + fr(p.med, 1) + ' · 90e ' + fr(p.p90, 1) + ' · max ' + fr(p.max, 1) + ' ' + unite + ' · ' + fr(p.hors) + ' / ' + fr(p.total) + ' hors plage');
         });
         return { heureCritique: crit.h, horsCritique: crit.hors, total: crit.total, minCritique: crit.min, medianeCritique: crit.med };
     }
 
     // ---------- Profil de charge : perte cumulée le long d'un chemin, goulot en rouge ----------
+    /* Carte des durées hors plage : chaque jonction colorée par les heures passées sous le
+       seuil minimal, anneau rouge pour celles qui dépassent le seuil maximal. Un clic
+       transmet la jonction à options.choisir (liaison avec la courbe horaire). */
+    function carteDurees(svg, reseau, durees, seuils, options) {
+        // La grille de HPPlanOutils, si elle est déjà posée, survit à un nouveau tracé.
+        Array.prototype.slice.call(svg.childNodes).forEach(function (n) {
+            if (!(n.classList && n.classList.contains('hp-plan-grille'))) { svg.removeChild(n); }
+        });
+        options = options || {};
+        var c = couleurs(), L = 1000, m = 30;
+        var co = (reseau || {}).coordinates || {}, noeuds = (reseau || {}).nodes || [], liens = (reseau || {}).links || [];
+        var pts = noeuds.filter(function (n) { return co[n.id] && isFinite(co[n.id].x) && isFinite(co[n.id].y); });
+        if (!pts.length) {
+            svg.setAttribute('viewBox', '0 0 ' + L + ' 400');
+            etiquette(svg, L / 2, 200, 'Coordonnées du réseau indisponibles', 'middle');
+            return null;
+        }
+        var xs = pts.map(function (n) { return +co[n.id].x; }), ys = pts.map(function (n) { return +co[n.id].y; });
+        var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+        var etendueX = (maxX - minX) || 1, etendueY = (maxY - minY) || 1;
+        var H = Math.max(200, L * etendueY / etendueX);
+        svg.setAttribute('viewBox', (-m) + ' ' + (-m) + ' ' + (L + 2 * m) + ' ' + (H + 2 * m));
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        svg.hpRepere = { L: L, H: H };   // repère du plan pour HPPlanOutils (grille, échelle, curseur)
+        svg.hpCadre = { minX: minX, minY: minY, etendueX: etendueX, etendueY: etendueY, L: L, H: H };
+        var X = function (x) { return (x - minX) / etendueX * L; }, Y = function (y) { return H - (y - minY) / etendueY * H; };
+        var smin = nombre((seuils || {}).min, NaN), smax = nombre((seuils || {}).max, NaN);
+        liens.forEach(function (l) {
+            var a = co[l.from], bb = co[l.to];
+            if (a && bb) { el('line', { 'data-id': l.id, x1: X(a.x), y1: Y(a.y), x2: X(bb.x), y2: Y(bb.y), stroke: c.grille, 'stroke-width': 1 }, svg); }
+        });
+        var total = nombre(options.total, 0);
+        if (!(total > 0)) { total = Math.max.apply(null, [1].concat(Object.keys(durees || {}).map(function (id) { return nombre((durees[id] || {}).sous, 0); }))); }
+        var hc = function (v) { return fr(v, v % 1 ? 1 : 0); };
+        var classes = [
+            { max: 0, jeton: '--hp-ok-mark', libelle: '0 h' },
+            { max: total * 0.25, jeton: '--hp-warn-mark', libelle: 'jusqu\'à ' + hc(total * 0.25) + ' h' },
+            { max: total * 0.5, jeton: '--hp-series-2', libelle: hc(total * 0.25) + ' à ' + hc(total * 0.5) + ' h' },
+            { max: Infinity, jeton: '--hp-crit-mark', libelle: 'plus de ' + hc(total * 0.5) + ' h' }
+        ];
+        var classe = function (h) { for (var i = 0; i < classes.length; i++) { if (h <= classes[i].max) { return classes[i]; } } return classes[classes.length - 1]; };
+        var groupes = {}, aDessus = false, aSources = false;
+        pts.forEach(function (n) {
+            var dd = durees[n.id] || {}, source = n.type && n.type !== 'junction';
+            var cx = X(co[n.id].x), cy = Y(co[n.id].y);
+            if (source) {
+                aSources = true;
+                bulle(el('rect', { 'data-id': n.id, x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 2, fill: c.faible }, svg), n.id + ' · réservoir ou bâche (pas de durée de service)');
+                return;
+            }
+            var cl = classe(nombre(dd.sous, 0));
+            groupes[cl.jeton] = (groupes[cl.jeton] || 0) + 1;
+            var r = options.selection === n.id ? 8 : 5;
+            var point = el('circle', { 'data-id': n.id, cx: cx, cy: cy, r: r, fill: jeton(cl.jeton), stroke: options.selection === n.id ? c.encre : c.fond, 'stroke-width': options.selection === n.id ? 2 : 1 }, svg);
+            if (nombre(dd.dessus, 0) > 0) {
+                aDessus = true;
+                el('circle', { cx: cx, cy: cy, r: r + 3, fill: 'none', stroke: c.sur, 'stroke-width': 2 }, svg);
+            }
+            bulle(point, n.id + ' · ' + fr(nombre(dd.min, 0), 1) + ' à ' + fr(nombre(dd.max, 0), 1) + ' ' + (options.unite || 'm')
+                + ' · ' + fr(nombre(dd.sous, 0)) + ' h sous ' + fr(smin) + ' · ' + fr(nombre(dd.dessus, 0)) + ' h au-dessus de ' + fr(smax));
+            if (options.choisir) {
+                point.setAttribute('tabindex', '0');
+                point.setAttribute('role', 'button');
+                point.setAttribute('aria-label', n.id + ', choisir ce nœud');
+                var choisir = function () { options.choisir(n.id); };
+                point.addEventListener('click', choisir);
+                point.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choisir(); } });
+            }
+        });
+        var legende = classes.map(function (cl) { return { couleur: jeton(cl.jeton), libelle: cl.libelle, forme: 'rond' }; });
+        if (aDessus) { legende.push({ couleur: c.sur, libelle: 'au-dessus du seuil max', forme: 'anneau' }); }
+        if (aSources) { legende.push({ couleur: c.faible, libelle: 'réservoir, bâche', forme: 'carre' }); }
+        return {
+            classes: classes.map(function (cl) { return { libelle: cl.libelle, jeton: cl.jeton }; }),
+            groupes: groupes, total: pts.length, legende: legende,
+            cadre: { minX: minX, maxX: maxX, minY: minY, maxY: maxY }
+        };
+    }
     function profilCharge(svg, segments, goulot) {
         svg.textContent = '';
         var c = couleurs(), W = 600, H = 200, g = 40, d = 12, t = 22, b = 24;
@@ -321,6 +469,7 @@
         };
     }
     function barreDuree(duree, total, etat) {
+        if (!isFinite(duree)) { return '<span class="hp-res-etat" data-etat="neutre">Régime permanent</span>'; }
         var pct = total > 0 ? Math.min(100, duree / total * 100) : 0;
         return '<div class="hp-res-duree"><div class="hp-res-duree__jauge" data-etat="' + (etat || 'crit') + '"><div style="width:' + pct.toFixed(1) + '%"></div></div>' + fr(duree) + ' h</div>';
     }
@@ -346,6 +495,6 @@
 
     window.HPAnalyse = {
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
-        profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
+        carteDurees: carteDurees, profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree
     };
 }());
