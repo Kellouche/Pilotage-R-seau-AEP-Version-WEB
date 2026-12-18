@@ -197,7 +197,7 @@
                 { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
             ];
             if (pire && pire.min < 0) {
-                entreesLegende.push({ libelle: window.HPPlans.NOTE_PRESSION_NEGATIVE || 'Valeur calculée non physique (calcul en demande imposée) : cette source seule ne peut pas servir la demande', note: true });
+                entreesLegende.push({ libelle: window.HPPlans.NOTE_PRESSION_NEGATIVE || 'Valeur calculée non physique (calcul en demande imposée) : le réseau ne peut pas fournir la demande dans ce scénario', note: true });
             }
             window.HPPlans.legende(scenePlan, entreesLegende);
         }

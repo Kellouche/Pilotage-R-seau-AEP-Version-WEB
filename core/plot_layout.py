@@ -88,7 +88,7 @@ def formater_nombre(valeur: Any, decimales: int = 1) -> str:
 # Note unique des figures lorsque le calcul produit des pressions non physiques.
 NOTE_PRESSION_NEGATIVE = (
     "Valeur calculée non physique (calcul en demande imposée) : "
-    "cette source seule ne peut pas servir la demande"
+    "le réseau ne peut pas fournir la demande dans ce scénario"
 )
 
 # Libellés de scénarios en casse de phrase (jamais de majuscules de titre).

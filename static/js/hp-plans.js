@@ -13,7 +13,7 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    var NOTE_PRESSION_NEGATIVE = 'Valeur calculée non physique (calcul en demande imposée) : cette source seule ne peut pas servir la demande';
+    var NOTE_PRESSION_NEGATIVE = 'Valeur calculée non physique (calcul en demande imposée) : le réseau ne peut pas fournir la demande dans ce scénario';
 
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '—'; }

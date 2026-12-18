@@ -29,7 +29,7 @@ def test_formater_scenario_casse_de_phrase_et_source_seule():
 def test_note_pression_negative_exacte():
     assert NOTE_PRESSION_NEGATIVE == (
         "Valeur calculée non physique (calcul en demande imposée) : "
-        "cette source seule ne peut pas servir la demande"
+        "le réseau ne peut pas fournir la demande dans ce scénario"
     )
 
 
