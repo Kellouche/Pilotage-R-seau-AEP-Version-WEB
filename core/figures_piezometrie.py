@@ -80,6 +80,7 @@ def points_du_chemin(chemin: Dict[str, Any], cotes: Dict[str, float], charge_sou
         "longueur": distance,
         "points": points,
         "pire": pire,
+        "pire_index": points.index(pire) if pire is not None else None,
         "notes": notes_pression_negatives([p["pression"] for p in valides]),
         "perte_totale": sum(float(s.get("head_loss_m") or 0.0) for s in chemin.get("segments") or []),
     }
@@ -102,7 +103,7 @@ def choisir_chemin(chemins: Dict[str, Any], cotes: Dict[str, float], seuil_min: 
 
 
 def figure_piezometrie(chemin, cotes, reservoirs, baches, seuils, chemin_png,
-                       titre: Optional[str] = None) -> str:
+                       titre: Optional[str] = None, note_unites: str = "") -> str:
     source = chemin.get("source")
     if source in baches:
         raise ValueError("Niveau de la bâche à l'instant tracé non disponible dans les résultats.")
@@ -167,6 +168,8 @@ def figure_piezometrie(chemin, cotes, reservoirs, baches, seuils, chemin_png,
         ax.text(0.99, 0.03, "\n".join(profil["notes"]), transform=ax.transAxes, fontsize=7, ha="right", va="bottom",
                 bbox={"facecolor": "white", "edgecolor": "#e5b4b4", "alpha": 0.9, "boxstyle": "round,pad=0.3"})
 
+    if note_unites:
+        ax.text(0.01, 0.99, note_unites, transform=ax.transAxes, va="top", fontsize=8, color="#b91c1c")
     ax.set_xlabel("Distance cumulée depuis la source (" + ("km" if km else "m") + ")")
     ax.set_ylabel("Charge et cote (m)")
     ax.grid(True, ls="--", alpha=0.3)

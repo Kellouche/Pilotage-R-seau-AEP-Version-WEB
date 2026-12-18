@@ -30,3 +30,26 @@ def test_duree_hors_serie_un_instant():
         "if (A.classeVitesse(1.0, c).cle !== 'ok') { process.exit(3); }"
     )
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_piezometrie_points_coherents():
+    script = (
+        "global.window = {};"
+        f"require({json.dumps(str(RACINE / 'static' / 'js' / 'hp-analyse-piezometrie.js'))});"
+        "const P = window.HPAnalysePiezo;"
+        "const chemin = { source: 'R1', target: 'J2', segments: ["
+        "  { node_to: 'J1', length_m: 500, head_loss_m: 5 },"
+        "  { node_to: 'J2', length_m: 400, head_loss_m: 6 } ] };"
+        "const d = P.points(chemin, { R1: 185, J1: 172, J2: 168 }, 185, 25);"
+        "const p = d.pire;"
+        "if (Math.abs(p.pression - (p.charge - p.terrain)) > 1e-9) { process.exit(1); }"
+        "const i = d.points.findIndex(q => q.noeud === p.noeud && q.x === p.x);"
+        "if (i < 0 || d.points[i].terrain !== p.terrain || d.points[i].charge !== p.charge) { process.exit(2); }"
+        "if (Math.abs(p.pression - 6) > 1e-9) { process.exit(3); }"
+        "const choisi = P.choisirChemin({ A: { source: 'R1', target: 'J1', segments: [{ node_to: 'J1', length_m: 500, head_loss_m: 5 }] },"
+        "  B: { source: 'R1', target: 'J2', segments: [{ node_to: 'J1', length_m: 500, head_loss_m: 5 }, { node_to: 'J2', length_m: 400, head_loss_m: 6 }] } },"
+        "  { R1: 185, J1: 172, J2: 168 }, { R1: 185 }, 25);"
+        "if (choisi !== 'B') { process.exit(4); }"
+    )
+    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)

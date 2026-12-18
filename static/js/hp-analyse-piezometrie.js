@@ -140,22 +140,40 @@
 
         if (donnees.pire) {
             var pire = donnees.pire;
-            var iMin = pts.indexOf(pire);
+            var iMin = -1;
+            pts.forEach(function (p, i) { if (p.noeud === pire.noeud && p.x === pire.x) { iMin = i; } });
             var x = X(iMin < 0 ? 0 : iMin);
             var cotes = [
                 { y1: Y(pire.terrain), y2: Y(pire.charge), texte: 'pression ' + vc(pire.pression) + ' m', couleur: jeton('--hp-accent'), fleche: true },
                 { y1: Y(pire.charge), y2: Y(statique), texte: 'pertes de charge ' + vc(pire.pertes) + ' m', couleur: jeton('--hp-chart-ink'), fleche: true }
             ];
             if (pire.deficit > 0) { cotes.push({ y1: Y(statique), y2: Y(pire.seuil), texte: 'déficit dû au relief ' + vc(pire.deficit) + ' m', couleur: jeton('--hp-crit-mark'), fleche: true }); }
+            cotes.forEach(function (cd) { cd.milieu = (cd.y1 + cd.y2) / 2; });
+            cotes.sort(function (a, b) { return a.milieu - b.milieu; });
+            for (var k = 1; k < cotes.length; k++) {
+                if (cotes[k].milieu - cotes[k - 1].milieu < 13) { cotes[k].milieu = cotes[k - 1].milieu + 13; }
+            }
             cotes.forEach(function (cd) {
                 if (Math.abs(cd.y1 - cd.y2) < 1) { return; }
                 if (cd.fleche) { fleche(svg, x, cd.y1, cd.y2, cd.couleur); }
                 var droite = x < W * 0.6;
-                etiquette(svg, x + (droite ? 10 : -10), (cd.y1 + cd.y2) / 2 + 4, cd.texte, droite ? 'start' : 'end', cd.couleur, jeton('--hp-bg-surface'));
+                etiquette(svg, x + (droite ? 10 : -10), cd.milieu + 4, cd.texte, droite ? 'start' : 'end', cd.couleur, jeton('--hp-bg-surface'));
             });
             el('line', { x1: x, x2: x, y1: t, y2: H - b, stroke: '#333333', 'stroke-width': 0.7, 'stroke-dasharray': '2 3' }, svg);
         }
         return donnees;
+    }
+
+    /* Chemin le plus défavorable : plus basse pression, comme la publication. */
+    function choisirChemin(chemins, elevations, charges, seuilMin) {
+        var meilleur = null, pression = Infinity;
+        Object.keys(chemins || {}).forEach(function (k) {
+            var charge = nombre((charges || {})[(chemins[k] || {}).source], NaN);
+            if (!isFinite(charge)) { return; }
+            var donnees = points(chemins[k], elevations, charge, seuilMin);
+            if (donnees.pire && donnees.pire.pression < pression) { pression = donnees.pire.pression; meilleur = k; }
+        });
+        return meilleur;
     }
 
     /* Légende identique à la publication, limitée à ce qui est réellement tracé. */
@@ -176,5 +194,5 @@
         return items;
     }
 
-    window.HPAnalysePiezo = { points: points, profil: profil, legende: legende, fr: fr, vc: vc };
+    window.HPAnalysePiezo = { points: points, profil: profil, legende: legende, choisirChemin: choisirChemin, fr: fr, vc: vc };
 }());

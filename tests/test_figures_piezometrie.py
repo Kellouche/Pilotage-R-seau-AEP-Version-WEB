@@ -29,6 +29,11 @@ def test_points_et_annotations():
     assert profil["pire"]["pertes"] == 11.0       # 185 - 174
     assert profil["pire"]["deficit"] == 8.0       # (168 + 25) - 185
     assert profil["pire"]["pression"] + profil["pire"]["pertes"] + profil["pire"]["deficit"] == 25.0
+    # La pression annotée se lit sur le point réellement tracé (même nœud, même terrain, même charge).
+    point = profil["points"][profil["pire_index"]]
+    assert point is profil["pire"]
+    assert point["noeud"] == profil["pire"]["noeud"]
+    assert profil["pire"]["pression"] == point["charge"] - point["terrain"]
 
 
 def test_choisir_chemin_le_plus_defavorable():
