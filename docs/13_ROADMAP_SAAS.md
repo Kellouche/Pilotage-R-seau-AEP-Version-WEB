@@ -623,18 +623,24 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (titres français, vignettes WebP côté serveur, doublons masqués, figures d'un calcul antérieur
       regroupées, figures défectueuses écartées) — `report.html`, `outputs_viewer.html`, `hp-note.js`,
       `hp-galerie.js`, `note.css`, `galerie.css`, `core/galerie_sorties.py`, `web_routes_galerie.py`.
-- [ ] H Figures du calcul — phase 6c (expertise du 18/12/2026, figures écartées de la galerie en attendant) :
+- [x] H Figures du calcul — phase 6c (expertise du 18/12/2026) :
       `equilibre_zones_pression_vitesse.png` est tracée sur des valeurs fictives (`35 + 8·sin`,
       `0,9 + 0,5·cos`, `core/performance_curves.py`) et produite à chaque calcul — à supprimer ;
       `carte_comparatif_pression_distance_*` remplace les pressions manquantes par le seuil
       (`core/pressure_map_overlay.py`) et relie source et terminaux à vol d'oiseau — à supprimer.
-- [ ] M Figures du calcul — phase 6c : séries horaires de pression et de vitesse limitées aux 12 premiers
+- [x] M Figures du calcul — phase 6c : séries horaires de pression et de vitesse limitées aux 12 premiers
       éléments par ordre alphabétique avec seuils écrits en dur 20–70 m et 0,3–2 m/s
       (`web_simulation_pipeline.py`, `csv_curve_exporter.py`, valeurs par défaut du pipeline) — tracer les
       éléments les plus défavorables avec les seuils du projet ; supprimer le nuage pression-vitesse et le
       croisement temporel-spatial illisible ; échelle de couleurs des cartes de chute de pression bornée à
       25 m (tout le déficit du même rouge) et source affichée « P : 0,0 m » ; profil « source seule » de
       wNode_7 à axe de pression vide ; textes des figures en anglais ; filigrane au milieu des plans.
+- [x] S Cartes de l'application et cartes de publication — phase 6c-bis (décision du 18/12/2026) : les cartes
+      de la galerie et de la note s'affichent en plan interactif (partiel `templates/partials/_plan_scene.html`,
+      `static/css/hp/plan.css`, `hp-plans.js`, route en lecture seule `/galerie/<projet>/plans`, dessin à la
+      demande par IntersectionObserver, survol de la légende) ; `/network_data` est cloisonnée par organisation
+      et ne fabrique plus de pressions ; les cartes de publication reçoivent grille en coordonnées complètes,
+      légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied).
 - [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
       cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
       d'une variante simulée.
@@ -656,10 +662,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
 - [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
-      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) n'ont ni
-      `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
-      organisme connaissant l'identifiant lirait rapport et journal d'audit — protéger (404 discret, ADR 0002)
-      et tester, avec `/project/<id>/feedback`.
+      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) et `/simulation_results/<id>`
+      n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
+      organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
+      (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
+- [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
+- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
+- [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
+- [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
 
 ---
 

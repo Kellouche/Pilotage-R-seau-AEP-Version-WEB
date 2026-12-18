@@ -1,7 +1,7 @@
 # Documentation Complète des Endpoints API — HydroPilot SaaS
 
 **Dernière mise à jour :** 18 décembre 2026  
-**Total endpoints actifs :** 106 routes réparties sur 13 Blueprints  
+**Total endpoints actifs :** 107 routes réparties sur 13 Blueprints  
 **Architecture :** Application Factory Flask (`hydropilot.create_app`), Multi-Tenant PostgreSQL, Stockage S3/MinIO, Worker Asynchrone, RBAC et Console Opérateur SaaS.
 
 ---
@@ -193,13 +193,14 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | GET | `/generate_pressure_loss_profiles/<project_id>` | Génération des profils de pertes de charge linéaires |
 | GET | `/get_pressure_loss_data/<project_id>` | Données numériques des pertes de charge |
 
-### Galerie des sorties (2 routes)
+### Galerie des sorties (3 routes)
 *Module : `web_core/web_routes_galerie.py` (`bp_galerie`) — `require_project_access` (404 discret, ADR 0002)*
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/galerie/<project_id>/figures` | Figures classées (thèmes, titres français, doublons, figures écartées, calcul antérieur) et documents |
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
+| GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
 
 ---
 
