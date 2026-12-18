@@ -677,6 +677,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Session de vérification des calculs (après la refonte UI, décision du 18/12/2026)
 
+> Les séries affichées (page de résultats, note, galerie) et la robustesse des courbes qui entre dans
+> l'indice de confiance viennent d'un second calcul du .inp brut, sans le scénario analysé
+> (`web_simulation_pipeline.py` l. 677) ; les séries du calcul analysé ne sont pas enregistrées.
+> Change la confiance, donc le Golden Master : ADR et décision du propriétaire.
+
 > Session dédiée, après l'ergonomie et le design : le propriétaire doute de plusieurs résultats. Toute
 > correction qui change un résultat figé passe par un ADR et une décision explicite sur le Golden Master.
 
