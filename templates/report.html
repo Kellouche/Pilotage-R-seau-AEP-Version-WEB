@@ -17,6 +17,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/note.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Note de résultats</li>{% endblock %}

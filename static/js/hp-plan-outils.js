@@ -30,6 +30,24 @@
     }
     function decimales(pas) { return pas >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(pas))); }
 
+    /* Règle d'unité : rapport médian longueur de conduite / distance sur le plan ≈ 1 → « m ».
+       Même règle que core.plot_layout.unite_plan. coordonnees = { id: {x, y} },
+       liens = [{ id, from, to }], segments = [{ pipe_id, length_m }]. */
+    function unite(coordonnees, liens, segments) {
+        var co = coordonnees || {}, parId = {};
+        (liens || []).forEach(function (l) { parId[String(l.id)] = l; });
+        var rapports = [];
+        (segments || []).forEach(function (sg) {
+            var l = parId[String(sg.pipe_id)], a = l && co[l.from], b = l && co[l.to];
+            var dist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+            var longueur = Number(sg.length_m);
+            if (dist > 0 && longueur > 0) { rapports.push(longueur / dist); }
+        });
+        rapports.sort(function (a, b) { return a - b; });
+        var med = rapports.length ? rapports[Math.floor(rapports.length / 2)] : NaN;
+        return med > 0.9 && med < 1.1 ? 'm' : '';
+    }
+
     /* Repère : plan (unités du viewBox) ↔ coordonnées du modèle. brut = { minX, maxX, minY, maxY }
        des coordonnées du .inp ; sans elles, le plan est gradué dans ses propres unités. */
     function repere(svg, brut, unite) {
@@ -69,12 +87,22 @@
             if (!ppu) { return; }
             var parPixel = 1 / ppu, police = 10.5 * parPixel;
             var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
+            // Vue étroite : écarter les graduations pour que les libellés ne se chevauchent pas (borné).
+            for (var essai = 0; essai < 12 && pas / rep.k * ppu < 90; essai++) { pas = pasRond(pas * 3); dec = decimales(pas); }
             var x0 = vue[0], y0 = vue[1], x1 = vue[0] + vue[2], y1 = vue[1] + vue[3];
             var depart = Math.ceil(rep.x(x0) / pas) * pas;
             for (var vx = depart; (vx - rep.x(0)) / rep.k <= x1; vx += pas) {
                 var u = (vx - rep.x(0)) / rep.k;
                 el('line', { x1: u, x2: u, y1: y0, y2: y1, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
-                el('text', { x: u + 3 * parPixel, y: y1 - 4 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vx, dec);
+                // Libellé du bord droit ancré à la fin pour ne jamais déborder du plan.
+                var auBord = u > x1 - 45 * parPixel;
+                el('text', {
+                    x: auBord ? u - 3 * parPixel : u + 3 * parPixel,
+                    y: y1 - 4 * parPixel,
+                    'font-size': police,
+                    'text-anchor': auBord ? 'end' : 'start',
+                    fill: c.texte
+                }, grille).textContent = fr(vx, dec);
             }
             var hautModele = rep.y(y0), basModele = rep.y(y1);
             for (var vy = Math.ceil(basModele / pas) * pas; vy <= hautModele; vy += pas) {
@@ -162,5 +190,5 @@
         return { rafraichir: function () { symboles(base[2] / vue[2]); } };
     }
 
-    window.HPPlanOutils = { equiper: equiper };
+    window.HPPlanOutils = { equiper: equiper, unite: unite, pasRond: pasRond };
 }());

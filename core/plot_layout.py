@@ -274,6 +274,38 @@ def formater_coordonnees_plan(ax: plt.Axes) -> None:
     ax.yaxis.set_major_formatter(formateur)
 
 
+def unite_plan(coordonnees, liens, segments) -> str:
+    """Unité du plan : « m » si le rapport médian longueur de conduite / distance ≈ 1.
+
+    Même règle et même médiane que HPPlanOutils.unite (static/js/hp-plan-outils.js) :
+    le rapport médian doit être strictement entre 0,9 et 1,1 ; pour un nombre pair de
+    rapports, la médiane haute (indice n // 2) est retenue. Sinon, chaîne vide.
+    """
+    co = dict(coordonnees or {})
+    par_id = {str(lien.get("id")): lien for lien in (liens or [])}
+    rapports = []
+    for segment in segments or []:
+        lien = par_id.get(str(segment.get("pipe_id")))
+        if not lien:
+            continue
+        a = co.get(str(lien.get("from")))
+        b = co.get(str(lien.get("to")))
+        if not a or not b:
+            continue
+        try:
+            distance = ((float(a["x"]) - float(b["x"])) ** 2 + (float(a["y"]) - float(b["y"])) ** 2) ** 0.5
+            longueur = float(segment.get("length_m"))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if distance > 0 and longueur > 0:
+            rapports.append(longueur / distance)
+    if not rapports:
+        return ""
+    rapports.sort()
+    mediane = rapports[len(rapports) // 2]
+    return "m" if 0.9 < mediane < 1.1 else ""
+
+
 def add_slim_colorbar(
     ax: plt.Axes,
     mappable,

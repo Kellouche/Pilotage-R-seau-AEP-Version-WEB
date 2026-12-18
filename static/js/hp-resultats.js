@@ -210,25 +210,18 @@
         return svg;
     }
     function rafraichir(svg) { if (svg && svg.hpOutils) { svg.hpOutils.rafraichir(); } }
-    /* Cadre des plans : étendue des coordonnées du .inp ; unité « m » seulement si la longueur des
-       conduites des chemins critiques correspond à leur distance sur le plan (rapport médian ≈ 1). */
+    /* Cadre des plans : étendue des coordonnées du .inp ; unité « m » par la règle partagée
+       (HPPlanOutils.unite, mêmes conditions que core.plot_layout.unite_plan). */
     var cadre = { brut: null, unite: '' };
     function preparerCadre(d) {
         var co = reseau.coordinates || {}, xs = [], ys = [];
         (reseau.nodes || []).forEach(function (n) { var p = co[n.id]; if (p && isFinite(p.x) && isFinite(p.y)) { xs.push(+p.x); ys.push(+p.y); } });
         cadre.brut = xs.length > 1 ? { minX: Math.min.apply(null, xs), maxX: Math.max.apply(null, xs), minY: Math.min.apply(null, ys), maxY: Math.max.apply(null, ys) } : null;
-        var liens = {}, rapports = [];
-        (reseau.links || []).forEach(function (l) { liens[l.id] = l; });
+        var segments = [];
         Object.keys(d.chemins).forEach(function (k) {
-            (d.chemins[k].segments || []).forEach(function (sg) {
-                var l = liens[sg.pipe_id], a = l && co[l.from], b = l && co[l.to];
-                var dist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-                if (dist > 0 && num(sg.length_m, 0) > 0) { rapports.push(num(sg.length_m, 0) / dist); }
-            });
+            (d.chemins[k].segments || []).forEach(function (sg) { segments.push(sg); });
         });
-        rapports.sort(function (a, b) { return a - b; });
-        var med = rapports.length ? rapports[Math.floor(rapports.length / 2)] : NaN;
-        cadre.unite = med > 0.9 && med < 1.1 ? 'm' : '';
+        cadre.unite = window.HPPlanOutils ? window.HPPlanOutils.unite(co, reseau.links, segments) : '';
     }
     // Courbe de l'élément choisi, résumé (minimum, maximum) et séries identiques ; champs de choix alignés.
     var choix = {};

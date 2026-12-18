@@ -1,0 +1,27 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-18
+  Date de modification : 2026-12-18
+  Objet : Scène de plan réutilisable (HUD, SVG, barre d'outils, légende) pour la page de
+          résultats, la galerie et la note. Styles communs : css/hp/plan.css ; outils :
+          js/hp-plan-outils.js ; dessin : js/hp-carte.js.
+#}
+{% macro plan_scene(titre, sous_titre, exporter=true, classe='', attributs='', aria_legende='Légende du plan') -%}
+<div class="hp-res-scene{{ ' ' + classe if classe }}" {{ attributs|safe }}>
+    <div class="hp-res-scene__hud"><strong>{{ titre }}</strong><span>{{ sous_titre }}</span>
+        {% if exporter %}<button type="button" class="hp-res-scene__outil" data-role="exporter" title="Exporter le plan (SVG)" aria-label="Exporter le plan au format SVG"><i class="fas fa-download" aria-hidden="true"></i></button>{% endif %}</div>
+    <svg data-role="plan" role="img" aria-label="{{ titre }} — {{ sous_titre }}"></svg>
+    <div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
+        <div class="hp-plan-barre__zoom">
+            <button type="button" data-zoom="moins" title="Zoom arrière" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>
+            <output data-role="zoom" aria-label="Niveau de zoom">×1</output>
+            <button type="button" data-zoom="plus" title="Zoom avant (ou Ctrl + molette)" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>
+            <button type="button" data-zoom="ajuster" title="Vue d'ensemble" aria-label="Revenir à la vue d'ensemble"><i class="fas fa-expand" aria-hidden="true"></i></button>
+        </div>
+        <div class="hp-plan-echelle" title="Échelle graphique"><span class="hp-plan-echelle__trait" data-role="echelle-trait"></span><output data-role="echelle"></output></div>
+        <output class="hp-plan-curseur" data-role="curseur" aria-label="Position du curseur">x — · y —</output>
+    </div>
+    <ul class="hp-res-scene__legende" data-role="legende" aria-label="{{ aria_legende }}"></ul>
+</div>
+{%- endmacro %}
