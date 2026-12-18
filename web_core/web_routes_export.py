@@ -382,7 +382,11 @@ def register_export_routes(app):
 
 
 def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, style, style_name):
-    """Régénère une figure matplotlib avec le style appliqué."""
+    """Régénère une figure matplotlib avec le style appliqué.
+
+    Les séries montrent les éléments les plus défavorables et les seuils sont ceux du
+    calcul enregistré (params_used) : aucune valeur par défaut n'est inventée.
+    """
     import matplotlib
     matplotlib.use('Agg')
 
@@ -402,45 +406,56 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
     if not sim:
         return False
 
+    from core.high_res_output import _generate_high_res_curve
+    from core.plot_layout import formater_nombre
+    from core.series_horaires import (
+        selectionner_conduites_defavorables,
+        selectionner_noeuds_defavorables,
+        seuils_projet,
+    )
+
+    seuils = seuils_projet(results.get('params_used') or {})
     time_hours = sim.get('time_hours', [])
     node_pressure_ts = sim.get('node_pressure_ts', {})
     link_velocity_ts = sim.get('link_velocity_ts', {})
 
-    from core.high_res_output import _generate_high_res_curve
-
     if 'pressure_time_series' in stem and node_pressure_ts:
-        selected = sorted(node_pressure_ts.keys())[:12]
+        selected = selectionner_noeuds_defavorables(node_pressure_ts)
         y_data = [[float(v) for v in node_pressure_ts[n]] for n in selected]
         x_len = max((len(s) for s in y_data), default=len(time_hours))
         x_data = list(time_hours[:x_len]) if time_hours and len(time_hours) >= x_len else list(range(x_len))
-        pmin = sim.get('pressure_min', 20.0)
-        pmax = sim.get('pressure_max', 70.0)
+        lignes = []
+        if seuils.get('pression_min') is not None:
+            lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
+                           "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
+        if seuils.get('pression_max') is not None:
+            lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
+                           "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
         _generate_high_res_curve(
             output_dir=dest_file.parent, filename=dest_file.stem,
-            title="Pressure vs Time", x_data=x_data, y_data=y_data,
-            labels=selected, x_label="Time (h)", y_label="Pressure (m)",
-            horizontal_lines=[
-                {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min threshold {pmin}m"},
-                {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max threshold {pmax}m"},
-            ]
+            title="Pressions horaires aux jonctions les plus défavorables", x_data=x_data, y_data=y_data,
+            labels=selected, x_label="Temps (h)", y_label="Pression (m)",
+            horizontal_lines=lignes or None,
         )
         return True
 
     elif 'velocity_time_series' in stem and link_velocity_ts:
-        selected = sorted(link_velocity_ts.keys())[:12]
+        selected = selectionner_conduites_defavorables(link_velocity_ts)
         y_data = [[abs(float(v)) for v in link_velocity_ts[l]] for l in selected]
         x_len = max((len(s) for s in y_data), default=len(time_hours))
         x_data = list(time_hours[:x_len]) if time_hours and len(time_hours) >= x_len else list(range(x_len))
-        vmin = sim.get('velocity_min', 0.3)
-        vmax = sim.get('velocity_max', 2.0)
+        lignes = []
+        if seuils.get('vitesse_min') is not None:
+            lignes.append({"value": seuils['vitesse_min'], "color": "#d97706", "style": "--",
+                           "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
+        if seuils.get('vitesse_max') is not None:
+            lignes.append({"value": seuils['vitesse_max'], "color": "#dc2626", "style": "--",
+                           "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
         _generate_high_res_curve(
             output_dir=dest_file.parent, filename=dest_file.stem,
-            title="Velocity vs Time", x_data=x_data, y_data=y_data,
-            labels=selected, x_label="Time (h)", y_label="Velocity (m/s)",
-            horizontal_lines=[
-                {"value": vmin, "color": "#d97706", "style": "--", "label": f"Lower limit {vmin}m/s"},
-                {"value": vmax, "color": "#dc2626", "style": "--", "label": f"Upper limit {vmax}m/s"},
-            ]
+            title="Vitesses horaires dans les conduites les plus défavorables", x_data=x_data, y_data=y_data,
+            labels=selected, x_label="Temps (h)", y_label="Vitesse (m/s)",
+            horizontal_lines=lignes or None,
         )
         return True
 
@@ -451,17 +466,19 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             sorted_p = sorted(zip(node_ids, pressures), key=lambda x: x[1])
             nodes = [n for n, _ in sorted_p[:15]]
             vals = [p for _, p in sorted_p[:15]]
-            pmin = sim.get('pressure_min', 20.0)
-            pmax = sim.get('pressure_max', 70.0)
+            lignes = []
+            if seuils.get('pression_min') is not None:
+                lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
+                               "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
+            if seuils.get('pression_max') is not None:
+                lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
+                               "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
             _generate_high_res_curve(
                 output_dir=dest_file.parent, filename=dest_file.stem,
-                title="Pressure Comparative", x_data=list(range(len(nodes))),
-                y_data=[vals], labels=["Pressure (m)"],
-                x_label="Junction", y_label="Pressure (m)",
-                horizontal_lines=[
-                    {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min {pmin}m"},
-                    {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max {pmax}m"},
-                ]
+                title="Pressions comparées des jonctions les plus défavorables", x_data=list(range(len(nodes))),
+                y_data=[vals], labels=["Pression (m)"],
+                x_label="Jonction", y_label="Pression (m)",
+                horizontal_lines=lignes or None,
             )
             return True
 
@@ -472,17 +489,19 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
             sorted_v = sorted(zip(link_ids, velocities), key=lambda x: x[1], reverse=True)
             links = [l for l, _ in sorted_v[:15]]
             vals = [v for _, v in sorted_v[:15]]
-            vmin = sim.get('velocity_min', 0.3)
-            vmax = sim.get('velocity_max', 2.0)
+            lignes = []
+            if seuils.get('vitesse_min') is not None:
+                lignes.append({"value": seuils['vitesse_min'], "color": "#d97706", "style": "--",
+                               "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
+            if seuils.get('vitesse_max') is not None:
+                lignes.append({"value": seuils['vitesse_max'], "color": "#dc2626", "style": "--",
+                               "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
             _generate_high_res_curve(
                 output_dir=dest_file.parent, filename=dest_file.stem,
-                title="Velocity Comparative", x_data=list(range(len(links))),
-                y_data=[vals], labels=["Velocity (m/s)"],
-                x_label="Link", y_label="Velocity (m/s)",
-                horizontal_lines=[
-                    {"value": vmin, "color": "#d97706", "style": "--", "label": f"Lower {vmin}m/s"},
-                    {"value": vmax, "color": "#dc2626", "style": "--", "label": f"Upper {vmax}m/s"},
-                ]
+                title="Vitesses comparées des conduites les plus défavorables", x_data=list(range(len(links))),
+                y_data=[vals], labels=["Vitesse (m/s)"],
+                x_label="Conduite", y_label="Vitesse (m/s)",
+                horizontal_lines=lignes or None,
             )
             return True
 
@@ -490,24 +509,26 @@ def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, st
         node_pressure_stats = sim.get('node_pressure_stats', {})
         if node_pressure_stats:
             stats_x, stats_min, stats_max, stats_avg = [], [], [], []
-            for nid, st in sorted(node_pressure_stats.items())[:15]:
+            for nid, st in sorted(node_pressure_stats.items(), key=lambda item: item[1].get('min', 0))[:15]:
                 stats_x.append(nid)
                 stats_min.append(st.get('min', 0))
                 stats_max.append(st.get('max', 0))
                 stats_avg.append(st.get('avg', 0))
             if stats_x:
-                pmin = sim.get('pressure_min', 20.0)
-                pmax = sim.get('pressure_max', 70.0)
+                lignes = []
+                if seuils.get('pression_min') is not None:
+                    lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
+                                   "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
+                if seuils.get('pression_max') is not None:
+                    lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
+                                   "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
                 _generate_high_res_curve(
                     output_dir=dest_file.parent, filename=dest_file.stem,
-                    title="Pressure Statistics", x_data=list(range(len(stats_x))),
+                    title="Statistiques de pression par nœud", x_data=list(range(len(stats_x))),
                     y_data=[stats_avg, stats_min, stats_max],
-                    labels=["Average", "Min", "Max"],
-                    x_label="Junction", y_label="Pressure (m)",
-                    horizontal_lines=[
-                        {"value": pmin, "color": "#d62728", "style": "--", "label": f"Min {pmin}m"},
-                        {"value": pmax, "color": "#2ca02c", "style": "--", "label": f"Max {pmax}m"},
-                    ]
+                    labels=["Moyenne", "Minimale", "Maximale"],
+                    x_label="Jonction", y_label="Pression (m)",
+                    horizontal_lines=lignes or None,
                 )
                 return True
 

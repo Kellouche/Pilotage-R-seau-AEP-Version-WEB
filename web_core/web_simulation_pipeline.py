@@ -30,10 +30,16 @@ from core.decision_intelligence import (
 from core.plot_layout import (
     apply_standard_layout,
     create_standard_figure,
+    formater_nombre,
     habiller_figure,
     move_legend_to_axis,
     sauvegarder_figure,
     tighten_axes,
+)
+from core.series_horaires import (
+    selectionner_conduites_defavorables,
+    selectionner_noeuds_defavorables,
+    seuils_projet,
 )
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 from core.high_res_output import generate_high_res_outputs, is_high_res_enabled
@@ -473,6 +479,8 @@ def _safe_epanet_snapshot(inp_path):
                 "node_pressure_ts": node_pressure_ts,
                 "link_velocity_ts": link_velocity_ts,
                 "node_distances_km": node_distances,
+                "source_node_ids": list(as_list(wn.getNodeReservoirNameID()))
+                + list(as_list(wn.getNodeTankNameID())),
                 "node_avg_velocity": node_avg_velocity,
             }
         finally:
@@ -492,8 +500,12 @@ def _safe_epanet_snapshot(inp_path):
         }
 
 
-def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
-    """Génère localement les courbes temporelles pression/vitesse inspirées du desktop."""
+def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: dict = None) -> dict:
+    """Trace les séries horaires de pression et de vitesse des éléments les plus défavorables.
+
+    Les nœuds sont triés par pression minimale croissante, les conduites par vitesse maximale
+    décroissante ; les seuils affichés sont ceux du calcul en cours (params_used).
+    """
     output_dir = Path("projects") / project_id / "outputs" / "courbes" / "pression_vitesse"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -503,12 +515,13 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
     pressure_ts = dict(sim_snapshot.get("node_pressure_ts", {}) or {})
     velocity_ts = dict(sim_snapshot.get("link_velocity_ts", {}) or {})
     time_hours = [float(v) for v in list(sim_snapshot.get("time_hours", []) or [])]
+    sources = list(sim_snapshot.get("source_node_ids", []) or [])
+    seuils = dict(seuils or {})
 
-
-    # Pressure
+    # Pression : les jonctions les plus basses d'abord (réservoirs et bâches exclus)
     if pressure_ts:
         fig_p, ax_p, ax_leg_p = create_standard_figure(has_legend=True)
-        selected_nodes = sorted(pressure_ts.keys())[:12]
+        selected_nodes = selectionner_noeuds_defavorables(pressure_ts, exclure=sources)
         for node_id in selected_nodes:
             series = [float(v) for v in pressure_ts.get(node_id, [])]
             if not series:
@@ -518,23 +531,31 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
             else:
                 t = [float(i) for i in range(len(series))]
             ax_p.plot(t, series, lw=1.15, alpha=0.92, label=node_id)
-        ax_p.axhline(20.0, color="#d62728", ls="--", lw=1.0, label="Min pressure limit 20.0 m")
-        ax_p.axhline(70.0, color="#2ca02c", ls="--", lw=1.0, label="Max pressure limit 70.0 m")
-        ax_p.set_xlabel("Simulation time (h)", fontsize=13)
-        ax_p.set_ylabel("Pressure (m)", fontsize=13)
+        if seuils.get("pression_min") is not None:
+            ax_p.axhline(
+                seuils["pression_min"], color="#d62728", ls="--", lw=1.0,
+                label=f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)",
+            )
+        if seuils.get("pression_max") is not None:
+            ax_p.axhline(
+                seuils["pression_max"], color="#2ca02c", ls="--", lw=1.0,
+                label=f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)",
+            )
+        ax_p.set_xlabel("Temps simulé (h)", fontsize=13)
+        ax_p.set_ylabel("Pression (m)", fontsize=13)
         ax_p.tick_params(axis="both", labelsize=11)
         ax_p.grid(True, linestyle="--", alpha=0.25)
         tighten_axes(ax_p)
         move_legend_to_axis(ax_p, ax_leg_p, loc="upper left", fontsize=11)
         apply_standard_layout(fig_p)
-        habiller_figure(fig_p, "Pressure time series by junction")
+        habiller_figure(fig_p, "Pressions horaires aux jonctions les plus défavorables")
         sauvegarder_figure(fig_p, pressure_png, dpi=300)
         plt.close(fig_p)
 
-    # Velocity
+    # Vitesse : les conduites les plus rapides d'abord
     if velocity_ts:
         fig_v, ax_v, ax_leg_v = create_standard_figure(has_legend=True)
-        selected_links = sorted(velocity_ts.keys())[:12]
+        selected_links = selectionner_conduites_defavorables(velocity_ts)
         for link_id in selected_links:
             series = [abs(float(v)) for v in velocity_ts.get(link_id, [])]
             if not series:
@@ -544,16 +565,24 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict) -> dict:
             else:
                 t = [float(i) for i in range(len(series))]
             ax_v.plot(t, series, lw=1.15, alpha=0.92, label=link_id)
-        ax_v.axhline(0.3, color="#d97706", ls="--", lw=1.0, label="Low velocity limit 0.3 m/s")
-        ax_v.axhline(2.0, color="#dc2626", ls="--", lw=1.0, label="High velocity limit 2.0 m/s")
-        ax_v.set_xlabel("Simulation time (h)", fontsize=13)
-        ax_v.set_ylabel("Velocity (m/s)", fontsize=13)
+        if seuils.get("vitesse_min") is not None:
+            ax_v.axhline(
+                seuils["vitesse_min"], color="#d97706", ls="--", lw=1.0,
+                label=f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)",
+            )
+        if seuils.get("vitesse_max") is not None:
+            ax_v.axhline(
+                seuils["vitesse_max"], color="#dc2626", ls="--", lw=1.0,
+                label=f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)",
+            )
+        ax_v.set_xlabel("Temps simulé (h)", fontsize=13)
+        ax_v.set_ylabel("Vitesse (m/s)", fontsize=13)
         ax_v.tick_params(axis="both", labelsize=11)
         ax_v.grid(True, linestyle="--", alpha=0.25)
         tighten_axes(ax_v)
         move_legend_to_axis(ax_v, ax_leg_v, loc="upper left", fontsize=11)
         apply_standard_layout(fig_v)
-        habiller_figure(fig_v, "Velocity time series (representative pipes)")
+        habiller_figure(fig_v, "Vitesses horaires dans les conduites les plus défavorables")
         sauvegarder_figure(fig_v, velocity_png, dpi=300)
         plt.close(fig_v)
 
@@ -1031,7 +1060,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         },
     }
 
-    generated_curves = _generate_time_series_curves(project_id, sim_snapshot)
+    generated_curves = _generate_time_series_curves(project_id, sim_snapshot, seuils_projet(params_used))
     payload["outputs"]["generated_time_series_curves"] = generated_curves
 
     # ---------------------------------------------------------------------------
@@ -1044,19 +1073,23 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         if _tsc:
             _crossing_results = list(_tsc.get("crossing_results") or [])
         _scenario_name = str(scenario or "sim")
-        _p_min = float((config_overrides or {}).get("seuil", (config_overrides or {}).get("pressureMin", 20.0)) or 20.0)
-        _p_max = float((config_overrides or {}).get("seuil_max", (config_overrides or {}).get("pressureMax", 70.0)) or 70.0)
-        _v_min = float((config_overrides or {}).get("velocityMin", 0.3) or 0.3)
-        _v_max = float((config_overrides or {}).get("velocityMax", 2.0) or 2.0)
+        _seuils_export = seuils_projet(params_used)
+        _options_seuils = {
+            cle: valeur
+            for cle, valeur in (
+                ("pressure_min", _seuils_export["pression_min"]),
+                ("pressure_max", _seuils_export["pression_max"]),
+                ("velocity_min", _seuils_export["vitesse_min"]),
+                ("velocity_max", _seuils_export["vitesse_max"]),
+            )
+            if valeur is not None
+        }
         _csv_files = export_all_curves_from_simulation(
             project_path=str(Path("projects") / project_id),
             sim_snapshot=sim_snapshot,
             scenario=_scenario_name,
-            pressure_min=_p_min,
-            pressure_max=_p_max,
-            velocity_min=_v_min,
-            velocity_max=_v_max,
             crossing_results=_crossing_results if _crossing_results else None,
+            **_options_seuils,
         )
         payload["outputs"]["data_csv"] = {
             "folder": f"projects/{project_id}/data_csv",
@@ -1131,6 +1164,7 @@ class WebSimulationPipeline:
         # Ajouter inp_path à config_overrides pour les graphiques chemins critiques
         config_with_inp = dict(config_overrides or {})
         config_with_inp["inp_path"] = str(self.inp_path)
+        config_with_inp["params_used"] = dict(payload.get("params_used", {}) or {})
         
         # Ajouter critical_paths_analysis à sim_snapshot pour high_res_output
         sim_snapshot["critical_paths_analysis"] = desktop_result.get("critical_paths_analysis", {})
@@ -1184,6 +1218,9 @@ class WebSimulationPipeline:
             output_dir_maps.mkdir(parents=True, exist_ok=True)
             
             courbes_dir = self.project_path / "outputs" / "courbes" / "pression_vitesse"
+            _seuils_cartes = seuils_projet(payload.get("params_used", {}) or {})
+            _pression_min = _seuils_cartes.get("pression_min")
+            _pression_max = _seuils_cartes.get("pression_max")
             total_sources = 0
             
             if courbes_dir.exists():
@@ -1205,15 +1242,16 @@ class WebSimulationPipeline:
                     
                     try:
                         map_path1 = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
-                        export_pressure_drop_map(
-                            inp_path=str(self.inp_path),
-                            source_node=source_id,
-                            target_nodes=terminals,
-                            output_path=str(map_path1),
-                            pressure_min=config_overrides.get('seuil', 20.0) if config_overrides else 20.0,
-                            pressure_max=config_overrides.get('seuil_max', 70.0) if config_overrides else 70.0,
-                            scenario_name=scenario,
-                        )
+                        if _pression_min is not None and _pression_max is not None:
+                            export_pressure_drop_map(
+                                inp_path=str(self.inp_path),
+                                source_node=source_id,
+                                target_nodes=terminals,
+                                output_path=str(map_path1),
+                                pressure_min=_pression_min,
+                                pressure_max=_pression_max,
+                                scenario_name=scenario,
+                            )
                     except Exception as ex:
                         pass
                     

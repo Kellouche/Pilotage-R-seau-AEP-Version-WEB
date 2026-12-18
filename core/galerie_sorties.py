@@ -40,6 +40,8 @@ ECART_CALCUL_ANTERIEUR_S = 3600
 # [motif du nom de fichier, thème, titre, sous-titre ({0} = source captée par le motif)]
 REGLES = (
     (r"non_conformites", "ou", "Non-conformités de pression", "situation actuelle sur la période simulée"),
+    (r"pressure_time_series", "ou", "Pressions horaires", "jonctions les plus défavorables"),
+    (r"velocity_time_series", "ou", "Vitesses horaires", "conduites les plus défavorables"),
     (r"branches_critiques_.*_source_(\w+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
     (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
     (r"carte_profils_chute_pression_(\w+)", "chemins", "Chute de pression le long des chemins", "source {0}"),
@@ -57,10 +59,6 @@ ECARTEES = (
      "valeurs fictives : la figure n'est pas tracée à partir du calcul"),
     (r"carte_comparatif_pression_distance", "Pression selon la distance à la source",
      "pressions manquantes remplacées par le seuil et chemin tracé à vol d'oiseau"),
-    (r"pressure_time_series", "Pression horaire des jonctions",
-     "jonctions prises par ordre alphabétique et seuils fixes, différents de ceux du projet"),
-    (r"velocity_time_series", "Vitesse horaire des conduites",
-     "conduites prises par ordre alphabétique et seuils fixes, différents de ceux du projet"),
     (r"croisement_temporel_spatial", "Croisement temporel et spatial",
      "étiquettes superposées, figure illisible"),
     (r"scatter_pression_vitesse", "Pression et vitesse de tous les nœuds",

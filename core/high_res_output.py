@@ -25,7 +25,12 @@ import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
 
-from core.plot_layout import habiller_figure, sauvegarder_figure
+from core.plot_layout import formater_nombre, habiller_figure, sauvegarder_figure
+from core.series_horaires import (
+    selectionner_conduites_defavorables,
+    selectionner_noeuds_defavorables,
+    seuils_projet,
+)
 
 def set_default_dpi():
     """Set the default DPI for matplotlib figures."""
@@ -216,25 +221,50 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     ts_v = sim_snapshot.get("link_velocity_ts", {})
     time_hours = sim_snapshot.get("time_hours", [])
     
+    seuils = seuils_projet(config.get("params_used") or config)
+    sources = list(sim_snapshot.get("source_node_ids", []) or [])
+
     if ts_p:
-        nodes = sorted(ts_p.keys())[:12]
+        nodes = selectionner_noeuds_defavorables(ts_p, exclure=sources)
         y_data = [ts_p[n] for n in nodes]
+        lignes_p = []
+        if seuils.get("pression_min") is not None:
+            lignes_p.append({"value": seuils["pression_min"], "color": "#d62728", "style": "--",
+                             "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
+        if seuils.get("pression_max") is not None:
+            lignes_p.append({"value": seuils["pression_max"], "color": "#2ca02c", "style": "--",
+                             "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
         registry.register_graphic("pressure_time_series", "courbe", True, time_hours, y_data, nodes, source_ids=nodes, source_type="node_pressure_ts")
-        generated_files.append(_generate_high_res_curve(output_dir, "pressure_time_series", "Pressure vs Time", time_hours, y_data, nodes, "Time (h)", "Pressure (m)"))
+        generated_files.append(_generate_high_res_curve(
+            output_dir, "pressure_time_series", "Pressions horaires aux jonctions les plus défavorables",
+            time_hours, y_data, nodes, "Temps (h)", "Pression (m)",
+            horizontal_lines=lignes_p or None,
+        ))
 
     if ts_v:
-        links = sorted(ts_v.keys())[:12]
+        links = selectionner_conduites_defavorables(ts_v)
         y_data = [[abs(v) for v in ts_v[l]] for l in links]
+        lignes_v = []
+        if seuils.get("vitesse_min") is not None:
+            lignes_v.append({"value": seuils["vitesse_min"], "color": "#d97706", "style": "--",
+                             "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
+        if seuils.get("vitesse_max") is not None:
+            lignes_v.append({"value": seuils["vitesse_max"], "color": "#dc2626", "style": "--",
+                             "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
         registry.register_graphic("velocity_time_series", "courbe", True, time_hours, y_data, links, source_ids=links, source_type="link_velocity_ts")
-        generated_files.append(_generate_high_res_curve(output_dir, "velocity_time_series", "Velocity vs Time", time_hours, y_data, links, "Time (h)", "Velocity (m/s)"))
+        generated_files.append(_generate_high_res_curve(
+            output_dir, "velocity_time_series", "Vitesses horaires dans les conduites les plus défavorables",
+            time_hours, y_data, links, "Temps (h)", "Vitesse (m/s)",
+            horizontal_lines=lignes_v or None,
+        ))
 
     # 2. Statistiques
     p_stats = sim_snapshot.get("node_pressure_stats", {})
     if p_stats:
         nodes = sorted(p_stats.keys())[:15]
         s_avg = [p_stats[n]['avg'] for n in nodes]
-        registry.register_graphic("statistiques_pression", "courbe", True, list(range(len(nodes))), [s_avg], ["Avg"], source_ids=nodes, source_type="node_pressure_stats")
-        generated_files.append(_generate_high_res_curve(output_dir, "statistiques_pression", "Pressure Statistics", list(range(len(nodes))), [s_avg], ["Avg"], "Node", "Pressure (m)"))
+        registry.register_graphic("statistiques_pression", "courbe", True, list(range(len(nodes))), [s_avg], ["Moyenne"], source_ids=nodes, source_type="node_pressure_stats")
+        generated_files.append(_generate_high_res_curve(output_dir, "statistiques_pression", "Statistiques de pression par nœud", list(range(len(nodes))), [s_avg], ["Moyenne"], "Nœud", "Pression (m)"))
 
     # 3. Excel & Trace
     if registry.get_workbook():

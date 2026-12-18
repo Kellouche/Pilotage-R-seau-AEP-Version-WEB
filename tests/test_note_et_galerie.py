@@ -89,9 +89,12 @@ def test_titres_themes_et_figures_ecartees():
     assert decrire("courbes/pression_vitesse/profil_pdc_source_wNode_1.png")["theme"] == "chemins"
     assert decrire("cartes/recommandations.png")["theme"] == "interventions"
     for ecartee in ("equilibre_zones_pression_vitesse", "carte_comparatif_pression_distance_wNode_1",
-                    "pressure_time_series", "velocity_time_series", "scatter_pression_vitesse",
+                    "scatter_pression_vitesse",
                     "croisement_temporel_spatial", "schema_reseau_initial"):
         assert decrire(f"x/{ecartee}.png")["ecartee"] is True
+    for corrigee in ("pressure_time_series", "velocity_time_series"):
+        classe = decrire(f"courbes/pression_vitesse/{corrigee}.png")
+        assert classe["ecartee"] is False and classe["theme"] == "ou"
     assert decrire("x/figure_inconnue.png")["theme"] == "autres"
 
 
