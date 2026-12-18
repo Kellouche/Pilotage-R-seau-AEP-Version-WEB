@@ -153,6 +153,8 @@
         return true;
     }
     function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
+    /* Unité du modèle : avertissement factuel, jamais de conversion silencieuse. */
+    function noteUnites(d) { return d && d.unitesUs ? ' Unités du modèle : US (pieds, psi) — valeurs non converties.' : ''; }
     function dureeTexte(v) { return isFinite(v) ? fr(v) + ' h' : 'régime permanent'; }
     function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg, options) {
         var dec = unite === 'm' ? 1 : 2;
@@ -163,6 +165,7 @@
             ? (m.permanent
                 ? 'régime permanent : <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> (un seul instant simulé)'
                 : 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax))
+              + (options && options.note ? options.note : '')
               + (jumeaux.length ? '<span class="hp-res-courbe__jumeaux">Même série horaire que ' + esc(jumeaux.slice(0, 3).join(', ')) + (jumeaux.length > 3 ? ' et ' + fr(jumeaux.length - 3) + ' autres' : '') + '</span>' : '')
             : '';
         C.cibler(svg, e.id);
@@ -221,7 +224,7 @@
         vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible ' + periode + '.');
         var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
             return '<td><strong>' + esc(n.id) + '</strong></td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit') + '</td>';
-        }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg); });
+        }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg, { note: noteUnites(d) }); });
         brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + (isFinite(n.h) ? fr(n.h) + ' h hors plage' : "hors plage à l'instant simulé"); });
         implications(sec, d, 'pressions');
     }
@@ -270,7 +273,7 @@
                 + '<td><span class="hp-res-etat" data-etat="' + etatClasse + '">' + esc(l.libelle) + '</span></td>';
         }, function (l) {
             montrerElement(sec, 'vitesses', l, d.seriesV, d.horsV, s.vmin, s.vmax, 'm/s', svg,
-                { critiqueAuDessus: true, libelleSeuilMin: "seuil d'autocurage", libelleSeuilMax: 'seuil haut' });
+                { critiqueAuDessus: true, libelleSeuilMin: "seuil d'autocurage", libelleSeuilMax: 'seuil haut', note: noteUnites(d) });
         });
         brancherChoix('vitesses', d.horsV, api, pluriel(d.horsV.length, 'conduite'), function (l) {
             return 'pointe ' + fr(l.max, 2) + ' m/s · ' + dureeTexte(l.sous) + ' sous autocurage · ' + dureeTexte(l.dessus) + ' au-dessus';
@@ -297,35 +300,40 @@
             return { libelle: k, valeur: num(d.chemins[k].total_head_loss_m, 0), groupe: d.chemins[k].bottleneck_pipe };
         }), d.ordreG, 'm');
         vide(sec, nb ? '' : 'Aucun chemin critique à détailler.');
-        // Ligne piézométrique du chemin choisi : même gabarit que les courbes 6c-ter.
+        // Ligne piézométrique du chemin choisi, pleine largeur sous le tableau des goulots.
+        var detail = sec.querySelector('.hp-res-detail');
+        var ancienBloc = role(sec, 'courbe-bloc');
+        if (ancienBloc) { ancienBloc.remove(); }
+        if (detail) { detail.classList.add('hp-res-detail--pleine'); }
         var bloc = document.createElement('div');
+        bloc.className = 'hp-res-piezo';
         bloc.innerHTML = '<p class="hp-res-courbe__tete">Ligne piézométrique du chemin <span data-role="piezo-choix"></span></p>'
             + '<p class="hp-res-courbe__sous">charge et cote du terrain le long du chemin · seuil de pression traduit en charge</p>'
-            + '<div class="hp-res-choix"><label class="hp-res-choix__libelle" for="piezo-chemin">Chemin</label>'
-            + '<div class="hp-res-choix__champ"><select id="piezo-chemin"></select></div></div>'
+            + '<div class="hp-res-piezo__choix"><label for="piezo-chemin">Chemin</label>'
+            + '<select id="piezo-chemin" class="form-select form-select-sm"></select></div>'
             + '<svg data-role="piezo" role="img" aria-label="Ligne piézométrique du chemin critique"></svg>'
             + '<ul class="hp-res-scene__legende" data-role="piezo-legende"></ul>'
             + '<p class="hp-res-courbe__resume" data-role="piezo-source"></p>';
-        role(sec, 'courbe-bloc').appendChild(bloc);
+        if (detail) { detail.appendChild(bloc); }
         var selectPiezo = bloc.querySelector('select');
         var noeudsParId = {};
         (reseau.nodes || []).forEach(function (n) { noeudsParId[String(n.id)] = n; });
-        var elevations = {};
+        var elevations = {}, charges = {};
         Object.keys(noeudsParId).forEach(function (id) {
             var noeud = noeudsParId[id], elevation = num(noeud.elevation, NaN), tete = num(noeud.head, NaN);
             elevations[id] = isFinite(elevation) ? elevation : tete;
+            charges[id] = isFinite(tete) ? tete : elevation;
         });
         var trouveHeure = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/);
         var instant = trouveHeure ? num(trouveHeure[1], NaN) : NaN;
         selectPiezo.innerHTML = ids.map(function (k) {
-            return '<option value="' + esc(k) + '">vers ' + esc((d.chemins[k] || {}).target || k) + '</option>';
+            return '<option value="' + esc(k) + '">' + esc((d.chemins[k] || {}).source || '?') + ' vers ' + esc((d.chemins[k] || {}).target || k) + '</option>';
         }).join('');
         function dessinerPiezo(cle) {
-            var chemin = d.chemins[cle] || {}, source = noeudsParId[String(chemin.source)] || {};
-            var charge = num(source.head, NaN);
-            if (!isFinite(charge)) { charge = num(source.elevation, NaN); }
+            var chemin = d.chemins[cle] || {}, sourceId = String(chemin.source);
+            var charge = num(charges[sourceId], NaN);
             var svgP = role(sec, 'piezo'), resumeP = role(sec, 'piezo-source'), listeP = role(sec, 'piezo-legende');
-            role(sec, 'piezo-choix').textContent = cle + (chemin.target ? ' vers ' + chemin.target : '');
+            role(sec, 'piezo-choix').textContent = (chemin.source || '?') + ' → ' + (chemin.target || '?');
             svgP.textContent = '';
             listeP.innerHTML = '';
             if (!isFinite(charge) || !window.HPAnalysePiezo) {
@@ -338,16 +346,14 @@
                 return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
             }).join('');
             resumeP.textContent = 'Source : calcul analysé' + (isFinite(instant) ? ', ' + heure(instant) : '') + '.'
-                + (donnees.notes.length ? ' ' + donnees.notes.join(' ') : '');
+                + (donnees.notes.length ? ' ' + donnees.notes.join(' ') : '') + noteUnites(d);
         }
         selectPiezo.addEventListener('change', function () { dessinerPiezo(selectPiezo.value); });
-        dessinerPiezo(ids[0]);
+        var cleDefaut = (window.HPAnalysePiezo && window.HPAnalysePiezo.choisirChemin(d.chemins, elevations, charges, s.min)) || ids[0];
         A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.ordreG.map(function (k) { return d.goulots[k]; }), function (g) {
             var causes = g.raison.replace(/Diamètre très faible \(DN\d+\)\s*\+?\s*/, '').split(' + ').filter(Boolean);
             return '<td><strong>' + esc(g.id) + '</strong></td><td>' + esc(dn(g) || '—') + '</td><td class="hp-col-num">' + fr(g.cibles.length) + '</td><td>' + esc(causes.join(' · ')) + '</td>';
         }, function (g) {
-            role(sec, 'choisi').textContent = g.pire;
-            A.profilCharge(role(sec, 'courbe'), (d.chemins[g.pire] || {}).segments, g.id);
             dessinerPiezo(g.pire);
             selectPiezo.value = g.pire;
             var etats = {}, actifs = {};
@@ -361,6 +367,10 @@
             C.cibler(svg, g.id);
             rafraichir(svg);
         });
+        // Le chemin par défaut est le plus défavorable, comme en publication (le tableau a
+        // d'abord sélectionné son premier goulot).
+        dessinerPiezo(cleDefaut);
+        selectPiezo.value = cleDefaut;
         implications(sec, d, 'chemins');
     }
 

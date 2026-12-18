@@ -18,6 +18,8 @@
         var num = A.nombre;
         var sim = r.simulation || {}, p = r.params_used || {}, dr = r.desktop_result || {}, di = r.decision_intelligence || {};
         var d = { r: r, sim: sim, p: p, dr: dr, di: di, summary: r.summary || {} };
+        d.unites = (reseau || {}).unites_modele || sim.unites_modele || '';
+        d.unitesUs = !!((reseau || {}).unites_us || sim.unites_us);
         d.s = { min: num(p.seuil, 20), max: num(p.seuil_max, 70), vmin: num(p.seuil_vitesse_min, 0.3), vmax: num(p.seuil_vitesse_max, 2) };
         d.heures = (sim.time_hours || []).map(Number);
         d.totalH = d.heures.length ? d.heures[d.heures.length - 1] - d.heures[0] : 0;

@@ -339,3 +339,10 @@
     .hp-retour__segments label:nth-child(3) span { border-left: 0; }
     .hp-retour__segments label:nth-child(n+3) span { border-top: 1px solid var(--hp-border); }
 }
+
+/* Ligne piézométrique du thème Chemins critiques : pleine largeur sous le tableau. */
+.hp-res-detail--pleine { grid-template-columns: minmax(0, 1fr); }
+.hp-res-piezo { margin-top: 1.25rem; }
+.hp-res-piezo__choix { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; font-size: var(--hp-fs-sm); }
+.hp-res-piezo__choix select { max-width: 24rem; }
+.hp-res-piezo svg { width: 100%; height: auto; }
