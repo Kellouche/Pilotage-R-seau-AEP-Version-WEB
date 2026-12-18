@@ -48,6 +48,7 @@ REGLES = (
     (r"branches_critiques_.*_source_(.+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
     (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
     (r"carte_profils_chute_pression_(.+)$", "chemins", "Chute de pression le long des chemins", "source {0}"),
+    (r"ligne_piezometrique", "chemins", "Ligne piézométrique", "charge et cote du terrain le long du chemin critique"),
     (r"profil_pdc_profils_chute_pression_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
     (r"profil_pdc_profils_chute_pression_source_(.+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
     (r"profil_pdc_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),

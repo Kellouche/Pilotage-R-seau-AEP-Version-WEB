@@ -116,6 +116,7 @@ def test_titres_themes_et_figures_ecartees():
     assert "source R-1 seule" in tiret["sous"]
     assert "source R" in decrire("cartes/carte_profils_chute_pression_R-1.png")["sous"]
     assert decrire("courbes/pression_vitesse/profil_pdc_source_wNode_1.png")["theme"] == "chemins"
+    assert decrire("courbes/ligne_piezometrique_chemin_critique.png")["theme"] == "chemins"
     assert decrire("cartes/recommandations.png")["theme"] == "interventions"
     for ecartee in ("equilibre_zones_pression_vitesse", "carte_comparatif_pression_distance_wNode_1",
                     "scatter_pression_vitesse",

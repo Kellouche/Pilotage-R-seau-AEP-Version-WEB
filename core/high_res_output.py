@@ -263,7 +263,23 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
         registry.register_graphic("statistiques_pression", "courbe", True, list(range(len(nodes))), [s_avg], ["Moyenne"], source_ids=nodes, source_type="node_pressure_stats")
         generated_files.append(_generate_high_res_curve(output_dir, "statistiques_pression", "Statistiques de pression par nœud", list(range(len(nodes))), [s_avg], ["Moyenne"], "Nœud", "Pression (m)"))
 
-    # 3. Excel & Trace
+    # 3. Ligne piézométrique du chemin critique (publication)
+    try:
+        from core.figures_piezometrie import cotes_et_sources, choisir_chemin, figure_piezometrie
+        chemins = sim_snapshot.get("critical_paths_analysis") or {}
+        inp_path = config.get("inp_path")
+        if chemins and inp_path and Path(inp_path).exists():
+            cotes, reservoirs, baches = cotes_et_sources(inp_path)
+            chemin = choisir_chemin(chemins, cotes, seuils.get("pression_min") or 0.0)
+            if chemin:
+                generated_files.append(figure_piezometrie(
+                    chemin, cotes, reservoirs, baches, seuils,
+                    output_dir / "ligne_piezometrique_chemin_critique.png",
+                ))
+    except Exception:
+        pass
+
+    # 4. Excel & Trace
     if registry.get_workbook():
         excel_path = output_dir / "Courbes.xlsx"
         registry.get_workbook().save(excel_path)
