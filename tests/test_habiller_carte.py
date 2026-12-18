@@ -52,8 +52,9 @@ def _textes(ax):
 
 def test_coordonnees_completes_en_francais():
     assert formater_coordonnee(3956200.0) == "3\u202f956\u202f200"
-    assert formater_coordonnee(-12.6) == "-13"
+    assert formater_coordonnee(-12.6) == "\u221213"
     assert formater_valeur(1234.5, 1) == "1\u202f234,5"
+    assert formater_valeur(-12.4, 1) == "\u221212,4"
 
 
 def test_pas_rond():

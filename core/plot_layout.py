@@ -79,7 +79,10 @@ def formater_nombre(valeur: Any, decimales: int = 1) -> str:
         return str(valeur)
     if nombre != nombre:
         return "donnée indisponible"
-    return f"{nombre:.{decimales}f}".replace(".", ",")
+    entier, _, decimale = f"{abs(nombre):.{decimales}f}".partition(".")
+    entier = f"{int(entier):,}".replace(",", "\u202f")
+    signe = "\u2212" if nombre < 0 else ""
+    return signe + entier + ("," + decimale if decimale else "")
 
 
 # --- PROFILS D'EXPORTATION STANDARDS ---

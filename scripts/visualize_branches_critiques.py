@@ -195,6 +195,7 @@ def _draw_map(
     source_legend_handles = []
     source_legend_labels = []
     terminaux_a_etiqueter = []
+    pressions_negatives = []
     min_drop_m = 1e-3
     for zidx, src in enumerate(sorted(selected.keys())):
         src_profiles = [
@@ -227,13 +228,15 @@ def _draw_map(
             except (TypeError, ValueError):
                 pression = None
             texte = target + (" · " + formater_nombre(pression) + " m" if pression is not None else "")
+            if pression is not None and pression < 0:
+                pressions_negatives.append(pression)
             terminaux_a_etiqueter.append((ex, ey, texte, color))
 
     h_full = ax.plot([], [], color="#94a3b8", linewidth=1.0, alpha=0.6)[0]
     legend_handles.insert(0, h_full); legend_labels.insert(0, "Réseau complet")
     h_nodes = ax.scatter([], [], c="#6b7280", s=7, alpha=0.45)
     legend_handles.insert(1, h_nodes); legend_labels.insert(1, "Autres jonctions")
-    if prof_legend:
+    if prof_legend and not source_legend_handles:
         h_prof = ax.plot([], [], color=zone_colors[0], linewidth=2.0)[0]
         legend_handles.append(h_prof); legend_labels.append("Profils critiques")
     if source_legend_handles:
@@ -345,7 +348,8 @@ def _draw_map(
         spine.set_color("#64748b")
     # Branding standardisé au-dessus du cadre (à l'extérieur)
     apply_standard_layout(fig)
-    habiller_figure(fig, _wrap_title(title_txt) if add_title else None, signature=add_branding)
+    note_negative = "Pression négative : cette source seule ne peut pas servir la demande" if pressions_negatives else None
+    habiller_figure(fig, _wrap_title(title_txt) if add_title else None, note_pied=note_negative, signature=add_branding)
     sauvegarder_figure(fig, output_png, dpi=300, bbox_inches=None)
     plt.close(fig)
 

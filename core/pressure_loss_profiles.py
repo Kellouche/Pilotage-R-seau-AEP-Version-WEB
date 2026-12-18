@@ -29,6 +29,7 @@ import matplotlib
 matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 from core.plot_layout import create_flexible_figure, formater_nombre, habiller_figure, sauvegarder_figure
 from core.pressure_loss_utils import (
@@ -259,6 +260,16 @@ def plot_pressure_loss_profiles(
             zorder=8,
         )
 
+    # Pression négative : visible avec sa valeur, jamais masquée
+    if pressions_toutes and min(pressions_toutes) < 0:
+        ax_pdc.text(
+            0.01, 0.02,
+            "Pression négative : cette source seule ne peut pas servir la demande",
+            transform=ax_pdc.transAxes, ha='left', va='bottom', fontsize=9, color='#b91c1c',
+            bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#fca5a5', alpha=0.95),
+            zorder=12,
+        )
+
     # Configuration de l'axe principal (PDC)
     ax_pdc.set_xlabel('Distance depuis la source (km)', fontsize=LABEL_FONTSIZE)
     ax_pdc.set_ylabel('Chute de pression cumulée - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
@@ -271,6 +282,9 @@ def plot_pressure_loss_profiles(
     # Configuration de l'axe secondaire (Pression)
     if ax_pressure is not None:
         ax_pressure.set_ylabel('Pression au nœud (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
+        ax_pressure.yaxis.set_major_formatter(
+            FuncFormatter(lambda v, pos: f"{v:.1f}".replace(".", ",").replace("-", "\u2212"))
+        )
         ax_pressure.tick_params(axis='y', labelcolor='#6b7280', labelsize=TICK_FONTSIZE)
 
     # Titre

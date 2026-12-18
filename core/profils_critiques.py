@@ -301,9 +301,6 @@ def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str]):
             pn = float(pressure_ts.get(node, [float("nan")])[worst_i])
             if not _valid_p(pn):
                 continue
-            # Correction logique: aucune pression négative physique.
-            if pn < 0.0:
-                pn = 0.0
             hn = float(pn) + float(elev_by_node.get(str(node), 0.0))
             path_rows.append(
                 {

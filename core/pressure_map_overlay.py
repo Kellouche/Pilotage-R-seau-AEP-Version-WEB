@@ -432,7 +432,11 @@ def export_pressure_drop_map(
             if scenario_name:
                 titre_figure += f" | {scenario_name}"
     note_scenario = f"Scénario : {scenario_name}" if scenario_name else None
-    habiller_figure(fig, titre_figure, note_pied=note_scenario)
+    note_negative = None
+    if any(pression < 0 for _, pression in all_drops):
+        note_negative = "Pression négative : cette source seule ne peut pas servir la demande"
+    note_pied = " · ".join(x for x in (note_scenario, note_negative) if x) or None
+    habiller_figure(fig, titre_figure, note_pied=note_pied)
     
     # Titre désactivable (via style overrides)
     # Sauvegarder

@@ -14,7 +14,7 @@ Objet : Habillage commun des cartes de publication (matplotlib) : grille gradué
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Iterable, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
@@ -36,7 +36,7 @@ def formater_coordonnee(valeur: float, position: int = None) -> str:
     except (TypeError, ValueError):
         return str(valeur)
     texte = f"{abs(entier):,}".replace(",", SEPARATEUR_MILLIERS)
-    return ("-" if entier < 0 else "") + texte
+    return ("\u2212" if entier < 0 else "") + texte
 
 
 def formater_valeur(valeur: float, decimales: int = 0) -> str:
@@ -46,7 +46,7 @@ def formater_valeur(valeur: float, decimales: int = 0) -> str:
     except (TypeError, ValueError):
         return str(valeur)
     entier, _, decimale = f"{nombre:.{decimales}f}".partition(".")
-    signe = "-" if entier.startswith("-") else ""
+    signe = "\u2212" if entier.startswith("-") else ""
     entier = entier.lstrip("-")
     groupes = f"{int(entier):,}".replace(",", SEPARATEUR_MILLIERS) if entier else "0"
     return signe + groupes + ("," + decimale if decimale else "")
@@ -76,23 +76,82 @@ def _etendue(ax: plt.Axes):
     return x0, x1, y0, y1
 
 
-def coin_le_plus_libre(points: Iterable[Sequence[float]], coins: Sequence[str] = COINS) -> str:
+def _points_reseau(reseau: Optional[Dict[str, Any]]) -> list:
+    """Points occupés par le réseau : nœuds et échantillons le long des conduites."""
+    if not reseau:
+        return []
+    points = []
+    for xy in (reseau.get("node_coords") or {}).values():
+        try:
+            points.append((float(xy["x"]), float(xy["y"])) if isinstance(xy, dict) else (float(xy[0]), float(xy[1])))
+        except (TypeError, ValueError, KeyError, IndexError):
+            continue
+    for segment in reseau.get("segments") or []:
+        try:
+            x1, y1 = float(segment["x1"]), float(segment["y1"])
+            x2, y2 = float(segment["x2"]), float(segment["y2"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
+            points.append((x1 + (x2 - x1) * fraction, y1 + (y2 - y1) * fraction))
+    return points
+
+
+def _occupation(points, xlim, ylim, nx: int = 30, ny: int = 30) -> list:
+    """Grille d'occupation du réseau (nombre de points par case)."""
+    x0, x1 = xlim
+    y0, y1 = ylim
+    if x1 <= x0 or y1 <= y0:
+        return [[0] * nx for _ in range(ny)]
+    grille = [[0] * nx for _ in range(ny)]
+    for x, y in points:
+        if not (x0 <= x <= x1 and y0 <= y <= y1):
+            continue
+        ix = min(nx - 1, max(0, int((x - x0) / (x1 - x0) * nx)))
+        iy = min(ny - 1, max(0, int((y - y0) / (y1 - y0) * ny)))
+        grille[iy][ix] += 1
+    return grille
+
+
+def _encombrement(grille, rect) -> int:
+    """Nombre de points du réseau dans un rectangle exprimé en fractions d'axes."""
+    gx0, gy0, gx1, gy1 = rect
+    ny, nx = len(grille), len(grille[0])
+    ix0, ix1 = int(gx0 * nx), max(int(gx0 * nx) + 1, int(gx1 * nx))
+    iy0, iy1 = int(gy0 * ny), max(int(gy0 * ny) + 1, int(gy1 * ny))
+    return sum(
+        grille[iy][ix]
+        for iy in range(max(0, iy0), min(iy1, ny))
+        for ix in range(max(0, ix0), min(ix1, nx))
+    )
+
+
+def _rects_coins(largeur: float, hauteur: float, marge: float = 0.02) -> Dict[str, tuple]:
+    return {
+        "bas-gauche": (marge, marge, marge + largeur, marge + hauteur),
+        "bas-droite": (1 - marge - largeur, marge, 1 - marge, marge + hauteur),
+        "haut-gauche": (marge, 1 - marge - hauteur, marge + largeur, 1 - marge),
+        "haut-droite": (1 - marge - largeur, 1 - marge - hauteur, 1 - marge, 1 - marge),
+    }
+
+
+def choisir_coin(points, xlim, ylim, largeur_norm: float, hauteur_norm: float,
+                 coins: Sequence[str] = COINS) -> tuple:
+    """Coin le moins encombré pour un rectangle (échelle, nord), sans réseau ni symbole."""
+    grille = _occupation(points, xlim, ylim)
+    rects = _rects_coins(largeur_norm, hauteur_norm)
+    scores = {coin: _encombrement(grille, rects[coin]) for coin in coins}
+    return min(coins, key=lambda c: (scores[c], COINS.index(c))), scores
+
+
+def coin_le_plus_libre(points, coins: Sequence[str] = COINS) -> str:
     """Coin (quart de la carte) qui contient le moins de points du réseau."""
-    liste = [(float(x), float(y)) for x, y in (points or [])]
+    liste = list(points or [])
     if not liste:
         return "bas-gauche"
     xs = [p[0] for p in liste]
     ys = [p[1] for p in liste]
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    mx, my = (x1 - x0) * 0.25 or 1.0, (y1 - y0) * 0.25 or 1.0
-    comptes = {}
-    for coin in coins:
-        gauche = coin.endswith("gauche")
-        bas = coin.startswith("bas")
-        zone_x = (x0, x0 + mx) if gauche else (x1 - mx, x1)
-        zone_y = (y0, y0 + my) if bas else (y1 - my, y1)
-        comptes[coin] = sum(1 for x, y in liste if zone_x[0] <= x <= zone_x[1] and zone_y[0] <= y <= zone_y[1])
-    return min(coins, key=lambda c: (comptes[c], COINS.index(c)))
+    return choisir_coin(liste, (min(xs), max(xs)), (min(ys), max(ys)), 0.2, 0.2, coins)[0]
 
 
 def ajouter_echelle(ax: plt.Axes, coin: str = "bas-gauche", longueur: Optional[float] = None) -> float:
@@ -106,28 +165,33 @@ def ajouter_echelle(ax: plt.Axes, coin: str = "bas-gauche", longueur: Optional[f
         return 0.0
     gauche = coin.endswith("gauche")
     bas = coin.startswith("bas")
-    x = (x0 + 0.05 * xspan) if gauche else (x1 - 0.05 * xspan - longueur)
-    y = (y0 + 0.035 * yspan) if bas else (y1 - 0.035 * yspan)
+    x = (x0 + 0.04 * xspan) if gauche else (x1 - 0.04 * xspan - longueur)
+    y = (y0 + 0.05 * yspan) if bas else (y1 - 0.06 * yspan)
 
+    # Fond blanc opaque couvrant la barre et son libellé (posé hors du réseau).
     ax.add_patch(Rectangle(
-        (x - 0.006 * xspan, y - 0.014 * yspan),
-        longueur + 0.012 * xspan, 0.04 * yspan,
-        facecolor=FOND_ECHELLE, edgecolor="none", alpha=0.88, zorder=11,
+        (x - 0.012 * xspan, y - 0.022 * yspan),
+        longueur + 0.024 * xspan, 0.055 * yspan,
+        facecolor=FOND_ECHELLE, edgecolor="none", alpha=1.0, zorder=11,
     ))
     ax.plot([x, x + longueur], [y, y], color=COULEUR_TRAIT, lw=2.6, solid_capstyle="butt", zorder=12)
     for t in (x, x + longueur):
-        ax.plot([t, t], [y - 0.006 * yspan, y + 0.006 * yspan], color=COULEUR_TRAIT, lw=2.0, zorder=12)
+        ax.plot([t, t], [y - 0.007 * yspan, y + 0.007 * yspan], color=COULEUR_TRAIT, lw=2.0, zorder=12)
     ax.text(
-        x + longueur / 2, y + 0.012 * yspan, formater_valeur(longueur) + " m",
+        x + longueur / 2, y + 0.011 * yspan, formater_valeur(longueur) + " m",
         ha="center", va="bottom", fontsize=8.5, color=COULEUR_TRAIT, zorder=12,
     )
     return longueur
 
 
 def ajouter_nord(ax: plt.Axes, coin: str = "haut-droite") -> None:
-    """Flèche du nord (toujours vers le haut) dans le coin demandé."""
+    """Flèche du nord (toujours vers le haut), sur fond blanc, dans le coin demandé."""
     x = 0.95 if coin.endswith("droite") else 0.05
-    y = 0.12 if coin.startswith("bas") else 0.85
+    y = 0.12 if coin.startswith("bas") else 0.82
+    ax.add_patch(Rectangle(
+        (x - 0.028, y - 0.02), 0.056, 0.16,
+        transform=ax.transAxes, facecolor=FOND_ECHELLE, edgecolor="none", alpha=1.0, zorder=12,
+    ))
     ax.annotate("", xy=(x, y + 0.08), xytext=(x, y), xycoords="axes fraction",
                 arrowprops=dict(arrowstyle="-|>", color=COULEUR_TRAIT, lw=2.0, mutation_scale=18), zorder=13)
     ax.text(x, y + 0.095, "N", transform=ax.transAxes, ha="center", va="bottom",
@@ -212,15 +276,20 @@ def habiller_carte(
 
     resultat = {"unite": unite, "echelle": False, "nord": False}
     if unite == "m":
+        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        xspan = (xlim[1] - xlim[0]) or 1.0
         disponibles = [c for c in COINS if c not in set(coins_reserves)] or list(COINS)
-        coin_echelle = coin_le_plus_libre(points, disponibles)
+        longueur = pas_rond(0.16 * xspan)
+        coin_echelle, _ = choisir_coin(points, xlim, ylim, longueur / xspan + 0.035, 0.075, disponibles)
         if echelle:
-            resultat["longueur_echelle"] = ajouter_echelle(ax, coin=coin_echelle)
+            resultat["longueur_echelle"] = ajouter_echelle(ax, coin=coin_echelle, longueur=longueur)
             resultat["coin_echelle"] = coin_echelle
             resultat["echelle"] = True
         if nord:
             restants = [c for c in disponibles if c != coin_echelle] or disponibles
-            ajouter_nord(ax, coin=coin_le_plus_libre(points, restants))
+            coin_nord, _ = choisir_coin(points, xlim, ylim, 0.07, 0.16, restants)
+            ajouter_nord(ax, coin=coin_nord)
+            resultat["coin_nord"] = coin_nord
             resultat["nord"] = True
     elif note:
         note_unite(ax)
