@@ -216,7 +216,7 @@
         });
         var hors = v.filter(function (x) { return x < lo || x > hi; }).length;
         etiquette(svg, g, H - 10, 'Régime permanent : un seul instant simulé · ' + fr(v.length) + ' éléments · ' + fr(hors) + ' hors plage', 'start');
-        return { permanent: true, heureCritique: NaN, horsCritique: hors, total: v.length, minCritique: v[0], medianeCritique: med };
+        return { permanent: true, heureCritique: NaN, horsCritique: hors, total: v.length, minCritique: v[0], medianeCritique: med, maxCritique: v[v.length - 1] };
     }
     function enveloppe(svg, series, heures, lo, hi, unite) {
         svg.textContent = '';

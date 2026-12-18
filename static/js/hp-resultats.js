@@ -9,8 +9,9 @@
  *         des nœuds et conduites hors plage, courbe à l'échelle de l'élément), 3. Leviers
  *         (actions par horizon avec retour terrain, variantes, thèses), 4. Fiabilité.
  *         Lecture seule : résultats publiés par « hp:resultats » (loadResults), réseau par
- *         « hp:reseau » (hp-poste.js). Plans : hp-carte.js ; graphiques : hp-analyse.js ;
- *         retour terrain : hp-retour-terrain.js. Chaque chiffre est calculé à partir des résultats.
+ *         « hp:reseau » (hp-poste.js). Données dérivées : hp-resultats-donnees.js ; plans :
+ *         hp-carte.js ; graphiques : hp-analyse.js ; retour terrain : hp-retour-terrain.js.
+ *         Chaque chiffre est calculé à partir des résultats.
  */
 (function () {
     'use strict';
@@ -59,110 +60,6 @@
         return '';
     }
 
-    // ---------- Données dérivées (aucune valeur inventée) ----------
-    function deriver(r) {
-        var sim = r.simulation || {}, p = r.params_used || {}, dr = r.desktop_result || {}, di = r.decision_intelligence || {};
-        var d = { r: r, sim: sim, p: p, dr: dr, di: di, summary: r.summary || {} };
-        d.s = { min: num(p.seuil, 20), max: num(p.seuil_max, 70), vmin: num(p.seuil_vitesse_min, 0.3), vmax: num(p.seuil_vitesse_max, 2) };
-        d.heures = (sim.time_hours || []).map(Number);
-        d.totalH = d.heures.length ? d.heures[d.heures.length - 1] - d.heures[0] : 0;
-        var s = d.s, heures = d.heures;
-
-        var jonctions = {};
-        (reseau.nodes || []).forEach(function (n) { if (n.type === 'junction') { jonctions[String(n.id)] = true; } });
-        var avecTypes = Object.keys(jonctions).length > 0;
-        var statsP = sim.node_pressure_stats || {}, seriesP = sim.node_pressure_ts || {};
-        d.seriesP = seriesP;
-        d.noeuds = Object.keys(statsP).filter(function (id) { return (!avecTypes || jonctions[id]) && Array.isArray(seriesP[id]); }).map(function (id) {
-            return { id: id, min: num(statsP[id].min, NaN), max: num(statsP[id].max, NaN), h: A.dureeHors(seriesP[id], heures, function (v) { return v < s.min || v > s.max; }) };
-        }).filter(function (n) { return isFinite(n.min) && isFinite(n.max); });
-        d.horsP = d.noeuds.filter(function (n) { return n.h > 0; }).sort(function (a, b) { return b.h - a.h || a.min - b.min; });
-        d.sousToujours = d.horsP.filter(function (n) { return n.h >= d.totalH && n.max < s.min; }).length;
-        d.surP = d.noeuds.filter(function (n) { return n.max > s.max; }).length;
-        d.pire = d.noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0] || null;
-        if (d.pire) { var sp = seriesP[d.pire.id]; d.heurePire = heures[sp.indexOf(Math.min.apply(null, sp))]; }
-        d.maxP = d.noeuds.length ? Math.max.apply(null, d.noeuds.map(function (n) { return n.max; })) : NaN;
-
-        var statsV = sim.link_velocity_stats || {}, seriesV = sim.link_velocity_ts || {};
-        d.seriesV = seriesV;
-        d.classesV = A.classesVitesse ? A.classesVitesse({ min: s.vmin, max: s.vmax }) : [];
-        var infoL = {};
-        (reseau.links || []).forEach(function (l) { infoL[String(l.id)] = l; });
-        d.liens = Object.keys(statsV).filter(function (id) {
-            var type = (infoL[id] || {}).type;
-            return Array.isArray(seriesV[id]) && (!type || type === 'pipe');
-        }).map(function (id) {
-            var pointe = num(statsV[id].max, NaN);
-            var classe = d.classesV.length ? A.classeVitesse(pointe, d.classesV) : null;
-            var infos = infoL[id] || {};
-            return {
-                id: id, max: pointe, moy: num(statsV[id].avg, NaN),
-                sous: A.dureeHors(seriesV[id], heures, function (v) { return v < s.vmin; }),
-                dessus: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
-                h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
-                classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
-                longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN)
-            };
-        }).filter(function (l) { return isFinite(l.max); });
-        d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });
-        d.sousV = d.liens.filter(function (l) { return l.max < s.vmin; }).sort(function (a, b) { return a.max - b.max; });
-        d.horsV = d.liens.filter(function (l) { return l.sous > 0 || l.dessus > 0; })
-            .sort(function (a, b) { return (b.dessus - a.dessus) || (b.sous - a.sous) || a.max - b.max; });
-        d.rapide = d.liens.slice().sort(function (a, b) { return b.max - a.max; })[0] || null;
-        d.repartitionV = d.classesV.map(function (cl) {
-            var elements = d.liens.filter(function (l) { return l.classe === cl.cle; });
-            return {
-                libelle: cl.libelle, couleur: cl.couleur, n: elements.length,
-                valeur: elements.reduce(function (t, l) { return t + (isFinite(l.longueur) ? l.longueur : 0); }, 0) / 1000
-            };
-        });
-        d.totalKm = d.repartitionV.reduce(function (t, r) { return t + r.valeur; }, 0);
-
-        d.chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
-        d.goulots = {}; d.ordreG = [];
-        Object.keys(d.chemins).forEach(function (cible) {
-            var c = d.chemins[cible] || {}, cle = c.bottleneck_pipe || '—';
-            if (!d.goulots[cle]) { d.goulots[cle] = { id: cle, raison: String(c.bottleneck_reason || ''), cibles: [], pire: cible, seg: null }; d.ordreG.push(cle); }
-            var g = d.goulots[cle];
-            g.cibles.push(cible);
-            if (num(c.total_head_loss_m, 0) > num(d.chemins[g.pire].total_head_loss_m, 0)) { g.pire = cible; }
-            (c.segments || []).forEach(function (sg) { if (sg.pipe_id === cle) { g.seg = sg; } });
-        });
-        d.ordreG.sort(function (a, b) { return d.goulots[b].cibles.length - d.goulots[a].cibles.length; });
-        d.cheminMax = Object.keys(d.chemins).sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); })[0];
-
-        // Actions : regroupées quand seul l'élément visé change ; thème déduit du texte de l'agent.
-        d.actions = []; d.parHorizon = {}; d.nbPropositions = 0;
-        HORIZONS.forEach(function (h) {
-            var groupes = [], index = {};
-            var liste = (di.actions_by_horizon || {})[h[0]] || [];
-            d.nbPropositions += liste.length;
-            liste.forEach(function (a) {
-                var texte = String((a && a.action) || a || '').trim();
-                if (!texte) { return; }
-                var modele = texte.replace(RE_ELEMENT, '{}'), agent = (a && a.agent_source) || '';
-                var cle = modele + '|' + agent;
-                if (!index[cle]) { index[cle] = { modele: modele, elements: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
-                (texte.match(RE_ELEMENT) || []).forEach(function (e) { if (index[cle].elements.indexOf(e) < 0) { index[cle].elements.push(e); } });
-            });
-            groupes.forEach(function (g, i) {
-                g.code = h[1] + (i + 1);
-                g.libelle = h[2] + ' ' + (i + 1);
-                g.horizon = h[1];
-                g.texte = g.elements.length > 1 ? g.modele.replace('{}', g.elements.join(', ')).replace(/\{\}/g, '…') : g.modele.replace(/\{\}/g, g.elements[0] || '…');
-                d.actions.push(g);
-            });
-            d.parHorizon[h[1]] = groupes;
-        });
-        d.priorites = d.parHorizon.I.slice(0, 3);
-        return d;
-    }
-    function themeAction(texte, agent) {
-        if (/sous-pression|surpression|fuite|zone basse|pression\/énergie/i.test(texte)) { return 'pressions'; }
-        if (/stagnation|purge|rinçage|vitesse/i.test(texte)) { return 'vitesses'; }
-        if (/couloir|renforcement|diamètre/i.test(texte) || /hydraulicien/i.test(agent)) { return 'chemins'; }
-        return 'pressions';
-    }
     function boutonRetour(code) {
         return '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span><button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
     }
@@ -256,13 +153,16 @@
         return true;
     }
     function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
+    function dureeTexte(v) { return isFinite(v) ? fr(v) + ' h' : 'régime permanent'; }
     function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg, options) {
         var dec = unite === 'm' ? 1 : 2;
         role(sec, 'choisi').textContent = e.id;
         var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite, options);
         var jumeaux = liste.filter(function (x) { return x !== e && memeSerie(series[x.id], series[e.id]); }).map(function (x) { return x.id; });
         role(sec, 'resume').innerHTML = m
-            ? 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax)
+            ? (m.permanent
+                ? 'régime permanent : <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> (un seul instant simulé)'
+                : 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax))
               + (jumeaux.length ? '<span class="hp-res-courbe__jumeaux">Même série horaire que ' + esc(jumeaux.slice(0, 3).join(', ')) + (jumeaux.length > 3 ? ' et ' + fr(jumeaux.length - 3) + ' autres' : '') + '</span>' : '')
             : '';
         C.cibler(svg, e.id);
@@ -302,13 +202,15 @@
     function themePressions(d, modele) {
         var sec = $('theme-pressions'), s = d.s, nb = d.noeuds.length;
         var etat = d.horsP.some(function (n) { return n.min < s.min; }) ? 'crit' : (d.surP ? 'warn' : 'ok');
+        var periode = d.totalH > 0 ? 'au cours de la période' : "à l'instant simulé";
+        var pendant = d.totalH > 0 ? 'pendant toute la période' : "à l'instant simulé";
         etatTheme(sec, etat, statut(d.summary.pressure_status)[1]);
         role(sec, 'phrase').textContent = d.horsP.length
-            ? 'Sous-pression ' + (d.horsP.length / (nb || 1) > 0.5 ? 'étendue' : 'localisée') + ' : ' + majorite(d.horsP.length / (nb || 1)) + ' jonctions sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au cours de la période' + (d.surP ? ', certaines par surpression.' : ' ; aucune ne dépasse ' + fr(s.max) + ' m.')
-            : 'Toutes les jonctions restent entre ' + fr(s.min) + ' et ' + fr(s.max) + ' m sur toute la période.';
+            ? 'Sous-pression ' + (d.horsP.length / (nb || 1) > 0.5 ? 'étendue' : 'localisée') + ' : ' + majorite(d.horsP.length / (nb || 1)) + ' jonctions sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m ' + periode + (d.surP ? ', certaines par surpression.' : ' ; aucune ne dépasse ' + fr(s.max) + ' m.')
+            : 'Toutes les jonctions restent entre ' + fr(s.min) + ' et ' + fr(s.max) + ' m ' + periode + '.';
         role(sec, 'chiffres').innerHTML = d.pire
             ? chiffre(fr(d.pire.min, 1), ' m', 'pression minimale · ' + esc(d.pire.id) + (isFinite(d.heurePire) ? ' à ' + fr(d.heurePire) + ' h' : ''), d.pire.min < s.min ? 'crit' : 'ok')
-              + chiffre(fr(d.sousToujours), '', 'jonctions sous ' + fr(s.min) + ' m pendant toute la période', d.sousToujours ? 'crit' : 'ok')
+              + chiffre(fr(d.sousToujours), '', 'jonctions sous ' + fr(s.min) + ' m ' + pendant, d.sousToujours ? 'crit' : 'ok')
               + chiffre(fr(d.maxP, 1), ' m', d.surP ? 'pression maximale · ' + fr(d.surP) + ' en surpression' : 'pression maximale · aucune surpression', d.surP ? 'warn' : 'ok')
             : '';
         nav('theme-pressions', etat, fr(d.horsP.length) + '<small> / ' + fr(nb) + '</small>');
@@ -316,11 +218,11 @@
         legende(role(sec, 'legende'), [['ok', 'Conforme'], ['crit', '< ' + fr(s.min) + ' m'], ['warn', '> ' + fr(s.max) + ' m'], ['reservoir', 'Réservoir, bâche']]);
         A.histogramme(role(sec, 'graphe'), d.noeuds.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
             [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
-        vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible sur toute la période.');
+        vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible ' + periode + '.');
         var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
             return '<td><strong>' + esc(n.id) + '</strong></td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit') + '</td>';
         }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg); });
-        brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + fr(n.h) + ' h hors plage'; });
+        brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + (isFinite(n.h) ? fr(n.h) + ' h hors plage' : "hors plage à l'instant simulé"); });
         implications(sec, d, 'pressions');
     }
 
@@ -330,14 +232,14 @@
         etatTheme(sec, etat, statut(d.summary.velocity_status)[1]);
         role(sec, 'phrase').textContent = d.horsV.length
             ? (d.sousV.length ? 'Eau trop lente dans ' + majorite(d.sousV.length / (nb || 1)) + ' conduites : vitesse de pointe journalière sous le seuil d\'autocurage' : 'Vitesses suffisantes partout')
-              + (d.surV.length ? ' ; ' + (d.sousV.length ? 'quelques' : 'des') + ' tronçons dépassent le seuil haut.' : '.')
+              + (d.surV.length ? ' ; ' + (d.surV.length / (nb || 1) > 0.1 ? 'des' : 'quelques') + ' tronçons dépassent le seuil haut.' : '.')
             : 'Toutes les conduites restent entre ' + fr(s.vmin, 1) + ' et ' + fr(s.vmax, 1) + ' m/s.';
         role(sec, 'chiffres').innerHTML = d.rapide
             ? chiffre(fr(d.sousV.length), '', 'conduites avec une vitesse de pointe sous le seuil d\'autocurage (' + fr(s.vmin, 1) + ' m/s)', d.sousV.length ? 'warn' : 'ok')
               + chiffre(fr(d.surV.length), '', 'conduites au-dessus du seuil haut (' + fr(s.vmax, 1) + ' m/s) au moins une heure', d.surV.length ? 'crit' : 'ok')
               + chiffre(fr(d.rapide.max, 2), ' m/s', 'vitesse de pointe maximale · ' + esc(d.rapide.id), d.rapide.max > s.vmax ? 'crit' : 'ok')
             : '';
-        nav('theme-vitesses', etat, fr(d.horsV.length) + '<small> / ' + fr(nb) + '</small>');
+        nav('theme-vitesses', etat, fr(d.sousV.length + d.surV.length) + '<small> / ' + fr(nb) + '</small>');
         var svg = preparerPlan(sec, 'vitesses', modele, { mode: 'neutre', rayon: 3, epaisseur: 2.4 });
         var api;
         var elements = d.liens.map(function (l) {
@@ -371,7 +273,7 @@
                 { critiqueAuDessus: true, libelleSeuilMin: "seuil d'autocurage", libelleSeuilMax: 'seuil haut' });
         });
         brancherChoix('vitesses', d.horsV, api, pluriel(d.horsV.length, 'conduite'), function (l) {
-            return 'pointe ' + fr(l.max, 2) + ' m/s · ' + fr(l.sous) + ' h sous autocurage · ' + fr(l.dessus) + ' h au-dessus';
+            return 'pointe ' + fr(l.max, 2) + ' m/s · ' + dureeTexte(l.sous) + ' sous autocurage · ' + dureeTexte(l.dessus) + ' au-dessus';
         });
         implications(sec, d, 'vitesses');
     }
@@ -534,7 +436,7 @@
     function rendre() {
         if (rendu || !resultats || !reseau) { return; }
         rendu = true;
-        var d = deriver(resultats), modele = C.preparer(reseau, resultats);
+        var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS), modele = C.preparer(reseau, resultats);
         derniers = d;
         preparerCadre(d);
         rendreEntete(d);

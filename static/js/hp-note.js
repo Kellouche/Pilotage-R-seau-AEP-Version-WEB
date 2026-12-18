@@ -62,8 +62,8 @@
         var noeuds = Object.keys(sp).filter(function (id) { return jonctions[id] && Array.isArray(tp[id]); }).map(function (id) {
             return { id: id, min: num(sp[id].min, NaN), max: num(sp[id].max, NaN), h: A.dureeHors(tp[id], heures, function (v) { return v < s.min || v > s.max; }) };
         });
-        var horsP = noeuds.filter(function (n) { return n.h > 0; });
-        var sousToujours = horsP.filter(function (n) { return n.h >= totalH && n.max < s.min; }).length;
+        var horsP = noeuds.filter(function (n) { return n.min < s.min || n.max > s.max; });
+        var sousToujours = horsP.filter(function (n) { return n.max < s.min; }).length;
         var surP = noeuds.filter(function (n) { return n.max > s.max; }).length;
         var pire = noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0];
         var heurePire = pire ? heures[tp[pire.id].indexOf(Math.min.apply(null, tp[pire.id]))] : NaN;
@@ -204,17 +204,21 @@
             });
             window.HPPlans.legende(scenePlan, entreesLegende);
         }
-        legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'
+        legende(f1, 'Pression la plus défavorable de chaque nœud ' + (totalH > 0 ? 'sur ' + fr(totalH) + ' h' : "à l'instant simulé") + ' — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'
             + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
         var f2 = figure('note-figure--large', '<svg role="img" aria-label="Enveloppe horaire des pressions du réseau"></svg>');
         var env = A.enveloppe(f2.querySelector('svg'), noeuds.map(function (x) { return tp[x.id]; }), heures, s.min, s.max, 'm');
-        legende(f2, env ? 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.' : 'Séries horaires indisponibles.');
+        legende(f2, env ? (env.permanent
+            ? 'Régime permanent (un seul instant simulé) : ' + fr(env.total) + ' jonctions, minimum ' + fr(env.minCritique, 1) + ' m, médiane ' + fr(env.medianeCritique, 1) + ' m, maximum ' + fr(env.maxCritique, 1) + ' m ; ' + fr(env.horsCritique) + ' hors plage.'
+            : 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
             var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
-            legende(f3, m3 ? 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.' : 'Série horaire indisponible.');
+            legende(f3, m3 ? (m3.permanent
+                ? 'Régime permanent : ' + fr(m3.min, 1) + ' m pour ' + esc(pire.id) + ' (un seul instant simulé).'
+                : 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.') : 'Série horaire indisponible.');
         }
-        if (noeuds.length) {
+        if (noeuds.length && heures.length > 1) {
             var f4 = figure('note-figure--large', '', true);
             var cadre4 = f4.querySelector('.note-figure__cadre');
             var scene4 = window.HPPlans ? window.HPPlans.scene('notePlanModele') : null;

@@ -1,0 +1,126 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-18
+ * Date de modification : 2026-12-18
+ * Objet : Données dérivées de la page de résultats (window.HPResultatsDonnees), séparées de
+ *         hp-resultats.js (rendu) pour rester sous 600 lignes : lectures des résultats réels
+ *         (pressions, vitesses, chemins, actions), aucune valeur inventée. Consommé par
+ *         hp-resultats.js, chargé avant lui.
+ */
+(function () {
+    'use strict';
+
+    var RE_ELEMENT = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
+
+    // ---------- Données dérivées (aucune valeur inventée) ----------
+    function deriver(r, reseau, A, HORIZONS) {
+        var num = A.nombre;
+        var sim = r.simulation || {}, p = r.params_used || {}, dr = r.desktop_result || {}, di = r.decision_intelligence || {};
+        var d = { r: r, sim: sim, p: p, dr: dr, di: di, summary: r.summary || {} };
+        d.s = { min: num(p.seuil, 20), max: num(p.seuil_max, 70), vmin: num(p.seuil_vitesse_min, 0.3), vmax: num(p.seuil_vitesse_max, 2) };
+        d.heures = (sim.time_hours || []).map(Number);
+        d.totalH = d.heures.length ? d.heures[d.heures.length - 1] - d.heures[0] : 0;
+        var s = d.s, heures = d.heures;
+
+        var jonctions = {};
+        (reseau.nodes || []).forEach(function (n) { if (n.type === 'junction') { jonctions[String(n.id)] = true; } });
+        var avecTypes = Object.keys(jonctions).length > 0;
+        var statsP = sim.node_pressure_stats || {}, seriesP = sim.node_pressure_ts || {};
+        d.seriesP = seriesP;
+        d.noeuds = Object.keys(statsP).filter(function (id) { return (!avecTypes || jonctions[id]) && Array.isArray(seriesP[id]); }).map(function (id) {
+            return { id: id, min: num(statsP[id].min, NaN), max: num(statsP[id].max, NaN), h: A.dureeHors(seriesP[id], heures, function (v) { return v < s.min || v > s.max; }) };
+        }).filter(function (n) { return isFinite(n.min) && isFinite(n.max); });
+        // Classement sur la valeur min/max : la durée peut être non mesurable (un seul instant).
+        d.horsP = d.noeuds.filter(function (n) { return n.min < s.min || n.max > s.max; }).sort(function (a, b) {
+            var ha = isFinite(a.h) ? a.h : -1, hb = isFinite(b.h) ? b.h : -1;
+            return hb - ha || a.min - b.min;
+        });
+        d.sousToujours = d.horsP.filter(function (n) { return n.max < s.min; }).length;
+        d.surP = d.noeuds.filter(function (n) { return n.max > s.max; }).length;
+        d.pire = d.noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0] || null;
+        if (d.pire) { var sp = seriesP[d.pire.id]; d.heurePire = heures[sp.indexOf(Math.min.apply(null, sp))]; }
+        d.maxP = d.noeuds.length ? Math.max.apply(null, d.noeuds.map(function (n) { return n.max; })) : NaN;
+
+        var statsV = sim.link_velocity_stats || {}, seriesV = sim.link_velocity_ts || {};
+        d.seriesV = seriesV;
+        d.classesV = A.classesVitesse ? A.classesVitesse({ min: s.vmin, max: s.vmax }) : [];
+        var infoL = {};
+        (reseau.links || []).forEach(function (l) { infoL[String(l.id)] = l; });
+        d.liens = Object.keys(statsV).filter(function (id) {
+            var type = (infoL[id] || {}).type;
+            return Array.isArray(seriesV[id]) && type !== 'pump' && type !== 'valve';
+        }).map(function (id) {
+            var pointe = num(statsV[id].max, NaN);
+            var classe = d.classesV.length ? A.classeVitesse(pointe, d.classesV) : null;
+            var infos = infoL[id] || {};
+            return {
+                id: id, max: pointe, moy: num(statsV[id].avg, NaN),
+                sous: A.dureeHors(seriesV[id], heures, function (v) { return v < s.vmin; }),
+                dessus: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
+                h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
+                classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
+                longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN)
+            };
+        }).filter(function (l) { return isFinite(l.max); });
+        d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });
+        d.sousV = d.liens.filter(function (l) { return l.max < s.vmin; }).sort(function (a, b) { return a.max - b.max; });
+        // Vitesse de pointe : une conduite est hors plage si sa pointe sort des seuils.
+        d.horsV = d.surV.concat(d.sousV);
+        d.rapide = d.liens.slice().sort(function (a, b) { return b.max - a.max; })[0] || null;
+        d.repartitionV = d.classesV.map(function (cl) {
+            var elements = d.liens.filter(function (l) { return l.classe === cl.cle; });
+            return {
+                libelle: cl.libelle, couleur: cl.couleur, n: elements.length,
+                valeur: elements.reduce(function (t, l) { return t + (isFinite(l.longueur) ? l.longueur : 0); }, 0) / 1000
+            };
+        });
+        d.totalKm = d.repartitionV.reduce(function (t, r) { return t + r.valeur; }, 0);
+
+        d.chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
+        d.goulots = {}; d.ordreG = [];
+        Object.keys(d.chemins).forEach(function (cible) {
+            var c = d.chemins[cible] || {}, cle = c.bottleneck_pipe || '—';
+            if (!d.goulots[cle]) { d.goulots[cle] = { id: cle, raison: String(c.bottleneck_reason || ''), cibles: [], pire: cible, seg: null }; d.ordreG.push(cle); }
+            var g = d.goulots[cle];
+            g.cibles.push(cible);
+            if (num(c.total_head_loss_m, 0) > num(d.chemins[g.pire].total_head_loss_m, 0)) { g.pire = cible; }
+            (c.segments || []).forEach(function (sg) { if (sg.pipe_id === cle) { g.seg = sg; } });
+        });
+        d.ordreG.sort(function (a, b) { return d.goulots[b].cibles.length - d.goulots[a].cibles.length; });
+        d.cheminMax = Object.keys(d.chemins).sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); })[0];
+
+        // Actions : regroupées quand seul l'élément visé change ; thème déduit du texte de l'agent.
+        d.actions = []; d.parHorizon = {}; d.nbPropositions = 0;
+        HORIZONS.forEach(function (h) {
+            var groupes = [], index = {};
+            var liste = (di.actions_by_horizon || {})[h[0]] || [];
+            d.nbPropositions += liste.length;
+            liste.forEach(function (a) {
+                var texte = String((a && a.action) || a || '').trim();
+                if (!texte) { return; }
+                var modele = texte.replace(RE_ELEMENT, '{}'), agent = (a && a.agent_source) || '';
+                var cle = modele + '|' + agent;
+                if (!index[cle]) { index[cle] = { modele: modele, elements: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
+                (texte.match(RE_ELEMENT) || []).forEach(function (e) { if (index[cle].elements.indexOf(e) < 0) { index[cle].elements.push(e); } });
+            });
+            groupes.forEach(function (g, i) {
+                g.code = h[1] + (i + 1);
+                g.libelle = h[2] + ' ' + (i + 1);
+                g.horizon = h[1];
+                g.texte = g.elements.length > 1 ? g.modele.replace('{}', g.elements.join(', ')).replace(/\{\}/g, '…') : g.modele.replace(/\{\}/g, g.elements[0] || '…');
+                d.actions.push(g);
+            });
+            d.parHorizon[h[1]] = groupes;
+        });
+        d.priorites = d.parHorizon.I.slice(0, 3);
+        return d;
+    }
+    function themeAction(texte, agent) {
+        if (/sous-pression|surpression|fuite|zone basse|pression\/énergie/i.test(texte)) { return 'pressions'; }
+        if (/stagnation|purge|rinçage|vitesse/i.test(texte)) { return 'vitesses'; }
+        if (/couloir|renforcement|diamètre/i.test(texte) || /hydraulicien/i.test(agent)) { return 'chemins'; }
+        return 'pressions';
+    }
+    window.HPResultatsDonnees = { deriver: deriver };
+}());

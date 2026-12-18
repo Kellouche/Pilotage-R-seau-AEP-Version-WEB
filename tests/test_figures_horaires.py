@@ -11,6 +11,7 @@ from pathlib import Path
 
 from core.figures_horaires import (
     durees_hors_plage,
+    enveloppe_horaire,
     figure_carte_durees,
     figure_enveloppe,
     figure_noeud_defavorable,
@@ -47,6 +48,14 @@ def test_figures_enveloppe_et_noeud_defavorable(tmp_path):
         seuils, tmp_path / "permanent.png",
     )
     assert Path(permanent).exists()
+
+
+def test_enveloppe_un_instant():
+    env = enveloppe_horaire({"A": [18.0], "B": [22.0]}, [0.0], 15.0, 25.0)
+    point = env["points"][0]
+    assert point["min"] == 18.0 and point["med"] == 20.0 and point["max"] == 22.0
+    assert point["p10"] == 18.4 and point["p90"] == 21.6
+    assert point["hors"] == 0 and env["heure_critique"] == 0.0
 
 
 def test_carte_des_durees(tmp_path):

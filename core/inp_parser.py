@@ -114,6 +114,16 @@ def parse_inp_file(inp_path):
                         'type': 'pump'
                     })
 
+            elif section == 'VALVES':
+                parts = line.split()
+                if len(parts) >= 3:
+                    links.append({
+                        'id': parts[0],
+                        'from': parts[1],
+                        'to': parts[2],
+                        'type': 'valve'
+                    })
+
             elif section == 'COORDINATES':
                 parts = line.split()
                 if len(parts) >= 3:
