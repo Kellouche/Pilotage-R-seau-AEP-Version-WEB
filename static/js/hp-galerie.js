@@ -190,6 +190,11 @@
         var modele = C.preparer(plansDonnees.reseau, plansDonnees.resultats || {});
         var type = typePlan(f), source = sourceDe(f), items = [], segments = [];
         var cadre = PL.cadre(plansDonnees.reseau), unite = uniteProjet();
+        if (!plansDonnees.resultats && type !== 'recommandations') {
+            PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : résultats indisponibles.");
+            scene.remove();
+            return true;
+        }
 
         if (type === 'non_conformites') {
             C.dessiner(svg, modele, { mode: 'pression', rayon: 3, epaisseur: 1.4 });
@@ -261,6 +266,11 @@
                         if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
                     });
                 });
+            }
+            if (!series.length) {
+                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul.");
+                scene.remove();
+                return true;
             }
             var legendes = C.superposer(svg, modele, series);
             unite = PL.unite(plansDonnees.reseau, segments);
