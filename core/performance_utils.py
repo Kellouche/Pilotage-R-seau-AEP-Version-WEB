@@ -1,17 +1,17 @@
 """
-Auteur            : Dr Kellouche Abdelhakim
-Application       : Hydropilot
-Date de création  : 27/03/2026
-Date de modification : 10/04/2026
-Descriptif        : Utilitaires de calcul topologique et de rendu pour les courbes de performance.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Utilitaires de calcul topologique et de rendu pour les courbes de performance.
+        Le nuage spatio-temporel de persistance est supprimé (phase 6c).
 """
-
 import csv
 import heapq
 import math
 from collections import deque
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import List
 import numpy as np
 
 def _build_topology_with_lengths(wn):
@@ -165,78 +165,6 @@ def _try_plot_line(path: Path, title: str, x: List[float], y: List[float], ylabe
     else: ax.set_title(title)
     if ax_foot: add_branding_header(fig, ax=ax_foot)
     else: add_branding_header(fig, ax)
-    fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
-    plt.close(fig)
-    return True
-
-
-def plot_spatio_temporal_persistence(
-    path: Path,
-    pressure_compliant: List[float],
-    velocity_compliant: List[float],
-    pressure_noncompliant: List[float],
-    velocity_noncompliant: List[float],
-    annotations: dict = None,
-    pressure_thresholds: tuple = None,
-    velocity_threshold: float = None,
-    title: str = "SPATIO-TEMPORAL PERSISTENCE",
-    signature: str = "HydroPilot Multi-Agents AEP | Dr Kellouche Abdelhakim",
-) -> bool:
-    """Génère un graphique scatter avec deux groupes (compliant vs non-compliant)."""
-    try:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        from core.plot_layout import create_flexible_figure
-        from core.branding import add_branding_header
-    except:
-        return False
-    
-    axes_dict = create_flexible_figure(profile="STANDARD", figsize=(8, 6), dpi=100)
-    fig = axes_dict["fig"]
-    ax = axes_dict.get("map")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
-    
-    n_compliant = len(pressure_compliant)
-    n_noncompliant = len(pressure_noncompliant)
-    
-    ax.scatter(pressure_compliant, velocity_compliant, 
-               color='#1d4ed8', label=f'Compliant (n={n_compliant})', alpha=0.7, s=50, edgecolors='white', linewidth=0.5)
-    ax.scatter(pressure_noncompliant, velocity_noncompliant, 
-               color='#dc2626', label=f'Non-Compliant (n={n_noncompliant})', alpha=0.7, s=50, edgecolors='white', linewidth=0.5)
-    
-    if annotations:
-        for idx, label in annotations.items():
-            if idx < len(pressure_compliant) and idx < len(velocity_compliant):
-                ax.annotate(label, (pressure_compliant[idx], velocity_compliant[idx]),
-                           textcoords="offset points", xytext=(5, 5), fontsize=7,
-                           bbox=dict(boxstyle='round,pad=0.3', facecolor='white', edgecolor='#1d4ed8', alpha=0.85))
-    
-    if pressure_thresholds:
-        for i, thr in enumerate(pressure_thresholds):
-            label = f'P Thresholds' if i == 0 else None
-            ax.axvline(x=thr, color='#2563eb', linestyle='--', linewidth=1.5, alpha=0.7, label=label)
-    if velocity_threshold is not None:
-        ax.axhline(y=velocity_threshold, color='#f59e0b', linestyle='--', linewidth=1.5, alpha=0.7, label='V Thresholds')
-    
-    ax.set_xlabel("Pressure (m)", fontsize=10, fontweight='medium', labelpad=6)
-    ax.set_ylabel("Velocity (m/s)", fontsize=10, fontweight='medium', labelpad=6)
-    ax.grid(True, alpha=0.25, linestyle=':', linewidth=0.5)
-    ax.legend(loc='upper right', fontsize=8, framealpha=0.95)
-    
-    if ax_head:
-        ax_head.text(0.5, 0.5, title, ha='center', va='center', fontsize=11, fontweight='bold', transform=ax_head.transAxes)
-    else:
-        ax.set_title(title, fontsize=12, fontweight='bold')
-    
-    if signature and ax_foot:
-        ax_foot.text(0.98, 0.5, signature, ha='right', va='center', fontsize=7, transform=ax_foot.transAxes, style='italic')
-        add_branding_header(fig, ax=ax_foot)
-    elif signature:
-        fig.text(0.98, 0.02, signature, fontsize=7, ha='right', style='italic')
-        add_branding_header(fig)
-    
     fig.savefig(path, dpi=300, bbox_inches='tight', pad_inches=0.02, facecolor='white')
     plt.close(fig)
     return True

@@ -1,7 +1,11 @@
 """
-Pipeline Web aligne sur le pipeline Desktop multi-agents.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
+        Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
-
 from datetime import datetime
 from pathlib import Path
 import json
@@ -27,7 +31,6 @@ from core.branding import add_branding_header
 from core.plot_layout import create_standard_figure, apply_standard_layout, move_legend_to_axis, tighten_axes
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 from core.high_res_output import generate_high_res_outputs, is_high_res_enabled
-from core.pressure_map_overlay import export_pressure_drop_map, export_pressure_distance_map
 from core.results_manager import (
     write_split_results,
     RESULTS_CORE_FILE,
@@ -1027,14 +1030,6 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     generated_curves = _generate_time_series_curves(project_id, sim_snapshot)
     payload["outputs"]["generated_time_series_curves"] = generated_curves
 
-    # Heatmap temporelle-spatiale des pressions
-    try:
-        from web_core.performance_curves_web import generate_pressure_heatmap
-        heatmap_result = generate_pressure_heatmap(sim_snapshot, str(Path("projects") / project_id))
-        payload["outputs"]["pressure_heatmap"] = heatmap_result
-    except Exception as e:
-        payload["outputs"]["pressure_heatmap"] = {"heatmap": "error", "error": str(e)}
-
     # ---------------------------------------------------------------------------
     # Export données brutes CSV (data_csv/) — reproductibles sous Excel
     # ---------------------------------------------------------------------------
@@ -1225,25 +1220,6 @@ class WebSimulationPipeline:
                     
                     update_progress(85, "Finalisation en cours...")
                     
-        except Exception as e:
-            pass
-
-        # Générer graphique de croisement temporel-spatial (s'il n'y a pas d'erreur critique)
-        try:
-            from core.crossing_visualization import generate_temporal_spatial_crossing_chart
-            
-            crossing_data = desktop_result.get("crossing_analysis", {})
-            ts_crossing = crossing_data.get("temporal_spatial_crossing", {}) if crossing_data else {}
-            
-            if ts_crossing and ts_crossing.get("crossing_results"):
-                output_dir_courbes = self.project_path / "outputs" / "courbes" / "pression_vitesse"
-                output_dir_courbes.mkdir(parents=True, exist_ok=True)
-                
-                crossing_chart_path = output_dir_courbes / "croisement_temporel_spatial.png"
-                result = generate_temporal_spatial_crossing_chart(
-                    ts_crossing,
-                    str(crossing_chart_path)
-                )
         except Exception as e:
             pass
 

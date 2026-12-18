@@ -1,3 +1,11 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
+        Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
+"""
 from datetime import datetime
 from pathlib import Path
 import json
@@ -28,8 +36,7 @@ from core.decision_intelligence import (
 )
 from core.network_map import export_non_conformity_map, export_recommended_map
 from core.orchestrator import run_dialogue, select_best_round
-from core.performance_curves import export_pressure_velocity_curves
-from core.pressure_map_overlay import export_pressure_drop_map, export_pressure_distance_map
+from core.pressure_map_overlay import export_pressure_drop_map
 from core.reporting import (
     actions_exploitation,
     actions_techniques,
@@ -579,22 +586,6 @@ def execute_simulation(args, progress_cb=None):
             )
             print(f"[DEBUG] run_critical_crossing_analysis terminé en {time.time()-t_crossing_start:.1f}s")
             
-            # Générer graphique de croisement temporel-spatial
-            if crossing_analysis and crossing_analysis.get("temporal_spatial_crossing"):
-                try:
-                    from core.crossing_visualization import generate_temporal_spatial_crossing_chart
-                    
-                    ts_crossing = crossing_analysis["temporal_spatial_crossing"]
-                    output_dir = Path(project_dir) / "outputs" / "courbes" / "pression_vitesse"
-                    output_dir.mkdir(parents=True, exist_ok=True)
-                    
-                    generate_temporal_spatial_crossing_chart(
-                        ts_crossing,
-                        str(output_dir / "croisement_temporel_spatial.png")
-                    )
-                except Exception as e:
-                    print(f"[ERROR] Erreur génération graphique croisement: {e}")
-            
             # Générer cartes avec profils de pression superposés
             # Utiliser les fichiers branches_critiques existants pour extraire les données
             try:
@@ -645,23 +636,6 @@ def execute_simulation(args, progress_cb=None):
                             print(f"[INFO] ✓ Carte profils chute pression: {map_path.name}")
                         except Exception as e:
                             print(f"[ERROR] Erreur carte profils {source_id}: {e}")
-                        
-                        # Carte comparatif pression/distance
-                        # Construire le chemin ordonné: source + terminaux
-                        try:
-                            ordered_path = [source_id] + terminal_nodes[:15]
-                            map_path = output_dir_maps / f"carte_comparatif_pression_distance_{source_id}.png"
-                            export_pressure_distance_map(
-                                inp_path=args.inp,
-                                path_nodes=ordered_path,
-                                output_path=str(map_path),
-                                pressure_min=args.seuil,
-                                pressure_max=args.seuil_max,
-                                scenario_name=scenario_name,
-                            )
-                            print(f"[INFO] ✓ Carte comparatif pression/distance: {map_path.name}")
-                        except Exception as e:
-                            print(f"[ERROR] Erreur carte comparatif {source_id}: {e}")
                     
                     except Exception as e:
                         print(f"[ERROR] Erreur traitement {txt_file.name}: {e}")
@@ -962,19 +936,7 @@ def execute_simulation(args, progress_cb=None):
     critical_branches_map_path = None
     outputs_dir = None
     if not args.skip_courbes:
-        _progress(progress_cb, 75, "Phase ACTUELLE - génération des courbes...")
-        curves_summary = export_pressure_velocity_curves(
-            inp_path=args.inp,
-            pump_id=pump_id,
-            mode_pompe=args.mode_pompe,
-            consigne=final["consigne"],
-            scenario_name=scenario_name,
-            seuil_min=args.seuil,
-            seuil_max=args.seuil_max,
-            output_dir=args.courbes_dir,
-            comparison_scope=args.comparatif_scope,
-            time_step_s=args.time_step_s,
-        )
+        _progress(progress_cb, 75, "Phase ACTUELLE - génération des profils critiques...")
         try:
             inp_path_obj = Path(args.inp).resolve()
             if inp_path_obj.parent.name.lower() == "data":
@@ -1032,7 +994,6 @@ def execute_simulation(args, progress_cb=None):
         cached_pressure_results = {}
         cached_time_hours = []
         cached_velocity_results = {}
-        cached_sim_results = {}
         
         if crossing_analysis and crossing_analysis.get("pressure_data_loaded"):
             pd = crossing_analysis.get("pressure_data", {})
@@ -1041,12 +1002,6 @@ def execute_simulation(args, progress_cb=None):
             vd = crossing_analysis.get("velocity_data", {})
             if vd:
                 cached_velocity_results = vd.get("velocities", {})
-            
-            # Construire le format sim_results pour export_critical_path_biaxial
-            cached_sim_results = {
-                "node": {"pressure_ts": cached_pressure_results},
-                "link": {"velocity_ts": cached_velocity_results},
-            }
             print(f"[DEBUG] Données récupérées depuis crossing_analysis: {len(cached_pressure_results)} nœuds, {len(cached_time_hours)} pas de temps")
         
         if critical_nodes and sources:
