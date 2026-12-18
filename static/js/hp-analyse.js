@@ -27,6 +27,8 @@
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     }
+    /* Valeur courte : entière sans décimale (« 25 »), sinon une décimale (« 0,5 », « 1,5 »). */
+    function valeurCourte(v) { return fr(v, isFinite(v) && v % 1 ? 1 : 0); }
     function el(nom, attrs, parent) {
         var e = document.createElementNS(NS, nom);
         Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
@@ -204,7 +206,7 @@
         el('rect', { x: g, y: Y(hi), width: W - g - d, height: Math.max(0, Y(lo) - Y(hi)), fill: c.plage }, svg);
         [[lo, 'min'], [hi, 'max']].forEach(function (s) {
             el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
-            etiquette(svg, W - d + 6, Y(s[0]) + 4, 'seuil ' + s[1] + ' ' + fr(s[0], 0) + ' ' + unite, 'start', c.encre);
+            etiquette(svg, W - d + 6, Y(s[0]) + 4, 'seuil ' + s[1] + ' ' + valeurCourte(s[0]) + ' ' + unite, 'start', c.encre);
         });
         [['max', v[v.length - 1], c.trait], ['médiane', med, c.trait], ['min', v[0], c.sous]].forEach(function (x) {
             el('line', { x1: g, x2: W - d, y1: Y(x[1]), y2: Y(x[1]), stroke: x[2], 'stroke-width': x[0] === 'médiane' ? 2.4 : 1.4 }, svg);
@@ -242,7 +244,7 @@
         [lo, hi].forEach(function (s0) {
             if (!isFinite(s0) || s0 < bas || s0 > haut) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s0), y2: Y(s0), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
-            var lib = etiquette(svg, g + 6, Y(s0) - 5, 'seuil ' + fr(s0) + ' ' + unite, 'start', c.encre), bo = lib.getBBox();
+            var lib = etiquette(svg, g + 6, Y(s0) - 5, 'seuil ' + valeurCourte(s0) + ' ' + unite, 'start', c.encre), bo = lib.getBBox();
             svg.insertBefore(el('rect', { x: bo.x - 3, y: bo.y - 1, width: bo.width + 6, height: bo.height + 2, rx: 3, fill: c.fond, opacity: 0.9 }), lib);
         });
         graduationsTemps(svg, h0, h1, X, H - 6);
@@ -334,7 +336,7 @@
                 el('circle', { cx: cx, cy: cy, r: r + 3, fill: 'none', stroke: c.sur, 'stroke-width': 2 }, svg);
             }
             bulle(point, n.id + ' · ' + fr(nombre(dd.min, 0), 1) + ' à ' + fr(nombre(dd.max, 0), 1) + ' ' + (options.unite || 'm')
-                + ' · ' + fr(nombre(dd.sous, 0)) + ' h sous ' + fr(smin) + ' · ' + fr(nombre(dd.dessus, 0)) + ' h au-dessus de ' + fr(smax));
+                + ' · ' + fr(nombre(dd.sous, 0)) + ' h sous ' + valeurCourte(smin) + ' · ' + fr(nombre(dd.dessus, 0)) + ' h au-dessus de ' + valeurCourte(smax));
             if (options.choisir) {
                 point.setAttribute('tabindex', '0');
                 point.setAttribute('role', 'button');
