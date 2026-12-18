@@ -85,11 +85,45 @@ def formater_nombre(valeur: Any, decimales: int = 1) -> str:
     return signe + entier + ("," + decimale if decimale else "")
 
 
-# Note unique des figures lorsque le calcul produit des pressions non physiques.
-NOTE_PRESSION_NEGATIVE = (
-    "Valeur calculée non physique (calcul en demande imposée) : "
-    "le réseau ne peut pas fournir la demande dans ce scénario"
+# Limite physique de l'eau (pression de vapeur), à affiner selon l'altitude du projet en session calculs.
+SEUIL_PRESSION_VAPEUR_M = -10.0
+
+NOTE_DEPRESSION = (
+    "Dépression : la demande n'est pas servie en ce nœud ; "
+    "risque d'intrusion par les joints et les fuites."
 )
+NOTE_DEMANDE_NON_SATISFAITE = (
+    "Pression impossible en réalité (sous la pression de vapeur de l'eau) : "
+    "le calcul impose la demande, alors que le réseau ne peut pas la fournir dans ce scénario."
+)
+
+
+def libelle_pression_negative(valeur: Any) -> str:
+    """Qualifie une pression négative : dépression ou demande non satisfaite."""
+    try:
+        pression = float(valeur)
+    except (TypeError, ValueError):
+        return ""
+    if pression < SEUIL_PRESSION_VAPEUR_M:
+        return "demande non satisfaite"
+    if pression < 0:
+        return f"dépression {formater_nombre(pression)} m"
+    return ""
+
+
+def notes_pression_negatives(pressions: Any) -> list[str]:
+    """Notes des niveaux réellement présents, dépression puis demande non satisfaite."""
+    presentes = set()
+    for valeur in pressions or []:
+        try:
+            pression = float(valeur)
+        except (TypeError, ValueError):
+            continue
+        if pression < SEUIL_PRESSION_VAPEUR_M:
+            presentes.add(NOTE_DEMANDE_NON_SATISFAITE)
+        elif pression < 0:
+            presentes.add(NOTE_DEPRESSION)
+    return [note for note in (NOTE_DEPRESSION, NOTE_DEMANDE_NON_SATISFAITE) if note in presentes]
 
 # Libellés de scénarios en casse de phrase (jamais de majuscules de titre).
 _SCENARIOS_AFFICHAGE = {

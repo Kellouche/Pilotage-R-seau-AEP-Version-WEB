@@ -196,9 +196,12 @@
                 { libelle: 'Au-delà du seuil', couleur: window.HPPlans.jeton('--hp-carte-warn') },
                 { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
             ];
-            if (pire && pire.min < 0) {
-                entreesLegende.push({ libelle: window.HPPlans.NOTE_PRESSION_NEGATIVE || 'Valeur calculée non physique (calcul en demande imposée) : le réseau ne peut pas fournir la demande dans ce scénario', note: true });
-            }
+            var notesPression = window.HPPlans && window.HPPlans.notesPression
+                ? window.HPPlans.notesPression(noeuds.map(function (n) { return n.min; }))
+                : [];
+            notesPression.forEach(function (note) {
+                entreesLegende.push({ libelle: note, note: true });
+            });
             window.HPPlans.legende(scenePlan, entreesLegende);
         }
         legende(f1, 'Pression la plus défavorable de chaque nœud sur ' + fr(totalH) + ' h — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'

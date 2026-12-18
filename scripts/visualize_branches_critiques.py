@@ -36,13 +36,14 @@ import pandas as pd
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.carte_habillage import coin_le_plus_libre, placer_etiquette
 from core.plot_layout import (
-    NOTE_PRESSION_NEGATIVE,
     apply_standard_layout,
     create_standard_figure,
     formater_nombre,
     formater_scenario,
     habiller_carte,
     habiller_figure,
+    libelle_pression_negative,
+    notes_pression_negatives,
     sauvegarder_figure,
     tighten_axes,
 )
@@ -240,7 +241,7 @@ def _draw_map(
             if pression is None:
                 texte = target
             elif pression < 0:
-                texte = f"{target} · pression négative"
+                texte = f"{target} · {libelle_pression_negative(pression)}"
             else:
                 texte = target + " · " + formater_nombre(pression) + " m"
             if pression is not None and pression < 0:
@@ -363,7 +364,7 @@ def _draw_map(
         spine.set_color("#64748b")
     # Branding standardisé au-dessus du cadre (à l'extérieur)
     apply_standard_layout(fig)
-    note_negative = NOTE_PRESSION_NEGATIVE if pressions_negatives else None
+    note_negative = "\n".join(notes_pression_negatives(pressions_negatives)) or None
     habiller_figure(fig, _wrap_title(title_txt) if add_title else None, note_pied=note_negative, signature=add_branding)
     sauvegarder_figure(fig, output_png, dpi=300, bbox_inches=None)
     plt.close(fig)

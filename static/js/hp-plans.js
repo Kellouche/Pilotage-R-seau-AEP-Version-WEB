@@ -13,11 +13,41 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    var NOTE_PRESSION_NEGATIVE = 'Valeur calculée non physique (calcul en demande imposée) : le réseau ne peut pas fournir la demande dans ce scénario';
+    // Limite physique de l'eau (pression de vapeur), à affiner selon l'altitude du projet en session calculs.
+    var SEUIL_PRESSION_VAPEUR_M = -10.0;
+    var NOTE_DEPRESSION = 'Dépression : la demande n\'est pas servie en ce nœud ; risque d\'intrusion par les joints et les fuites.';
+    var NOTE_DEMANDE_NON_SATISFAITE = 'Pression impossible en réalité (sous la pression de vapeur de l\'eau) : le calcul impose la demande, alors que le réseau ne peut pas la fournir dans ce scénario.';
 
     function fr(v, n) {
-        if (v === null || v === undefined || !isFinite(v)) { return '—'; }
+        if (v === null || v === undefined || !isFinite(v)) { return '-'; }
         return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }).replace('-', '\u2212');
+    }
+
+    /* Qualifie une pression négative : dépression ou demande non satisfaite. */
+    function libellePression(valeur) {
+        if (!isFinite(valeur)) { return ''; }
+        if (valeur < SEUIL_PRESSION_VAPEUR_M) { return 'demande non satisfaite'; }
+        if (valeur < 0) { return 'dépression ' + fr(valeur, 1) + ' m'; }
+        return '';
+    }
+
+    function etiquettePression(cible, valeur) {
+        var libelle = libellePression(valeur);
+        return cible + ' · ' + (libelle || fr(valeur, 1) + ' m');
+    }
+
+    function notePression(valeur) {
+        if (!isFinite(valeur)) { return ''; }
+        if (valeur < SEUIL_PRESSION_VAPEUR_M) { return NOTE_DEMANDE_NON_SATISFAITE; }
+        if (valeur < 0) { return NOTE_DEPRESSION; }
+        return '';
+    }
+
+    function notesPression(valeurs) {
+        var presentes = (valeurs || []).map(notePression);
+        return [NOTE_DEPRESSION, NOTE_DEMANDE_NON_SATISFAITE].filter(function (note) {
+            return presentes.indexOf(note) >= 0;
+        });
     }
 
     /* Clone la scène du partiel Jinja (templates/partials/_plan_scene.html). */
@@ -106,5 +136,5 @@
         return window.HPPlanOutils.unite(reseau.coordinates || {}, reseau.links || [], segments || []);
     }
 
-    window.HPPlans = { fr: fr, NOTE_PRESSION_NEGATIVE: NOTE_PRESSION_NEGATIVE, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
+    window.HPPlans = { fr: fr, SEUIL_PRESSION_VAPEUR_M: SEUIL_PRESSION_VAPEUR_M, NOTE_DEPRESSION: NOTE_DEPRESSION, NOTE_DEMANDE_NON_SATISFAITE: NOTE_DEMANDE_NON_SATISFAITE, libellePression: libellePression, etiquettePression: etiquettePression, notePression: notePression, notesPression: notesPression, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
 }());

@@ -32,11 +32,11 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 from core.plot_layout import (
-    NOTE_PRESSION_NEGATIVE,
     create_flexible_figure,
     formater_nombre,
     formater_scenario,
     habiller_figure,
+    notes_pression_negatives,
     sauvegarder_figure,
 )
 from core.pressure_loss_utils import (
@@ -268,10 +268,11 @@ def plot_pressure_loss_profiles(
             zorder=8,
         )
 
-    # Pression négative : signalée sans masquer la valeur sur l'axe de pression
-    if pressions_toutes and min(pressions_toutes) < 0:
+    # Pressions négatives : notes des deux niveaux réellement présents, hors des courbes
+    notes_negatives = notes_pression_negatives(pressions_toutes)
+    if notes_negatives:
         _placer_note_pression_negative(
-            ax_pdc, ax_pressure, fig, profiles_to_plot, NOTE_PRESSION_NEGATIVE,
+            ax_pdc, ax_pressure, fig, profiles_to_plot, "\n".join(notes_negatives),
         )
 
     # Configuration de l'axe principal (PDC)

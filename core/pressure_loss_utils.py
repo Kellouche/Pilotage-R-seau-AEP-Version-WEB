@@ -59,8 +59,9 @@ def _placer_note_pression_negative(
         boite = ax.get_position()
         largeur_axes = max(1e-6, fig.get_figwidth() * boite.width)
         hauteur_axes = max(1e-6, fig.get_figheight() * boite.height)
-        largeur = min(0.96, (len(texte) * 5.0 / 72.0 + 0.25) / largeur_axes)
-        hauteur = max(0.06, min(0.2, (9.0 * 1.5 + 6.0) / 72.0 / hauteur_axes))
+        lignes = texte.splitlines() or [texte]
+        largeur = min(0.96, (max(len(ligne) for ligne in lignes) * 5.0 / 72.0 + 0.25) / largeur_axes)
+        hauteur = max(0.06, min(0.35, (len(lignes) * 9.0 * 1.5 + 6.0) / 72.0 / hauteur_axes))
         meilleure = None
         pas = 24
         for i in range(pas + 1):
