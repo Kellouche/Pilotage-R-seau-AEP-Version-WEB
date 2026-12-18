@@ -1,54 +1,24 @@
-from datetime import datetime
-from pathlib import Path
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Routes du rapport (Blueprint) : note de résultats (/report/<projet>), retours terrain,
+        export du journal d'audit, rapports texte du calcul. La note lit elle-même les résultats
+        (js/hp-note.js) : la route ne transmet que les rapports texte et les retours terrain.
+"""
 import json
 import logging
+from datetime import datetime
+from pathlib import Path
 
-from flask import Blueprint, Response, current_app, jsonify, redirect, render_template, request, send_file, url_for
-from sqlalchemy import select
+from flask import Blueprint, Response, jsonify, redirect, render_template, request, url_for
 
 from core.decision_intelligence import append_field_feedback
-from core.results_manager import load_results, ResultsNotFoundError
-from core.auth_decorators import resolve_actor
-from core.results_manager_saas import get_results_manager_saas
-from core.database import get_db_session
-from core.models import Project
 
 logger = logging.getLogger(__name__)
 
 bp_report = Blueprint('report', __name__)
-
-
-def _load_project_results(project_id: str, load_export: bool = False):
-    """Charge les résultats depuis ArtifactStore avec fallback sur le filesystem."""
-    actor, org, role = resolve_actor()
-    res_mgr = get_results_manager_saas()
-
-    target_org_id = str(org.id) if org and getattr(org, 'id', None) else None
-    if not target_org_id:
-        try:
-            with get_db_session() as session:
-                proj = session.execute(
-                    select(Project).where((Project.slug == project_id) | (Project.id == project_id))
-                ).scalar_one_or_none()
-                if proj and proj.org_id:
-                    target_org_id = str(proj.org_id)
-        except Exception:
-            pass
-
-    if target_org_id:
-        try:
-            return res_mgr.load_results(target_org_id, project_id, load_export=load_export)
-        except ResultsNotFoundError:
-            pass
-        except Exception as e:
-            logger.warning("Échec lecture ArtifactStore (%s/%s) : %s", target_org_id, project_id, e)
-
-    # Fallback filesystem
-    project_path = Path(f'projects/{project_id}')
-    if project_path.exists():
-        return load_results(project_path, load_export=load_export)
-
-    raise ResultsNotFoundError(f"Résultats introuvables pour {project_id}")
 
 
 @bp_report.route('/dashboard/<project_id>')
@@ -68,20 +38,13 @@ def project_dashboard(project_id):
 
 @bp_report.route('/report/<project_id>')
 def report(project_id):
-    """Rapport unifié pour un projet (ArtifactStore avec fallback)."""
-    try:
-        results = _load_project_results(project_id, load_export=False)
-    except ResultsNotFoundError:
-        results = {}
-    except Exception as e:
-        logger.warning("Erreur rapport projet %s: %s", project_id, e)
-        results = {}
+    """Note de résultats : la page lit elle-même les résultats (js/hp-note.js) ; le serveur fournit
+    les rapports texte du calcul et les retours terrain enregistrés."""
+    project_path = Path('projects') / project_id
 
-    project_path = f'projects/{project_id}'
-
-    reports_dir = Path(project_path) / 'reports' / 'rapports'
+    reports_dir = project_path / 'reports' / 'rapports'
     report_files = []
-    if reports_dir.exists() and reports_dir.is_dir():
+    if reports_dir.is_dir():
         for txt_file in sorted(reports_dir.glob('*.txt'), key=lambda p: p.stat().st_mtime, reverse=True):
             lower_name = txt_file.name.lower()
             if 'audit' in lower_name:
@@ -98,130 +61,22 @@ def report(project_id):
                 }
             )
 
-    curves_dir = Path(project_path) / 'outputs' / 'courbes' / 'pression_vitesse'
-    desktop_curves = {
-        'pressure': {
-            'path': 'pressure_time_series.png',
-            'title': 'Pressure time series',
-        },
-        'velocity': {
-            'path': 'velocity_time_series.png',
-            'title': 'Velocity time series',
-        },
-    }
-    for item in desktop_curves.values():
-        rel_path = item['path']
-        file_path = curves_dir / rel_path
-        item['exists'] = file_path.exists()
-        item['url'] = f"/projects/{project_id}/outputs/courbes/pression_vitesse/{rel_path}"
-
-    workflow_auto = dict(results.get('workflow_auto', {}) or {})
-    workflow_maps = dict(workflow_auto.get('maps', {}) or {})
-
-    def _normalize_web_map(raw_url):
-        if not raw_url:
-            return ''
-        text = str(raw_url).strip().replace('\\', '/')
-        if not text:
-            return ''
-        return text if text.startswith('/') else f"/{text}"
-
-    def _build_map_entry(title, raw_url):
-        web_url = _normalize_web_map(raw_url)
-        if not web_url:
-            return {'title': title, 'url': '', 'exists': False}
-        local_path = Path(web_url.lstrip('/'))
-        return {
-            'title': title,
-            'url': web_url,
-            'exists': local_path.exists(),
-        }
-
-    outputs_maps = dict((results.get('outputs', {}) or {}).get('maps', {}) or {})
-    future_map_url = (
-        workflow_maps.get('future_map')
-        or workflow_maps.get('selected_visual_map')
-        or outputs_maps.get('future')
-    )
-    ensemble_fallback = f"/projects/{project_id}/outputs/cartes/branches_critiques_{project_id}_ensemble.png"
-    raw_ensemble = workflow_maps.get('critical_branches_map_ensemble') or ''
-    raw_branches = workflow_maps.get('critical_branches_map') or ''
-    if raw_ensemble and raw_ensemble.startswith('/projects/'):
-        branches_ensemble_url = raw_ensemble
-    elif raw_branches and raw_branches.startswith('/projects/'):
-        branches_ensemble_url = raw_branches
-    else:
-        branches_ensemble_url = ensemble_fallback
-
-    source_maps_payload = list(workflow_maps.get('critical_branches_source_maps', []) or [])
-    if not source_maps_payload:
-        cartes_dir = Path(project_path) / 'outputs' / 'cartes'
-        for source_png in sorted(cartes_dir.glob(f'branches_critiques_{project_id}_source_*.png')):
-            source_suffix = source_png.stem.replace(f'branches_critiques_{project_id}_source_', '')
-            source_maps_payload.append(
-                {
-                    'source': source_suffix,
-                    'label': f"Source {source_suffix.replace('_', ' ')}",
-                    'url': f"/{source_png.as_posix()}",
-                }
-            )
-
-    source_maps = []
-    for item in source_maps_payload:
-        if isinstance(item, dict):
-            source_name = str(item.get('source') or item.get('label') or '').strip()
-            source_url = item.get('url') or item.get('src') or ''
-        else:
-            source_name = ''
-            source_url = item
-        source_label = source_name.replace('_', ' ').strip() if source_name else 'isolée'
-        entry = _build_map_entry(f"Branches critiques - Source {source_label}", source_url)
-        entry['source'] = source_name
-        source_maps.append(entry)
-
-    if not source_maps:
-        for source_name in ('wNode_7', 'wNode_1'):
-            fallback_url = f"/projects/{project_id}/outputs/cartes/branches_critiques_{project_id}_source_{source_name}.png"
-            entry = _build_map_entry(f"Branches critiques - Source {source_name.replace('_', ' ')}", fallback_url)
-            entry['source'] = source_name
-            source_maps.append(entry)
-
-    desktop_maps = {
-        'future': _build_map_entry('Carte des interventions / scénario futur', future_map_url),
-        'branches_ensemble': _build_map_entry('Branches critiques - Ensemble', branches_ensemble_url),
-        'branches_sources': source_maps,
-    }
-
-    decision_intelligence = dict(results.get('decision_intelligence', {}) or {})
-    decision_confidence = dict(decision_intelligence.get('confidence', {}) or {})
-    decision_contradictions = dict(decision_intelligence.get('contradictions', {}) or {})
-    curve_robustness = dict(decision_intelligence.get('curve_robustness', {}) or {})
-    actions_by_horizon = dict(decision_intelligence.get('actions_by_horizon', {}) or {})
-
-    feedback_file = Path(project_path) / 'reports' / 'rapports' / 'field_feedback_log.jsonl'
+    feedback_file = reports_dir / 'field_feedback_log.jsonl'
     feedback_items = []
     if feedback_file.exists():
         try:
             with feedback_file.open('r', encoding='utf-8') as fh:
                 for line in fh:
                     line = line.strip()
-                    if not line:
-                        continue
-                    feedback_items.append(json.loads(line))
-        except Exception:
+                    if line:
+                        feedback_items.append(json.loads(line))
+        except (OSError, ValueError):
             feedback_items = []
 
     return render_template(
         'report.html',
-        results=results,
         project_id=project_id,
         report_files=report_files,
-        desktop_curves=desktop_curves,
-        desktop_maps=desktop_maps,
-        decision_confidence=decision_confidence,
-        decision_contradictions=decision_contradictions,
-        curve_robustness=curve_robustness,
-        actions_by_horizon=actions_by_horizon,
         feedback_items=feedback_items,
     )
 

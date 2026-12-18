@@ -1,553 +1,92 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-03-27
+  Date de modification : 2026-12-18
+  Objet : Galerie des sorties graphiques (/outputs/<projet>) — phase 6b : figures du calcul classées
+          dans l'ordre de lecture de l'exploitant (où, pourquoi, que faire), titres français,
+          vignettes, doublons masqués, figures écartées signalées, documents, visionneuse plein
+          écran (export haute définition par style, données CSV). Remplie par js/hp-galerie.js à
+          partir de /galerie/<projet>/figures ; styles : css/hp/galerie.css.
+#}
 {% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
 
-{% block title %}HydroPilot — Visualiseur de résultats{% endblock %}
+{% block title %}HydroPilot — Sorties graphiques {{ project_id }}{% endblock %}
 
 {% block extra_css %}
-<style>
-        .output-card {
-            transition: all 0.3s ease;
-            cursor: pointer;
-            margin-bottom: 1rem;
-        }
-        .output-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-        .file-item {
-            transition: all 0.2s ease;
-            padding: 0.5rem;
-            border-radius: 4px;
-            margin-bottom: 0.5rem;
-        }
-        .file-item:hover {
-            background-color: #f8f9fa;
-        }
-        .file-icon {
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 4px;
-            margin-right: 1rem;
-        }
-        .image-icon { background-color: #e3f2fd; color: #1976d2; }
-        .document-icon { background-color: #fff3e0; color: #f57c00; }
-        .csv-icon { background-color: #e8f5e8; color: #4caf50; }
-        .pdf-icon { background-color: #fce4ec; color: #e91e63; }
-        
-        .image-preview {
-            max-width: 100%;
-            max-height: 300px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .modal-body img {
-            max-width: 100%;
-            height: auto;
-        }
-    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/galerie.css') }}">
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Sorties graphiques</li>{% endblock %}
 
+{% block content_class %}hp-content--flush{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}"><i class="fas fa-chart-column" aria-hidden="true"></i>&nbsp;Résultats</a>
+<a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i>&nbsp;Note</a>
+{% endblock %}
+
 {% block content %}
-    <header class="hp-page-header">
+<div class="gal" id="galerie" data-projet="{{ project_id }}">
+    <header class="gal-tete">
         <div>
-            <h1 class="hp-page-header__title">Résultats — {{ project_id }}</h1>
+            <p class="gal-tete__surtitre">Sorties graphiques</p>
+            <h1>Figures du calcul — {{ project_id }}</h1>
+            <p id="galResume" role="status">Chargement des figures…</p>
         </div>
-        <div class="hp-page-header__actions">
-            <a href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour aux résultats</a>
-            <a href="{{ url_for('projects.list_projects') }}" class="btn btn-secondary btn-sm"><i class="fas fa-list" aria-hidden="true"></i> Projets</a>
+        <div class="gal-tete__actions">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('outputs.download_maps', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Cartes (ZIP)</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('outputs.download_curves', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Courbes (ZIP)</a>
         </div>
     </header>
 
-    <div>
-        <!-- Loading -->
-        <div id="loadingSpinner" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Chargement...</span>
-            </div>
-            <p class="mt-2">Chargement des outputs...</p>
-        </div>
+    <div class="gal-filtres" role="toolbar" aria-label="Filtrer les figures par thème" id="galFiltres" hidden></div>
+    <div id="galGroupes"></div>
 
-        <!-- Outputs Content -->
-        <div id="outputsContent" class="d-none">
-            <!-- Cartes Section -->
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-header bg-info text-white">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-map-marked-alt me-2"></i>
-                                Cartes du réseau
-                            </h5>
-                        </div>
-                        <div class="card-body">
-                            <div id="cartesContainer" class="row">
-                                <!-- Cartes will be loaded here -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <section class="gal-groupe" aria-labelledby="galDocsTitre" id="galDocsBloc" hidden>
+        <div class="gal-groupe__tete"><h2 id="galDocsTitre">Documents</h2><span id="galDocsNb"></span></div>
+        <div class="gal-docs" id="galDocs"></div>
+    </section>
+    <p class="gal-note" id="galNote" hidden></p>
+    <details class="gal-ecartees" id="galEcartees" hidden>
+        <summary id="galEcarteesTitre"></summary>
+        <ul id="galEcarteesListe"></ul>
+    </details>
+</div>
 
-            <!-- Courbes Section -->
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-header bg-success text-white">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-chart-line me-2"></i>
-                                Courbes de performance
-                            </h5>
-                        </div>
-                        <div class="card-body">
-                            <div id="courbesContainer" class="row">
-                                <!-- Courbes will be loaded here -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Rapports Section -->
-            <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-header bg-warning text-white">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-file-alt me-2"></i>
-                                Rapports et journaux
-                            </h5>
-                        </div>
-                        <div class="card-body">
-                            <div id="rapportsContainer" class="row">
-                                <!-- Rapports will be loaded here -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<dialog class="gal-vis" id="galVis" aria-labelledby="galVisTitre">
+    <header class="gal-vis__tete">
+        <div class="gal-vis__titre"><strong id="galVisTitre"></strong><span id="galVisSous"></span></div>
+        <span class="gal-vis__compteur" id="galVisCompteur"></span>
+        <a id="galVisDl" href="#" download title="Télécharger l'image en haute définition" aria-label="Télécharger l'image en haute définition"><i class="fas fa-download" aria-hidden="true"></i></a>
+        <button type="button" data-vis="fermer" title="Fermer (Échap)" aria-label="Fermer la visionneuse"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <div class="gal-vis__scene">
+        <button type="button" class="gal-vis__nav gal-vis__nav--prec" data-vis="prec" title="Précédente (←)" aria-label="Figure précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+        <img id="galVisImg" alt="">
+        <button type="button" class="gal-vis__nav gal-vis__nav--suiv" data-vis="suiv" title="Suivante (→)" aria-label="Figure suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
     </div>
-
-    <!-- Image Modal -->
-    <div class="modal fade" id="imageModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="imageModalTitle">Visualisation</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <img id="imageModalImg" src="" alt="Visualisation" class="img-fluid">
-                </div>
-                <div class="modal-footer">
-                    <div class="me-auto d-flex align-items-center">
-                        <label for="exportStyleSelect" class="me-2 fw-bold" style="font-size:0.85rem;">Style :</label>
-                        <select id="exportStyleSelect" class="form-select form-select-sm" style="width:220px;">
-                            <option value="standard" selected>HydroPilot standard</option>
-                            <option value="article">Article scientifique</option>
-                            <option value="these">Thèse ou manuscrit</option>
-                            <option value="minimal">Minimal (dessin pur)</option>
-                            <option value="publication">Héritage : publication</option>
-                            <option value="dashboard">Héritage : tableau de bord</option>
-                            <option value="rapport">Héritage : rapport technique</option>
-                        </select>
-                    </div>
-                    <button type="button" class="btn btn-outline-success d-none" id="exportCsvBtn" onclick="exportToCsv()">
-                        <i class="fas fa-file-csv me-2"></i>
-                        Données CSV
-                    </button>
-                    <a id="imageModalDownload" href="" download class="btn btn-primary">
-                        <i class="fas fa-download me-2"></i>
-                        Télécharger
-                    </a>
-                    <button type="button" class="btn btn-success d-none" id="exportPublicationBtn" onclick="exportForPublication()">
-                        <i class="fas fa-print me-2"></i>
-                        Exporter
-                    </button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
-                </div>
-            </div>
-        </div>
+    <p class="gal-vis__pied" id="galVisPied"></p>
+    <div class="gal-vis__outils">
+        <label class="visually-hidden" for="galVisStyle">Style d'export</label>
+        <select id="galVisStyle">
+            <option value="standard" selected>HydroPilot standard</option>
+            <option value="article">Article scientifique</option>
+            <option value="these">Thèse ou manuscrit</option>
+            <option value="minimal">Minimal (dessin pur)</option>
+            <option value="publication">Héritage : publication</option>
+            <option value="dashboard">Héritage : tableau de bord</option>
+            <option value="rapport">Héritage : rapport technique</option>
+        </select>
+        <button type="button" class="gal-vis__outil" data-vis="exporter"><i class="fas fa-print" aria-hidden="true"></i> Exporter</button>
+        <button type="button" class="gal-vis__outil" data-vis="csv" id="galVisCsv"><i class="fas fa-file-csv" aria-hidden="true"></i> Données CSV</button>
+        <p class="gal-vis__etat" id="galVisEtat" role="status"></p>
     </div>
-
-    <!-- Text Modal -->
-    <div class="modal fade" id="textModal" tabindex="-1">
-        <div class="modal-dialog modal-xl modal-dialog-scrollable">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title" id="textModalTitle"><i class="fas fa-file-alt me-2"></i>Rapport</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body p-0">
-                    <div id="textModalLoading" class="text-center py-5">
-                        <div class="spinner-border text-primary" role="status"></div>
-                        <p class="mt-2 text-muted">Chargement du document...</p>
-                    </div>
-                    <pre id="textModalContent" class="m-0 p-3 bg-light text-dark font-monospace" style="font-size: 0.88rem; max-height: 70vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word;"></pre>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="textModalCopyBtn" onclick="copyTextModalContent()">
-                        <i class="fas fa-copy me-1"></i> Copier
-                    </button>
-                    <a id="textModalDownload" href="" download class="btn btn-primary btn-sm">
-                        <i class="fas fa-download me-1"></i> Télécharger
-                    </a>
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
-                </div>
-            </div>
-        </div>
-    </div>
+</dialog>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        let projectOutputs = {};
-        
-        // Load outputs when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            loadOutputs();
-        });
-        
-        function loadOutputs() {
-            fetch(`/get_outputs_list/{{ project_id }}`)
-                .then(response => response.json())
-                .then(data => {
-                    // Handle both old format {success, outputs} and new format {cartes, courbes, rapports, logs}
-                    if (data.success) {
-                        projectOutputs = data.outputs || {cartes: [], courbes: [], rapports: [], logs: []};
-                    } else if (data.cartes !== undefined) {
-                        projectOutputs = data;
-                    } else {
-                        projectOutputs = {cartes: [], courbes: [], rapports: [], logs: []};
-                        showError('Erreur lors du chargement des outputs: ' + (data.error || 'Format invalide'));
-                    }
-                    displayOutputs();
-                })
-                .catch(error => {
-                    console.error('Erreur:', error);
-                    showError('Erreur lors du chargement des outputs');
-                })
-                .finally(() => {
-                    document.getElementById('loadingSpinner').classList.add('d-none');
-                    document.getElementById('outputsContent').classList.remove('d-none');
-                });
-        }
-        
-        function displayOutputs() {
-            displayCartes();
-            displayCourbes();
-            displayRapports();
-        }
-        
-        function displayCartes() {
-            const container = document.getElementById('cartesContainer');
-            const cartes = projectOutputs.cartes || [];
-            
-            if (cartes.length === 0) {
-                container.innerHTML = '<p class="text-muted">Aucune carte disponible</p>';
-                return;
-            }
-            
-            container.innerHTML = cartes.map(file => createFileCard(file, 'carte')).join('');
-
-        }
-        
-        function displayCourbes() {
-            const container = document.getElementById('courbesContainer');
-            const courbes = projectOutputs.courbes || [];
-            
-            if (courbes.length === 0) {
-                container.innerHTML = '<p class="text-muted">Aucune courbe disponible</p>';
-                return;
-            }
-            
-            container.innerHTML = courbes.map(file => createFileCard(file, 'courbe')).join('');
-        }
-        
-        function displayRapports() {
-            const container = document.getElementById('rapportsContainer');
-            const rapports = [...(projectOutputs.rapports || []), ...(projectOutputs.logs || [])];
-            
-            if (rapports.length === 0) {
-                container.innerHTML = '<p class="text-muted">Aucun rapport disponible</p>';
-                return;
-            }
-            
-            container.innerHTML = rapports.map(file => createFileCard(file, 'rapport')).join('');
-        }
-        
-        function createFileCard(file, type) {
-            const iconClass = getFileIcon(file.name);
-            const fileSize = formatFileSize(file.size);
-            
-            return `
-                <div class="col-md-4 col-lg-3">
-                    <div class="card output-card" onclick="handleFileClick('${file.url}', '${file.name}', '${type}')">
-                        <div class="card-body">
-                            <div class="d-flex align-items-center mb-2">
-                                <div class="file-icon ${iconClass}">
-                                    <i class="fas ${getFileIconClass(file.name)}"></i>
-                                </div>
-                                <div class="flex-grow-1">
-                                    <h6 class="card-title mb-0">${file.name}</h6>
-                                    <small class="text-muted">${fileSize}</small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-        
-        function getFileIcon(filename) {
-            if (filename.endsWith('.png') || filename.endsWith('.jpg') || filename.endsWith('.jpeg') || filename.endsWith('.svg')) {
-                return 'image-icon';
-            } else if (filename.endsWith('.csv')) {
-                return 'csv-icon';
-            } else if (filename.endsWith('.pdf')) {
-                return 'pdf-icon';
-            } else {
-                return 'document-icon';
-            }
-        }
-        
-        function getFileIconClass(filename) {
-            if (filename.endsWith('.png') || filename.endsWith('.jpg') || filename.endsWith('.jpeg') || filename.endsWith('.svg')) {
-                return 'fa-image';
-            } else if (filename.endsWith('.csv')) {
-                return 'fa-file-csv';
-            } else if (filename.endsWith('.pdf')) {
-                return 'fa-file-pdf';
-            } else if (filename.endsWith('.txt')) {
-                return 'fa-file-alt';
-            } else {
-                return 'fa-file';
-            }
-        }
-        
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-        }
-        
-        let currentImagePath = '';
-        let currentImagePathForCsv = '';
-        let currentImageFilename = '';
-        
-        function handleFileClick(url, filename, type) {
-            const isImage = (type === 'image' || type === 'carte' || type === 'courbe');
-            
-            if (isImage) {
-                currentImageFilename = filename;
-                
-                // Extract the relative path from URL (e.g., "cartes/file.png")
-                const pathMatch = url.match(/\/outputs\/[^\/]+\/(.+)$/);
-                if (pathMatch) {
-                    currentImagePath = pathMatch[1];
-                } else {
-                    currentImagePath = '';
-                }
-
-                // Normalize for CSV export: use just the filename under graphiques_300_dpi/
-                // so the backend finds the file in the right directory
-                const csvFileName = currentImagePath.split('/').pop();
-                currentImagePathForCsv = 'graphiques_300_dpi/' + csvFileName;
-                
-                document.getElementById('imageModalImg').src = url;
-                document.getElementById('imageModalTitle').textContent = filename;
-                document.getElementById('imageModalDownload').href = url;
-                document.getElementById('imageModalDownload').download = filename;
-                document.getElementById('exportPublicationBtn').classList.remove('d-none');
-                
-                // Afficher le bouton CSV pour les courbes et les analyses comparatives
-                const btnCsv = document.getElementById('exportCsvBtn');
-                const isDataFile = (type === 'courbe' || 
-                                   currentImagePath.includes('courbes/') || 
-                                   currentImagePath.toLowerCase().includes('pdc') ||
-                                   currentImagePath.toLowerCase().includes('pression') ||
-                                   currentImagePath.toLowerCase().includes('vitesse') ||
-                                   currentImagePath.toLowerCase().includes('comparatif'));
-                
-                if (isDataFile) {
-                    btnCsv.classList.remove('d-none');
-                } else {
-                    btnCsv.classList.add('d-none');
-                }
-                
-                const modal = new bootstrap.Modal(document.getElementById('imageModal'));
-                modal.show();
-            } else if (filename.endsWith('.txt') || filename.endsWith('.log') || filename.endsWith('.json')) {
-                currentImagePath = '';
-                document.getElementById('exportPublicationBtn').classList.add('d-none');
-                document.getElementById('exportCsvBtn').classList.add('d-none');
-                
-                document.getElementById('textModalTitle').innerHTML = `<i class="fas fa-file-alt me-2"></i>${filename}`;
-                document.getElementById('textModalDownload').href = url;
-                document.getElementById('textModalDownload').download = filename;
-                
-                const loading = document.getElementById('textModalLoading');
-                const contentPre = document.getElementById('textModalContent');
-                loading.classList.remove('d-none');
-                contentPre.classList.add('d-none');
-                contentPre.textContent = '';
-                
-                const textModal = new bootstrap.Modal(document.getElementById('textModal'));
-                textModal.show();
-                
-                fetch(url)
-                    .then(r => {
-                        if (!r.ok) throw new Error(`Erreur HTTP ${r.status}`);
-                        return r.text();
-                    })
-                    .then(txt => {
-                        loading.classList.add('d-none');
-                        contentPre.textContent = txt;
-                        contentPre.classList.remove('d-none');
-                    })
-                    .catch(err => {
-                        loading.classList.add('d-none');
-                        contentPre.textContent = "Erreur lors de la lecture du fichier : " + err.message;
-                        contentPre.classList.remove('d-none');
-                    });
-            } else {
-                currentImagePath = '';
-                document.getElementById('exportPublicationBtn').classList.add('d-none');
-                document.getElementById('exportCsvBtn').classList.add('d-none');
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            }
-        }
-        
-        function copyTextModalContent() {
-            const content = document.getElementById('textModalContent').textContent;
-            navigator.clipboard.writeText(content).then(() => {
-                const btn = document.getElementById('textModalCopyBtn');
-                const orig = btn.innerHTML;
-                btn.innerHTML = '<i class="fas fa-check me-1 text-success"></i> Copié !';
-                setTimeout(() => { btn.innerHTML = orig; }, 2000);
-            }).catch(() => {
-                showError("Impossible de copier dans le presse-papier");
-            });
-        }
-        
-        function exportForPublication() {
-            if (!currentImagePath) {
-                showError('Aucune image sélectionnée');
-                return;
-            }
-
-            const selectedStyle = document.getElementById('exportStyleSelect').value;
-            const styleLabels = {
-                publication: 'Publication 300 DPI',
-                dashboard: 'Dashboard 150 DPI',
-                rapport: 'Rapport technique 300 DPI'
-            };
-
-            const btn = document.getElementById('exportPublicationBtn');
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${styleLabels[selectedStyle]}...`;
-
-            fetch(`/generate_high_res/{{ project_id }}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    file_path: currentImagePath,
-                    style: selectedStyle
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    window.open(data.download_url, '_blank');
-                    btn.innerHTML = '<i class="fas fa-check me-2"></i>Généré';
-                    setTimeout(() => {
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
-                    }, 3000);
-                } else {
-                    showError('Erreur: ' + data.error);
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
-                }
-            })
-            .catch(error => {
-                showError('Erreur lors de la génération: ' + error);
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-print me-2"></i>Exporter';
-            });
-        }
-        
-        function exportToCsv() {
-            if (!currentImagePathForCsv) {
-                showError('Aucune image sélectionnée');
-                return;
-            }
-
-            const btn = document.getElementById('exportCsvBtn');
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Export...`;
-
-            fetch(`/export_csv/{{ project_id }}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    file_path: currentImagePathForCsv
-                })
-            })
-            .then(response => {
-                if (!response.ok) throw new Error('Erreur serveur lors de l\'export CSV');
-                return response.blob();
-            })
-            .then(blob => {
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = url;
-                a.download = currentImageFilename.replace(/\.(png|jpg|jpeg|svg)$/i, '.csv');
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                btn.innerHTML = '<i class="fas fa-check me-2"></i>Prêt';
-                setTimeout(() => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-file-csv me-2"></i>Données CSV';
-                }, 3000);
-            })
-            .catch(error => {
-                showError('Erreur lors de l\'export CSV : ' + error);
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-file-csv me-2"></i>Données CSV';
-            });
-        }
-
-        function showError(message) {
-            const alertDiv = document.createElement('div');
-            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
-            alertDiv.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-            
-            const container = document.querySelector('.container');
-            container.insertBefore(alertDiv, container.firstChild);
-            
-            setTimeout(() => {
-                if (alertDiv.parentNode) {
-                    alertDiv.parentNode.removeChild(alertDiv);
-                }
-            }, 5000);
-        }
-    </script>
+<script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie.js') }}"></script>
 {% endblock %}

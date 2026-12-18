@@ -1,0 +1,167 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-18
+Date de modification : 2026-12-18
+Objet : Galerie des sorties graphiques — classement des figures produites par le calcul.
+        Titres français et thèmes dans l'ordre de lecture de l'exploitant (où, pourquoi,
+        que faire), doublons repérés par empreinte, figures écartées (méthode défectueuse,
+        en attente de correction : roadmap phase 6c) et vignettes WebP mises en cache.
+        Aucun calcul hydraulique ici : seulement la lecture des fichiers existants.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import io
+import re
+import tempfile
+from pathlib import Path
+from typing import Callable, Iterable
+
+from PIL import Image
+
+EXTENSIONS_IMAGES = (".png", ".jpg", ".jpeg")
+LARGEUR_VIGNETTE = 640
+
+# Ordre de lecture de l'exploitant : où le service est dégradé, pourquoi, que faire.
+THEMES = (
+    ("ou", "Où : pressions hors critère"),
+    ("chemins", "Pourquoi : chemins critiques et pertes de charge"),
+    ("interventions", "Que faire : interventions proposées"),
+    ("autres", "Autres figures"),
+    ("anterieures", "Figures d'un calcul antérieur"),
+)
+# Une figure plus ancienne que la plus récente de plus de cet écart vient d'un calcul antérieur
+# (les sorties ne sont pas vidées entre deux simulations).
+ECART_CALCUL_ANTERIEUR_S = 3600
+
+# [motif du nom de fichier, thème, titre, sous-titre ({0} = source captée par le motif)]
+REGLES = (
+    (r"non_conformites", "ou", "Non-conformités de pression", "situation actuelle sur la période simulée"),
+    (r"branches_critiques_.*_source_(\w+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
+    (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
+    (r"carte_profils_chute_pression_(\w+)", "chemins", "Chute de pression le long des chemins", "source {0}"),
+    (r"profil_pdc_profils_chute_pression_ensemble_(\w+)", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
+    (r"profil_pdc_profils_chute_pression_source_(\w+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
+    (r"profil_pdc_ensemble_(\w+)", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
+    (r"profil_pdc_source_(\w+)", "chemins", "Profil de perte de charge", "source {0} seule"),
+    (r"recommandations", "interventions", "Carte des interventions", "variante proposée"),
+)
+
+# Figures retirées de la galerie : la méthode qui les produit est à corriger (roadmap phase 6c).
+# Les fichiers restent dans le dossier du projet ; ils ne sont simplement plus présentés.
+ECARTEES = (
+    (r"equilibre_zones_pression_vitesse", "Équilibre pression et vitesse",
+     "valeurs fictives : la figure n'est pas tracée à partir du calcul"),
+    (r"carte_comparatif_pression_distance", "Pression selon la distance à la source",
+     "pressions manquantes remplacées par le seuil et chemin tracé à vol d'oiseau"),
+    (r"pressure_time_series", "Pression horaire des jonctions",
+     "jonctions prises par ordre alphabétique et seuils fixes, différents de ceux du projet"),
+    (r"velocity_time_series", "Vitesse horaire des conduites",
+     "conduites prises par ordre alphabétique et seuils fixes, différents de ceux du projet"),
+    (r"croisement_temporel_spatial", "Croisement temporel et spatial",
+     "étiquettes superposées, figure illisible"),
+    (r"scatter_pression_vitesse", "Pression et vitesse de tous les nœuds",
+     "aucune décision d'exploitation ne s'en déduit"),
+    (r"schema_reseau_initial", "Schéma initial du réseau",
+     "remplacé par le plan interactif de la page de résultats"),
+)
+
+_RANG_THEME = {cle: i for i, (cle, _) in enumerate(THEMES)}
+_DOSSIER_CACHE = Path(tempfile.gettempdir()) / "hydropilot" / "vignettes"
+_MEMO_EMPREINTES: dict[tuple, tuple[str, tuple[int, int]]] = {}
+
+
+def est_image(chemin: str) -> bool:
+    return chemin.lower().endswith(EXTENSIONS_IMAGES)
+
+
+def chemin_sur(chemin: str) -> bool:
+    """Chemin relatif au dossier outputs, sans remontée ni lecteur."""
+    morceaux = chemin.replace("\\", "/").split("/")
+    return bool(chemin) and not chemin.startswith(("/", "\\")) and ":" not in chemin and ".." not in morceaux
+
+
+def decrire(chemin: str) -> dict:
+    """Titre, sous-titre et thème d'une figure d'après son nom ; « ecartee » si retirée."""
+    nom = Path(chemin).stem
+    for motif, titre, raison in ECARTEES:
+        if re.search(motif, nom):
+            return {"ecartee": True, "titre": titre, "raison": raison}
+    for rang, (motif, theme, titre, sous) in enumerate(REGLES):
+        trouve = re.search(motif, nom)
+        if trouve:
+            source = trouve.group(1) if trouve.groups() else ""
+            return {"ecartee": False, "theme": theme, "titre": titre, "sous": sous.format(source), "rang": rang}
+    libelle = nom.replace("_", " ").strip()
+    return {"ecartee": False, "theme": "autres", "titre": libelle[:1].upper() + libelle[1:], "sous": "", "rang": len(REGLES)}
+
+
+def empreinte_et_dimensions(octets: bytes) -> tuple[str, tuple[int, int]]:
+    with Image.open(io.BytesIO(octets)) as image:
+        dimensions = image.size
+    return hashlib.sha1(octets).hexdigest(), dimensions
+
+
+def empreinte_memorisee(cle: tuple, lire: Callable[[], bytes]) -> tuple[str, tuple[int, int]]:
+    """Empreinte et dimensions, mémorisées par (projet, chemin, taille, date) pour ne relire que les fichiers changés."""
+    if cle not in _MEMO_EMPREINTES:
+        _MEMO_EMPREINTES[cle] = empreinte_et_dimensions(lire())
+    return _MEMO_EMPREINTES[cle]
+
+
+def vignette(octets: bytes, largeur: int = LARGEUR_VIGNETTE) -> bytes:
+    """Vignette WebP de la largeur demandée, mise en cache par empreinte du contenu."""
+    cle = hashlib.sha1(octets).hexdigest()
+    fichier = _DOSSIER_CACHE / f"{cle}_{largeur}.webp"
+    if fichier.exists():
+        return fichier.read_bytes()
+    with Image.open(io.BytesIO(octets)) as image:
+        image = image.convert("RGB")
+        image.thumbnail((largeur, largeur * 4), Image.Resampling.LANCZOS)
+        tampon = io.BytesIO()
+        image.save(tampon, format="WEBP", quality=82, method=4)
+    donnees = tampon.getvalue()
+    try:
+        _DOSSIER_CACHE.mkdir(parents=True, exist_ok=True)
+        fichier.write_bytes(donnees)
+    except OSError:
+        pass   # cache facultatif : la vignette est renvoyée même si l'écriture échoue
+    return donnees
+
+
+def classer(images: Iterable[dict]) -> dict:
+    """
+    images : [{chemin, taille, empreinte, dimensions, date}] (chemins relatifs au dossier outputs,
+    date = horodatage du fichier ou None). Retourne {figures, doublons, ecartees, themes} ;
+    figures triées par thème puis par règle ; celles d'un calcul antérieur regroupées à la fin.
+    """
+    images = list(images)
+    dates = [i["date"] for i in images if i.get("date")]
+    plus_recente = max(dates) if dates else None
+    vues: dict[str, str] = {}
+    figures, doublons, ecartees = [], [], []
+    for image in sorted(images, key=lambda i: i["chemin"]):
+        description = decrire(image["chemin"])
+        if description["ecartee"]:
+            ecartees.append({"chemin": image["chemin"], "titre": description["titre"], "raison": description["raison"]})
+            continue
+        if image["empreinte"] in vues:
+            doublons.append({"chemin": image["chemin"], "identique_a": vues[image["empreinte"]]})
+            continue
+        vues[image["empreinte"]] = image["chemin"]
+        if plus_recente and image.get("date") and image["date"] < plus_recente - ECART_CALCUL_ANTERIEUR_S:
+            jour = dt.datetime.fromtimestamp(image["date"]).strftime("%d/%m/%Y")
+            description["theme"] = "anterieures"
+            description["sous"] = ", ".join(x for x in (description["sous"], f"calcul du {jour}") if x)
+        figures.append({**image, **description})
+    figures.sort(key=lambda f: (_RANG_THEME.get(f["theme"], len(THEMES)), f["rang"], f["chemin"]))
+    presents = {f["theme"] for f in figures}
+    return {
+        "figures": figures,
+        "doublons": doublons,
+        "ecartees": ecartees,
+        "themes": [{"cle": cle, "libelle": libelle} for cle, libelle in THEMES if cle in presents],
+    }
