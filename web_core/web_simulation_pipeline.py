@@ -441,7 +441,7 @@ def _compute_distances_from_sources(wn):
 def _safe_epanet_snapshot(inp_path):
     try:
         from core.inp_parser import unites_modele
-        unites_modele, unites_us = unites_modele(inp_path)
+        unite_modele, unites_us = unites_modele(inp_path)
         wn = charger_reseau(inp_path)
         try:
             sim = lancer_simulation(wn)
@@ -485,7 +485,7 @@ def _safe_epanet_snapshot(inp_path):
                 "source_node_ids": list(as_list(wn.getNodeReservoirNameID()))
                 + list(as_list(wn.getNodeTankNameID())),
                 "node_avg_velocity": node_avg_velocity,
-                "unites_modele": unites_modele, "unites_us": unites_us,
+                "unites_modele": unite_modele, "unites_us": unites_us,
             }
         finally:
             wn.unload()

@@ -33,6 +33,57 @@ def test_duree_hors_serie_un_instant():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_trace_terrain_aligne_sur_seuil_et_pression():
+    # Test du tracé : en chaque nœud, l'ordonnée du contour du terrain doit être celle de
+    # « terrain + 25 m » décalée de 25 m à l'échelle des ordonnées.
+    script = """
+global.window = {};
+function noeud(nom) {
+    return {
+        nom: nom, attrs: {}, enfants: [], _texte: '',
+        setAttribute: function (k, v) { this.attrs[k] = String(v); },
+        appendChild: function (e) { this.enfants.push(e); return e; },
+        insertBefore: function (e, avant) { var i = this.enfants.indexOf(avant); this.enfants.splice(i < 0 ? 0 : i, 0, e); return e; },
+        getBBox: function () { return { x: 0, y: 0, width: 10, height: 10 }; },
+        get textContent() { return this._texte; },
+        set textContent(v) { this._texte = v; if (v === '') { this.enfants = []; } }
+    };
+}
+global.document = { documentElement: {}, createElementNS: function (ns, nom) { return noeud(nom); } };
+global.getComputedStyle = function () { return { getPropertyValue: function () { return '#000000'; } }; };
+require(%(module)s);
+var P = window.HPAnalysePiezo;
+var chemin = { source: 'R1', target: 'J3', segments: [
+    { node_to: 'J1', length_m: 300, head_loss_m: 4 },
+    { node_to: 'J2', length_m: 250, head_loss_m: 3 },
+    { node_to: 'J3', length_m: 320, head_loss_m: 5 } ] };
+var donnees = P.points(chemin, { R1: 185, J1: 172, J2: 168, J3: 160 }, 185, 25);
+var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+P.profil(svg, donnees, { chargeSource: 185 });
+var chemins = svg.enfants.filter(function (e) { return e.nom === 'path'; });
+if (chemins.length < 3) { process.exit(1); }
+var terrain = chemins[1].attrs.d, seuil = chemins[2].attrs.d;
+function lire(d) {
+    var out = [], re = /[ML]([-0-9.]+) ([-0-9.]+)/g, m;
+    while ((m = re.exec(d))) { out.push([parseFloat(m[1]), parseFloat(m[2])]); }
+    return out;
+}
+var t = lire(terrain), s = lire(seuil);
+var valides = donnees.points.filter(function (p) { return p.terrain !== null && p.terrain !== undefined; });
+if (t.length !== s.length || t.length !== valides.length || t.length < 2) { process.exit(2); }
+var k = null;
+for (var i = 1; i < valides.length && k === null; i++) {
+    if (Math.abs(valides[i].seuil - valides[i - 1].seuil) > 1e-9) {
+        k = (s[i - 1][1] - s[i][1]) / (valides[i].seuil - valides[i - 1].seuil);
+    }
+}
+if (!(k > 0)) { process.exit(3); }
+for (var j = 0; j < t.length; j++) {
+    if (Math.abs((t[j][1] - s[j][1]) - 25 * k) > 0.25) { process.exit(4); }
+}
+""" % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse-piezometrie.js"))}
+    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
 def test_piezometrie_points_coherents():
     script = (
         "global.window = {};"

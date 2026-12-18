@@ -107,7 +107,8 @@
         etiquette(svg, g, 14, (options.instant ? options.instant + ' · ' : '') + 'charge et cote (m)', 'start');
 
         var solPixels = pts.map(function (p, i) { return { x: X(i), y: p.terrain }; })
-            .filter(function (q) { return q.y !== null && q.y !== undefined && isFinite(q.y); });
+            .filter(function (q) { return q.y !== null && q.y !== undefined && isFinite(q.y); })
+            .map(function (q) { return { x: q.x, y: Y(q.y) }; });
         var sol = solPixels.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join('');
         var aire = sol + solPixels.slice().reverse().map(function (q) { return 'L' + q.x.toFixed(1) + ' ' + (H - b).toFixed(1); }).join('') + 'Z';
         el('path', { d: aire, fill: jeton('--hp-neutral-mark'), 'fill-opacity': 0.22, stroke: 'none' }, svg);
