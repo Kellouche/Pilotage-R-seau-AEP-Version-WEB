@@ -205,6 +205,13 @@ def _regenerate_maps_from_sources(project_id, base_output_dir, output_dir, confi
 def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_dir: str, config_overrides: dict = None) -> Dict[str, Any]:
     logger = mpl.logging.getLogger(__name__)
     config = config_overrides or {}
+    inp_path = config.get("inp_path")
+    note_unites = ""
+    if inp_path and Path(inp_path).exists():
+        from core.inp_parser import unites_modele
+        _, unites_us = unites_modele(inp_path)
+        if unites_us:
+            note_unites = "Unités du modèle : US (pieds, psi) — valeurs non converties"
     output_dir = Path(base_output_dir) / "graphiques_300_dpi"
     _clean_directory(output_dir)
     
@@ -233,7 +240,7 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
                              "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
         registry.register_graphic("pressure_time_series", "courbe", True, time_hours, y_data, nodes, source_ids=nodes, source_type="node_pressure_ts")
         generated_files.append(_generate_high_res_curve(
-            output_dir, "pressure_time_series", "Pressions horaires aux jonctions les plus défavorables",
+            output_dir, "pressure_time_series", "Pressions horaires aux jonctions les plus défavorables" + (" · " + note_unites if note_unites else ""),
             time_hours, y_data, nodes, "Temps (h)", "Pression (m)",
             horizontal_lines=lignes_p or None,
         ))
@@ -250,7 +257,7 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
                              "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
         registry.register_graphic("velocity_time_series", "courbe", True, time_hours, y_data, links, source_ids=links, source_type="link_velocity_ts")
         generated_files.append(_generate_high_res_curve(
-            output_dir, "velocity_time_series", "Vitesses horaires dans les conduites les plus défavorables",
+            output_dir, "velocity_time_series", "Vitesses horaires dans les conduites les plus défavorables" + (" · " + note_unites if note_unites else ""),
             time_hours, y_data, links, "Temps (h)", "Vitesse (m/s)",
             horizontal_lines=lignes_v or None,
         ))
@@ -267,7 +274,6 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     try:
         from core.figures_piezometrie import cotes_et_sources, choisir_chemin, figure_piezometrie
         chemins = sim_snapshot.get("critical_paths_analysis") or {}
-        inp_path = config.get("inp_path")
         if chemins and inp_path and Path(inp_path).exists():
             cotes, reservoirs, baches = cotes_et_sources(inp_path)
             chemin = choisir_chemin(chemins, cotes, seuils.get("pression_min") or 0.0)
@@ -275,6 +281,7 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
                 generated_files.append(figure_piezometrie(
                     chemin, cotes, reservoirs, baches, seuils,
                     output_dir / "ligne_piezometrique_chemin_critique.png",
+                    note_unites=note_unites,
                 ))
     except Exception:
         pass
