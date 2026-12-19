@@ -11,12 +11,69 @@
  *         Pressions sous la pression de vapeur (HPPlans.SEUIL_PRESSION_VAPEUR_M) : EPANET impose la
  *         demande que la source ne peut pas fournir ; le chemin est dit « demande non satisfaite »,
  *         sans tracé ni chiffre de pression, avec le bilan des avertissements EPANET du scénario.
+ *         Bilan de demande (ADR 0009) : en PDA, débit livré, déficit et jonctions non servies en
+ *         tête des chiffres clés ; un nœud sous la pression minimale est dit « non servi ».
  */
 (function () {
     'use strict';
 
     var A = window.HPAnalyse, O = A && A._outils;
     var fr = A.fr, el = O.el, bulle = O.bulle, etiquette = O.etiquette, vc = O.valeurCourte;
+    var UNITES_DEBIT = { LPS: 'l/s', LPM: 'l/min', MLD: 'Ml/j', CMH: 'm³/h', CMD: 'm³/j' };
+
+    function estNombre(v) { return v !== null && v !== undefined && v !== '' && isFinite(v); }
+
+    /* Bilan de demande d'un scénario : bloc « demande » et unité de débit traduite (ADR 0009). */
+    function demandeScenario(bilan, cle) {
+        var bloc = (bilan || {})[cle] || {}, d = bloc.demande;
+        if (!d || typeof d !== 'object') { return null; }
+        var copie = {};
+        Object.keys(d).forEach(function (k) { copie[k] = d[k]; });
+        copie.unite_debit = UNITES_DEBIT[bloc.unite_debit] || bloc.unite_debit || '';
+        return copie;
+    }
+
+    function modeDemande(bilan, cle) {
+        return /^source_only:/.test(cle) ? demandeScenario(bilan, cle) : null;
+    }
+
+    function texteDemande(d) {
+        if (!d) { return ''; }
+        if (d.mode === 'PDA') {
+            if (!estNombre(d.pmin) || !estNombre(d.preq) || !estNombre(d.pexp)) { return ''; }
+            return 'Calcul EPANET en demande dépendante de la pression : pression minimale ' + vc(d.pmin)
+                + ' m, pression requise ' + vc(d.preq) + ' m (seuil du projet), exposant ' + vc(d.pexp) + '.';
+        }
+        return d.raison ? 'Seuil de pression du projet non défini : calcul en demande imposée.' : '';
+    }
+
+    /* Chiffres clés de la demande en tête des lectures (PDA uniquement). */
+    function clesDemande(d) {
+        var cles = [];
+        if (!d || d.mode !== 'PDA') { return cles; }
+        if (estNombre(d.debit_livre) && estNombre(d.debit_demande) && d.unite_debit) {
+            cles.push({ valeur: fr(d.debit_livre, 1), unite: d.unite_debit,
+                libelle: 'Débit livré sur ' + fr(d.debit_demande, 1) + ' demandés' });
+        }
+        if (estNombre(d.deficit_pct)) {
+            cles.push({ valeur: fr(d.deficit_pct, 0), unite: '%', libelle: 'Déficit' });
+        }
+        if (estNombre(d.jonctions_non_servies) && estNombre(d.jonctions_total)) {
+            cles.push({ valeur: fr(d.jonctions_non_servies), unite: '/ ' + fr(d.jonctions_total),
+                libelle: 'Jonctions non servies' });
+        }
+        return cles;
+    }
+
+    function phraseDemande(ch) {
+        var d = ch.demande;
+        if (!ch.modePDA || !d) { return ''; }
+        if (!estNombre(d.debit_livre) || !estNombre(d.debit_demande) || !estNombre(d.deficit_pct)
+            || !estNombre(d.instant_h) || !d.unite_debit) { return ''; }
+        return ch.source + ' seule livre ' + fr(d.debit_livre, 1) + ' ' + d.unite_debit
+            + ' sur ' + fr(d.debit_demande, 1) + ' demandés (déficit ' + fr(d.deficit_pct, 0)
+            + ' %) à ' + fr(d.instant_h, d.instant_h % 1 ? 2 : 0) + ' h.';
+    }
 
     /* Une décimale, aucune au-delà de 100 (les grands écarts du scénario source seule). */
     function m(v) { return fr(v, Math.abs(v) >= 100 ? 0 : 1); }
@@ -29,11 +86,12 @@
     }
     function cleScenario(f) { return seule(f) ? 'source_only:' + sourceDe(f) : 'ensemble'; }
     function scenario(f, bilan) {
-        var src = sourceDe(f);
+        var src = sourceDe(f), cle = cleScenario(f);
+        var d = modeDemande(bilan, cle), extra = d ? texteDemande(d) : '';
         return (seule(f)
             ? 'Scénario : ' + src + ' seule en service, les autres sources fermées (EPANET relancé).'
             : 'Scénario : fonctionnement normal, toutes les sources ouvertes ; chemins alimentés par ' + src + '.')
-            + noteEpanet(bilan, cleScenario(f));
+            + (extra ? ' ' + extra : '') + noteEpanet(bilan, cle);
     }
     /* Avertissements « negative pressures » d'EPANET pour un scénario (texte vide si aucun ou inconnu). */
     function instantsNegatifs(bilan, cle) {
@@ -48,8 +106,12 @@
     function seuilVapeur() { return window.HPPlans ? window.HPPlans.SEUIL_PRESSION_VAPEUR_M : -10; }
 
     /* Chemins du scénario de l'image, avec leurs grandeurs mesurées, du plus bas à l'arrivée au plus haut. */
-    function chemins(f, profils) {
-        var src = sourceDe(f), estSeule = seule(f);
+    function chemins(f, profils, bilan) {
+        var src = sourceDe(f), estSeule = seule(f), cle = cleScenario(f);
+        var d = modeDemande(bilan, cle);
+        var modePDA = !!(d && d.mode === 'PDA');
+        var aPmin = modePDA && estNombre(d.pmin);
+        var pmin = aPmin ? Number(d.pmin) : NaN;
         return (profils || []).filter(function (pr) {
             var scen = String(pr.scenario || '');
             return pr.source === src && (estSeule ? scen === 'source_only:' + src : scen === 'ensemble');
@@ -63,7 +125,10 @@
             var dernier = pts[pts.length - 1] || {};
             return {
                 cible: pr.cible, source: pr.source, points: pts, pire: pire,
-                nonSatisfaite: pts.some(function (p) { return p.pression_m < seuilVapeur(); }),
+                nonSatisfaite: aPmin
+                    ? pts.some(function (p) { return p.pression_m <= pmin; })
+                    : pts.some(function (p) { return p.pression_m < seuilVapeur(); }),
+                pmin: pmin, modePDA: modePDA, demande: modePDA ? d : null,
                 arrivee: dernier.pression_m, perte: dernier.chute_m, longueur: dernier.distance_km,
                 pente: dernier.distance_km > 0 ? dernier.chute_m / dernier.distance_km : NaN
             };
@@ -79,15 +144,22 @@
     /* Chemin où la demande n'est pas satisfaite : pas de courbe de pressions non physiques, une explication. */
     function tracerNonSatisfait(svg, ch, H) {
         var c = O.couleurs(), W = 720;
-        [['Demande non satisfaite vers ' + ch.cible, 18, true],
-         ['EPANET impose toute la demande du réseau ; ' + ch.source + ' ne peut pas la fournir dans ce scénario.', 14],
-         ['Les pressions calculées passent sous la pression de vapeur de l\'eau : elles ne sont pas physiques', 14],
-         ['et ne sont pas tracées. Le débit réellement livrable demande un calcul en pression dépendante.', 14]]
-            .forEach(function (l, i) {
-                var e = etiquette(svg, W / 2, H / 2 - 40 + i * 28, l[0], 'middle', i ? c.encre : c.sous);
-                e.setAttribute('font-size', String(l[1]));
-                if (l[2]) { e.setAttribute('font-weight', '600'); }
-            });
+        var lignes = ch.modePDA ? [
+            ['Non servi vers ' + ch.cible, 18, true]
+        ].concat(estNombre(ch.pmin) ? [[
+            'EPANET ne livre aucun débit à ce nœud : la pression y est inférieure ou égale à la pression minimale (' + vc(ch.pmin) + ' m).', 13
+        ]] : []) : [
+            ['Demande non satisfaite vers ' + ch.cible, 18, true],
+            ['EPANET impose toute la demande du réseau ; ' + ch.source + ' ne peut pas la fournir dans ce scénario.', 14],
+            ['Les pressions calculées passent sous la pression de vapeur de l\'eau : elles ne sont pas physiques', 14],
+            ['et ne sont pas tracées. Le débit réellement livrable demande un calcul en pression dépendante.', 14]
+        ];
+        var depart = ch.modePDA ? H / 2 - 14 : H / 2 - 40;
+        lignes.forEach(function (l, i) {
+            var e = etiquette(svg, W / 2, depart + i * 28, l[0], 'middle', i ? c.encre : c.sous);
+            e.setAttribute('font-size', String(l[1]));
+            if (l[2]) { e.setAttribute('font-weight', '600'); }
+        });
     }
 
     /* Tracé SVG d'un chemin ; lo, hi : seuils du projet (NaN si non définis). */
@@ -176,8 +248,11 @@
             bouton.className = 'gal-chemin';
             bouton.setAttribute('aria-pressed', String(i === actif));
             bouton.innerHTML = '<span class="gal-chemin__cible"></span><span class="gal-chemin__detail"></span>';
-            bouton.firstChild.textContent = 'Vers ' + ch.cible + ' · ' + (ch.nonSatisfaite ? 'demande non satisfaite' : fr(ch.arrivee, 1) + ' m');
-            bouton.lastChild.textContent = ch.nonSatisfaite ? 'pressions non physiques selon EPANET · ' + fr(ch.longueur, 2) + ' km'
+            var etat = ch.nonSatisfaite ? (ch.modePDA ? 'non servi' : 'demande non satisfaite') : fr(ch.arrivee, 1) + ' m';
+            bouton.firstChild.textContent = 'Vers ' + ch.cible + ' · ' + etat;
+            bouton.lastChild.textContent = ch.nonSatisfaite
+                ? (ch.modePDA ? 'aucun débit livré · ' + fr(ch.longueur, 2) + ' km'
+                    : 'pressions non physiques selon EPANET · ' + fr(ch.longueur, 2) + ' km')
                 : 'perte ' + fr(ch.perte, 1) + ' m · ' + fr(ch.pente, 1) + ' m/km · ' + fr(ch.longueur, 2) + ' km';
             bouton.addEventListener('click', function () { choisir(i); });
             li.appendChild(bouton);
@@ -204,12 +279,18 @@
     }
 
     function lecture(ch, lo) {
+        var debit = phraseDemande(ch);
         if (ch.nonSatisfaite) {
+            if (ch.modePDA) {
+                return (debit ? debit + ' ' : '') + 'Non servi vers ' + ch.cible + '.'
+                    + (estNombre(ch.pmin) ? ' EPANET ne livre aucun débit à ce nœud : la pression y est inférieure ou égale à la pression minimale ('
+                        + vc(ch.pmin) + ' m).' : '');
+            }
             return 'Dans ce scénario, ' + ch.source + ' ne peut pas fournir la demande jusqu\'à ' + ch.cible
                 + ' : EPANET, qui impose la demande à chaque nœud, aboutit à des pressions sous la pression de vapeur'
                 + ' de l\'eau. Ces valeurs ne sont pas des pressions réelles ; le point n\'est pas alimenté.';
         }
-        var phrase = 'Depuis ' + ch.source + ', l\'eau perd ' + fr(ch.perte, 1) + ' m de charge sur ' + fr(ch.longueur, 2)
+        var phrase = (debit ? debit + ' ' : '') + 'Depuis ' + ch.source + ', l\'eau perd ' + fr(ch.perte, 1) + ' m de charge sur ' + fr(ch.longueur, 2)
             + ' km jusqu\'à ' + ch.cible + '.';
         if (ch.pire && ch.pire.perte > 0 && ch.perte > 0) {
             var t = troncon(ch.points[ch.pire.i]);
@@ -217,7 +298,9 @@
                 + ' m sur ' + fr(ch.pire.longueur * 1000, 0) + ' m, soit ' + fr(ch.pire.perte / ch.perte * 100, 0) + ' % du total.';
         }
         if (ch.arrivee < 0) {
-            phrase += ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m) : la demande n\'y est pas servie.';
+            phrase += ch.modePDA
+                ? ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m).'
+                : ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m) : la demande n\'y est pas servie.';
         } else if (isFinite(lo)) {
             phrase += ' Pression à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
         }
@@ -226,7 +309,10 @@
 
     /* opts : { svg, profils, bilan, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
     function afficher(f, opts) {
-        var tous = chemins(f, opts.profils);
+        var cle = cleScenario(f), d = modeDemande(opts.bilan, cle);
+        var pda = d && d.mode === 'PDA' ? d : null;
+        var enTete = pda ? clesDemande(pda) : [];
+        var tous = chemins(f, opts.profils, opts.bilan);
         if (!tous.length) { return false; }
         function choisir(i) {
             var ch = tous[i];
@@ -235,20 +321,24 @@
             opts.legende.dataset.lo = isFinite(opts.lo) ? String(opts.lo) : '';
             opts.legende.dataset.hi = isFinite(opts.hi) ? String(opts.hi) : '';
             liste(opts.legende, tous, i, choisir);
-            var neg = instantsNegatifs(opts.bilan, cleScenario(f));
-            opts.surChemin(ch.nonSatisfaite ? [
-                { valeur: 'Non alimenté', unite: '', libelle: 'Arrivée ' + ch.cible + ' dans ce scénario' },
+            var neg = instantsNegatifs(opts.bilan, cle);
+            var cles = enTete.concat(ch.nonSatisfaite ? [
+                { valeur: ch.modePDA ? 'Non servi' : 'Non alimenté', unite: '', libelle: 'Arrivée ' + ch.cible + ' dans ce scénario' },
                 { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
             ].concat(neg.total ? [{ valeur: fr(neg.n), unite: '/ ' + fr(neg.total), libelle: 'Instants avec pressions négatives (EPANET)' }] : []) : [
                 { valeur: m(ch.arrivee), unite: 'm', libelle: 'Pression à l\'arrivée (' + ch.cible + ')' },
                 { valeur: m(ch.perte), unite: 'm', libelle: 'Perte de charge totale' },
                 { valeur: m(ch.pente), unite: 'm/km', libelle: 'Perte de charge moyenne' },
                 { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
-            ], lecture(ch, opts.lo));
+            ]).slice(0, 4);
+            opts.surChemin(cles, lecture(ch, opts.lo));
         }
         choisir(0);
         return true;
     }
 
-    window.HPGalerieProfil = { estProfil: estProfil, scenario: scenario, noteEpanet: noteEpanet, chemins: chemins, afficher: afficher };
+    window.HPGalerieProfil = {
+        estProfil: estProfil, scenario: scenario, noteEpanet: noteEpanet, chemins: chemins, afficher: afficher,
+        demandeScenario: demandeScenario, texteDemande: texteDemande, clesDemande: clesDemande, lecture: lecture
+    };
 }());

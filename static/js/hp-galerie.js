@@ -9,6 +9,7 @@
  *         à droite (chiffres clés mesurés, légende, navigation, exports). Cartes : js/hp-galerie-plans.js ;
  *         courbes interactives redessinées à partir des résultats (HPResultatsDonnees.deriver) ;
  *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
+ *         bilan de demande des scénarios source seule en PDA (ADR 0009) ;
  *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
@@ -154,7 +155,8 @@
         $('galLegende').innerHTML = '';
         $('galScenario').hidden = true;
         $('galLecture').hidden = true;
-        var cles = [], profils = ((plansDonnees || {}).plans || {}).profils_chute_pression;
+        var cles = [], plans = (plansDonnees || {}).plans || {};
+        var profils = plans.profils_chute_pression, bilan = plans.bilan_epanet;
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
             scene.classList.add('gal-scene--carte');
             cles = Plans.chiffres(f);
@@ -162,14 +164,13 @@
             $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
             if (legende && legende.children.length) { $('galLegende').appendChild(legende); }
-        } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils).length) {
+        } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils, bilan).length) {
             scene.classList.add('gal-scene--courbe');
             var svgP = document.createElementNS(NS, 'svg');
             svgP.setAttribute('class', 'gal-courbe');
             svgP.setAttribute('role', 'img');
             scene.appendChild(svgP);
             var p = (donnees() || {}).p || {};
-            var bilan = ((plansDonnees || {}).plans || {}).bilan_epanet;
             $('galScenario').textContent = Profil.scenario(f, bilan);
             $('galScenario').hidden = false;
             Profil.afficher(f, {

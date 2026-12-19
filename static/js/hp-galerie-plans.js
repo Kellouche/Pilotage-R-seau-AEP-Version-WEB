@@ -11,12 +11,15 @@
  *         scripts/visualize_branches_critiques.py) : « source X seule » = scénario source seule,
  *         « chute de pression — source X » = fonctionnement normal limité à X, « toutes les
  *         sources » = fonctionnement normal ; jamais les chemins du rapport texte.
+ *         Scénarios source seule en demande dépendante de la pression (ADR 0009) : débit livré,
+ *         déficit, jonctions non servies et nœuds sous la pression minimale dits « non servi ».
  */
 (function () {
     'use strict';
 
     function nomFichier(c) { return String(c || '').split('/').pop().replace(/\.(png|jpe?g)$/i, ''); }
     function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
+    function estNombre(v) { return v !== null && v !== undefined && v !== '' && isFinite(v); }
 
     function typePlan(f) {
         var nom = nomFichier(f && f.chemin);
@@ -50,6 +53,12 @@
         var fr = A.fr;
 
         function plans() { return ctx.plans() || {}; }
+        function demandePDA(f) {
+            var profil = window.HPGalerieProfil;
+            if (typePlan(f) !== 'branches_source' || !profil || !profil.demandeScenario) { return null; }
+            var d = profil.demandeScenario((plans().plans || {}).bilan_epanet, 'source_only:' + sourceDe(f));
+            return d && d.mode === 'PDA' ? d : null;
+        }
         function cheminsCritiques() {
             var r = plans().resultats || {};
             return ((r.desktop_result || {}).critical_paths_analysis || (r.simulation || {}).critical_paths_analysis || {});
@@ -109,6 +118,7 @@
             var svg = scene.querySelector('[data-role="plan"]');
             var modele = C.preparer(P.reseau, P.resultats || {});
             var type = typePlan(f), items = [], segments = [];
+            var pda = demandePDA(f);
             var cadre = PL.cadre(P.reseau), unite = uniteProjet();
             var absent = function (texte) { PL.message(zone, texte); scene.remove(); return true; };
             if (!P.resultats && type !== 'recommandations') {
@@ -154,10 +164,12 @@
                 var series = [], groupes = groupesProfils(f);
                 Object.keys(groupes).forEach(function (cible) {
                     var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
+                    var nonServi = !!pda && estNombre(pda.pmin) && pression <= Number(pda.pmin);
                     series.push({
                         id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
-                        etiquette: PL.etiquettePression(cible, pression),
-                        libelle: 'Vers ' + cible + ' · ' + (PL.libellePression(pression) || 'pression ' + PL.fr(pression, 1) + ' m'), couleur: couleurEtat(pression)
+                        etiquette: nonServi ? cible + ' · non servi' : PL.etiquettePression(cible, pression),
+                        libelle: 'Vers ' + cible + ' · ' + (nonServi ? 'non servi' : (PL.libellePression(pression) || 'pression ' + PL.fr(pression, 1) + ' m')),
+                        couleur: couleurEtat(pression), nonServi: nonServi
                     });
                     points.forEach(function (pt, i) {
                         if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
@@ -171,7 +183,9 @@
                     { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
                 ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
-                PL.notesPression(series.map(function (serie) { return serie.valeur; })).forEach(function (note) {
+                PL.notesPression(series.filter(function (serie) {
+                    return pda ? (!serie.nonServi && estNombre(pda.pmin) && serie.valeur > Number(pda.pmin)) : true;
+                }).map(function (serie) { return serie.valeur; })).forEach(function (note) {
                     items.push({ libelle: note, note: true });
                 });
             }
@@ -183,8 +197,9 @@
 
         /* Chiffres clés d'une carte : uniquement des valeurs calculées à partir des résultats. */
         function chiffres(f) {
-            var d = ctx.donnees(), type = typePlan(f), cles = [];
+            var d = ctx.donnees(), type = typePlan(f), cles = [], pda = demandePDA(f);
             if (!d) { return cles; }
+            if (pda) { cles = window.HPGalerieProfil.clesDemande(pda); }
             if (type === 'durees') {
                 var durees = d.noeuds.map(function (n) {
                     return A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; });
@@ -208,23 +223,41 @@
             } else if (type) {
                 var groupes = groupesProfils(f), n = Object.keys(groupes).length;
                 var arrivees = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); });
-                // Sous la pression de vapeur, la valeur n'est pas une pression : comptée à part, jamais affichée.
-                var nonSatisfaites = arrivees.filter(function (v) { return v < PL.SEUIL_PRESSION_VAPEUR_M; }).length;
-                var tri = arrivees.filter(function (v) { return isFinite(v) && v >= PL.SEUIL_PRESSION_VAPEUR_M; }).sort(function (a, b) { return a - b; });
+                var pmin = pda && estNombre(pda.pmin) ? Number(pda.pmin) : NaN;
+                var aPmin = isFinite(pmin);
+                // Sous la pression de vapeur (DDA) ou sous la pression minimale (PDA), la valeur n'est pas une pression : comptée à part, jamais affichée.
+                var nonSatisfaites = arrivees.filter(function (v) {
+                    if (!isFinite(v)) { return false; }
+                    return pda ? (aPmin ? v <= pmin : v < PL.SEUIL_PRESSION_VAPEUR_M) : v < PL.SEUIL_PRESSION_VAPEUR_M;
+                }).length;
+                var tri = arrivees.filter(function (v) {
+                    if (!isFinite(v)) { return false; }
+                    return pda ? (aPmin ? v > pmin : v >= PL.SEUIL_PRESSION_VAPEUR_M) : v >= PL.SEUIL_PRESSION_VAPEUR_M;
+                }).sort(function (a, b) { return a - b; });
                 cles.push({ valeur: fr(n), unite: '', libelle: 'Chemins tracés' });
-                if (nonSatisfaites) { cles.push({ valeur: fr(nonSatisfaites), unite: '/ ' + fr(n), libelle: "Arrivées où la demande n'est pas satisfaite" }); }
+                if (nonSatisfaites) {
+                    cles.push({ valeur: fr(nonSatisfaites), unite: '/ ' + fr(n),
+                        libelle: pda ? 'Arrivées non servies' : "Arrivées où la demande n'est pas satisfaite" });
+                }
                 if (tri.length) { cles.push({ valeur: fr(tri[0], 1), unite: 'm', libelle: "Pression la plus basse à l'arrivée" }); }
                 if (tri.length > 1) { cles.push({ valeur: fr(tri[tri.length - 1], 1), unite: 'm', libelle: "Pression la plus haute à l'arrivée" }); }
             }
-            return cles;
+            return cles.slice(0, 4);
         }
 
         return {
             typePlan: typePlan, dessiner: dessiner, chiffres: chiffres,
             scenario: function (f) {
-                var type = typePlan(f), cle = type === 'branches_source' ? 'source_only:' + sourceDe(f) : 'ensemble';
-                var note = window.HPGalerieProfil ? window.HPGalerieProfil.noteEpanet((plans().plans || {}).bilan_epanet, cle) : '';
-                return scenario(f) + (scenario(f) ? note : '');
+                var type = typePlan(f), profil = window.HPGalerieProfil;
+                var cle = type === 'branches_source' ? 'source_only:' + sourceDe(f) : 'ensemble';
+                var bilan = (plans().plans || {}).bilan_epanet;
+                var note = profil ? profil.noteEpanet(bilan, cle) : '';
+                var base = scenario(f);
+                if (!base) { return ''; }
+                var d = type === 'branches_source' && profil && profil.demandeScenario
+                    ? profil.demandeScenario(bilan, cle) : null;
+                var extra = d && profil.texteDemande ? profil.texteDemande(d) : '';
+                return base + (extra ? ' ' + extra : '') + note;
             }
         };
     }

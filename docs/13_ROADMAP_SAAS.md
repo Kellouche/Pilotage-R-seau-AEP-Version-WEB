@@ -746,6 +746,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
       dessert le réseau : ADR 0009, tâche 1 (calcul PDA source seule, seuil du projet comme Preq) — le
       scénario de base reste en DDA, Golden Master inchangé.
+- [x] S Affichage du bilan en demande dépendante de la pression dans la galerie (profil et cartes
+      des scénarios source seule) : débit livré, déficit, jonctions non servies, nœuds sous la pression
+      minimale dits « non servi » ; ADR 0009, tâche 2 — validation navigateur par le propriétaire.
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---
