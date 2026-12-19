@@ -143,7 +143,7 @@
     function courbe(svg, serie, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 10, b = 24;
+        var c = couleurs(), W = 600, H = Math.max(200, nombre(options.hauteur, 200)), g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         if (!serie || !serie.length || !heures || !heures.length) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
         var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
@@ -227,11 +227,12 @@
         return { permanent: true, heureCritique: NaN, horsCritique: hors, total: v.length, minCritique: v[0], medianeCritique: med, maxCritique: v[v.length - 1] };
     }
     /* options.pointe : heure de pointe de la demande (lue dans le .inp) annotée à la place de
-       l'heure la plus hors plage. */
+       l'heure la plus hors plage ; options.hauteur : hauteur du repère (230 au moins), pour qu'une
+       courbe affichée en grand occupe sa zone (courbe et profil acceptent la même option). */
     function enveloppe(svg, series, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = 720, H = 230, g = 44, d = 64, t = 26, b = 24;
+        var c = couleurs(), W = 720, H = Math.max(230, nombre(options.hauteur, 230)), g = 44, d = 64, t = 26, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var n = heures.length;
         series = series.filter(function (sr) { return sr && sr.length >= n; });
