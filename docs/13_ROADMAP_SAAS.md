@@ -743,9 +743,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
 - [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
-- [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
-      dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
-      ADR et nouveau Golden Master à décider par le propriétaire.
+- [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
+      dessert le réseau : ADR 0009, tâche 1 (calcul PDA source seule, seuil du projet comme Preq) — le
+      scénario de base reste en DDA, Golden Master inchangé.
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---

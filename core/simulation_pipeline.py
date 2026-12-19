@@ -2,9 +2,11 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
+        Profils critiques des scénarios source seule calculés en demande dépendante de la pression
+        (PDA) avec le seuil de pression du projet (ADR 0009).
 """
 from datetime import datetime
 from pathlib import Path
@@ -944,7 +946,8 @@ def execute_simulation(args, progress_cb=None):
                 outputs_dir = project_root / "outputs"
                 if outputs_dir.exists():
                     if create_critical_profiles_map(
-                        project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name
+                        project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name,
+                        seuil_service=args.seuil
                     ):
                         critical_branches_map_path = str(
                             outputs_dir / "cartes" / f"branches_critiques_{project_root.name}.png"

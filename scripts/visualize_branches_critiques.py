@@ -7,6 +7,8 @@ Date de modification : 2026-12-19
 Objet : Cartes des profils critiques (simulation source seule ou ensemble) et génération
         des profils de perte de charge qui leur sont associés.
         Préparation des données extraite dans core/profils_critiques.py.
+        Scénarios source seule en demande dépendante de la pression (PDA, ADR 0009) avec le
+        seuil de pression du projet ; le scénario ensemble reste en demande imposée (DDA).
 
 Profils critiques - scénarios hydrauliques réels :
 1) Chaque réservoir agit seul (autres réservoirs hors service).
@@ -409,13 +411,17 @@ def _draw_map(
             f.write("\n")
 
 
-def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True) -> bool:
+def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None) -> bool:
     """
     Procedure generique pour tout projet:
     - detecte reservoirs,
     - simule "source seule" (autres reservoirs hors service),
     - simule "ensemble",
     - genere les 3+ cartes/rapports.
+
+    « seuil_service » (facultatif) est la pression de service minimale du projet. Quand elle est
+    fournie, les scénarios « source seule » sont calculés en demande dépendante de la pression
+    (PDA, ADR 0009). Sans elle, ils restent en demande imposée (DDA) et le bilan l'indique.
     """
     project_path = Path(project_path)
     output_dir = Path(output_dir)
@@ -449,11 +455,19 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
         to_close = _links_touching_reservoirs(inp_base, set(inactive))
         # Ensure active source is not accidentally isolated if its link was closed in the base INP.
         to_open = _links_touching_reservoirs(inp_base, {src})
+        demande_pression = None
+        if seuil_service is not None:
+            demande_pression = {"pmin": 0.0, "preq": float(seuil_service), "pexp": 0.5}
+        bilan_src = bilans_epanet.setdefault(f"source_only:{src}", {})
         with tempfile.TemporaryDirectory(prefix="hydropilot_src_") as td:
             inp_case = Path(td) / f"{_safe_name(inp_base.stem)}_{_safe_name(src)}_only.inp"
             _write_inp_with_closed_links(inp_base, inp_case, to_close, links_to_open=to_open)
             branches = _simulate_profiles_for_sources(
-                inp_case, [src], bilan=bilans_epanet.setdefault(f"source_only:{src}", {}))
+                inp_case, [src], bilan=bilan_src, demande_pression=demande_pression)
+        if demande_pression is None:
+            bilan_src.setdefault("demande", {})["raison"] = (
+                "seuil de pression du projet non défini"
+            )
 
         selected = _select_top(branches, top_per_zone=top_per_zone)
         suffix = f"source_{_safe_name(src)}"

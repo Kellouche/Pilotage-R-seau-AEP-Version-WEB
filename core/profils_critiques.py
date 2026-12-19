@@ -8,6 +8,8 @@ Objet : Préparation des profils critiques à partir du modèle EPANET (lecture 
         Extrait de scripts/visualize_branches_critiques.py sans changement de comportement.
         Bilan des avertissements EPANET par scénario (pressions négatives) conservé à côté des
         profils, pour que l'affichage ne présente pas une pression non physique comme une mesure.
+        Demande dépendante de la pression (ADR 0009) pour les scénarios source seule : débit livré,
+        déficit et jonctions servies consignés dans le bilan du scénario.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -167,15 +170,124 @@ def _write_inp_with_closed_links(
     output_inp.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str], bilan: dict | None = None):
-    """Profils des sources actives ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul."""
+def _bilan_demande(wn, results: dict, demande_pression: dict | None) -> dict:
+    """Débit demandé, débit livré et déficit du scénario, à l'instant le plus défavorable.
+
+    En PDA (ADR 0009), EPANET réduit le débit livré selon la pression : le déficit est la
+    différence entre la demande et ce qui est réellement fourni. En DDA, toute la demande est
+    imposée et le déficit est nul. Les valeurs sont lues dans le moteur, jamais estimées.
+    """
+    mode = "PDA" if demande_pression is not None else "DDA"
+    if demande_pression is not None:
+        pmin = float(demande_pression["pmin"])
+        preq = float(demande_pression["preq"])
+        pexp = float(demande_pression["pexp"])
+    else:
+        pmin = preq = pexp = None
+
+    with warnings.catch_warnings(record=True):
+        warnings.simplefilter("always")
+        data = wn.getComputedHydraulicTimeSeries(
+            ["DemandRequested", "DemandDelivered", "DemandDeficit"]
+        )
+
+    node_ids = [str(x) for x in wn.getNodeNameID()]
+    junctions = {str(x) for x in wn.getNodeJunctionNameID()}
+    demand_nodes = [str(x) for x in demand_junction_ids(wn)]
+    target_nodes = demand_nodes if demand_nodes else [n for n in node_ids if n in junctions]
+    target_idx = [node_ids.index(n) for n in target_nodes if n in node_ids]
+
+    requested_rows = [[float(v) for v in row] for row in data.DemandRequested]
+    delivered_rows = [[float(v) for v in row] for row in data.DemandDelivered]
+    pressure_ts = results.get("node", {}).get("pressure_ts", {})
+    hours = results.get("time", {}).get("hours", [])
+
+    totals = []
+    best_i = 0
+    best_ratio = None
+    for i in range(min(len(requested_rows), len(delivered_rows))):
+        requested = sum(requested_rows[i][j] for j in target_idx)
+        # Le débit livré ne peut pas dépasser la demande : EPANET peut le majorer d'un epsilon.
+        delivered = sum(
+            min(delivered_rows[i][j], requested_rows[i][j]) for j in target_idx
+        )
+        totals.append((requested, delivered))
+        if requested > 0:
+            ratio = delivered / requested
+            if best_ratio is None or ratio < best_ratio:
+                best_ratio = ratio
+                best_i = i
+
+    debit_demande, debit_livre = totals[best_i] if totals else (0.0, 0.0)
+    deficit = max(0.0, debit_demande - debit_livre)
+    deficit_pct = (deficit / debit_demande * 100.0) if debit_demande > 0 else 0.0
+    instant_h = float(hours[best_i]) if best_i < len(hours) else 0.0
+
+    if mode == "PDA":
+        servies = 0
+        non_servies = 0
+        for node in target_nodes:
+            series = pressure_ts.get(node) or []
+            if best_i >= len(series):
+                continue
+            pression = float(series[best_i])
+            if not _valid_p(pression):
+                continue
+            if pression >= preq:
+                servies += 1
+            if pression <= pmin:
+                non_servies += 1
+        partielles = max(0, len(target_nodes) - servies - non_servies)
+    else:
+        # En DDA la demande est imposée en entier : toutes les jonctions sont servies.
+        servies = len(target_nodes)
+        non_servies = 0
+        partielles = 0
+
+    return {
+        "mode": mode,
+        "pmin": pmin,
+        "preq": preq,
+        "pexp": pexp,
+        "instant_h": instant_h,
+        "debit_demande": debit_demande,
+        "debit_livre": debit_livre,
+        "deficit": deficit,
+        "deficit_pct": deficit_pct,
+        "jonctions_total": len(target_nodes),
+        "jonctions_servies": servies,
+        "jonctions_partielles": partielles,
+        "jonctions_non_servies": non_servies,
+    }
+
+
+def _simulate_profiles_for_sources(
+    inp_path: Path,
+    active_sources: list[str],
+    bilan: dict | None = None,
+    demande_pression: dict | None = None,
+):
+    """Profils des sources actives ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul.
+
+    « demande_pression » (facultatif) bascule le calcul en PDA avec les paramètres fournis
+    (pmin, preq, pexp). Sans lui, le calcul reste en demande imposée (DDA), comportement inchangé.
+    """
     wn = charger_reseau(str(inp_path))
     try:
+        if demande_pression is not None:
+            wn.setDemandModel(
+                "PDA",
+                float(demande_pression["pmin"]),
+                float(demande_pression["preq"]),
+                float(demande_pression["pexp"]),
+            )
         results = lancer_simulation(wn)
         hours = results.get("time", {}).get("hours", [])
         if bilan is not None:
             bilan["pas_total"] = len(hours)
             bilan["avertissements"] = dict(Counter(results.get("warnings", []) or []))
+            bilan["unite_debit"] = wn.getFlowUnits()
+            bilan["demande"] = _bilan_demande(wn, results, demande_pression)
         pressure_ts = results.get("node", {}).get("pressure_ts", {})
         flow_ts = results.get("link", {}).get("flowrate_ts", {})
         topo_adj, link_meta = _build_topology_with_lengths(wn)
