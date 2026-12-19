@@ -150,10 +150,13 @@
         zone.classList.remove('is-zoome');
         $('galAide').hidden = true;
         $('galLegende').innerHTML = '';
+        $('galScenario').hidden = true;
         var cles = [];
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
             scene.classList.add('gal-scene--carte');
             cles = Plans.chiffres(f);
+            $('galScenario').textContent = Plans.scenario(f);
+            $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
             if (legende && legende.children.length) { $('galLegende').appendChild(legende); }
         } else if (plansDonnees.resultats && courbeConnue(f)) {

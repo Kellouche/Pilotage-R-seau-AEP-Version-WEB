@@ -7,6 +7,10 @@
  *         carte d'après le nom du fichier, dessin sur la scène partagée (HPCarte, HPPlans,
  *         HPPlanOutils) et chiffres clés mesurés de chaque carte. Mêmes calculs que la page de
  *         résultats (HPResultatsDonnees.deriver) ; aucune valeur ni aucun seuil par défaut.
+ *         Chemins critiques : chaque carte reprend le scénario de son image (profils de
+ *         scripts/visualize_branches_critiques.py) : « source X seule » = scénario source seule,
+ *         « chute de pression — source X » = fonctionnement normal limité à X, « toutes les
+ *         sources » = fonctionnement normal ; jamais les chemins du rapport texte.
  */
 (function () {
     'use strict';
@@ -29,6 +33,15 @@
         var nom = nomFichier(f && f.chemin);
         var m = nom.match(/_source_(\w+)$/) || nom.match(/^carte_profils_chute_pression_(\w+)/);
         return m ? m[1] : null;
+    }
+
+    /* Scénario hydraulique montré par une carte de chemins (texte du panneau de lecture). */
+    function scenario(f) {
+        var type = typePlan(f), source = sourceDe(f);
+        if (type === 'branches_source') { return 'Scénario : ' + source + ' seule en service, les autres sources fermées (EPANET relancé).'; }
+        if (type === 'profils') { return 'Scénario : fonctionnement normal, toutes les sources ouvertes ; chemins alimentés par ' + source + '.'; }
+        if (type === 'branches') { return 'Scénario : fonctionnement normal, toutes les sources ouvertes.'; }
+        return '';
     }
 
     /* ctx.plans() : { reseau, resultats, plans } ; ctx.donnees() : données dérivées (ou null). */
@@ -54,12 +67,13 @@
             return PL.unite(plans().reseau, segments);
         }
 
-        /* Profils de chute de pression regroupés par nœud d'arrivée, filtrés par source. */
+        /* Profils de chute de pression du scénario de l'image, regroupés par nœud d'arrivée. */
         function groupesProfils(f) {
             var type = typePlan(f), source = sourceDe(f), groupes = {};
             (plans().plans && plans().plans.profils_chute_pression || []).forEach(function (pr) {
-                if (source && pr.source !== source) { return; }
-                if (!/^source_only:/.test(pr.scenario) && type === 'branches_source') { return; }
+                var seule = /^source_only:/.test(pr.scenario);
+                if (type === 'branches_source' ? (!seule || pr.source !== source) : pr.scenario !== 'ensemble') { return; }
+                if (type === 'profils' && pr.source !== source) { return; }
                 (groupes[pr.cible] = groupes[pr.cible] || []).push.apply(groupes[pr.cible], pr.points);
             });
             return groupes;
@@ -137,36 +151,18 @@
                 if (futur.variante && futur.variante.label) { items.push({ libelle: futur.variante.label, couleur: jeton('--hp-carte-ok'), forme: 'trait' }); }
             } else {
                 C.dessiner(svg, modele, { mode: 'neutre', rayon: 2.4, epaisseur: 1.2 });
-                var series = [];
-                if (type === 'branches') {
-                    var stats = ((P.resultats || {}).simulation || {}).node_pressure_stats || {};
-                    Object.keys(cheminsCritiques()).forEach(function (cible) {
-                        var noeuds = [];
-                        (cheminsCritiques()[cible].segments || []).forEach(function (sg, i) {
-                            if (!i) { noeuds.push(sg.node_from); }
-                            noeuds.push(sg.node_to);
-                            segments.push(sg);
-                        });
-                        var pression = stats[cible] ? Number(stats[cible].min) : NaN;
-                        series.push({
-                            id: cible, noeuds: noeuds, valeur: pression, etiquette: PL.etiquettePression(cible, pression),
-                            libelle: 'Vers ' + cible + ' · pression min ' + PL.fr(pression, 1) + ' m', couleur: couleurEtat(pression)
-                        });
+                var series = [], groupes = groupesProfils(f);
+                Object.keys(groupes).forEach(function (cible) {
+                    var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
+                    series.push({
+                        id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
+                        etiquette: PL.etiquettePression(cible, pression),
+                        libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m', couleur: couleurEtat(pression)
                     });
-                } else {
-                    var groupes = groupesProfils(f);
-                    Object.keys(groupes).forEach(function (cible) {
-                        var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
-                        series.push({
-                            id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
-                            etiquette: PL.etiquettePression(cible, pression),
-                            libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m', couleur: couleurEtat(pression)
-                        });
-                        points.forEach(function (pt, i) {
-                            if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
-                        });
+                    points.forEach(function (pt, i) {
+                        if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
                     });
-                }
+                });
                 if (!series.length) { return absent("Cette carte n'a pas été produite par le dernier calcul."); }
                 var legendes = C.superposer(svg, modele, series);
                 unite = PL.unite(P.reseau, segments);
@@ -210,26 +206,17 @@
                 cles.push({ valeur: fr((futur.nodes || []).length), unite: '', libelle: 'Nœuds du réseau futur' });
                 cles.push({ valeur: fr((futur.links || []).length), unite: '', libelle: 'Conduites du réseau futur' });
             } else if (type) {
-                var pressions = [], n = 0;
-                if (type === 'branches') {
-                    var stats = ((plans().resultats || {}).simulation || {}).node_pressure_stats || {};
-                    var cibles = Object.keys(cheminsCritiques());
-                    n = cibles.length;
-                    pressions = cibles.map(function (c) { return stats[c] ? Number(stats[c].min) : NaN; });
-                } else {
-                    var groupes = groupesProfils(f);
-                    n = Object.keys(groupes).length;
-                    pressions = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); });
-                }
-                var tri = pressions.filter(isFinite).sort(function (a, b) { return a - b; });
-                cles.push({ valeur: fr(n), unite: '', libelle: type === 'branches' ? 'Chemins critiques' : 'Chemins tracés' });
+                var groupes = groupesProfils(f), n = Object.keys(groupes).length;
+                var tri = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); })
+                    .filter(isFinite).sort(function (a, b) { return a - b; });
+                cles.push({ valeur: fr(n), unite: '', libelle: 'Chemins tracés' });
                 if (tri.length) { cles.push({ valeur: fr(tri[0], 1), unite: 'm', libelle: "Pression la plus basse à l'arrivée" }); }
-                if (tri.length > 1 && type !== 'branches') { cles.push({ valeur: fr(tri[tri.length - 1], 1), unite: 'm', libelle: "Pression la plus haute à l'arrivée" }); }
+                if (tri.length > 1) { cles.push({ valeur: fr(tri[tri.length - 1], 1), unite: 'm', libelle: "Pression la plus haute à l'arrivée" }); }
             }
             return cles;
         }
 
-        return { typePlan: typePlan, dessiner: dessiner, chiffres: chiffres };
+        return { typePlan: typePlan, dessiner: dessiner, chiffres: chiffres, scenario: scenario };
     }
 
     window.HPGaleriePlans = { typePlan: typePlan, creer: creer };

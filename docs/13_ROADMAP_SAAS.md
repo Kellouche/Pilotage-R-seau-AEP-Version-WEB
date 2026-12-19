@@ -658,6 +658,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Galerie des sorties à onglets (maquette validée du 19/12/2026) : rail des thèmes, une figure en grand
       qui tient dans l'écran sans débordement (1280 × 720 à 1920 × 1080), panneau de lecture (chiffres clés
       mesurés, légende lisible, navigation, exports PNG 300 DPI, style et CSV), courbes à la hauteur de la zone.
+- [x] S Galerie : chaque carte de chemins critiques reprend le scénario de son image (source seule ou
+      fonctionnement normal) et le panneau de lecture l'indique ; plus de mélange des deux scénarios (19/12/2026).
+- [ ] L Scénario de secours : choisir la ou les sources arrêtées et la période, puis verdict, chemins, tronçon
+      limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
+- [ ] M Session de vérification des calculs : unifier les deux analyses de chemins critiques (figures et CSV
+      par `core/profils_critiques.py` / rapport texte et page de résultats par
+      `core/hydraulic_path_analysis.py`, source et heure choisies différemment) ; examiner les pressions très
+      négatives du scénario source seule quand la source ne peut pas alimenter seule (ex. −2 162 m, wNode_7).
 - [ ] M Galerie : profil de perte de charge interactif par chemin (source puis nœud d'arrivée), à la place des
       images `profil_pdc_*` ; titres français des séries temporelles en annexes ; étiquettes de nœuds qui se
       chevauchent sur la carte des chemins critiques.
