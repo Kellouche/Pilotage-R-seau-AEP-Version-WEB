@@ -31,6 +31,7 @@
 
 {% block topbar_actions %}{% if vue == 'resultats' %}
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation', project_id=project_id) }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i>&nbsp;Atelier</a>
+<a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="/outputs/{{ project_id }}" title="Sorties graphiques du calcul"><i class="fas fa-images" aria-hidden="true"></i>&nbsp;Sorties graphiques</a>
 <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i>&nbsp;Rapport</a>
 {% endif %}{% endblock %}
 
