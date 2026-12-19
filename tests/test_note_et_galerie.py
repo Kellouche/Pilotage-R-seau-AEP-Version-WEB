@@ -122,11 +122,12 @@ def test_titres_themes_et_figures_ecartees():
                     "scatter_pression_vitesse",
                     "croisement_temporel_spatial", "schema_reseau_initial"):
         assert decrire(f"x/{ecartee}.png")["ecartee"] is True
-    for corrigee in ("pressure_time_series", "velocity_time_series"):
-        classe = decrire(f"courbes/pression_vitesse/{corrigee}.png")
+    for corrigee in ("pressions_enveloppe", "vitesses_enveloppe", "vitesses_carte_classes"):
+        classe = decrire(f"graphiques_300_dpi/{corrigee}.png")
         assert classe["ecartee"] is False
-    assert decrire("courbes/pression_vitesse/pressure_time_series.png")["theme"] == "pressions"
-    assert decrire("courbes/pression_vitesse/velocity_time_series.png")["theme"] == "vitesses"
+    assert decrire("graphiques_300_dpi/pressions_enveloppe.png")["theme"] == "pressions"
+    assert decrire("graphiques_300_dpi/vitesses_enveloppe.png")["theme"] == "vitesses"
+    assert decrire("graphiques_300_dpi/vitesses_carte_classes.png")["theme"] == "vitesses"
     assert decrire("x/figure_inconnue.png")["theme"] == "annexes"
 
 

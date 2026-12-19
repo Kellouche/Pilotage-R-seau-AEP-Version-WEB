@@ -25,10 +25,8 @@ import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
 
-from core.plot_layout import formater_nombre, habiller_figure, sauvegarder_figure
+from core.plot_layout import habiller_figure, sauvegarder_figure
 from core.series_horaires import (
-    selectionner_conduites_defavorables,
-    selectionner_noeuds_defavorables,
     seuils_projet,
     style_serie,
 )
@@ -224,51 +222,49 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     ts_p = sim_snapshot.get("node_pressure_ts", {})
     ts_v = sim_snapshot.get("link_velocity_ts", {})
     time_hours = sim_snapshot.get("time_hours", [])
-    
+
     seuils = seuils_projet(config.get("params_used") or config)
     sources = list(sim_snapshot.get("source_node_ids", []) or [])
+    sim = {"time_hours": time_hours, "node_pressure_ts": ts_p, "link_velocity_ts": ts_v,
+           "source_node_ids": sources}
 
+    geometrie = None
+    if inp_path and Path(inp_path).exists():
+        from core.figures_horaires import geometrie_reseau
+        geometrie = geometrie_reseau(inp_path)
+
+    # 1. Figures horaires de pression : enveloppe, nœud le plus défavorable, carte des durées.
     if ts_p:
-        nodes = selectionner_noeuds_defavorables(ts_p, exclure=sources)
-        y_data = [ts_p[n] for n in nodes]
-        lignes_p = []
-        if seuils.get("pression_min") is not None:
-            lignes_p.append({"value": seuils["pression_min"], "color": "#d62728", "style": "--",
-                             "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
-        if seuils.get("pression_max") is not None:
-            lignes_p.append({"value": seuils["pression_max"], "color": "#2ca02c", "style": "--",
-                             "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
-        registry.register_graphic("pressure_time_series", "courbe", True, time_hours, y_data, nodes, source_ids=nodes, source_type="node_pressure_ts")
-        generated_files.append(_generate_high_res_curve(
-            output_dir, "pressure_time_series", "Pressions horaires aux jonctions les plus défavorables" + (" · " + note_unites if note_unites else ""),
-            time_hours, y_data, nodes, "Temps (h)", "Pression (m)",
-            horizontal_lines=lignes_p or None,
-        ))
+        from core.figures_horaires import (
+            durees_hors_plage,
+            figure_carte_durees,
+            figure_enveloppe,
+            figure_noeud_defavorable,
+        )
+        generated_files.append(figure_enveloppe(sim, seuils, output_dir / "pressions_enveloppe.png", exclure=sources))
+        generated_files.append(figure_noeud_defavorable(sim, seuils, output_dir / "pression_noeud_defavorable.png", exclure=sources))
+        if geometrie:
+            series = {k: v for k, v in ts_p.items() if k not in sources}
+            durees = durees_hors_plage(series, time_hours, seuils.get("pression_min"), seuils.get("pression_max"))
+            total = (max(time_hours) - min(time_hours)) if time_hours else None
+            generated_files.append(figure_carte_durees(durees, geometrie, seuils,
+                                                       output_dir / "carte_heures_sous_seuil.png", total=total))
 
+    # 2. Figures horaires de vitesse : enveloppe, carte des classes, répartition du linéaire.
     if ts_v:
-        links = selectionner_conduites_defavorables(ts_v)
-        y_data = [[abs(v) for v in ts_v[l]] for l in links]
-        lignes_v = []
-        if seuils.get("vitesse_min") is not None:
-            lignes_v.append({"value": seuils["vitesse_min"], "color": "#d97706", "style": "--",
-                             "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
-        if seuils.get("vitesse_max") is not None:
-            lignes_v.append({"value": seuils["vitesse_max"], "color": "#dc2626", "style": "--",
-                             "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
-        registry.register_graphic("velocity_time_series", "courbe", True, time_hours, y_data, links, source_ids=links, source_type="link_velocity_ts")
-        generated_files.append(_generate_high_res_curve(
-            output_dir, "velocity_time_series", "Vitesses horaires dans les conduites les plus défavorables" + (" · " + note_unites if note_unites else ""),
-            time_hours, y_data, links, "Temps (h)", "Vitesse (m/s)",
-            horizontal_lines=lignes_v or None,
-        ))
-
-    # 2. Statistiques
-    p_stats = sim_snapshot.get("node_pressure_stats", {})
-    if p_stats:
-        nodes = sorted(p_stats.keys())[:15]
-        s_avg = [p_stats[n]['avg'] for n in nodes]
-        registry.register_graphic("statistiques_pression", "courbe", True, list(range(len(nodes))), [s_avg], ["Moyenne"], source_ids=nodes, source_type="node_pressure_stats")
-        generated_files.append(_generate_high_res_curve(output_dir, "statistiques_pression", "Statistiques de pression par nœud", list(range(len(nodes))), [s_avg], ["Moyenne"], "Nœud", "Pression (m)"))
+        from core.figures_vitesses import (
+            bilan_vitesses,
+            figure_carte_vitesses,
+            figure_enveloppe_vitesses,
+            figure_lineaire_vitesses,
+            pointe_demande,
+        )
+        bilan = bilan_vitesses(sim, seuils, geometrie)
+        pointe = pointe_demande(inp_path) if (inp_path and Path(inp_path).exists()) else None
+        generated_files.append(figure_enveloppe_vitesses(bilan, seuils, output_dir / "vitesses_enveloppe.png", pointe=pointe))
+        if geometrie:
+            generated_files.append(figure_carte_vitesses(bilan, geometrie, seuils, output_dir / "vitesses_carte_classes.png"))
+        generated_files.append(figure_lineaire_vitesses(bilan, output_dir / "vitesses_lineaire_classes.png"))
 
     # 3. Ligne piézométrique du chemin critique (publication)
     try:
@@ -286,7 +282,7 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     except Exception:
         pass
 
-    # 4. Excel & Trace
+    # 4. Excel et trace
     if registry.get_workbook():
         excel_path = output_dir / "Courbes.xlsx"
         registry.get_workbook().save(excel_path)

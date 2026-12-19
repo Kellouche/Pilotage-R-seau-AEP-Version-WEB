@@ -1067,8 +1067,8 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         },
     }
 
-    generated_curves = _generate_time_series_curves(project_id, sim_snapshot, seuils_projet(params_used))
-    payload["outputs"]["generated_time_series_curves"] = generated_curves
+    # Les séries horaires de publication sont produites par generate_high_res_outputs
+    # (enveloppe, nœud critique, carte des durées, vitesses) : plus de PNG « pressure_time_series ».
 
     # ---------------------------------------------------------------------------
     # Export données brutes CSV (data_csv/) — reproductibles sous Excel

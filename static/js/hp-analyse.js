@@ -289,7 +289,10 @@
         });
         options = options || {};
         var c = couleurs(), L = 1000, m = 30;
-        var co = (reseau || {}).coordinates || {}, noeuds = (reseau || {}).nodes || [], liens = (reseau || {}).links || [];
+        var co = (reseau || {}).coordinates || {}, liens = (reseau || {}).links || [];
+        var noeuds = (reseau || {}).nodes || Object.keys(co).map(function (id) {
+            return { id: id, type: ((reseau || {}).types || {})[id] || 'junction' };
+        });
         var pts = noeuds.filter(function (n) { return co[n.id] && isFinite(co[n.id].x) && isFinite(co[n.id].y); });
         if (!pts.length) { svg.setAttribute('viewBox', '0 0 ' + L + ' 400'); etiquette(svg, L / 2, 200, 'Coordonnées du réseau indisponibles', 'middle'); return null; }
         var xs = pts.map(function (n) { return +co[n.id].x; }), ys = pts.map(function (n) { return +co[n.id].y; });

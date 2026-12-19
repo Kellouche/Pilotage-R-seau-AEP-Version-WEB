@@ -41,10 +41,13 @@ ECART_CALCUL_ANTERIEUR_S = 3600
 # [motif du nom de fichier, thème, titre, sous-titre ({0} = source captée par le motif)]
 # Les identifiants de source peuvent contenir des tirets (R-1) : les motifs les acceptent.
 REGLES = (
+    (r"carte_heures_sous_seuil", "pressions", "Heures sous le seuil minimal", "durée hors plage de chaque jonction"),
     (r"non_conformites", "pressions", "Non-conformités de pression", "situation actuelle sur la période simulée"),
-    (r"carte_durees_hors_plage", "pressions", "Carte des durées hors plage", "heures sous le seuil de pression par nœud"),
-    (r"pressure_time_series", "pressions", "Pressions horaires", "jonctions les plus défavorables"),
-    (r"velocity_time_series", "vitesses", "Vitesses horaires", "conduites les plus défavorables"),
+    (r"pressions_enveloppe", "pressions", "Pressions horaires", "enveloppe : 10e-90e centile, médiane, maximum"),
+    (r"pression_noeud_defavorable", "pressions", "Nœud le plus défavorable", "pression horaire du nœud de plus basse pression"),
+    (r"vitesses_carte_classes", "vitesses", "Classes de vitesse de pointe", "vitesse maximale de chaque conduite"),
+    (r"vitesses_enveloppe", "vitesses", "Vitesses horaires", "enveloppe : 10e-90e centile, médiane, maximum"),
+    (r"vitesses_lineaire_classes", "vitesses", "Répartition du linéaire", "par classe de vitesse de pointe"),
     (r"branches_critiques_.*_source_(.+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
     (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
     (r"carte_profils_chute_pression_(.+)$", "chemins", "Chute de pression le long des chemins", "source {0}"),
