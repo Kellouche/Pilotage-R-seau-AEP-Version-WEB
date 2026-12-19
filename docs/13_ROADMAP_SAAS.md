@@ -643,7 +643,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied) ;
       pressions négatives conservées (plus de troncature à 0 dans `core/profils_critiques.py`), signalées
       en deux niveaux : « dépression » (0 à −10 m) et « demande non satisfaite » (sous la pression de vapeur, −10 m).
-- [ ] M Figures du calcul - phase 6c-ter (maquette validée du 18/12/2026) : courbes horaires qui aident à
+- [x] M Figures du calcul - phase 6c-ter (maquette validée du 18/12/2026) : courbes horaires qui aident à
       décider - enveloppe du réseau (bande 10e-90e, médiane, maximum, heure de pointe), nœud le plus
       défavorable, carte des durées hors plage et carte des classes de vitesse sur la scène partagée,
       répartition du linéaire par classe, tableau et courbe par conduite (longueur, diamètre) ; ordre unique
@@ -652,7 +652,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       des routes d'export ; persistance de `source_node_ids` ; ligne piézométrique du chemin critique
       (étape 4 de la 6c fusionnée) ; constat et navigation justes en régime permanent (un seul instant) ;
       pression nocturne en priorité basse et qualitative (« risque de fuites
-      accru » : le modèle ne simule pas de fuites).
+      accru » : le modèle ne simule pas de fuites). Clôture du 19/12/2026 : cartes des durées et des classes
+      de vitesse interactives dans la galerie, heure de pointe lue dans le `.inp`, classes de vitesse sans
+      classe vide, aucun seuil par défaut côté interface, `hp-analyse-cartes.js` détaché de `hp-analyse.js`.
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
       commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par

@@ -2,15 +2,16 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
         - GET /galerie/<projet>/vignette/<chemin>  : vignette WebP d'une figure ;
         - GET /galerie/<projet>/plans              : données des cartes interactives (profils de
                                                      chute de pression par source, réseau futur
-                                                     proposé, seuils) lues dans les sorties du
-                                                     calcul, sans rien recalculer.
+                                                     proposé, seuils, heure de pointe de la
+                                                     demande lue dans le .inp) lues dans les
+                                                     sorties du calcul, sans rien recalculer.
         Cloisonnement multi-tenant : require_project_access (projet d'une autre organisation → 404).
         Lecture dans l'ArtifactStore de l'organisation, repli sur le dossier local du projet.
 """
@@ -266,6 +267,23 @@ def _reseau_futur(project_id: str, resultats: dict) -> dict | None:
     return {'variante': variante, 'nodes': nodes, 'links': links, 'coordinates': coordinates}
 
 
+def _pointe(project_id: str, resultats: dict) -> dict | None:
+    """Heure de pointe de la demande (débit total maximal), lue dans le .inp du calcul ; None sinon."""
+    chemin = (resultats.get('project_info') or {}).get('inp_path')
+    inp = _resoudre_inp_projet(project_id, chemin)
+    if inp is None:
+        return None
+    from core.figures_vitesses import pointe_demande
+    try:
+        heure, debit = pointe_demande(inp)
+    except Exception:
+        logger.warning("Heure de pointe illisible pour %s", project_id, exc_info=True)
+        return None
+    if heure is None:
+        return None
+    return {'heure': float(heure), 'debit': None if debit is None else float(debit)}
+
+
 @bp_galerie.route('/galerie/<project_id>/plans')
 @require_project_access(min_role='viewer')
 def plans(project_id):
@@ -283,4 +301,5 @@ def plans(project_id):
         },
         'profils_chute_pression': _profils_chute_pression(project_id),
         'reseau_futur': _reseau_futur(project_id, resultats),
+        'pointe': _pointe(project_id, resultats),
     })

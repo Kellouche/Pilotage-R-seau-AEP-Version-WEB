@@ -7,6 +7,8 @@
  *         (classement, titres, doublons et figures écartées décidés côté serveur :
  *         core/galerie_sorties.py) ; filtres par thème, recherche, documents, visionneuse plein
  *         écran (précédente, suivante, flèches, Échap) avec export haute définition et données CSV.
+ *         Cartes des heures sous le seuil et des classes de vitesse sur la scène partagée, mêmes
+ *         calculs que la page de résultats (HPResultatsDonnees.deriver).
  */
 (function () {
     'use strict';
@@ -19,7 +21,7 @@
     var nomFichier = function (c) { return String(c || '').split('/').pop(); };
     var figures = [], themes = [], filtre = 'toutes', recherche = '', visibles = [];
     var C = window.HPCarte, O = window.HPPlanOutils, PL = window.HPPlans;
-    var plansDonnees = null;
+    var plansDonnees = null, derivees = null;
 
     fetch('/galerie/' + P + '/figures', { headers: { Accept: 'application/json' } })
         .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
@@ -156,10 +158,17 @@
 
     /* Lecture interactive des courbes (HPAnalyse), calculs et chiffres de la page de résultats
        (HPResultatsDonnees.deriver) : mêmes jonctions, mêmes conduites, même nœud défavorable. */
+    function donnees() {
+        if (!derivees && plansDonnees && plansDonnees.resultats && window.HPResultatsDonnees) {
+            derivees = window.HPResultatsDonnees.deriver(plansDonnees.resultats, plansDonnees.reseau || {}, A, HORIZONS);
+        }
+        return derivees;
+    }
+
     function dessinerCourbes() {
-        if (!plansDonnees || !plansDonnees.resultats || !window.HPResultatsDonnees) { return; }
-        var resultats = plansDonnees.resultats, reseau = plansDonnees.reseau || {};
-        var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS);
+        var d = donnees();
+        if (!d) { return; }
+        var reseau = plansDonnees.reseau || {};
         var s = {
             min: A.nombre(d.p.seuil, NaN), max: A.nombre(d.p.seuil_max, NaN),
             vmin: A.nombre(d.p.seuil_vitesse_min, NaN), vmax: A.nombre(d.p.seuil_vitesse_max, NaN)
@@ -190,8 +199,12 @@
                 }
                 if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(svg); }
             } else if (/^vitesses_enveloppe/.test(nom)) {
-                A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s');
+                var pointe = ((plansDonnees.plans || {}).pointe || {}).heure;
+                A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s', { pointe: pointe });
                 mesures.push(fr(d.liens.length) + ' conduites · ' + fr(d.heures.length) + ' instants');
+                if (isFinite(s.vmin) && isFinite(s.vmax)) {
+                    mesures.push("sous le seuil d'autocurage : " + fr(d.sousV.length) + ' · au-dessus du seuil haut : ' + fr(d.surV.length));
+                }
                 if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(svg); }
             } else if (/^vitesses_lineaire_classes/.test(nom)) {
                 A.repartition(svg, d.repartitionV, d.totalKm);
@@ -232,6 +245,8 @@
         if (/^recommandations/.test(nom)) { return 'recommandations'; }
         if (/^branches_critiques/.test(nom)) { return /_source_/.test(nom) ? 'branches_source' : 'branches'; }
         if (/^carte_profils_chute_pression_/.test(nom)) { return 'profils'; }
+        if (/^carte_heures_sous_seuil/.test(nom)) { return 'durees'; }
+        if (/^vitesses_carte_classes/.test(nom)) { return 'vitesses'; }
         return null;
     }
 
@@ -256,6 +271,7 @@
             lire('/galerie/' + P + '/plans')
         ]).then(function (r) {
             plansDonnees = { reseau: r[0], resultats: r[1], plans: r[2] };
+            derivees = null;
             // Les cartes déjà rendues sans données sont reconstruites, puis observées.
             dessiner();
         });
@@ -312,7 +328,18 @@
             return true;
         }
 
-        if (type === 'non_conformites') {
+        if (type === 'durees' || type === 'vitesses') {
+            var d = donnees();
+            var res = d ? (type === 'durees' ? carteDurees(svg, d) : carteVitesses(svg, d)) : null;
+            if (!res) {
+                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : séries ou seuils indisponibles.");
+                scene.remove();
+                return true;
+            }
+            PL.legende(scene, res.legende);
+            O.equiper(scene, svg, cadre, unite);
+            return true;
+        } else if (type === 'non_conformites') {
             C.dessiner(svg, modele, { mode: 'pression', rayon: 3, epaisseur: 1.4 });
             items = [
                 { libelle: 'Conforme', couleur: jeton('--hp-carte-ok') },
@@ -404,6 +431,28 @@
         O.equiper(scene, svg, cadre, unite);
         PL.brancherLegende(scene, svg);
         return true;
+    }
+
+    /* Heures sous le seuil minimal par jonction : mêmes durées que la note (figure 4). */
+    function carteDurees(svg, d) {
+        if (!isFinite(d.s.min) || !isFinite(d.s.max) || d.heures.length < 2) { return null; }
+        var durees = {};
+        d.noeuds.forEach(function (n) {
+            durees[n.id] = {
+                sous: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; }),
+                dessus: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v > d.s.max; }),
+                min: n.min, max: n.max
+            };
+        });
+        return A.carteDurees(svg, plansDonnees.reseau, durees, { min: d.s.min, max: d.s.max }, { total: d.totalH, unite: 'm' });
+    }
+
+    /* Classes de vitesse de pointe : mêmes conduites et mêmes classes que la page de résultats. */
+    function carteVitesses(svg, d) {
+        if (!d.classesV.length || !d.liens.length) { return null; }
+        return A.carteVitesses(svg, plansDonnees.reseau, d.liens.map(function (l) {
+            return { id: l.id, classe: l.classe, couleur: l.couleur, libelle: l.libelle, pointe: l.max, longueur: l.longueur, diametre: l.diametre };
+        }), { classes: d.classesV });
     }
 
     // ---------- Visionneuse ----------
