@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
  *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
  *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
@@ -52,7 +52,7 @@
 
     function remplir(R, RESEAU, GALERIE) {
         var sim = R.simulation || {}, p = R.params_used || {}, dr = R.desktop_result || {}, di = R.decision_intelligence || {}, sum = R.summary || {};
-        var s = { min: num(p.seuil, 20), max: num(p.seuil_max, 70), vmin: num(p.seuil_vitesse_min, 0.3), vmax: num(p.seuil_vitesse_max, 2) };
+        var s = { min: num(p.seuil, NaN), max: num(p.seuil_max, NaN), vmin: num(p.seuil_vitesse_min, NaN), vmax: num(p.seuil_vitesse_max, NaN) };
         var heures = (sim.time_hours || []).map(Number), totalH = heures.length ? heures[heures.length - 1] - heures[0] : 0;
 
         // ---------- Dérivations (identiques à la page de résultats) ----------

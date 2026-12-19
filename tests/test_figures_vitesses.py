@@ -39,6 +39,19 @@ def test_classes_et_classement():
     assert classe_vitesse(2.0, classes)["cle"] == "haut"
 
 
+def test_classes_sans_classe_vide_quand_le_seuil_tombe_sur_une_borne():
+    # Seuil d'autocurage 0,3 m/s (AKID) : plus de classe « 0,3 à 0,3 m/s ».
+    classes = classes_vitesse({"vitesse_min": 0.3, "vitesse_max": 2.0})
+    assert [c["libelle"] for c in classes] == [
+        "Débit nul", "Moins de 0,1 m/s", "0,1 à 0,3 m/s", "0,3 à 2 m/s", "Plus de 2 m/s"]
+    assert classe_vitesse(0.25, classes)["cle"] == "bas"
+    assert classe_vitesse(0.3, classes)["cle"] == "bas"
+    assert classe_vitesse(0.31, classes)["cle"] == "ok"
+    # Seuil sous 0,1 : une seule classe de stagnation.
+    libelles = [c["libelle"] for c in classes_vitesse({"vitesse_min": 0.05, "vitesse_max": 1.0})]
+    assert libelles == ["Débit nul", "Moins de 0,05 m/s", "0,05 à 1 m/s", "Plus de 1 m/s"]
+
+
 def test_bilan_vitesses_conduites_seules_et_durees():
     sim = {
         "time_hours": [0.0, 1.0, 2.0],

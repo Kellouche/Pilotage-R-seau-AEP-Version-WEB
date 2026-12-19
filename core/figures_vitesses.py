@@ -35,22 +35,34 @@ COULEUR_GRIS = "#9ca3af"
 
 def vc(valeur: float) -> str:
     """Valeur courte en français : « 0,5 », « 1,5 », « 25 »."""
-    return formater_nombre(float(valeur), 0 if float(valeur).is_integer() else 1)
+    v = float(valeur)
+    decimales = 0 if v.is_integer() else (1 if abs(v * 10 - round(v * 10)) < 1e-9 else 2)
+    return formater_nombre(v, decimales)
+
+
+BORNES_STAGNATION = (0.1, 0.3)
+CLES_STAGNATION = (("tres_bas", "#1d4ed8"), ("bas", "#3b82f6"), ("autocurage", "#93c5fd"))
 
 
 def classes_vitesse(seuils: Dict[str, Any]) -> list:
-    """Classes de vitesse de pointe ; les bornes 0,5 et 1,5 sont celles du projet."""
+    """Classes de vitesse de pointe ; le seuil d'autocurage et le seuil haut sont ceux du projet.
+
+    Sous le seuil d'autocurage, les bornes fixes 0,1 et 0,3 m/s ne sont gardées que si elles lui
+    sont inférieures : aucune classe vide du type « 0,3 à 0,3 m/s ».
+    """
     vmin, vmax = seuils.get("vitesse_min"), seuils.get("vitesse_max")
     if vmin is None or vmax is None:
         raise ValueError("Seuils de vitesse absents du calcul : aucune classe ne peut être tracée.")
-    return [
-        {"cle": "nul", "max": 0.0, "libelle": "Débit nul", "couleur": COULEUR_GRIS},
-        {"cle": "tres_bas", "max": 0.1, "libelle": "Moins de 0,1 m/s", "couleur": "#1d4ed8"},
-        {"cle": "bas", "max": 0.3, "libelle": "0,1 à 0,3 m/s", "couleur": "#3b82f6"},
-        {"cle": "autocurage", "max": vmin, "libelle": f"0,3 à {vc(vmin)} m/s", "couleur": "#93c5fd"},
-        {"cle": "ok", "max": vmax, "libelle": f"{vc(vmin)} à {vc(vmax)} m/s", "couleur": COULEUR_TURQUOISE},
-        {"cle": "haut", "max": float("inf"), "libelle": f"Plus de {vc(vmax)} m/s", "couleur": COULEUR_ROUGE},
-    ]
+    vmin, vmax = float(vmin), float(vmax)
+    bornes = [b for b in BORNES_STAGNATION if b < vmin] + [vmin]
+    classes = [{"cle": "nul", "max": 0.0, "libelle": "Débit nul", "couleur": COULEUR_GRIS}]
+    for i, borne in enumerate(bornes):
+        cle, couleur = CLES_STAGNATION[i]
+        libelle = f"Moins de {vc(borne)} m/s" if i == 0 else f"{vc(bornes[i - 1])} à {vc(borne)} m/s"
+        classes.append({"cle": cle, "max": borne, "libelle": libelle, "couleur": couleur})
+    classes.append({"cle": "ok", "max": vmax, "libelle": f"{vc(vmin)} à {vc(vmax)} m/s", "couleur": COULEUR_TURQUOISE})
+    classes.append({"cle": "haut", "max": float("inf"), "libelle": f"Plus de {vc(vmax)} m/s", "couleur": COULEUR_ROUGE})
+    return classes
 
 
 def classe_vitesse(valeur: float, classes: list) -> dict:
