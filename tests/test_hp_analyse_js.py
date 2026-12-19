@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Test de la règle de durée de hp-analyse.js sur une série à un instant (régime permanent),
         exécuté par node quand il est disponible (le dépôt n'a pas de harnais JS).
 """
@@ -139,3 +139,40 @@ def test_piezometrie_points_coherents():
         "if (choisi !== 'B') { process.exit(4); }"
     )
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_enveloppe_sans_seuil_aucune_ligne_de_seuil():
+    # Seuil absent : aucune ligne ni valeur de repli (r?gime permanent comme s?rie horaire).
+    script = """
+global.window = {};
+function noeud(nom) {
+    return {
+        nom: nom, attrs: {}, enfants: [], _texte: '',
+        setAttribute: function (k, v) { this.attrs[k] = String(v); },
+        appendChild: function (e) { this.enfants.push(e); return e; },
+        insertBefore: function (e, avant) { var i = this.enfants.indexOf(avant); this.enfants.splice(i < 0 ? 0 : i, 0, e); return e; },
+        getBBox: function () { return { x: 0, y: 0, width: 10, height: 10 }; },
+        get textContent() { return this._texte; },
+        set textContent(v) { this._texte = v; if (v === '') { this.enfants = []; } }
+    };
+}
+global.document = { documentElement: {}, createElementNS: function (ns, nom) { return noeud(nom); } };
+global.getComputedStyle = function () { return { getPropertyValue: function () { return '#000000'; } }; };
+require(%(module)s);
+var A = window.HPAnalyse;
+var textes = function (svg) {
+    return svg.enfants.filter(function (e) { return e.nom === 'text'; }).map(function (e) { return e._texte; });
+};
+var permanent = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+A.enveloppe(permanent, [[42], [38], [51]], [0], NaN, NaN, 'm');
+var horaire = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+A.enveloppe(horaire, [[42, 45], [38, 41], [51, 49]], [0, 1], NaN, NaN, 'm');
+[permanent, horaire].forEach(function (svg) {
+    var liste = textes(svg).join(' | ');
+    if (liste.indexOf('seuil') >= 0) { process.exit(1); }
+    if (liste.indexOf('NaN') >= 0) { process.exit(2); }
+});
+""" % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse.js"))}
+    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+

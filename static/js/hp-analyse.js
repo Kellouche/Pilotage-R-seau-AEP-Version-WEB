@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique), cartes des durées et des vitesses,
@@ -206,11 +206,14 @@
         var v = series.map(function (sr) { return Number(sr[0]); }).filter(isFinite).sort(function (a, b) { return a - b; });
         if (!v.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
         var med = v.length % 2 ? v[(v.length - 1) >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
-        var bas = Math.min(lo, v[0]), haut = Math.max(hi, v[v.length - 1]);
+        // Seuils absents (NaN) : ni plage ni ligne de seuil, jamais de valeur de repli.
+        var bornes = [lo, hi].filter(isFinite).concat([v[0], v[v.length - 1]]);
+        var bas = Math.min.apply(null, bornes), haut = Math.max.apply(null, bornes);
         var marge = (haut - bas) * 0.06 || 1; bas -= marge; haut += marge;
         var Y = function (x) { return t + (1 - (x - bas) / (haut - bas || 1)) * (H - t - b); };
-        el('rect', { x: g, y: Y(hi), width: W - g - d, height: Math.max(0, Y(lo) - Y(hi)), fill: c.plage }, svg);
+        if (isFinite(lo) && isFinite(hi)) { el('rect', { x: g, y: Y(hi), width: W - g - d, height: Math.max(0, Y(lo) - Y(hi)), fill: c.plage }, svg); }
         [[lo, 'min'], [hi, 'max']].forEach(function (s) {
+            if (!isFinite(s[0])) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
             etiquette(svg, W - d + 6, Y(s[0]) + 4, 'seuil ' + s[1] + ' ' + valeurCourte(s[0]) + ' ' + unite, 'start', c.encre);
         });
@@ -235,8 +238,8 @@
             var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
             return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
         });
-        var bas = Math.min(lo, Math.min.apply(null, pts.map(function (p) { return p.min; })));
-        var haut = Math.max(hi, Math.max.apply(null, pts.map(function (p) { return p.max; })));
+        var bornes = [lo, hi].filter(isFinite).concat(pts.map(function (p) { return p.min; }), pts.map(function (p) { return p.max; }));
+        var bas = Math.min.apply(null, bornes), haut = Math.max.apply(null, bornes);
         var marge = (haut - bas) * 0.06; bas -= marge; haut += marge;
         var pas = pasRond(haut - bas), dec = pas >= 1 ? 0 : 1, h0 = heures[0], h1 = heures[n - 1];
         var X = function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); };

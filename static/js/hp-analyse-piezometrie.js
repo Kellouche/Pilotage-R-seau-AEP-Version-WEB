@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Ligne piézométrique d'un chemin critique (window.HPAnalysePiezo), pour le thème
  *         Chemins critiques de la page de résultats : charge et cote du terrain le long du
  *         chemin (distance cumulée), seuil de pression minimal traduit en charge, charge du
@@ -61,9 +61,10 @@
             var terrain = nombre((elevations || {})[String(sg.node_to)], NaN);
             pts.push({ x: distance, noeud: sg.node_to, charge: charge, terrain: isFinite(terrain) ? terrain : null, conduite: sg.pipe_id });
         });
+        var seuil = nombre(seuilMin, NaN);
         pts.forEach(function (p) {
             if (p.terrain === null || !isFinite(p.charge)) { p.seuil = null; p.pression = null; }
-            else { p.seuil = p.terrain + nombre(seuilMin, 0); p.pression = p.charge - p.terrain; }
+            else { p.seuil = isFinite(seuil) ? p.terrain + seuil : null; p.pression = p.charge - p.terrain; }
         });
         var valides = pts.filter(function (p) { return p.pression !== null; });
         var pire = null;
@@ -179,12 +180,15 @@
 
     /* Légende identique à la publication, limitée à ce qui est réellement tracé. */
     function legende(donnees, seuils) {
+        var seuilMin = nombre((seuils || {}).min, NaN);
         var items = [
             { libelle: 'Charge (ligne piézométrique)', couleur: jeton('--hp-accent'), forme: 'trait' },
-            { libelle: 'Cote du terrain', couleur: jeton('--hp-neutral-mark'), forme: 'trait' },
-            { libelle: 'Charge minimale admissible (terrain + ' + vc(nombre((seuils || {}).min, 0)) + ' m)', couleur: jeton('--hp-crit-mark'), forme: 'pointille' },
-            { libelle: 'Charge du réservoir (niveau d\'eau)', couleur: jeton('--hp-chart-ink'), forme: 'pointille' }
+            { libelle: 'Cote du terrain', couleur: jeton('--hp-neutral-mark'), forme: 'trait' }
         ];
+        if (isFinite(seuilMin)) {
+            items.push({ libelle: 'Charge minimale admissible (terrain + ' + vc(seuilMin) + ' m)', couleur: jeton('--hp-crit-mark'), forme: 'pointille' });
+        }
+        items.push({ libelle: 'Charge du réservoir (niveau d\'eau)', couleur: jeton('--hp-chart-ink'), forme: 'pointille' });
         var pts = (donnees || {}).points || [];
         if (pts.some(function (p) { return p.pression !== null && p.pression < 0; })) {
             items.push({ libelle: 'Dépression (pression < 0)', couleur: jeton('--hp-warn-mark'), forme: 'rond' });
