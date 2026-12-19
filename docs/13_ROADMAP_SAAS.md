@@ -623,21 +623,51 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (titres français, vignettes WebP côté serveur, doublons masqués, figures d'un calcul antérieur
       regroupées, figures défectueuses écartées) — `report.html`, `outputs_viewer.html`, `hp-note.js`,
       `hp-galerie.js`, `note.css`, `galerie.css`, `core/galerie_sorties.py`, `web_routes_galerie.py`.
-- [ ] H Figures du calcul — phase 6c (expertise du 18/12/2026, figures écartées de la galerie en attendant) :
+- [x] H Figures du calcul — phase 6c (expertise du 18/12/2026) :
       `equilibre_zones_pression_vitesse.png` est tracée sur des valeurs fictives (`35 + 8·sin`,
       `0,9 + 0,5·cos`, `core/performance_curves.py`) et produite à chaque calcul — à supprimer ;
       `carte_comparatif_pression_distance_*` remplace les pressions manquantes par le seuil
       (`core/pressure_map_overlay.py`) et relie source et terminaux à vol d'oiseau — à supprimer.
-- [ ] M Figures du calcul — phase 6c : séries horaires de pression et de vitesse limitées aux 12 premiers
+- [x] M Figures du calcul — phase 6c : séries horaires de pression et de vitesse limitées aux 12 premiers
       éléments par ordre alphabétique avec seuils écrits en dur 20–70 m et 0,3–2 m/s
       (`web_simulation_pipeline.py`, `csv_curve_exporter.py`, valeurs par défaut du pipeline) — tracer les
       éléments les plus défavorables avec les seuils du projet ; supprimer le nuage pression-vitesse et le
       croisement temporel-spatial illisible ; échelle de couleurs des cartes de chute de pression bornée à
       25 m (tout le déficit du même rouge) et source affichée « P : 0,0 m » ; profil « source seule » de
       wNode_7 à axe de pression vide ; textes des figures en anglais ; filigrane au milieu des plans.
-- [ ] M Figures du calcul — phase 6c, figures à ajouter : ligne piézométrique du chemin critique (charge,
-      cote du terrain, seuil), carte des vitesses maximales (stagnation et sur-vitesse), écart avant/après
-      d'une variante simulée.
+- [x] S Cartes de l'application et cartes de publication — phase 6c-bis (décision du 18/12/2026) : les cartes
+      de la galerie et de la note s'affichent en plan interactif (partiel `templates/partials/_plan_scene.html`,
+      `static/css/hp/plan.css`, `hp-plans.js`, route en lecture seule `/galerie/<projet>/plans`, dessin à la
+      demande par IntersectionObserver, survol de la légende) ; `/network_data` est cloisonnée par organisation
+      et ne fabrique plus de pressions ; les cartes de publication reçoivent grille en coordonnées complètes,
+      légende, échelle graphique et flèche du nord par `habiller_carte` (unité vérifiée, sinon note de pied) ;
+      pressions négatives conservées (plus de troncature à 0 dans `core/profils_critiques.py`), signalées
+      en deux niveaux : « dépression » (0 à −10 m) et « demande non satisfaite » (sous la pression de vapeur, −10 m).
+- [x] M Figures du calcul - phase 6c-ter (maquette validée du 18/12/2026) : courbes horaires qui aident à
+      décider - enveloppe du réseau (bande 10e-90e, médiane, maximum, heure de pointe), nœud le plus
+      défavorable, carte des durées hors plage et carte des classes de vitesse sur la scène partagée,
+      répartition du linéaire par classe, tableau et courbe par conduite (longueur, diamètre) ; ordre unique
+      Pressions, Vitesses, Chemins critiques, Interventions, Annexes ; note limitée à quatre figures ;
+      vocabulaire « seuil d'autocurage » et « seuil haut » ; suppression du lissage spline ; seuils et style
+      des routes d'export ; persistance de `source_node_ids` ; ligne piézométrique du chemin critique
+      (étape 4 de la 6c fusionnée) ; constat et navigation justes en régime permanent (un seul instant) ;
+      pression nocturne en priorité basse et qualitative (« risque de fuites
+      accru » : le modèle ne simule pas de fuites). Clôture du 19/12/2026 : cartes des durées et des classes
+      de vitesse interactives dans la galerie, heure de pointe lue dans le `.inp`, classes de vitesse sans
+      classe vide, aucun seuil par défaut côté interface, `hp-analyse-cartes.js` détaché de `hp-analyse.js`.
+- [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
+      imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
+      commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
+      classe avec nombre, pourcentage et linéaire ; alerte factuelle si une même rugosité couvre 100 % des
+      conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
+      avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
+      d'audit) ; affiché à l'import, avant le calcul et en lien depuis une pression négative des résultats.
+- [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
+      (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses
+      maximales est livrée en 6c-ter, la ligne piézométrique y est rattachée.
+- [ ] M Note de calcul : alignement complet des sections de la note sur les thèmes de la page de résultats
+      (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) — étape distincte après la 6c-ter
+      (décision du 18/12/2026).
 - [ ] S Sorties : les figures ne sont pas vidées entre deux calculs (Test : cartes du 27/10 à côté d'un
       calcul du 17/12) — la galerie les regroupe en « calcul antérieur » ; nettoyage ou archivage à décider.
 - [ ] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
@@ -649,17 +679,48 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
 - [ ] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
       ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
+- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
+      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) et `/simulation_results/<id>`
+      n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
+      organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
+      (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
+- [ ] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
+      absents de la base : `require_project_access` (`core/auth_decorators.py`) laisse passer tout projet sans
+      enregistrement en base, quelle que soit l'organisation de l'utilisateur connecté (galerie et note de
+      SC2026-Base ouvertes), alors que la page de résultats (`_projet_atelier`) exige l'appartenance à
+      l'organisation (404). Risque de fuite entre organisations (ADR 0002) : définir la règle des projets
+      partagés et de démonstration (`PROJETS_PARTAGES`), l'appliquer à toutes les routes, et tester.
+- [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
+- [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
+- [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
+- [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
+      quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
+
+### Session de vérification des calculs (après la refonte UI, décision du 18/12/2026)
+
+> Les séries affichées (page de résultats, note, galerie) et la robustesse des courbes qui entre dans
+> l'indice de confiance viennent d'un second calcul du .inp brut, sans le scénario analysé
+> (`web_simulation_pipeline.py` l. 677) ; les séries du calcul analysé ne sont pas enregistrées.
+> Change la confiance, donc le Golden Master : ADR et décision du propriétaire.
+
+> Session dédiée, après l'ergonomie et le design : le propriétaire doute de plusieurs résultats. Toute
+> correction qui change un résultat figé passe par un ADR et une décision explicite sur le Golden Master.
+
+- [ ] M Unités américaines : pour un modèle en GPM (ky9), les diamètres sont en pouces mais aucune conversion
+      vers le millimètre n'existe dans le code (aucun « 25,4 ») — les chemins critiques rangent 6 pouces sous
+      `diameter_mm = 6.0` et les présentent « DN6, diamètre très faible » ; vérifier aussi pieds, psi et débits.
+- [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
 - [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
 - [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
-- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
-      `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) n'ont ni
-      `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
-      organisme connaissant l'identifiant lirait rapport et journal d'audit — protéger (404 discret, ADR 0002)
-      et tester, avec `/project/<id>/feedback`.
+- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
+- [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
+      dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
+      ADR et nouveau Golden Master à décider par le propriétaire.
+- [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---
 

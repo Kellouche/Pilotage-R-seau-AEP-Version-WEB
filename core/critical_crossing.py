@@ -1,15 +1,16 @@
-﻿"""
-Module de croisement des données temporelles et des profils de chute.
-
-Ce module identifie les heures critiques où les problèmes de pression et vitesse
-coincident, croise avec les profils de chute de pression, et génère des consignes
-d'exploitation pour les agents Pression et Énergie.
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Analyse de croisement temporel-spatial pression/vitesse (heures critiques, profils de chute).
+        Les figures illisibles sont supprimées ; l'analyse et ses CSV bruts réels sont conservés.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Any
+from typing import Dict, List, Optional, Any
 from collections import defaultdict
 import csv
 
@@ -1026,8 +1027,6 @@ def run_critical_crossing_analysis(
     # Auto-détection des fichiers
     if not pressure_csv:
         pressure_csv_path = curves_dir / "pressure_time_series.csv"
-        if not pressure_csv_path.exists():
-            pressure_csv_path = curves_dir / "comparatif_pressions_jonctions.csv"
         pressure_csv = str(pressure_csv_path) if pressure_csv_path.exists() else None
     
     if not profiles_csv:
@@ -1081,12 +1080,6 @@ def run_critical_crossing_analysis(
             except Exception as e:
                 print(f"Erreur lors de l'extraction: {e}")
     
-    # Charger l'index pression/vitesse si disponible
-    index_path = curves_dir / "index_pression_vitesse.csv"
-    index_data = None
-    if index_path.exists():
-        index_data = load_pressure_velocity_index(str(index_path))
-    
     # Analyse
     critical_hours = identify_critical_hours(
         pressure_data,
@@ -1096,16 +1089,6 @@ def run_critical_crossing_analysis(
         velocity_min,
         velocity_max,
     )
-    
-    # Enrichir avec les données de l'index si disponible
-    if index_data and not critical_hours:
-        critical_hours = identify_critical_hours_from_index(
-            index_data,
-            pressure_min,
-            pressure_max,
-            velocity_min,
-            velocity_max,
-        )
     
     # Analyse de croisement temporel-spatial (nouvelle méthodologie)
     # Seuil delta_p réduit pour détecter plus de segments critiques
@@ -1136,7 +1119,7 @@ def run_critical_crossing_analysis(
         "velocity_data_loaded": velocity_data is not None,
         "profiles_loaded": len(profiles),
         "simulation_run": simulation_run,
-        "index_data_loaded": index_data is not None,
+        "index_data_loaded": False,
         "critical_hours": critical_hours,
         "crossing_data": crossing_data,
         "temporal_spatial_crossing": temporal_spatial_crossing,

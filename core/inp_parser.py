@@ -88,12 +88,18 @@ def parse_inp_file(inp_path):
                     link_id = parts[0]
                     from_node = parts[1]
                     to_node = parts[2]
-                    links.append({
+                    lien = {
                         'id': link_id,
                         'from': from_node,
                         'to': to_node,
                         'type': 'pipe'
-                    })
+                    }
+                    try:
+                        lien['length'] = float(parts[3])
+                        lien['diameter'] = float(parts[4])
+                    except (IndexError, ValueError):
+                        pass
+                    links.append(lien)
 
             elif section == 'PUMPS':
                 parts = line.split()
@@ -106,6 +112,16 @@ def parse_inp_file(inp_path):
                         'from': from_node,
                         'to': to_node,
                         'type': 'pump'
+                    })
+
+            elif section == 'VALVES':
+                parts = line.split()
+                if len(parts) >= 3:
+                    links.append({
+                        'id': parts[0],
+                        'from': parts[1],
+                        'to': parts[2],
+                        'type': 'valve'
                     })
 
             elif section == 'COORDINATES':
@@ -225,3 +241,31 @@ def get_network_stats(nodes, links):
         'pipes': len([l for l in links if l['type'] == 'pipe']),
         'pumps': len([l for l in links if l['type'] == 'pump'])
     }
+
+UNITES_US = {"CFS", "GPM", "MGD", "IMGD", "AFD"}
+
+
+def unites_modele(inp_path):
+    """Unité de débit lue dans [OPTIONS] et indicateur d'unités américaines (pieds, psi).
+
+    Ne convertit rien : renvoie (unité telle qu'écrite, est_us).
+    """
+    unite = ""
+    try:
+        with open(inp_path, 'r', encoding='utf-8', errors='ignore') as f:
+            section = None
+            for line in f:
+                ligne = line.strip()
+                if not ligne or ligne.startswith(';'):
+                    continue
+                if ligne.startswith('[') and ligne.endswith(']'):
+                    section = ligne[1:-1].upper()
+                    continue
+                if section == 'OPTIONS':
+                    mots = ligne.split()
+                    if len(mots) >= 2 and mots[0].upper() == 'UNITS':
+                        unite = mots[1].upper()
+                        break
+    except OSError:
+        return "", False
+    return unite, unite in UNITES_US

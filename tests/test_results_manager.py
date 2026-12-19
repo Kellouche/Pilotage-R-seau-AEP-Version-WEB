@@ -89,6 +89,16 @@ class TestSplitResults:
         for key in expected_keys:
             assert key in sim_export, f"Missing key: {key}"
 
+    def test_source_node_ids_reste_dans_le_coeur(self):
+        """Les sources restent dans results_core.json : la carte des durées peut les écarter."""
+        core, export = split_results({"simulation": {
+            "source_node_ids": ["R1", "R2"],
+            "time_hours": [0, 1],
+            "node_pressure_ts": {"N1": [20.0, 21.0]},
+        }})
+        assert core["simulation"]["source_node_ids"] == ["R1", "R2"]
+        assert "source_node_ids" not in export["simulation"]
+
 
 class TestWriteSplitResults:
     """Tests pour write_split_results."""

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html, js/hp-galerie.js) :
  *         en-tête, filtres par thème et recherche, cartes à vignette, documents, figures écartées,
  *         visionneuse plein écran (export haute définition et données CSV) ; tablette et mobile.
@@ -32,10 +32,10 @@
 /* ---------- Groupes et cartes ---------- */
 .gal-groupe { margin-top: var(--hp-space-6); }
 .gal-groupe__tete { display: flex; align-items: baseline; gap: var(--hp-space-3); margin-bottom: var(--hp-space-3); }
+.gal-groupe__tete span { white-space: nowrap; }
 .gal-groupe__tete h2 { font-size: var(--hp-fs-lg); font-weight: var(--hp-fw-semibold); }
 .gal-groupe__tete span { color: var(--hp-text-tertiary); font-size: var(--hp-fs-sm); }
 .gal-groupe__tete a { margin-left: auto; font-size: var(--hp-fs-sm); text-decoration: none; }
-.gal-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--hp-space-4); }
 .gal-carte { display: flex; flex-direction: column; background: var(--hp-bg-surface); border: 1px solid var(--hp-border-subtle); border-radius: var(--hp-radius-lg); overflow: hidden; transition: box-shadow 0.15s, border-color 0.15s; }
 .gal-carte:hover { border-color: var(--hp-border); box-shadow: var(--hp-shadow-md); }
 .gal-carte__ouvrir { position: relative; display: block; padding: 0; border: 0; background: var(--hp-bg-subtle); cursor: zoom-in; aspect-ratio: 3 / 2; overflow: hidden; }
@@ -91,10 +91,33 @@
     .gal-filtres { flex-wrap: nowrap; overflow-x: auto; }
     .gal-recherche { display: none; }
     .gal-puce { flex: 0 0 auto; }
-    .gal-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-2); }
+    .gal-carte--plan { grid-column: 1 / -1; }
     .gal-carte__corps { padding: var(--hp-space-2); }
     .gal-carte__dl { display: none; }
     .gal-docs { grid-template-columns: minmax(0, 1fr); }
     .gal-vis__scene img { max-width: calc(100% - 2 * var(--hp-space-2)); max-height: calc(100% - 64px); }
     .gal-vis__nav { top: auto; bottom: var(--hp-space-2); transform: none; }
+}
+
+/* Cartes affichées en plan interactif (même scène que la page de résultats) */
+.gal-carte--plan { grid-column: span 2; }
+.gal-carte__plan { background: var(--hp-carte-fond); }
+.gal-carte__plan .hp-res-scene { min-height: 380px; border-radius: 0; }
+.gal-carte__plan .hp-res-scene svg { min-height: 300px; }
+.hp-plan-vide { margin: 0; padding: var(--hp-space-4); color: var(--hp-carte-texte); background: var(--hp-carte-fond); font-size: var(--hp-fs-sm); }
+.hp-res-scene__legende li[data-legende-id] { cursor: pointer; }
+.hp-res-scene__legende li[data-legende-id]:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 2px; }
+.hp-res-scene__legende li[aria-pressed="true"] { font-weight: var(--hp-fw-semibold); }
+
+/* Galerie : la carte du thème sur toute la largeur, puis ses courbes sur deux colonnes. */
+.gal-cartes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hp-space-4); }
+.gal-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-4); margin-top: var(--hp-space-4); }
+.gal-courbes .gal-carte { margin: 0; }
+.gal-carte--courbe svg.gal-courbe { width: 100%; height: auto; display: block; padding: var(--hp-space-4); box-sizing: border-box; background: var(--hp-bg-surface); }
+.gal-carte__mesure { margin-top: var(--hp-space-1); font-size: var(--hp-fs-xs); color: var(--hp-text-secondary); font-variant-numeric: tabular-nums; }
+.gal-courbe__note { margin: 0; padding: 0 var(--hp-space-4) var(--hp-space-4); font-size: var(--hp-fs-xs); color: var(--hp-text-tertiary); }
+.gal-courbe__legende { padding: 0 var(--hp-space-4) var(--hp-space-4); }
+@media (max-width: 991px) {
+    .gal-courbes { grid-template-columns: minmax(0, 1fr); }
+    .gal-carte--courbe svg.gal-courbe { padding: var(--hp-space-3); }
 }

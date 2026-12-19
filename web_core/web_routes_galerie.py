@@ -2,24 +2,33 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
-        - GET /galerie/<projet>/vignette/<chemin>  : vignette WebP d'une figure.
+        - GET /galerie/<projet>/vignette/<chemin>  : vignette WebP d'une figure ;
+        - GET /galerie/<projet>/plans              : données des cartes interactives (profils de
+                                                     chute de pression par source, réseau futur
+                                                     proposé, seuils, heure de pointe de la
+                                                     demande lue dans le .inp) lues dans les
+                                                     sorties du calcul, sans rien recalculer.
         Cloisonnement multi-tenant : require_project_access (projet d'une autre organisation → 404).
         Lecture dans l'ArtifactStore de l'organisation, repli sur le dossier local du projet.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
+import tempfile
 from pathlib import Path
 
 from flask import Blueprint, Response, abort, g, jsonify
 
 from core.auth_decorators import require_project_access
 from core.galerie_sorties import chemin_sur, classer, empreinte_et_dimensions, empreinte_memorisee, est_image, vignette
+from core.inp_parser import parse_inp_file
 from core.project_manager_saas import get_project_manager_saas
 
 logger = logging.getLogger(__name__)
@@ -129,3 +138,168 @@ def vignette_figure(project_id, chemin):
     reponse = Response(donnees, mimetype='image/webp')
     reponse.headers['Cache-Control'] = 'private, max-age=3600'
     return reponse
+
+
+# ---------------------------------------------------------------------------
+# Cartes interactives : données déjà écrites par le calcul, jamais recalculées
+# ---------------------------------------------------------------------------
+
+PREFIXE_PROFILS = 'courbes/pression_vitesse/profils_chute_pression_'
+
+
+def _charger_resultats(project_id: str) -> dict:
+    """Résultats du projet (ArtifactStore de l'organisation, repli sur le dossier local)."""
+    org_id = _org_id()
+    if org_id:
+        try:
+            from core.results_manager_saas import get_results_manager_saas
+            return get_results_manager_saas().load_results(org_id=org_id, project_id=project_id, load_export=True)
+        except Exception as erreur:
+            logger.info("Résultats absents de l'ArtifactStore (%s) : repli local", erreur)
+    from core.results_manager import ResultsNotFoundError, load_results
+    try:
+        return load_results(Path('projects') / project_id, load_export=True)
+    except ResultsNotFoundError:
+        return {}
+
+
+def _profils_chute_pression(project_id: str) -> list[dict]:
+    """Profils de chute de pression par source, groupés par (scénario, source, cible)."""
+    profils = []
+    fichiers = sorted(
+        (f for f in _fichiers(project_id)
+         if f['chemin'].startswith(PREFIXE_PROFILS) and f['chemin'].endswith('.csv')),
+        key=lambda f: f['chemin'],
+    )
+    for fichier in fichiers:
+        try:
+            texte = fichier['lire']().decode('utf-8-sig')
+        except Exception as erreur:
+            logger.warning("Profil illisible %s/%s : %s", project_id, fichier['chemin'], erreur)
+            continue
+        groupes: dict[tuple, dict] = {}
+        for ligne in csv.DictReader(io.StringIO(texte)):
+            cle = (ligne.get('scenario', ''), ligne.get('source', ''), ligne.get('cible', ''))
+            groupe = groupes.setdefault(cle, {
+                'fichier': Path(fichier['chemin']).name,
+                'scenario': cle[0], 'source': cle[1], 'cible': cle[2], 'points': [],
+            })
+            groupe['points'].append({
+                'noeud': ligne.get('noeud', ''),
+                'segment': ligne.get('segment', ''),
+                'distance_km': _dixieme(ligne.get('distance_km')),
+                'pression_m': _dixieme(ligne.get('pression_m')),
+                'chute_m': _dixieme(ligne.get('chute_pression_m')),
+            })
+        profils.extend(groupes.values())
+    return profils
+
+
+def _dixieme(valeur):
+    try:
+        return float(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+def _resoudre_inp_projet(project_id: str, chemin) -> Path | None:
+    """Chemin d'un .inp confiné au dossier du projet ; None s'il en sort ou n'existe pas."""
+    if not chemin:
+        return None
+    racine = (Path('projects') / project_id).resolve()
+    brut = Path(str(chemin))
+    candidats = [brut] if brut.is_absolute() else [brut, Path('projects') / project_id / brut]
+    for candidat in candidats:
+        try:
+            resolu = candidat.resolve()
+        except OSError:
+            continue
+        if (resolu == racine or racine in resolu.parents) and resolu.is_file():
+            return resolu
+    return None
+
+
+def _lire_inp_artifact(project_id: str, nom: str) -> bytes | None:
+    """Contenu d'un .inp du dossier data/ de l'organisation (ArtifactStore), par son nom."""
+    org_id = _org_id()
+    if not org_id:
+        return None
+    gestionnaire = get_project_manager_saas()
+    try:
+        cles = gestionnaire.list_project_artifacts(org_id=org_id, project_id=project_id, prefix='data/')
+    except Exception:
+        return None
+    for cle in cles:
+        if Path(cle).name == nom:
+            return gestionnaire.get_project_artifact(org_id, project_id, cle)
+    return None
+
+
+def _reseau_futur(project_id: str, resultats: dict) -> dict | None:
+    """Géométrie du réseau futur proposé (aucune simulation), ou None si le .inp est inaccessible."""
+    desktop = dict(resultats.get('desktop_result') or {})
+    chemin = desktop.get('future_inp')
+    if not chemin:
+        return None
+
+    geometrie = None
+    inp = _resoudre_inp_projet(project_id, chemin)
+    if inp is not None:
+        geometrie = parse_inp_file(inp)
+    else:
+        octets = _lire_inp_artifact(project_id, Path(str(chemin)).name)
+        if octets:
+            with tempfile.NamedTemporaryFile(mode='wb', suffix='.inp', delete=False) as tmp:
+                tmp.write(octets)
+                chemin_temporaire = Path(tmp.name)
+            try:
+                geometrie = parse_inp_file(chemin_temporaire)
+            finally:
+                chemin_temporaire.unlink(missing_ok=True)
+    if geometrie is None:
+        return None
+
+    nodes, links, coordinates = geometrie
+    variante = None
+    for item in list(resultats.get('future_variants') or [])[:1]:
+        if isinstance(item, dict):
+            variante = {cle: item.get(cle) for cle in ('key', 'label', 'score', 'pressure_kpi', 'velocity_kpi')}
+    return {'variante': variante, 'nodes': nodes, 'links': links, 'coordinates': coordinates}
+
+
+def _pointe(project_id: str, resultats: dict) -> dict | None:
+    """Heure de pointe de la demande (débit total maximal), lue dans le .inp du calcul ; None sinon."""
+    chemin = (resultats.get('project_info') or {}).get('inp_path')
+    inp = _resoudre_inp_projet(project_id, chemin)
+    if inp is None:
+        return None
+    from core.figures_vitesses import pointe_demande
+    try:
+        heure, debit = pointe_demande(inp)
+    except Exception:
+        logger.warning("Heure de pointe illisible pour %s", project_id, exc_info=True)
+        return None
+    if heure is None:
+        return None
+    return {'heure': float(heure), 'debit': None if debit is None else float(debit)}
+
+
+@bp_galerie.route('/galerie/<project_id>/plans')
+@require_project_access(min_role='viewer')
+def plans(project_id):
+    """Données des cartes interactives : profils par source, réseau futur et seuils du calcul."""
+    if getattr(g, 'project', None) is None and not (Path('projects') / project_id).is_dir():
+        return jsonify({'error': f"Projet « {project_id} » introuvable."}), 404
+    resultats = _charger_resultats(project_id)
+    params = dict(resultats.get('params_used') or {})
+    return jsonify({
+        'seuils': {
+            'pression_min': params.get('seuil'),
+            'pression_max': params.get('seuil_max'),
+            'vitesse_min': params.get('seuil_vitesse_min'),
+            'vitesse_max': params.get('seuil_vitesse_max'),
+        },
+        'profils_chute_pression': _profils_chute_pression(project_id),
+        'reseau_futur': _reseau_futur(project_id, resultats),
+        'pointe': _pointe(project_id, resultats),
+    })

@@ -1,3 +1,4 @@
+{% from "partials/_plan_scene.html" import plan_scene %}
 {#
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
@@ -17,6 +18,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/note.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Note de résultats</li>{% endblock %}
@@ -130,10 +132,14 @@
     </aside>
 </div>
 <script type="application/json" id="noteRetoursTerrain">{{ feedback_items|tojson }}</script>
+<template id="notePlanModele">{{ plan_scene('Plan des pressions', 'pression la plus défavorable de chaque nœud', false) }}</template>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-note.js') }}"></script>
 {% endblock %}

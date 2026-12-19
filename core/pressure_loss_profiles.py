@@ -1,5 +1,10 @@
 """
-Module de génération des profils de pertes de charge (PDC) le long des branches critiques.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Génération des profils de pertes de charge (PDC) le long des branches critiques.
+        La lecture et l'export CSV sont assurés par core/pressure_loss_utils.py (réexportés ici).
 
 Ce module trace les profils de chute de pression cumulée depuis la source
 jusqu'au terminal pour chaque branche critique, permettant de visualiser
@@ -16,9 +21,7 @@ Usage:
 
 from __future__ import annotations
 
-import csv
 import math
-from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -26,20 +29,32 @@ import matplotlib
 matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
-import matplotlib as mpl
-import numpy as np
+from matplotlib.ticker import FuncFormatter
 
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
-from core.plot_layout import create_standard_figure, apply_standard_layout, tighten_axes
+from core.plot_layout import (
+    create_flexible_figure,
+    formater_nombre,
+    formater_scenario,
+    habiller_figure,
+    notes_pression_negatives,
+    sauvegarder_figure,
+)
+from core.pressure_loss_utils import (
+    _build_segment_annotations,
+    _placer_note_pression_negative,
+    export_profiles_csv,
+    load_profiles_from_branch_data,
+    load_profiles_from_csv,
+)
 
-# Configuration matplotlib
-mpl.rcParams['font.family'] = 'DejaVu Sans'
-mpl.rcParams['axes.titleweight'] = 'bold'
-mpl.rcParams['axes.labelweight'] = 'normal'
-mpl.rcParams['figure.titleweight'] = 'bold'
-mpl.rcParams['axes.linewidth'] = 1.2
-mpl.rcParams['grid.alpha'] = 0.3
-mpl.rcParams['grid.linewidth'] = 0.5
+__all__ = [
+    "load_profiles_from_csv",
+    "load_profiles_from_branch_data",
+    "export_profiles_csv",
+    "plot_pressure_loss_profiles",
+    "plot_all_sources_comparison",
+    "generate_all_pressure_loss_profiles",
+]
 
 # Taille des figures
 FIGSIZE_WIDE = (16, 9)
@@ -52,6 +67,9 @@ LABEL_FONTSIZE = 11
 TICK_FONTSIZE = 9
 LEGEND_FONTSIZE = 8
 ANNOTATION_FONTSIZE = 7.5
+
+# En dessous de cette variation (m), l'axe de pression n'apporterait aucune information.
+TOLERANCE_AXE_PRESSION_M = 0.1
 
 # Couleurs pour les profils (palette technique professionnelle)
 PROFILE_COLORS = [
@@ -67,213 +85,6 @@ PROFILE_COLORS = [
 
 # Style des lignes de profil
 LINE_STYLES = ['-', '--', '-.', ':']
-
-
-def _safe_float(value, default=0.0) -> float:
-    """Conversion sécurisée en float."""
-    try:
-        v = float(value)
-        return v if math.isfinite(v) else default
-    except (TypeError, ValueError):
-        return default
-
-
-def load_profiles_from_csv(csv_path: str | Path) -> Dict[str, Any]:
-    """
-    Charge les profils de chute de pression depuis un fichier CSV.
-
-    Le CSV doit avoir les colonnes:
-        scenario, source, cible, heure_h, noeud, segment, distance_km, pression_m, chute_pression_m
-
-    Returns:
-        Dict avec:
-            - "scenario": nom du scénario
-            - "sources": dict {source_id: [{"cible": ..., "rows": [...]}]}
-            - "profile_count": nombre total de profils
-    """
-    csv_path = Path(csv_path)
-    if not csv_path.exists():
-        raise FileNotFoundError(f"Fichier CSV introuvable: {csv_path}")
-
-    # Regrouper les lignes par (source, cible)
-    profiles_map: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
-    scenario_name = "unknown"
-
-    with csv_path.open("r", encoding="utf-8", errors="ignore") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            source = str(row.get("source", "")).strip()
-            cible = str(row.get("cible", "")).strip()
-            if not source or not cible:
-                continue
-            scenario_name = str(row.get("scenario", scenario_name)).strip()
-            profiles_map[(source, cible)].append({
-                "noeud": str(row.get("noeud", "")).strip(),
-                "segment": str(row.get("segment", "")).strip(),
-                "distance_km": _safe_float(row.get("distance_km")),
-                "pression_m": _safe_float(row.get("pression_m")),
-                "chute_pression_m": _safe_float(row.get("chute_pression_m")),
-                "heure_h": _safe_float(row.get("heure_h")),
-            })
-
-    # Trier chaque profil par distance croissante
-    for key in profiles_map:
-        profiles_map[key].sort(key=lambda r: r["distance_km"])
-
-    # Organiser par source
-    sources: Dict[str, List[dict]] = defaultdict(list)
-    for (source, cible), rows in profiles_map.items():
-        sources[source].append({
-            "cible": cible,
-            "rows": rows,
-            "max_chute": max((r["chute_pression_m"] for r in rows), default=0.0),
-            "longueur_km": max((r["distance_km"] for r in rows), default=0.0),
-            "heure_h": rows[0]["heure_h"] if rows else 0.0,
-        })
-
-    # Trier les profils de chaque source par chute maximale décroissante
-    for source in sources:
-        sources[source].sort(key=lambda p: p["max_chute"], reverse=True)
-
-    return {
-        "scenario": scenario_name,
-        "sources": dict(sources),
-        "profile_count": sum(len(v) for v in sources.values()),
-    }
-
-
-def load_profiles_from_branch_data(
-    branches: Dict[str, dict],
-    scenario_name: str = "ensemble",
-) -> Dict[str, Any]:
-    """
-    Charge les profils directement depuis le dictionnaire branches produit
-    par _simulate_profiles_for_sources() dans visualize_branches_critiques.py.
-
-    Args:
-        branches: Dict {terminal_node: {"source", "rows", "head_start_m", ...}}
-        scenario_name: Nom du scénario
-
-    Returns:
-        Même format que load_profiles_from_csv()
-    """
-    profiles_map: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
-
-    for terminal, data in branches.items():
-        source = str(data.get("source", ""))
-        if not source:
-            continue
-        rows = data.get("rows", [])
-        for r in rows:
-            profiles_map[(source, terminal)].append({
-                "noeud": str(r.get("noeud", "")),
-                "segment": str(r.get("segment", "")),
-                "distance_km": _safe_float(r.get("distance_km")),
-                "pression_m": _safe_float(r.get("pression_m")),
-                "chute_pression_m": _safe_float(r.get("chute_pression_m")),
-                "heure_h": _safe_float(r.get("heure_h")),
-            })
-
-    for key in profiles_map:
-        profiles_map[key].sort(key=lambda r: r["distance_km"])
-
-    sources: Dict[str, List[dict]] = defaultdict(list)
-    for (source, cible), rows in profiles_map.items():
-        sources[source].append({
-            "cible": cible,
-            "rows": rows,
-            "max_chute": max((r["chute_pression_m"] for r in rows), default=0.0),
-            "longueur_km": max((r["distance_km"] for r in rows), default=0.0),
-            "heure_h": rows[0]["heure_h"] if rows else 0.0,
-        })
-
-    for source in sources:
-        sources[source].sort(key=lambda p: p["max_chute"], reverse=True)
-
-    return {
-        "scenario": scenario_name,
-        "sources": dict(sources),
-        "profile_count": sum(len(v) for v in sources.values()),
-    }
-
-
-def _build_segment_annotations(profile_rows: List[dict]) -> List[Tuple[float, float, str]]:
-    """
-    Construit les annotations de segments pour le tracé.
-    Retourne [(distance_moyenne, pdc_segment, segment_label), ...]
-    """
-    annotations = []
-    for i in range(1, len(profile_rows)):
-        prev = profile_rows[i - 1]
-        curr = profile_rows[i]
-        dist_mid = (prev["distance_km"] + curr["distance_km"]) / 2.0
-        delta_pdc = curr["chute_pression_m"] - prev["chute_pression_m"]
-        segment_label = curr.get("segment", curr.get("noeud", ""))
-        annotations.append((dist_mid, delta_pdc, segment_label))
-    return annotations
-
-
-def export_profiles_csv(
-    profiles_data: Dict[str, Any],
-    source_id: str,
-    output_path: str | Path,
-    max_profiles: int = 5,
-    scenario_name: str = "",
-) -> Optional[Path]:
-    """
-    Exporte les profils PDC d'une source en CSV (scenario, source, cible, heure_h,
-    noeud, segment, distance_km, pression_m, chute_pression_m).
-
-    Args:
-        profiles_data: Données chargées via load_profiles_from_*()
-        source_id: ID de la source
-        output_path: Chemin du fichier CSV de sortie
-        max_profiles: Nombre max de profils à exporter
-        scenario_name: Nom du scénario (écrase celui de profiles_data si fourni)
-
-    Returns:
-        Chemin du fichier généré ou None
-    """
-    sources = profiles_data.get("sources", {})
-    source_profiles = sources.get(source_id, [])
-    if not source_profiles:
-        return None
-
-    profiles_to_export = source_profiles[:max_profiles]
-    if not profiles_to_export:
-        return None
-
-    scenario = scenario_name or profiles_data.get("scenario", "unknown")
-
-    out = Path(output_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-    with out.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(
-            f,
-            fieldnames=[
-                "scenario", "source", "cible", "heure_h",
-                "noeud", "segment", "distance_km",
-                "pression_m", "chute_pression_m",
-            ],
-        )
-        writer.writeheader()
-        for profile in profiles_to_export:
-            cible = profile["cible"]
-            for r in profile["rows"]:
-                writer.writerow({
-                    "scenario": scenario,
-                    "source": source_id,
-                    "cible": cible,
-                    "heure_h": f"{float(r.get('heure_h', 0.0)):.2f}",
-                    "noeud": r.get("noeud", ""),
-                    "segment": r.get("segment", ""),
-                    "distance_km": f"{float(r.get('distance_km', 0.0)):.3f}",
-                    "pression_m": f"{float(r.get('pression_m', 0.0)):.3f}",
-                    "chute_pression_m": f"{float(r.get('chute_pression_m', 0.0)):.3f}",
-                })
-
-    return out
 
 
 def plot_pressure_loss_profiles(
@@ -330,17 +141,23 @@ def plot_pressure_loss_profiles(
         return None
 
     # Créer le layout flexible
-    from core.plot_layout import create_flexible_figure
     axes_dict = create_flexible_figure(profile="STANDARD", figsize=figsize, dpi=dpi)
     fig = axes_dict["fig"]
     ax_pdc = axes_dict["map"]
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
-    ax_foot = axes_dict.get("footer")
+    # Dégager le titre de l'axe des distances : la légende occupe la rangée du dessous
+    ax_pdc.get_subplotspec().get_gridspec().update(hspace=0.38)
 
-    # Axe secondaire pour la pression
+    # Axe secondaire pour la pression, seulement si la pression varie vraiment
+    pressions_toutes = [
+        float(r["pression_m"])
+        for profil in profiles_to_plot
+        for r in profil["rows"]
+        if r.get("pression_m") is not None
+    ]
+    variation_pression = (max(pressions_toutes) - min(pressions_toutes)) if pressions_toutes else 0.0
     ax_pressure = None
-    if show_pressure:
+    if show_pressure and variation_pression >= TOLERANCE_AXE_PRESSION_M:
         ax_pressure = ax_pdc.twinx()
 
     scenario_name = profiles_data.get("scenario", "")
@@ -359,10 +176,9 @@ def plot_pressure_loss_profiles(
         taux = (max_chute / longueur) if longueur > 0 else 0.0
 
         color = PROFILE_COLORS[idx % len(PROFILE_COLORS)]
-        line_style = LINE_STYLES[idx % len(LINE_STYLES)]
 
         # Courbe de chute de pression cumulée (PDC)
-        label_pdc = f"{source_id} → {cible} (ΔH={max_chute:.1f}m, {taux:.1f}m/km)"
+        label_pdc = f"{source_id} → {cible} (ΔH = {formater_nombre(max_chute)} m, {formater_nombre(taux)} m/km)"
         ax_pdc.plot(
             distances, chutes,
             color=color,
@@ -423,7 +239,7 @@ def plot_pressure_loss_profiles(
 
                 y_off = y_offsets[sidx % len(y_offsets)]
                 ax_pdc.annotate(
-                    f"ΔPDC={abs(delta_pdc):.1f}m",
+                    f"ΔPDC = {formater_nombre(abs(delta_pdc))} m",
                     xy=(dist_mid, y_pos),
                     xytext=(8, y_off),
                     textcoords="offset points",
@@ -452,9 +268,16 @@ def plot_pressure_loss_profiles(
             zorder=8,
         )
 
+    # Pressions négatives : notes des deux niveaux réellement présents, hors des courbes
+    notes_negatives = notes_pression_negatives(pressions_toutes)
+    if notes_negatives:
+        _placer_note_pression_negative(
+            ax_pdc, ax_pressure, fig, profiles_to_plot, "\n".join(notes_negatives),
+        )
+
     # Configuration de l'axe principal (PDC)
-    ax_pdc.set_xlabel('Distance from source (km)', fontsize=LABEL_FONTSIZE)
-    ax_pdc.set_ylabel('Cumulative pressure drop - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
+    ax_pdc.set_xlabel('Distance depuis la source (km)', fontsize=LABEL_FONTSIZE)
+    ax_pdc.set_ylabel('Chute de pression cumulée - PDC (m)', fontsize=LABEL_FONTSIZE, color='#1e40af')
     ax_pdc.tick_params(axis='both', labelsize=TICK_FONTSIZE)
     ax_pdc.tick_params(axis='y', labelcolor='#1e40af')
     ax_pdc.grid(True, alpha=0.3, linestyle='-', linewidth=0.5)
@@ -463,22 +286,19 @@ def plot_pressure_loss_profiles(
 
     # Configuration de l'axe secondaire (Pression)
     if ax_pressure is not None:
-        ax_pressure.set_ylabel('Node pressure (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
+        ax_pressure.set_ylabel('Pression au nœud (m)', fontsize=LABEL_FONTSIZE, color='#6b7280')
+        ax_pressure.yaxis.set_major_formatter(
+            FuncFormatter(lambda v, pos: f"{v:.1f}".replace(".", ",").replace("-", "\u2212"))
+        )
         ax_pressure.tick_params(axis='y', labelcolor='#6b7280', labelsize=TICK_FONTSIZE)
 
     # Titre
     if title:
         fig_title = title
     else:
-        heure = profiles_to_plot[0].get("heure_h", 0.0) if profiles_to_plot else 0.0
-        fig_title = f"PRESSURE LOSS PROFILES - {source_id.upper()}"
+        fig_title = f"Profils de perte de charge - {source_id}"
         if scenario_name and scenario_name != "unknown":
-            fig_title += f" | {scenario_name}"
-
-    if ax_head:
-        ax_head.text(0.5, 0.5, fig_title.upper(), ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    else:
-        ax_pdc.set_title(fig_title, fontsize=TITLE_FONTSIZE, fontweight='bold', pad=12)
+            fig_title += f" | {formater_scenario(scenario_name)}"
 
     if ax_leg:
         ax_leg.axis("off")
@@ -496,20 +316,13 @@ def plot_pressure_loss_profiles(
         if handles_pdc:
             ax_pdc.legend(handles_pdc, labels_pdc, loc='upper right', fontsize=LEGEND_FONTSIZE)
 
-    # Branding
-    if show_branding:
-        if ax_foot:
-            add_branding_header(fig, ax=ax_foot)
-        else:
-            add_branding_header(fig, ax_pdc)
-
-    apply_standard_layout(fig)
+    habiller_figure(fig, fig_title, signature=show_branding)
 
     # Sauvegarder
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=dpi, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=dpi)
         plt.close(fig)
         return out
 
@@ -593,7 +406,7 @@ def plot_all_sources_comparison(
                 markerfacecolor=color,
                 markeredgecolor='white',
                 markeredgewidth=0.8,
-                label=f"→ {cible} (ΔH={max_chute:.1f}m, {taux:.1f}m/km)",
+                label=f"→ {cible} (ΔH = {formater_nombre(max_chute)} m, {formater_nombre(taux)} m/km)",
                 zorder=5,
             )
             ax.fill_between(distances, chutes, alpha=0.05, color=color)
@@ -608,8 +421,8 @@ def plot_all_sources_comparison(
 
         # Configuration du sous-graphe
         ax.set_xlabel('Distance (km)', fontsize=LABEL_FONTSIZE - 1)
-        ax.set_ylabel('Cumulative PDC (m)', fontsize=LABEL_FONTSIZE - 1)
-        ax.set_title(f'Source: {source_id}', fontsize=SUBTITLE_FONTSIZE, fontweight='bold')
+        ax.set_ylabel('PDC cumulée (m)', fontsize=LABEL_FONTSIZE - 1)
+        ax.set_title(f'Source : {source_id}', fontsize=SUBTITLE_FONTSIZE, fontweight='bold')
         ax.grid(True, alpha=0.3)
         ax.tick_params(labelsize=TICK_FONTSIZE)
         ax.legend(fontsize=LEGEND_FONTSIZE - 1, loc='upper left', framealpha=0.9)
@@ -620,24 +433,16 @@ def plot_all_sources_comparison(
         col = sidx % ncols
         axes[row][col].set_visible(False)
 
-    # Titre général
-    if title:
-        fig.suptitle(title, fontsize=TITLE_FONTSIZE, fontweight='bold', y=1.01)
-    else:
-        fig_title = "Profils de Pertes de Charge - Toutes les Sources"
-        if scenario_name and scenario_name != "unknown":
-            fig_title += f" | Scénario: {scenario_name}"
-        fig.suptitle(fig_title, fontsize=TITLE_FONTSIZE, fontweight='bold', y=1.01)
-
-    fig.tight_layout()
-
-    if show_branding:
-        add_branding_header(fig, axes[0][0])
+    fig_title = title or "Profils de perte de charge - toutes les sources"
+    if not title and scenario_name and scenario_name != "unknown":
+        fig_title += f" | Scénario : {formater_scenario(scenario_name)}"
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    habiller_figure(fig, fig_title, signature=show_branding)
 
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=dpi, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=dpi)
         plt.close(fig)
         return out
 
@@ -700,7 +505,6 @@ def generate_all_pressure_loss_profiles(
 
             # Nom de base pour les sorties
             csv_stem = csv_file.stem
-            scenario = profiles_data.get("scenario", "unknown")
 
             # Générer un graphique par source
             for source_id in profiles_data["sources"]:

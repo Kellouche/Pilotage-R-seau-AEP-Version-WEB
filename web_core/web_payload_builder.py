@@ -1,11 +1,11 @@
 """
-Auteur            : Dr Kellouche Abdelhakim
-Application       : Hydropilot
-Date de création  : 27/03/2026
-Date de modification : 10/04/2026
-Descriptif        : Construction du payload JSON pour l'interface Web HydroPilot.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Construction du payload JSON pour l'interface Web HydroPilot.
+        Les figures synthétiques et la heatmap inventée sont supprimées (phase 6c).
 """
-
 from datetime import datetime
 from pathlib import Path
 from web_core.web_simulation_utils import _compute_stats, _safe_epanet_snapshot
@@ -13,7 +13,6 @@ from core.decision_intelligence import (
     build_curve_robustness_metrics,
     build_decision_confidence,
 )
-from core.performance_curves import export_pressure_velocity_curves
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 
 def _to_web_path(raw_path) -> str:
@@ -31,36 +30,10 @@ def _to_web_path(raw_path) -> str:
     return f"/{text}"
 
 def _generate_time_series_curves(project_id: str, sim_snapshot: dict, inp_path: str = None, config_overrides: dict = None, scenario: str = None) -> dict:
-    """Génère les courbes thématiques en utilisant le moteur de performance centralisé."""
-    output_dir = Path("projects") / project_id / "outputs" / "courbes" / "pression_vitesse"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    """Génère les courbes temporelles à partir des séries réelles (délègue au pipeline web)."""
+    from web_core.web_simulation_pipeline import _generate_time_series_curves as _generer_courbes
 
-    if not inp_path:
-        pressure_png = output_dir / "pressure_time_series.png"
-        velocity_png = output_dir / "velocity_time_series.png"
-        return {
-            "pressure_time_series": str(pressure_png),
-            "velocity_time_series": str(velocity_png),
-            "pressure_created": pressure_png.exists(),
-            "velocity_created": velocity_png.exists(),
-        }
-
-    try:
-        results = export_pressure_velocity_curves(
-            inp_path=str(inp_path),
-            scenario_name=scenario,
-            seuil_min=(config_overrides or {}).get("seuil"),
-            seuil_max=(config_overrides or {}).get("seuil_max"),
-            seuil_vitesse_min=(config_overrides or {}).get("velocityMin"),
-            seuil_vitesse_max=(config_overrides or {}).get("velocityMax"),
-            output_dir=str(output_dir),
-        )
-        results["pressure_time_series"] = str(output_dir / "pressure_time_series.png")
-        results["velocity_time_series"] = str(output_dir / "velocity_time_series.png")
-        return results
-    except Exception as e:
-        print(f"[ERROR] _generate_time_series_curves failed: {e}")
-        return {"error": str(e)}
+    return _generer_courbes(project_id, sim_snapshot)
 
 def _build_simulation_metadata(inp_path: str, scenario: str) -> dict:
     """Construit les métadonnées de simulation pour les rapports."""
@@ -265,12 +238,6 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
 
     generated_curves = _generate_time_series_curves(project_id, sim_snapshot, inp_path=inp_path, config_overrides=config_overrides, scenario=scenario)
     payload["outputs"]["generated_time_series_curves"] = generated_curves
-
-    if not generate_on_demand:
-        try:
-            from web_core.performance_curves_web import generate_pressure_heatmap
-            payload["outputs"]["pressure_heatmap"] = generate_pressure_heatmap(sim_snapshot, str(project_dir))
-        except: pass
 
     if not generate_on_demand:
         from core.csv_curve_exporter import export_all_curves_from_simulation

@@ -1,33 +1,18 @@
 """
-Module d'export CSV des données brutes de courbes (data_csv/).
-
-Lors de la génération de chaque courbe durant la simulation
-(pression, vitesse, chute de pression, etc.), ce module enregistre
-les données brutes utilisées dans un sous-dossier `data_csv/` du
-projet, permettant de reproduire la même courbe sous Excel ou tout
-autre tableur.
-
-Structure du dossier data_csv/ :
-    data_csv/
-    ├── pression_temporelle_<scénario>_<timestamp>.csv
-    ├── vitesse_temporelle_<scénario>_<timestamp>.csv
-    ├── profil_chute_pression_<source>_<timestamp>.csv
-    ├── equilibre_pression_vitesse_<timestamp>.csv
-    ├── comparatif_pression_jonctions_<timestamp>.csv
-    ├── comparatif_vitesse_troncons_<timestamp>.csv
-    └── heatmap_pression_<timestamp>.csv
-
-Chaque fichier contient en en-tête les métadonnées de la courbe
-(scénario, seuils, timestamp, etc.) suivies des données tabulaires.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-04-07
+Date de modification : 2026-12-18
+Objet : Export des données brutes des courbes de simulation dans data_csv/ (formats tabulaires
+        reproductibles sous Excel). Le nuage pression-vitesse graphique est supprimé (phase 6c).
 """
-
 from __future__ import annotations
 
 import csv
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional
 
 
 # ---------------------------------------------------------------------------
@@ -332,68 +317,6 @@ def export_pressure_velocity_scatter(
     )
 
 
-def export_pressure_velocity_scatter_with_plot(
-    project_path: str | Path,
-    node_ids: List[str],
-    pressures: List[float],
-    velocities: List[float],
-    scenario: str = "",
-    distances_km: Optional[List[float]] = None,
-    pressure_min: float = 20.0,
-    pressure_max: float = 70.0,
-    velocity_min: float = 0.3,
-    velocity_max: float = 2.0,
-) -> str:
-    """Exporte les données du nuage de points + génère le PNG."""
-    csv_path = export_pressure_velocity_scatter(
-        project_path, node_ids, pressures, velocities, scenario=scenario, distances_km=distances_km,
-    )
-    
-    project_path = Path(project_path)
-    output_dir = project_path / "outputs" / "courbes" / "pression_vitesse"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    
-    pressure_compliant = []
-    velocity_compliant = []
-    pressure_noncompliant = []
-    velocity_noncompliant = []
-    
-    for i, nid in enumerate(node_ids):
-        if i >= len(pressures) or i >= len(velocities):
-            continue
-        p = _safe_float(pressures[i])
-        v = _safe_float(velocities[i])
-        if p <= 0 or v <= 0:
-            continue
-        if p < pressure_min or p > pressure_max:
-            pressure_noncompliant.append(p)
-            velocity_noncompliant.append(v)
-        elif v < velocity_min or v > velocity_max:
-            pressure_noncompliant.append(p)
-            velocity_noncompliant.append(v)
-        else:
-            pressure_compliant.append(p)
-            velocity_compliant.append(v)
-    
-    try:
-        from core.performance_utils import plot_spatio_temporal_persistence
-        scatter_path = output_dir / "scatter_pression_vitesse.png"
-        plot_spatio_temporal_persistence(
-            path=scatter_path,
-            pressure_compliant=pressure_compliant,
-            velocity_compliant=velocity_compliant,
-            pressure_noncompliant=pressure_noncompliant,
-            velocity_noncompliant=velocity_noncompliant,
-            pressure_thresholds=(pressure_min, pressure_max),
-            velocity_threshold=velocity_min,
-            title="Pressure-Velocity Analysis - All Nodes",
-            signature="HydroPilot Multi-Agents AEP",
-        )
-    except Exception as e:
-        pass
-    
-    return csv_path
-
 
 def export_pressure_by_node(
     project_path: str | Path,
@@ -563,8 +486,8 @@ def export_crossing_results(
     scenario: str = "",
 ) -> str:
     """
-    Exporte les résultats d'analyse de croisement temporel-spatial.
-    Utilise exactement les mêmes données que le graphique generate_temporal_spatial_crossing_chart.
+    Exporte les résultats d'analyse de croisement temporel-spatial au format CSV
+    (le graphique de croisement dédié a été supprimé en phase 6c).
     """
     data_dir = _ensure_data_csv_dir(project_path)
     filename = f"croisement_temporel_spatial_{scenario or 'sim'}.csv"
@@ -677,7 +600,7 @@ def export_all_curves_from_simulation(
         except Exception as e:
             generated["vitesse_temporelle_error"] = str(e)
 
-    # 3. Données synthétiques pression/vitesse (scatter + comparatifs)
+    # 3. Comparatifs pression/vitesse (données mesurées, sans nuage graphique)
     node_pressure_stats = dict(sim_snapshot.get("node_pressure_stats", {}) or {})
     link_velocity_stats = dict(sim_snapshot.get("link_velocity_stats", {}) or {})
     node_distances_km = dict(sim_snapshot.get("node_distances_km", {}) or {})
@@ -699,10 +622,8 @@ def export_all_curves_from_simulation(
         velocities = [max(0.0, _safe_float(node_avg_velocity.get(n, 0.0))) for n in node_ids_common]
         distances = [node_distances_km.get(n, 0.0) for n in node_ids_common]
         try:
-            path = export_pressure_velocity_scatter_with_plot(
+            path = export_pressure_velocity_scatter(
                 project_path, node_ids_common, pressures, velocities, distances_km=distances, scenario=scenario,
-                pressure_min=pressure_min, pressure_max=pressure_max,
-                velocity_min=velocity_min, velocity_max=velocity_max,
             )
             generated["equilibre_pression_vitesse"] = path
         except Exception as e:
@@ -725,7 +646,6 @@ def export_all_curves_from_simulation(
         link_ids = sorted(link_velocity_stats.keys())
         velocities = [_safe_float(link_velocity_stats[lid].get("avg", 0.0)) for lid in link_ids]
         
-        distances_km = None
         link_lengths = {}
         try:
             from core.epanet_interface import charger_reseau

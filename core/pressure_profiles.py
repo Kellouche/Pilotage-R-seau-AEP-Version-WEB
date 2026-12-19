@@ -1,4 +1,11 @@
 """
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Profils de pression temporelle par jonction. Thème, titre et signature en pied
+        centralisés dans core.plot_layout (habiller_figure).
+
 Module de génération de profils de pression temporelle.
 
 Ce module fournit des fonctions pour extraire et visualiser les pressions
@@ -16,17 +23,10 @@ import matplotlib
 matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
-import matplotlib as mpl
 import numpy as np
 
-from core.branding import AUTHOR_NAME, PROGRAM_NAME, add_branding_header
-from core.plot_layout import create_standard_figure, apply_standard_layout, move_legend_to_axis, tighten_axes
+from core.plot_layout import create_flexible_figure, formater_nombre, habiller_figure, sauvegarder_figure
 from core.epanet_interface import charger_reseau, lancer_simulation
-
-# Configuration matplotlib
-mpl.rcParams['font.family'] = 'Times New Roman'
-mpl.rcParams['axes.titleweight'] = 'bold'
-mpl.rcParams['axes.labelweight'] = 'normal'
 
 # Seuils de pression par défaut (en mètres)
 DEFAULT_PRESSURE_MIN = 20.0
@@ -120,8 +120,6 @@ def plot_pressure_profiles(
     Trace les courbes temporelles de pression avec seuils de conformité.
     Utilise le nouveau layout matriciel flexible.
     """
-    from core.plot_layout import create_flexible_figure
-    
     time_hours = data["time_hours"]
     profiles = data["profiles"]
     pressure_min = data["pressure_min"]
@@ -133,7 +131,6 @@ def plot_pressure_profiles(
     fig = axes_dict["fig"]
     ax = axes_dict["map"] # Zone de dessin centrale
     ax_leg = axes_dict.get("legend")
-    ax_head = axes_dict.get("header")
     ax_foot = axes_dict.get("footer")
     
     # Couleurs pour les différentes jonctions
@@ -145,7 +142,7 @@ def plot_pressure_profiles(
         ax.plot(
             time_hours,
             pressures,
-            label=f"{node_id} (min={node_data['min_pressure']:.1f}m)",
+            label=f"{node_id} (min = {formater_nombre(node_data['min_pressure'])} m)",
             color=colors[idx],
             linewidth=2.0,
             marker='o' if len(time_hours) <= 24 else None,
@@ -154,23 +151,18 @@ def plot_pressure_profiles(
         )
     
     # Lignes horizontales pour les seuils
-    ax.axhline(y=pressure_min, color='#dc2626', linestyle='--', linewidth=1.5, label=f'Min {pressure_min}m', alpha=0.7)
-    ax.axhline(y=pressure_max, color='#ea580c', linestyle='--', linewidth=1.5, label=f'Max {pressure_max}m', alpha=0.7)
-    ax.axhspan(pressure_min, pressure_max, alpha=0.1, color='#22c55e', label='Compliance')
+    ax.axhline(y=pressure_min, color='#dc2626', linestyle='--', linewidth=1.5, label=f'Seuil minimal ({formater_nombre(pressure_min)} m)', alpha=0.7)
+    ax.axhline(y=pressure_max, color='#ea580c', linestyle='--', linewidth=1.5, label=f'Seuil maximal ({formater_nombre(pressure_max)} m)', alpha=0.7)
+    ax.axhspan(pressure_min, pressure_max, alpha=0.1, color='#22c55e', label='Plage conforme')
     
     # Configuration des axes
-    ax.set_xlabel('Time (hours)', fontsize=LABEL_FONTSIZE)
-    ax.set_ylabel('Pressure (m)', fontsize=LABEL_FONTSIZE)
+    ax.set_xlabel('Temps (h)', fontsize=LABEL_FONTSIZE)
+    ax.set_ylabel('Pression (m)', fontsize=LABEL_FONTSIZE)
     ax.grid(True, alpha=0.25, linestyle='-')
     ax.set_xlim(0, max(time_hours))
     ax.set_xticks(range(0, int(max(time_hours)) + 1, 2))
     
-    # Gestion du Header
-    header_str = title if title else f"PRESSURE PROFILES - {network_name.upper()}"
-    if ax_head:
-        ax_head.text(0.5, 0.5, header_str, ha='center', va='center', fontsize=12, fontweight='bold', transform=ax_head.transAxes)
-    elif export_profile == "STANDARD":
-        ax.set_title(header_str)
+    header_str = title if title else f"Profils de pression - {network_name}"
     
     # Gestion de la Légende
     if ax_leg and show_legend:
@@ -182,21 +174,17 @@ def plot_pressure_profiles(
     if show_stats and profiles:
         stats_text = " | ".join([f"{nid}: {nd['conformity_rate']:.0f}%" for nid, nd in profiles.items()])
         if ax_foot:
-            ax_foot.text(0.01, 0.5, f"Conf: {stats_text}", ha='left', va='center', fontsize=8, color="#4b5563", transform=ax_foot.transAxes)
+            ax_foot.text(0.01, 0.5, f"Conformité : {stats_text}", ha='left', va='center', fontsize=8, color="#4b5563", transform=ax_foot.transAxes)
         else:
-            ax.text(0.02, 0.02, f"Conf: {stats_text}", transform=ax.transAxes, fontsize=8, color="#4b5563", bbox=dict(facecolor='white', alpha=0.7))
+            ax.text(0.02, 0.02, f"Conformité : {stats_text}", transform=ax.transAxes, fontsize=8, color="#4b5563", bbox=dict(facecolor='white', alpha=0.7))
 
-    # Branding & Footer
-    if ax_foot:
-        add_branding_header(fig, ax=ax_foot)
-    elif export_profile != "MINIMAL":
-        add_branding_header(fig)
+    habiller_figure(fig, header_str, signature=export_profile != "MINIMAL")
     
     # Sauvegarder si output_path spécifié
     if output_path:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=300, bbox_inches='tight')
+        sauvegarder_figure(fig, out, dpi=300)
         plt.close(fig)
         return str(out)
     
@@ -306,7 +294,7 @@ def generate_pressure_profiles_for_crossing(
         base_name = f"{base_name}_{scenario_name}"
     
     # Generate the chart
-    title = f"Pressure profiles: {source_node} → {', '.join(target_nodes)}"
+    title = f"Profils de pression : {source_node} → {', '.join(target_nodes)}"
     if scenario_name:
         title = f"{title} | {scenario_name}"
     

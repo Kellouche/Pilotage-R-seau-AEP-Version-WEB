@@ -112,6 +112,8 @@ def test_vue_resultats_quatre_groupes_et_trois_themes(client):
     for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js", "hp-retour-terrain.js"]:
         assert script in page
     assert "resultats.css" in page
+    # Lien direct vers les sorties graphiques, à côté d'Atelier et Rapport.
+    assert "Sorties graphiques" in page and "/outputs/reseau-a" in page
     assert "_synthese" not in page and 'id="analyse"' not in page
 
 

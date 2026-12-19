@@ -1,8 +1,9 @@
+{% from "partials/_plan_scene.html" import plan_scene %}
 {#
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-18
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -33,22 +34,7 @@
     {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p><div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
     {% call etape('Preuve') %}
     <div class="hp-res-preuve">
-        <div class="hp-res-scene">
-            <div class="hp-res-scene__hud"><strong>{{ titre_graphe[0] }}</strong><span>{{ sous_plan }}</span>
-                <button type="button" class="hp-res-scene__outil" data-role="exporter" title="Exporter le plan (SVG)" aria-label="Exporter le plan au format SVG"><i class="fas fa-download" aria-hidden="true"></i></button></div>
-            <svg data-role="plan" role="img" aria-label="{{ titre_graphe[0] }} — {{ sous_plan }}"></svg>
-            <div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
-                <div class="hp-plan-barre__zoom">
-                    <button type="button" data-zoom="moins" title="Zoom arrière" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>
-                    <output data-role="zoom" aria-label="Niveau de zoom">×1</output>
-                    <button type="button" data-zoom="plus" title="Zoom avant (ou Ctrl + molette)" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>
-                    <button type="button" data-zoom="ajuster" title="Vue d'ensemble" aria-label="Revenir à la vue d'ensemble"><i class="fas fa-expand" aria-hidden="true"></i></button>
-                </div>
-                <div class="hp-plan-echelle" title="Échelle graphique"><span class="hp-plan-echelle__trait" data-role="echelle-trait"></span><output data-role="echelle"></output></div>
-                <output class="hp-plan-curseur" data-role="curseur" aria-label="Position du curseur">x — · y —</output>
-            </div>
-            <ul class="hp-res-scene__legende" data-role="legende" aria-label="Légende du plan"></ul>
-        </div>
+        {{ plan_scene(titre_graphe[0], sous_plan) }}
         <div class="hp-res-graphe">
             <p class="hp-res-graphe__titre">{{ titre_graphe[1] }}</p><p class="hp-res-graphe__sous">{{ sous_graphe }}</p>
             <svg data-role="graphe" role="img" aria-label="{{ titre_graphe[1] }}"></svg>
@@ -105,6 +91,7 @@
             <p class="hp-res-mobile__meta" id="resMetaMobile"></p>
             <div class="hp-res-mobile__actions d-sm-none">
                 <a class="btn btn-outline-secondary btn-sm" href="{{ url_atelier }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i> Atelier</a>
+                <a class="btn btn-outline-secondary btn-sm" href="/outputs/{{ project_id }}" title="Sorties graphiques du calcul"><i class="fas fa-images" aria-hidden="true"></i> Sorties graphiques</a>
                 <a class="btn btn-primary btn-sm" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
             </div>
         </div>
@@ -148,11 +135,11 @@
                 {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des jonctions'],
                          'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
                          '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
-                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés', 'Nœud à examiner') }}
-                {{ theme('vitesses', 'Vitesses', 'vitesse maximale de chaque conduite', ['Plan des vitesses', 'Répartition des conduites'],
-                         'vitesse maximale, par classe de 0,5 m/s · seuils en pointillés',
-                         '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Max (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col">État</th>',
-                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuil en pointillés', 'Conduite à examiner') }}
+                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés · source : second calcul du .inp, sans scénario', 'Nœud à examiner') }}
+                {{ theme('vitesses', 'Vitesses', 'vitesse de pointe de chaque conduite', ['Plan des vitesses', 'Répartition du linéaire'],
+                         'km, pourcentage et effectif par classe de vitesse de pointe · seuils du projet',
+                         '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Pointe (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col" class="hp-col-num">Longueur (m)</th><th scope="col" class="hp-col-num">Diamètre (mm)</th><th scope="col">Sous autocurage</th><th scope="col">Au-dessus du seuil haut</th><th scope="col">Classe</th>',
+                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés · source : second calcul du .inp, sans scénario', 'Conduite à examiner') }}
                 {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
                          'mètres perdus de la source au nœud, couleur par goulot',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',

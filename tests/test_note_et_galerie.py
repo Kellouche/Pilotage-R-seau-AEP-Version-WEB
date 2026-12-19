@@ -13,6 +13,7 @@ Objet : Phase 6b — note de résultats (/report/<projet>) et galerie des sortie
 import io
 import json
 import os
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -72,6 +73,30 @@ def client(tmp_path, monkeypatch):
         json.dumps({"action": "Purge BD12", "observed_result": "Pression rétablie", "effectiveness": "efficace"}) + "\n",
         encoding="utf-8",
     )
+
+    # Données des cartes interactives : résultats déjà écrits, profils par source, réseau futur.
+    projet = tmp_path / "projects" / "reseau-a"
+    (projet / "data").mkdir(parents=True)
+    (projet / "data" / "reseau-a_future.inp").write_text(
+        "[JUNCTIONS]\n J1 100.0\n J2 95.0\n[RESERVOIRS]\n R1 150.0\n"
+        "[PIPES]\n P1 R1 J1 100 200 0.25 0\n P2 J1 J2 200 150 0.25 0\n"
+        "[COORDINATES]\n R1 100 200\n J1 300 200\n J2 500 200\n",
+        encoding="utf-8",
+    )
+    (projet / "results_core.json").write_text(json.dumps({
+        "project_info": {"name": "Réseau A"},
+        "summary": {"overall_status": "OK"},
+        "simulation": {},
+        "params_used": {"seuil": 25.0, "seuil_max": 60.0, "seuil_vitesse_min": 0.5, "seuil_vitesse_max": 1.5},
+        "desktop_result": {"future_inp": "projects/reseau-a/data/reseau-a_future.inp"},
+        "future_variants": [{"key": "pilotage", "label": "Variante 1", "score": 12.0}],
+    }), encoding="utf-8")
+    (sorties / "courbes" / "pression_vitesse" / "profils_chute_pression_source_wNode_1.csv").write_text(
+        "scenario,source,cible,heure_h,noeud,segment,distance_km,pression_m,chute_pression_m\n"
+        "source_only:wNode_1,wNode_1,BD2206,9.00,wNode_2,wLink_1,0.001,29.977,0.000\n"
+        "source_only:wNode_1,wNode_1,BD2206,9.00,wNode_3,wLink_2,0.004,29.841,0.136\n",
+        encoding="utf-8",
+    )
     with app.test_client() as test_client:
         yield test_client
 
@@ -83,16 +108,27 @@ def _connecter(client, email):
 # ---------- Classement (sans serveur) ----------
 
 def test_titres_themes_et_figures_ecartees():
-    assert decrire("cartes/non_conformites.png")["theme"] == "ou"
+    assert decrire("cartes/non_conformites.png")["theme"] == "pressions"
     source = decrire("cartes/branches_critiques_X_source_wNode_7.png")
     assert source["titre"] == "Chemins critiques" and "wNode_7 seule" in source["sous"]
+    # Les identifiants de source à tiret ne sont plus fondus dans « toutes les sources ensemble ».
+    tiret = decrire("cartes/branches_critiques_ky9_source_R-1.png")
+    assert "source R-1 seule" in tiret["sous"]
+    assert "source R" in decrire("cartes/carte_profils_chute_pression_R-1.png")["sous"]
     assert decrire("courbes/pression_vitesse/profil_pdc_source_wNode_1.png")["theme"] == "chemins"
+    assert decrire("courbes/ligne_piezometrique_chemin_critique.png")["theme"] == "chemins"
     assert decrire("cartes/recommandations.png")["theme"] == "interventions"
     for ecartee in ("equilibre_zones_pression_vitesse", "carte_comparatif_pression_distance_wNode_1",
-                    "pressure_time_series", "velocity_time_series", "scatter_pression_vitesse",
+                    "scatter_pression_vitesse",
                     "croisement_temporel_spatial", "schema_reseau_initial"):
         assert decrire(f"x/{ecartee}.png")["ecartee"] is True
-    assert decrire("x/figure_inconnue.png")["theme"] == "autres"
+    for corrigee in ("pressions_enveloppe", "vitesses_enveloppe", "vitesses_carte_classes"):
+        classe = decrire(f"graphiques_300_dpi/{corrigee}.png")
+        assert classe["ecartee"] is False
+    assert decrire("graphiques_300_dpi/pressions_enveloppe.png")["theme"] == "pressions"
+    assert decrire("graphiques_300_dpi/vitesses_enveloppe.png")["theme"] == "vitesses"
+    assert decrire("graphiques_300_dpi/vitesses_carte_classes.png")["theme"] == "vitesses"
+    assert decrire("x/figure_inconnue.png")["theme"] == "annexes"
 
 
 def test_doublons_et_calcul_anterieur():
@@ -108,8 +144,8 @@ def test_doublons_et_calcul_anterieur():
     assert resultat["doublons"] == [{"chemin": "cartes/branches_critiques_P_ensemble.png", "identique_a": "cartes/branches_critiques_P.png"}]
     assert [e["chemin"] for e in resultat["ecartees"]] == ["courbes/scatter_pression_vitesse.png"]
     ancienne = next(f for f in resultat["figures"] if f["chemin"] == "courbes/ancienne.png")
-    assert ancienne["theme"] == "anterieures" and "calcul du" in ancienne["sous"]
-    assert [t["cle"] for t in resultat["themes"]] == ["ou", "chemins", "anterieures"]
+    assert ancienne["theme"] == "annexes" and "calcul du" in ancienne["sous"]
+    assert [t["cle"] for t in resultat["themes"]] == ["pressions", "chemins", "annexes"]
 
 
 def test_vignette_webp_et_chemins_surs():
@@ -134,7 +170,7 @@ def test_route_des_figures_pour_le_proprietaire(client):
     assert donnees["doublons"][0]["identique_a"] == "cartes/branches_critiques_reseau-a.png"
     assert donnees["ecartees"][0]["chemin"].endswith("equilibre_zones_pression_vitesse.png")
     ancienne = next(f for f in donnees["figures"] if f["chemin"].endswith("top_noeuds_critiques.png"))
-    assert ancienne["theme"] == "anterieures"
+    assert ancienne["theme"] == "annexes"
     assert donnees["documents"][0]["chemin"] == "rapports/chemins_critiques_analyse.txt"
     assert donnees["figures"][0]["dimensions"] == [900, 600]
     assert donnees["figures"][0]["vignette"] == "/galerie/reseau-a/vignette/cartes/non_conformites.png"
@@ -172,3 +208,42 @@ def test_page_de_la_galerie(client):
     for repere in ('id="galerie"', 'id="galVis"', 'id="galVisStyle"', "js/hp-galerie.js", "css/hp/galerie.css",
                    "/download_maps/reseau-a", "/download_curves/reseau-a"):
         assert repere in page
+
+
+def test_route_des_plans_pour_le_proprietaire(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    reponse = client.get("/galerie/reseau-a/plans")
+    assert reponse.status_code == 200
+    donnees = reponse.get_json()
+    assert donnees["seuils"] == {
+        "pression_min": 25.0, "pression_max": 60.0, "vitesse_min": 0.5, "vitesse_max": 1.5,
+    }
+    assert len(donnees["profils_chute_pression"]) == 1
+    profil = donnees["profils_chute_pression"][0]
+    assert profil["source"] == "wNode_1" and profil["cible"] == "BD2206"
+    assert len(profil["points"]) == 2 and profil["points"][1]["pression_m"] == 29.841
+    futur = donnees["reseau_futur"]
+    assert futur["nodes"] and futur["variante"]["key"] == "pilotage"
+
+
+def test_plans_d_une_autre_organisation_404_discret(client):
+    _connecter(client, "ingenieur.b@regie-eaux.test")
+    assert client.get("/galerie/reseau-a/plans").status_code == 404
+
+
+def test_plans_projet_inconnu_404(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    assert client.get("/galerie/projet-inconnu/plans").status_code == 404
+
+
+def test_plans_chemin_futur_hors_projet_refuse(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    Path("../hors-projet.inp").write_text("[JUNCTIONS]\n J1 100.0\n", encoding="utf-8")
+    resultats = Path("projects/reseau-a/results_core.json")
+    donnees = json.loads(resultats.read_text(encoding="utf-8"))
+    donnees["desktop_result"]["future_inp"] = "../hors-projet.inp"
+    resultats.write_text(json.dumps(donnees), encoding="utf-8")
+
+    reponse = client.get("/galerie/reseau-a/plans")
+    assert reponse.status_code == 200
+    assert reponse.get_json()["reseau_futur"] is None

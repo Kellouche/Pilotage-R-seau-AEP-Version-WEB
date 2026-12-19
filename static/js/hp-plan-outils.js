@@ -30,6 +30,24 @@
     }
     function decimales(pas) { return pas >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(pas))); }
 
+    /* Règle d'unité : rapport médian longueur de conduite / distance sur le plan ≈ 1 → « m ».
+       Même règle que core.plot_layout.unite_plan. coordonnees = { id: {x, y} },
+       liens = [{ id, from, to }], segments = [{ pipe_id, length_m }]. */
+    function unite(coordonnees, liens, segments) {
+        var co = coordonnees || {}, parId = {};
+        (liens || []).forEach(function (l) { parId[String(l.id)] = l; });
+        var rapports = [];
+        (segments || []).forEach(function (sg) {
+            var l = parId[String(sg.pipe_id)], a = l && co[l.from], b = l && co[l.to];
+            var dist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+            var longueur = Number(sg.length_m);
+            if (dist > 0 && longueur > 0) { rapports.push(longueur / dist); }
+        });
+        rapports.sort(function (a, b) { return a - b; });
+        var med = rapports.length ? rapports[Math.floor(rapports.length / 2)] : NaN;
+        return med > 0.9 && med < 1.1 ? 'm' : '';
+    }
+
     /* Repère : plan (unités du viewBox) ↔ coordonnées du modèle. brut = { minX, maxX, minY, maxY }
        des coordonnées du .inp ; sans elles, le plan est gradué dans ses propres unités. */
     function repere(svg, brut, unite) {
@@ -69,12 +87,22 @@
             if (!ppu) { return; }
             var parPixel = 1 / ppu, police = 10.5 * parPixel;
             var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
+            // Vue étroite : écarter les graduations pour que les libellés ne se chevauchent pas (borné).
+            for (var essai = 0; essai < 12 && pas / rep.k * ppu < 90; essai++) { pas = pasRond(pas * 3); dec = decimales(pas); }
             var x0 = vue[0], y0 = vue[1], x1 = vue[0] + vue[2], y1 = vue[1] + vue[3];
             var depart = Math.ceil(rep.x(x0) / pas) * pas;
             for (var vx = depart; (vx - rep.x(0)) / rep.k <= x1; vx += pas) {
                 var u = (vx - rep.x(0)) / rep.k;
                 el('line', { x1: u, x2: u, y1: y0, y2: y1, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
-                el('text', { x: u + 3 * parPixel, y: y1 - 4 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vx, dec);
+                // Libellé du bord droit ancré à la fin pour ne jamais déborder du plan.
+                var auBord = u > x1 - 45 * parPixel;
+                el('text', {
+                    x: auBord ? u - 3 * parPixel : u + 3 * parPixel,
+                    y: y1 - 4 * parPixel,
+                    'font-size': police,
+                    'text-anchor': auBord ? 'end' : 'start',
+                    fill: c.texte
+                }, grille).textContent = fr(vx, dec);
             }
             var hautModele = rep.y(y0), basModele = rep.y(y1);
             for (var vy = Math.ceil(basModele / pas) * pas; vy <= hautModele; vy += pas) {
@@ -95,6 +123,13 @@
             svg.querySelectorAll('line[data-id], circle').forEach(function (e) {
                 if (e.tagName === 'line') { e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 2) / f; }
                 else { e.style.r = (parseFloat(e.getAttribute('r')) || 3) / f; e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 1) / f; }
+            });
+            // Étiquettes des terminaux : au moins 11 px à l'écran, quel que soit le zoom.
+            var ppu = pixelsParUnite();
+            if (!ppu) { return; }
+            svg.querySelectorAll('text[data-etiquette]').forEach(function (e) {
+                e.setAttribute('font-size', 11 / ppu);
+                e.setAttribute('stroke-width', 3 / ppu);
             });
         }
         function appliquer() {
@@ -162,5 +197,36 @@
         return { rafraichir: function () { symboles(base[2] / vue[2]); } };
     }
 
-    window.HPPlanOutils = { equiper: equiper };
+    /* Échelle graphique et flèche du nord sur un plan exporté (version papier de la note).
+       Dessinées seulement si l'unité est métrique ; sinon une note de pied le dit. */
+    function orner(svg, unite) {
+        var R = svg.hpRepere, C = svg.hpCadre;
+        if (!R || !C) { return false; }
+        var base = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+        var x0 = base[0], y0 = base[1], w = base[2], h = base[3];
+        var trait = '#1f2937', fond = '#ffffff';
+        if (unite !== 'm') {
+            el('text', { x: x0 + w / 2, y: y0 + h - 6, 'text-anchor': 'middle', 'font-size': 11, fill: trait }, svg)
+                .textContent = 'Coordonnées sans unité vérifiée : échelle et orientation non garanties';
+            return false;
+        }
+        var parPlan = C.etendueX / C.L;
+        var pas = pasRond(parPlan * 160);
+        var longueur = pas / parPlan;
+        var x = x0 + w * 0.06, y = y0 + h * 0.93;
+        el('rect', { x: x - 6, y: y - 18, width: longueur + 12, height: 28, fill: fond, 'fill-opacity': 0.85 }, svg);
+        el('line', { x1: x, x2: x + longueur, y1: y, y2: y, stroke: trait, 'stroke-width': 2.5 }, svg);
+        [x, x + longueur].forEach(function (t) {
+            el('line', { x1: t, x2: t, y1: y - 5, y2: y + 5, stroke: trait, 'stroke-width': 2 }, svg);
+        });
+        el('text', { x: x + longueur / 2, y: y - 6, 'text-anchor': 'middle', 'font-size': 12, fill: trait }, svg)
+            .textContent = fr(pas, decimales(pas)) + ' m';
+        var nx = x0 + w * 0.95, ny = y0 + h * 0.08;
+        el('line', { x1: nx, x2: nx, y1: ny + 42, y2: ny + 6, stroke: trait, 'stroke-width': 2.5 }, svg);
+        el('polygon', { points: (nx - 6) + ',' + (ny + 14) + ' ' + nx + ',' + ny + ' ' + (nx + 6) + ',' + (ny + 14), fill: trait }, svg);
+        el('text', { x: nx, y: ny - 2, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 'bold', fill: trait }, svg).textContent = 'N';
+        return true;
+    }
+
+    window.HPPlanOutils = { equiper: equiper, unite: unite, pasRond: pasRond, orner: orner };
 }());

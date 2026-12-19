@@ -1,6 +1,10 @@
 """
-Gestion centralisée des graphiques haute résolution pour publications scientifiques.
-Matrice de suivi + Excel + Export 300 DPI automatisé.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-18
+Objet : Graphiques haute résolution (matrice de suivi, classeur Excel, export 300 DPI).
+        L'habillage et la signature en pied passent par core.plot_layout.habiller_figure.
 """
 
 import os
@@ -20,6 +24,12 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator
+
+from core.plot_layout import habiller_figure, sauvegarder_figure
+from core.series_horaires import (
+    seuils_projet,
+    style_serie,
+)
 
 def set_default_dpi():
     """Set the default DPI for matplotlib figures."""
@@ -154,16 +164,7 @@ def _sorted_unique_xy(x, y):
     order = np.argsort(x_arr)
     return x_arr[order], y_arr[order]
 
-def _smooth_spline_xy(x, y, smoothing=1.0):
-    try:
-        from scipy.interpolate import UnivariateSpline
-        xs, ys = _sorted_unique_xy(x, y)
-        if len(xs) < 4: return xs, ys
-        spline = UnivariateSpline(xs, ys, s=smoothing * len(xs))
-        return xs, np.clip(spline(xs), np.min(ys)*0.9, np.max(ys)*1.1)
-    except: return _sorted_unique_xy(x, y)
-
-def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels, x_label="X", y_label="Y", horizontal_lines=None, smooth=True):
+def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels, x_label="X", y_label="Y", horizontal_lines=None, style=None):
     effective_dpi = _get_effective_dpi()
     fig, ax = plt.subplots(figsize=(8, 6), dpi=effective_dpi)
     
@@ -171,21 +172,26 @@ def _generate_high_res_curve(output_dir, filename, title, x_data, y_data, labels
     y_list = y_data if isinstance(y_data[0], list) else [y_data]
     
     for i, (series, label) in enumerate(zip(y_list, labels)):
-        xs, ys = _smooth_spline_xy(x_arr, series) if smooth else _sorted_unique_xy(x_arr, series)
-        ax.plot(xs, ys, label=label, color=PROFESSIONAL_COLORS[i % len(PROFESSIONAL_COLORS)], lw=2)
+        xs, ys = _sorted_unique_xy(x_arr, series)
+        couleur, style_trait = style_serie(i)
+        ax.plot(xs, ys, label=label, color=couleur, ls=style_trait, lw=2,
+                marker='o' if len(xs) <= 48 else None, ms=3)
     
     if horizontal_lines:
         for line in horizontal_lines:
             ax.axhline(y=line['value'], color=line.get('color', 'red'), ls=line.get('style', '--'), label=line.get('label'))
             
-    ax.set_title(title, fontweight='bold')
     ax.set_xlabel(x_label)
     ax.set_ylabel(y_label)
     ax.legend(fontsize=8, loc='best')
     ax.grid(True, alpha=0.3)
-    
+    habiller_figure(fig, title)
+    if style:
+        from core.export_apply import apply_style
+        apply_style(fig, ax, style=style)
+
     out_path = output_dir / f"{filename}.png"
-    fig.savefig(out_path, bbox_inches='tight')
+    sauvegarder_figure(fig, out_path, dpi=effective_dpi)
     plt.close(fig)
     _cleanup_memory()
     return str(out_path)
@@ -197,6 +203,13 @@ def _regenerate_maps_from_sources(project_id, base_output_dir, output_dir, confi
 def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_dir: str, config_overrides: dict = None) -> Dict[str, Any]:
     logger = mpl.logging.getLogger(__name__)
     config = config_overrides or {}
+    inp_path = config.get("inp_path")
+    note_unites = ""
+    if inp_path and Path(inp_path).exists():
+        from core.inp_parser import unites_modele
+        _, unites_us = unites_modele(inp_path)
+        if unites_us:
+            note_unites = "Unités du modèle : US (pieds, psi) — valeurs non converties"
     output_dir = Path(base_output_dir) / "graphiques_300_dpi"
     _clean_directory(output_dir)
     
@@ -209,28 +222,67 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     ts_p = sim_snapshot.get("node_pressure_ts", {})
     ts_v = sim_snapshot.get("link_velocity_ts", {})
     time_hours = sim_snapshot.get("time_hours", [])
-    
+
+    seuils = seuils_projet(config.get("params_used") or config)
+    sources = list(sim_snapshot.get("source_node_ids", []) or [])
+    sim = {"time_hours": time_hours, "node_pressure_ts": ts_p, "link_velocity_ts": ts_v,
+           "source_node_ids": sources}
+
+    geometrie = None
+    if inp_path and Path(inp_path).exists():
+        from core.figures_horaires import geometrie_reseau
+        geometrie = geometrie_reseau(inp_path)
+
+    # 1. Figures horaires de pression : enveloppe, nœud le plus défavorable, carte des durées.
     if ts_p:
-        nodes = sorted(ts_p.keys())[:12]
-        y_data = [ts_p[n] for n in nodes]
-        registry.register_graphic("pressure_time_series", "courbe", True, time_hours, y_data, nodes, source_ids=nodes, source_type="node_pressure_ts")
-        generated_files.append(_generate_high_res_curve(output_dir, "pressure_time_series", "Pressure vs Time", time_hours, y_data, nodes, "Time (h)", "Pressure (m)"))
+        from core.figures_horaires import (
+            durees_hors_plage,
+            figure_carte_durees,
+            figure_enveloppe,
+            figure_noeud_defavorable,
+        )
+        generated_files.append(figure_enveloppe(sim, seuils, output_dir / "pressions_enveloppe.png", exclure=sources))
+        generated_files.append(figure_noeud_defavorable(sim, seuils, output_dir / "pression_noeud_defavorable.png", exclure=sources))
+        if geometrie:
+            series = {k: v for k, v in ts_p.items() if k not in sources}
+            durees = durees_hors_plage(series, time_hours, seuils.get("pression_min"), seuils.get("pression_max"))
+            total = (max(time_hours) - min(time_hours)) if time_hours else None
+            generated_files.append(figure_carte_durees(durees, geometrie, seuils,
+                                                       output_dir / "carte_heures_sous_seuil.png", total=total))
 
+    # 2. Figures horaires de vitesse : enveloppe, carte des classes, répartition du linéaire.
     if ts_v:
-        links = sorted(ts_v.keys())[:12]
-        y_data = [[abs(v) for v in ts_v[l]] for l in links]
-        registry.register_graphic("velocity_time_series", "courbe", True, time_hours, y_data, links, source_ids=links, source_type="link_velocity_ts")
-        generated_files.append(_generate_high_res_curve(output_dir, "velocity_time_series", "Velocity vs Time", time_hours, y_data, links, "Time (h)", "Velocity (m/s)"))
+        from core.figures_vitesses import (
+            bilan_vitesses,
+            figure_carte_vitesses,
+            figure_enveloppe_vitesses,
+            figure_lineaire_vitesses,
+            pointe_demande,
+        )
+        bilan = bilan_vitesses(sim, seuils, geometrie)
+        pointe = pointe_demande(inp_path) if (inp_path and Path(inp_path).exists()) else None
+        generated_files.append(figure_enveloppe_vitesses(bilan, seuils, output_dir / "vitesses_enveloppe.png", pointe=pointe))
+        if geometrie:
+            generated_files.append(figure_carte_vitesses(bilan, geometrie, seuils, output_dir / "vitesses_carte_classes.png"))
+        generated_files.append(figure_lineaire_vitesses(bilan, output_dir / "vitesses_lineaire_classes.png"))
 
-    # 2. Statistiques
-    p_stats = sim_snapshot.get("node_pressure_stats", {})
-    if p_stats:
-        nodes = sorted(p_stats.keys())[:15]
-        s_avg = [p_stats[n]['avg'] for n in nodes]
-        registry.register_graphic("statistiques_pression", "courbe", True, list(range(len(nodes))), [s_avg], ["Avg"], source_ids=nodes, source_type="node_pressure_stats")
-        generated_files.append(_generate_high_res_curve(output_dir, "statistiques_pression", "Pressure Statistics", list(range(len(nodes))), [s_avg], ["Avg"], "Node", "Pressure (m)"))
+    # 3. Ligne piézométrique du chemin critique (publication)
+    try:
+        from core.figures_piezometrie import cotes_et_sources, choisir_chemin, figure_piezometrie
+        chemins = sim_snapshot.get("critical_paths_analysis") or {}
+        if chemins and inp_path and Path(inp_path).exists():
+            cotes, reservoirs, baches = cotes_et_sources(inp_path)
+            chemin = choisir_chemin(chemins, cotes, seuils.get("pression_min") or 0.0)
+            if chemin:
+                generated_files.append(figure_piezometrie(
+                    chemin, cotes, reservoirs, baches, seuils,
+                    output_dir / "ligne_piezometrique_chemin_critique.png",
+                    note_unites=note_unites,
+                ))
+    except Exception:
+        pass
 
-    # 3. Excel & Trace
+    # 4. Excel et trace
     if registry.get_workbook():
         excel_path = output_dir / "Courbes.xlsx"
         registry.get_workbook().save(excel_path)
