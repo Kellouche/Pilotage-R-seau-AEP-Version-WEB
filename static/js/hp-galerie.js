@@ -8,6 +8,7 @@
  *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
  *         à droite (chiffres clés mesurés, légende, navigation, exports). Cartes : js/hp-galerie-plans.js ;
  *         courbes interactives redessinées à partir des résultats (HPResultatsDonnees.deriver) ;
+ *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
  *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
@@ -31,6 +32,7 @@
         }
         return derivees;
     }
+    var Profil = window.HPGalerieProfil;
     var Plans = window.HPGaleriePlans.creer({ plans: function () { return plansDonnees; }, donnees: donnees });
 
     var lire = function (url) {
@@ -151,7 +153,8 @@
         $('galAide').hidden = true;
         $('galLegende').innerHTML = '';
         $('galScenario').hidden = true;
-        var cles = [];
+        $('galLecture').hidden = true;
+        var cles = [], profils = ((plansDonnees || {}).plans || {}).profils_chute_pression;
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
             scene.classList.add('gal-scene--carte');
             cles = Plans.chiffres(f);
@@ -159,6 +162,27 @@
             $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
             if (legende && legende.children.length) { $('galLegende').appendChild(legende); }
+        } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils).length) {
+            scene.classList.add('gal-scene--courbe');
+            var svgP = document.createElementNS(NS, 'svg');
+            svgP.setAttribute('class', 'gal-courbe');
+            svgP.setAttribute('role', 'img');
+            scene.appendChild(svgP);
+            var p = (donnees() || {}).p || {};
+            $('galScenario').textContent = Profil.scenario(f);
+            $('galScenario').hidden = false;
+            Profil.afficher(f, {
+                svg: svgP, profils: profils, legende: $('galLegende'),
+                lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: hauteurCourbe(720),
+                ajuster: function (fn) { ajuster(svgP, fn); },
+                surChemin: function (lesCles, phrase) {
+                    afficherChiffres(lesCles);
+                    $('galLecture').textContent = phrase;
+                    $('galLecture').hidden = !phrase;
+                    $('galLegendeBloc').hidden = false;
+                }
+            });
+            return;
         } else if (plansDonnees.resultats && courbeConnue(f)) {
             scene.classList.add('gal-scene--courbe');
             var svg = document.createElementNS(NS, 'svg');
@@ -175,12 +199,23 @@
             $('galAide').hidden = false;
             $('galAide').textContent = 'Cliquer pour lire à pleine résolution';
         }
+        afficherChiffres(cles);
+        $('galLegendeBloc').hidden = !$('galLegende').children.length;
+    }
+
+    function afficherChiffres(cles) {
         $('galChiffres').innerHTML = cles.slice(0, 4).map(function (c) {
             return '<li class="gal-cle"><span class="gal-cle__valeur">' + esc(c.valeur) + (c.unite ? '<span class="gal-cle__unite">' + esc(c.unite) + '</span>' : '')
                 + '</span><span class="gal-cle__libelle">' + esc(c.libelle) + '</span></li>';
         }).join('');
         $('galChiffresBloc').hidden = !cles.length;
-        $('galLegendeBloc').hidden = !$('galLegende').children.length;
+    }
+
+    /* Hauteur du repère au rapport de la zone (0,7 au plus) pour une largeur de repère donnée. */
+    function hauteurCourbe(largeur) {
+        var cadre = scene.getBoundingClientRect(), etroit = window.innerWidth < 1200;
+        var rapport = cadre.width > 0 && cadre.height > 0 ? Math.min(0.7, (cadre.height - 8) / Math.max(cadre.width, etroit ? 720 : 0)) : 0;
+        return Math.round(largeur * rapport);
     }
 
     scene.addEventListener('click', function () {
@@ -230,9 +265,7 @@
             min: A.nombre(d.p.seuil, NaN), max: A.nombre(d.p.seuil_max, NaN),
             vmin: A.nombre(d.p.seuil_vitesse_min, NaN), vmax: A.nombre(d.p.seuil_vitesse_max, NaN)
         };
-        var cadre = scene.getBoundingClientRect(), etroit = window.innerWidth < 1200;
-        var rapport = cadre.width > 0 && cadre.height > 0 ? Math.min(0.7, (cadre.height - 8) / Math.max(cadre.width, etroit ? 720 : 0)) : 0;
-        var haut = function (largeur) { return Math.round(largeur * rapport); };
+        var haut = hauteurCourbe;
         if (/^pressions_enveloppe/.test(nom)) {
             var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
             ajuster(svg, function () { A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm', { hauteur: haut(720) }); });

@@ -207,7 +207,8 @@ def test_page_de_la_galerie(client):
     page = client.get("/outputs/reseau-a").get_data(as_text=True)
     assert "<style" not in page
     for repere in ('id="galerie"', 'id="galThemes"', 'id="galScene"', 'id="galPanneau"', 'id="galStyle"',
-                   "js/hp-galerie.js", "js/hp-galerie-plans.js", "css/hp/galerie.css",
+                   "js/hp-galerie.js", "js/hp-galerie-plans.js", "js/hp-galerie-profil.js", "css/hp/galerie.css",
+                   'id="galLecture"',
                    "/download_maps/reseau-a", "/download_curves/reseau-a"):
         assert repere in page
 

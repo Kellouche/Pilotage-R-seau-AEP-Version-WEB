@@ -69,10 +69,17 @@
 .gal-panneau__titre { margin: 0; font-size: var(--hp-fs-xl); font-weight: var(--hp-fw-semibold); line-height: var(--hp-lh-tight); letter-spacing: var(--hp-tracking-tight); color: var(--hp-text); }
 .gal-panneau__sous { margin: calc(var(--hp-space-2) * -1) 0 0; font-size: var(--hp-fs-base); color: var(--hp-text-tertiary); }
 .gal-panneau__scenario { margin: 0; padding: var(--hp-space-2) var(--hp-space-3); border-left: 3px solid var(--hp-accent); border-radius: 0 var(--hp-radius-sm) var(--hp-radius-sm) 0; background: var(--hp-bg-subtle); font-size: var(--hp-fs-sm); line-height: 1.4; color: var(--hp-text-secondary); }
+.gal-panneau__lecture { margin: 0; font-size: var(--hp-fs-base); line-height: 1.5; color: var(--hp-text); }
+.gal-chemins { display: flex; flex-direction: column; gap: var(--hp-space-1); margin: 0 0 var(--hp-space-3); padding: 0; list-style: none; }
+.gal-chemin { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: var(--hp-space-2) var(--hp-space-3); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-sm); background: var(--hp-bg-surface); color: var(--hp-text); text-align: left; cursor: pointer; }
+.gal-chemin:hover { border-color: var(--hp-accent); }
+.gal-chemin[aria-pressed="true"] { border-color: var(--hp-accent); background: var(--hp-bg-subtle); box-shadow: inset 3px 0 0 var(--hp-accent); }
+.gal-chemin__cible { font-size: var(--hp-fs-base); font-weight: 600; }
+.gal-chemin__detail { font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
 .gal-panneau__bloc { display: flex; flex-direction: column; gap: var(--hp-space-2); }
 .gal-cles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-3) var(--hp-space-4); margin: 0; padding: 0; list-style: none; }
 .gal-cle__valeur { display: block; font-size: var(--hp-fs-2xl); font-weight: var(--hp-fw-semibold); line-height: 1.1; letter-spacing: var(--hp-tracking-tight); color: var(--hp-text); overflow-wrap: anywhere; }
-.gal-cle__unite { margin-left: 3px; font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-medium); color: var(--hp-text-secondary); }
+.gal-cle__unite { margin-left: 3px; white-space: nowrap; font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-medium); color: var(--hp-text-secondary); }
 .gal-cle__libelle { display: block; margin-top: 2px; font-size: var(--hp-fs-sm); line-height: 1.35; color: var(--hp-text-tertiary); }
 .gal-legende .hp-res-scene__legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-2) var(--hp-space-3); margin: 0; padding: 0; background: transparent; font-size: var(--hp-fs-base); line-height: 1.4; color: var(--hp-text); }
 .gal-legende .hp-res-scene__legende li { gap: var(--hp-space-2); }

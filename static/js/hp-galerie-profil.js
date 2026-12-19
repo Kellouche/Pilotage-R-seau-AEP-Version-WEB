@@ -1,0 +1,211 @@
+/**
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-19
+ * Date de modification : 2026-12-19
+ * Objet : Galerie des sorties — profil de perte de charge interactif, à la place des images
+ *         profil_pdc_*. Un seul chemin à la fois (choisi dans le panneau de lecture), un seul axe :
+ *         pression au nœud selon la distance depuis la source, seuils du projet, tronçon qui perd
+ *         le plus de charge mis en évidence. Données : profils de chute de pression du calcul
+ *         (/galerie/<projet>/plans), même scénario que l'image ; aucune valeur ni seuil par défaut.
+ */
+(function () {
+    'use strict';
+
+    var A = window.HPAnalyse, O = A && A._outils;
+    var fr = A.fr, el = O.el, bulle = O.bulle, etiquette = O.etiquette, vc = O.valeurCourte;
+
+    /* Une décimale, aucune au-delà de 100 (les grands écarts du scénario source seule). */
+    function m(v) { return fr(v, Math.abs(v) >= 100 ? 0 : 1); }
+    function nomFichier(f) { return String(f.chemin || '').split('/').pop().replace(/\.[^.]+$/, ''); }
+    function estProfil(f) { return /^profil_pdc_/.test(nomFichier(f)); }
+    function seule(f) { return /(^|_)source_/.test(nomFichier(f).replace(/^profil_pdc_(profils_chute_pression_)?/, '')); }
+    function sourceDe(f) {
+        var t = String(f.sous || '').match(/^source (.+?)(?: seule|, sources ensemble)$/);
+        return t ? t[1] : '';
+    }
+    function scenario(f) {
+        var src = sourceDe(f);
+        return seule(f)
+            ? 'Scénario : ' + src + ' seule en service, les autres sources fermées (EPANET relancé).'
+            : 'Scénario : fonctionnement normal, toutes les sources ouvertes ; chemins alimentés par ' + src + '.';
+    }
+
+    /* Chemins du scénario de l'image, avec leurs grandeurs mesurées, du plus bas à l'arrivée au plus haut. */
+    function chemins(f, profils) {
+        var src = sourceDe(f), estSeule = seule(f);
+        return (profils || []).filter(function (pr) {
+            var scen = String(pr.scenario || '');
+            return pr.source === src && (estSeule ? scen === 'source_only:' + src : scen === 'ensemble');
+        }).map(function (pr) {
+            var pts = (pr.points || []).filter(function (p) { return isFinite(p.distance_km) && isFinite(p.pression_m) && isFinite(p.chute_m); });
+            var pire = null;
+            for (var i = 1; i < pts.length; i++) {
+                var perte = pts[i].chute_m - pts[i - 1].chute_m;
+                if (!pire || perte > pire.perte) { pire = { i: i, perte: perte, segment: pts[i].segment, longueur: pts[i].distance_km - pts[i - 1].distance_km }; }
+            }
+            var dernier = pts[pts.length - 1] || {};
+            return {
+                cible: pr.cible, source: pr.source, points: pts, pire: pire,
+                arrivee: dernier.pression_m, perte: dernier.chute_m, longueur: dernier.distance_km,
+                pente: dernier.distance_km > 0 ? dernier.chute_m / dernier.distance_km : NaN
+            };
+        }).filter(function (c) { return c.points.length >= 2; })
+            .sort(function (a, b) { return a.arrivee - b.arrivee; });
+    }
+
+    function pas(etendue) {
+        var brut = etendue / 5, p = Math.pow(10, Math.floor(Math.log10(brut || 1))), r = brut / p;
+        return (r <= 1 ? 1 : (r <= 2 ? 2 : (r <= 5 ? 5 : 10))) * p;
+    }
+
+    /* Tracé SVG d'un chemin ; lo, hi : seuils du projet (NaN si non définis). */
+    function tracer(svg, ch, lo, hi, hauteur) {
+        svg.textContent = '';
+        var c = O.couleurs(), W = 720, H = Math.max(300, hauteur || 0), g = 56, d = 24, t = 34, b = 46;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var pts = ch.points, vals = pts.map(function (p) { return p.pression_m; });
+        var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals), bornes = vals.slice();
+        if (isFinite(lo)) { bornes.push(lo); }
+        if (isFinite(hi) && vmax > hi) { bornes.push(hi); }
+        var bas = Math.min.apply(null, bornes), haut = Math.max.apply(null, bornes);
+        var marge = (haut - bas) * 0.08 || 1; bas -= marge; haut += marge;
+        var L = ch.longueur || 1;
+        var X = function (km) { return g + km / L * (W - g - d); };
+        var Y = function (v) { return t + (1 - (v - bas) / (haut - bas)) * (H - t - b); };
+        // Plage conforme entre les deux seuils, si les deux sont définis.
+        if (isFinite(lo) && isFinite(hi)) {
+            var y1 = Math.max(t, Y(hi)), y2 = Math.min(H - b, Y(lo));
+            if (y2 > y1) { el('rect', { x: g, y: y1, width: W - g - d, height: y2 - y1, fill: c.plage }, svg); }
+        }
+        var py = pas(haut - bas), dec = py >= 1 ? 0 : 1;
+        for (var v = Math.ceil(bas / py) * py; v <= haut; v += py) {
+            el('line', { x1: g, x2: W - d, y1: Y(v), y2: Y(v), stroke: c.grille }, svg);
+            etiquette(svg, g - 8, Y(v) + 4, fr(Math.abs(v) < py / 1e6 ? 0 : v, dec), 'end');
+        }
+        var px = pas(L), decx = px >= 1 ? 0 : (px >= 0.1 ? 1 : 2);
+        for (var k = 0; k <= L + 1e-9; k += px) {
+            el('line', { x1: X(k), x2: X(k), y1: H - b, y2: H - b + 5, stroke: c.encre }, svg);
+            etiquette(svg, X(k), H - b + 19, fr(k, decx), 'middle');
+        }
+        etiquette(svg, g, t - 14, 'Pression au nœud (m)', 'start', c.encre);
+        etiquette(svg, W - d, H - 6, 'Distance depuis la source (km)', 'end', c.encre);
+        el('line', { x1: g, x2: W - d, y1: H - b, y2: H - b, stroke: c.encre }, svg);
+        if (bas < 0 && haut > 0) { el('line', { x1: g, x2: W - d, y1: Y(0), y2: Y(0), stroke: c.encre, 'stroke-width': 1.2 }, svg); }
+        if (isFinite(hi) && vmax <= hi) { etiquette(svg, W - d, t - 14, 'seuil maximal ' + vc(hi) + ' m, hors cadre', 'end', c.encre); }
+        [[lo, 'seuil minimal'], [hi, 'seuil maximal']].forEach(function (s) {
+            if (!isFinite(s[0]) || s[0] < bas || s[0] > haut || (s[0] === hi && vmax <= hi)) { return; }
+            el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '6 4' }, svg);
+            fond(svg, etiquette(svg, W - d - 4, Y(s[0]) - 6, s[1] + ' ' + vc(s[0]) + ' m', 'end', c.encre), c);
+        });
+        // Ligne de pression, puis le tronçon qui perd le plus de charge, plus épais.
+        var trace = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.distance_km).toFixed(1) + ' ' + Y(p.pression_m).toFixed(1); }).join('');
+        el('path', { d: trace, fill: 'none', stroke: c.trait, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+        if (ch.pire && ch.pire.perte > 0) {
+            var a = pts[ch.pire.i - 1], z = pts[ch.pire.i];
+            var seg = el('line', { x1: X(a.distance_km), y1: Y(a.pression_m), x2: X(z.distance_km), y2: Y(z.pression_m), stroke: O.jeton('--hp-series-2'), 'stroke-width': 7, 'stroke-linecap': 'round', opacity: 0.85 }, svg);
+            bulle(seg, troncon(z).replace(/^l/, 'L') + ' : perte de charge ' + fr(ch.pire.perte, 1) + ' m sur ' + fr(ch.pire.longueur * 1000, 0) + ' m');
+        }
+        pts.forEach(function (p, i) {
+            var hors = (isFinite(lo) && p.pression_m < lo) || (isFinite(hi) && p.pression_m > hi);
+            var sous = isFinite(lo) && p.pression_m < lo;
+            var pt = el('circle', { cx: X(p.distance_km), cy: Y(p.pression_m), r: i === pts.length - 1 ? 7 : 4.5,
+                fill: hors ? (sous ? c.sous : c.sur) : c.ok, stroke: c.fond, 'stroke-width': 1.5 }, svg);
+            var perte = i ? p.chute_m - pts[i - 1].chute_m : 0;
+            bulle(pt, p.noeud + ' · ' + fr(p.distance_km, 2) + ' km · pression ' + fr(p.pression_m, 1) + ' m · perte de charge cumulée '
+                + fr(p.chute_m, 1) + ' m' + (i ? ' · ' + troncon(p) + ' : ' + fr(perte, 1) + ' m' : ''));
+        });
+        var arr = pts[pts.length - 1];
+        var yArr = Y(arr.pression_m);
+        etiquette(svg, g, H - 6, 'Départ : ' + ch.source, 'start', c.encre);
+        fond(svg, etiquette(svg, X(arr.distance_km), yArr < t + 40 ? yArr + 32 : yArr - 22, 'Arrivée ' + ch.cible + ' · ' + fr(arr.pression_m, 1) + ' m', 'end', c.encre), c);
+    }
+
+    /* Fond opaque sous une étiquette, pour qu'elle reste lisible sur les courbes. */
+    function fond(svg, lib, c) {
+        var bo = lib.getBBox();
+        svg.insertBefore(el('rect', { x: bo.x - 4, y: bo.y - 2, width: bo.width + 8, height: bo.height + 4, rx: 3, fill: c.fond, opacity: 0.92 }), lib);
+        return lib;
+    }
+
+    /* Désignation du tronçon : identifiant de conduite, sinon le nœud où il arrive (scénario source seule). */
+    function troncon(p) {
+        return p.segment && p.segment !== p.noeud ? 'le tronçon ' + p.segment : 'le tronçon qui arrive au nœud ' + p.noeud;
+    }
+
+    /* Liste des chemins (boutons) et légende, dans le bloc légende du panneau. */
+    function liste(conteneur, tous, actif, choisir) {
+        conteneur.innerHTML = '';
+        var ul = document.createElement('ul');
+        ul.className = 'gal-chemins';
+        tous.forEach(function (ch, i) {
+            var li = document.createElement('li'), bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'gal-chemin';
+            bouton.setAttribute('aria-pressed', String(i === actif));
+            bouton.innerHTML = '<span class="gal-chemin__cible"></span><span class="gal-chemin__detail"></span>';
+            bouton.firstChild.textContent = 'Vers ' + ch.cible + ' · ' + fr(ch.arrivee, 1) + ' m';
+            bouton.lastChild.textContent = 'perte ' + fr(ch.perte, 1) + ' m · ' + fr(ch.pente, 1) + ' m/km · ' + fr(ch.longueur, 2) + ' km';
+            bouton.addEventListener('click', function () { choisir(i); });
+            li.appendChild(bouton);
+            ul.appendChild(li);
+        });
+        conteneur.appendChild(ul);
+        var c = O.couleurs(), leg = document.createElement('ul'), ch = tous[actif];
+        var lo = conteneur.dataset.lo === '' ? NaN : Number(conteneur.dataset.lo), hi = conteneur.dataset.hi === '' ? NaN : Number(conteneur.dataset.hi);
+        var items = [[c.ok, isFinite(lo) || isFinite(hi) ? 'Pression dans la plage' : 'Nœud du chemin']];
+        if (ch.points.some(function (p) { return p.pression_m < lo; })) { items.push([c.sous, 'Sous le seuil minimal']); }
+        if (ch.points.some(function (p) { return p.pression_m > hi; })) { items.push([c.sur, 'Au-dessus du seuil maximal']); }
+        if (ch.pire && ch.pire.perte > 0) { items.push([O.jeton('--hp-series-2'), 'Tronçon qui perd le plus de charge']); }
+        leg.className = 'hp-res-scene__legende';
+        items.forEach(function (it) {
+                var li = document.createElement('li'), pastille = document.createElement('span');
+                pastille.className = 'hp-res-pastille-carte';
+                pastille.style.background = it[0];
+                li.appendChild(pastille);
+                li.appendChild(document.createTextNode(it[1]));
+                leg.appendChild(li);
+            });
+        conteneur.appendChild(leg);
+    }
+
+    function lecture(ch, lo) {
+        var phrase = 'Depuis ' + ch.source + ', l\'eau perd ' + fr(ch.perte, 1) + ' m de charge sur ' + fr(ch.longueur, 2)
+            + ' km jusqu\'à ' + ch.cible + '.';
+        if (ch.pire && ch.pire.perte > 0 && ch.perte > 0) {
+            var t = troncon(ch.points[ch.pire.i]);
+            phrase += ' ' + t.charAt(0).toUpperCase() + t.slice(1) + ' est celui qui en perd le plus : ' + fr(ch.pire.perte, 1)
+                + ' m sur ' + fr(ch.pire.longueur * 1000, 0) + ' m, soit ' + fr(ch.pire.perte / ch.perte * 100, 0) + ' % du total.';
+        }
+        if (ch.arrivee < 0) {
+            phrase += ' Pression négative à l\'arrivée : ce point n\'est pas alimenté dans ce scénario.';
+        } else if (isFinite(lo)) {
+            phrase += ' Pression à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
+        }
+        return phrase;
+    }
+
+    /* opts : { svg, profils, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
+    function afficher(f, opts) {
+        var tous = chemins(f, opts.profils);
+        if (!tous.length) { return false; }
+        function choisir(i) {
+            var ch = tous[i];
+            opts.ajuster(function () { tracer(opts.svg, ch, opts.lo, opts.hi, opts.hauteur); });
+            opts.svg.setAttribute('aria-label', 'Profil de pression de ' + ch.source + ' à ' + ch.cible);
+            opts.legende.dataset.lo = isFinite(opts.lo) ? String(opts.lo) : '';
+            opts.legende.dataset.hi = isFinite(opts.hi) ? String(opts.hi) : '';
+            liste(opts.legende, tous, i, choisir);
+            opts.surChemin([
+                { valeur: m(ch.arrivee), unite: 'm', libelle: 'Pression à l\'arrivée (' + ch.cible + ')' },
+                { valeur: m(ch.perte), unite: 'm', libelle: 'Perte de charge totale' },
+                { valeur: m(ch.pente), unite: 'm/km', libelle: 'Perte de charge moyenne' },
+                { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
+            ], lecture(ch, opts.lo));
+        }
+        choisir(0);
+        return true;
+    }
+
+    window.HPGalerieProfil = { estProfil: estProfil, scenario: scenario, chemins: chemins, afficher: afficher };
+}());

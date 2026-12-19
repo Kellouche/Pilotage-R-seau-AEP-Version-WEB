@@ -666,9 +666,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       par `core/profils_critiques.py` / rapport texte et page de résultats par
       `core/hydraulic_path_analysis.py`, source et heure choisies différemment) ; examiner les pressions très
       négatives du scénario source seule quand la source ne peut pas alimenter seule (ex. −2 162 m, wNode_7).
-- [ ] M Galerie : profil de perte de charge interactif par chemin (source puis nœud d'arrivée), à la place des
-      images `profil_pdc_*` ; titres français des séries temporelles en annexes ; étiquettes de nœuds qui se
-      chevauchent sur la carte des chemins critiques.
+- [x] M Galerie : profil de perte de charge interactif (19/12/2026) — un chemin à la fois choisi dans le panneau,
+      pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
+      séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.
+- [ ] S Galerie : étiquettes de nœuds qui se chevauchent sur la carte des chemins critiques.
+- [ ] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
+      de « wLink_* » — colonne `segment` à vérifier dans `core/profils_critiques.py` (session de vérification des calculs).
 - [ ] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,
       `web_core/web_routes_auth.py`) ; à programmer : lien à durée limitée, page de nouveau mot de passe, lien
       consigné dans le journal en local.
