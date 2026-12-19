@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
 import tempfile
 from pathlib import Path
@@ -145,6 +146,7 @@ def vignette_figure(project_id, chemin):
 # ---------------------------------------------------------------------------
 
 PREFIXE_PROFILS = 'courbes/pression_vitesse/profils_chute_pression_'
+CHEMIN_BILAN_EPANET = 'courbes/pression_vitesse/profils_bilan_epanet.json'
 
 
 def _charger_resultats(project_id: str) -> dict:
@@ -161,6 +163,18 @@ def _charger_resultats(project_id: str) -> dict:
         return load_results(Path('projects') / project_id, load_export=True)
     except ResultsNotFoundError:
         return {}
+
+
+def _bilan_epanet(project_id: str) -> dict:
+    """Avertissements EPANET par scénario de chemins ({} si le calcul est antérieur à leur conservation)."""
+    for fichier in _fichiers(project_id):
+        if fichier['chemin'] == CHEMIN_BILAN_EPANET:
+            try:
+                bilan = json.loads(fichier['lire']().decode('utf-8-sig'))
+                return bilan if isinstance(bilan, dict) else {}
+            except Exception as erreur:
+                logger.warning("Bilan EPANET illisible %s : %s", project_id, erreur)
+    return {}
 
 
 def _profils_chute_pression(project_id: str) -> list[dict]:
@@ -300,6 +314,7 @@ def plans(project_id):
             'vitesse_max': params.get('seuil_vitesse_max'),
         },
         'profils_chute_pression': _profils_chute_pression(project_id),
+        'bilan_epanet': _bilan_epanet(project_id),
         'reseau_futur': _reseau_futur(project_id, resultats),
         'pointe': _pointe(project_id, resultats),
     })

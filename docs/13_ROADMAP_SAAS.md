@@ -670,6 +670,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
       séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.
 - [ ] S Galerie : étiquettes de nœuds qui se chevauchent sur la carte des chemins critiques.
+- [x] S Chemins critiques : avertissements EPANET conservés par scénario (`profils_bilan_epanet.json`) ; sous la
+      pression de vapeur, la galerie écrit « demande non satisfaite » au lieu d'une pression non physique (19/12/2026).
+- [ ] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25 —
+      à examiner (session de vérification des calculs).
 - [ ] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
       de « wLink_* » — colonne `segment` à vérifier dans `core/profils_critiques.py` (session de vérification des calculs).
 - [ ] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,

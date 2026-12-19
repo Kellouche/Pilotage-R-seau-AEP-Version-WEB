@@ -8,6 +8,9 @@
  *         pression au nœud selon la distance depuis la source, seuils du projet, tronçon qui perd
  *         le plus de charge mis en évidence. Données : profils de chute de pression du calcul
  *         (/galerie/<projet>/plans), même scénario que l'image ; aucune valeur ni seuil par défaut.
+ *         Pressions sous la pression de vapeur (HPPlans.SEUIL_PRESSION_VAPEUR_M) : EPANET impose la
+ *         demande que la source ne peut pas fournir ; le chemin est dit « demande non satisfaite »,
+ *         sans tracé ni chiffre de pression, avec le bilan des avertissements EPANET du scénario.
  */
 (function () {
     'use strict';
@@ -24,12 +27,25 @@
         var t = String(f.sous || '').match(/^source (.+?)(?: seule|, sources ensemble)$/);
         return t ? t[1] : '';
     }
-    function scenario(f) {
+    function cleScenario(f) { return seule(f) ? 'source_only:' + sourceDe(f) : 'ensemble'; }
+    function scenario(f, bilan) {
         var src = sourceDe(f);
-        return seule(f)
+        return (seule(f)
             ? 'Scénario : ' + src + ' seule en service, les autres sources fermées (EPANET relancé).'
-            : 'Scénario : fonctionnement normal, toutes les sources ouvertes ; chemins alimentés par ' + src + '.';
+            : 'Scénario : fonctionnement normal, toutes les sources ouvertes ; chemins alimentés par ' + src + '.')
+            + noteEpanet(bilan, cleScenario(f));
     }
+    /* Avertissements « negative pressures » d'EPANET pour un scénario (texte vide si aucun ou inconnu). */
+    function instantsNegatifs(bilan, cle) {
+        var b = (bilan || {})[cle] || {}, n = 0;
+        Object.keys(b.avertissements || {}).forEach(function (msg) { if (/negative pressure/i.test(msg)) { n += Number(b.avertissements[msg]) || 0; } });
+        return { n: n, total: Number(b.pas_total) || 0 };
+    }
+    function noteEpanet(bilan, cle) {
+        var x = instantsNegatifs(bilan, cle);
+        return x.n ? ' EPANET signale des pressions négatives à ' + fr(x.n) + (x.total ? ' instants sur ' + fr(x.total) : ' instants') + '.' : '';
+    }
+    function seuilVapeur() { return window.HPPlans ? window.HPPlans.SEUIL_PRESSION_VAPEUR_M : -10; }
 
     /* Chemins du scénario de l'image, avec leurs grandeurs mesurées, du plus bas à l'arrivée au plus haut. */
     function chemins(f, profils) {
@@ -47,6 +63,7 @@
             var dernier = pts[pts.length - 1] || {};
             return {
                 cible: pr.cible, source: pr.source, points: pts, pire: pire,
+                nonSatisfaite: pts.some(function (p) { return p.pression_m < seuilVapeur(); }),
                 arrivee: dernier.pression_m, perte: dernier.chute_m, longueur: dernier.distance_km,
                 pente: dernier.distance_km > 0 ? dernier.chute_m / dernier.distance_km : NaN
             };
@@ -59,11 +76,26 @@
         return (r <= 1 ? 1 : (r <= 2 ? 2 : (r <= 5 ? 5 : 10))) * p;
     }
 
+    /* Chemin où la demande n'est pas satisfaite : pas de courbe de pressions non physiques, une explication. */
+    function tracerNonSatisfait(svg, ch, H) {
+        var c = O.couleurs(), W = 720;
+        [['Demande non satisfaite vers ' + ch.cible, 18, true],
+         ['EPANET impose toute la demande du réseau ; ' + ch.source + ' ne peut pas la fournir dans ce scénario.', 14],
+         ['Les pressions calculées passent sous la pression de vapeur de l\'eau : elles ne sont pas physiques', 14],
+         ['et ne sont pas tracées. Le débit réellement livrable demande un calcul en pression dépendante.', 14]]
+            .forEach(function (l, i) {
+                var e = etiquette(svg, W / 2, H / 2 - 40 + i * 28, l[0], 'middle', i ? c.encre : c.sous);
+                e.setAttribute('font-size', String(l[1]));
+                if (l[2]) { e.setAttribute('font-weight', '600'); }
+            });
+    }
+
     /* Tracé SVG d'un chemin ; lo, hi : seuils du projet (NaN si non définis). */
     function tracer(svg, ch, lo, hi, hauteur) {
         svg.textContent = '';
         var c = O.couleurs(), W = 720, H = Math.max(300, hauteur || 0), g = 56, d = 24, t = 34, b = 46;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        if (ch.nonSatisfaite) { tracerNonSatisfait(svg, ch, H); return; }
         var pts = ch.points, vals = pts.map(function (p) { return p.pression_m; });
         var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals), bornes = vals.slice();
         if (isFinite(lo)) { bornes.push(lo); }
@@ -144,13 +176,15 @@
             bouton.className = 'gal-chemin';
             bouton.setAttribute('aria-pressed', String(i === actif));
             bouton.innerHTML = '<span class="gal-chemin__cible"></span><span class="gal-chemin__detail"></span>';
-            bouton.firstChild.textContent = 'Vers ' + ch.cible + ' · ' + fr(ch.arrivee, 1) + ' m';
-            bouton.lastChild.textContent = 'perte ' + fr(ch.perte, 1) + ' m · ' + fr(ch.pente, 1) + ' m/km · ' + fr(ch.longueur, 2) + ' km';
+            bouton.firstChild.textContent = 'Vers ' + ch.cible + ' · ' + (ch.nonSatisfaite ? 'demande non satisfaite' : fr(ch.arrivee, 1) + ' m');
+            bouton.lastChild.textContent = ch.nonSatisfaite ? 'pressions non physiques selon EPANET · ' + fr(ch.longueur, 2) + ' km'
+                : 'perte ' + fr(ch.perte, 1) + ' m · ' + fr(ch.pente, 1) + ' m/km · ' + fr(ch.longueur, 2) + ' km';
             bouton.addEventListener('click', function () { choisir(i); });
             li.appendChild(bouton);
             ul.appendChild(li);
         });
         conteneur.appendChild(ul);
+        if (tous[actif].nonSatisfaite) { return; }
         var c = O.couleurs(), leg = document.createElement('ul'), ch = tous[actif];
         var lo = conteneur.dataset.lo === '' ? NaN : Number(conteneur.dataset.lo), hi = conteneur.dataset.hi === '' ? NaN : Number(conteneur.dataset.hi);
         var items = [[c.ok, isFinite(lo) || isFinite(hi) ? 'Pression dans la plage' : 'Nœud du chemin']];
@@ -170,6 +204,11 @@
     }
 
     function lecture(ch, lo) {
+        if (ch.nonSatisfaite) {
+            return 'Dans ce scénario, ' + ch.source + ' ne peut pas fournir la demande jusqu\'à ' + ch.cible
+                + ' : EPANET, qui impose la demande à chaque nœud, aboutit à des pressions sous la pression de vapeur'
+                + ' de l\'eau. Ces valeurs ne sont pas des pressions réelles ; le point n\'est pas alimenté.';
+        }
         var phrase = 'Depuis ' + ch.source + ', l\'eau perd ' + fr(ch.perte, 1) + ' m de charge sur ' + fr(ch.longueur, 2)
             + ' km jusqu\'à ' + ch.cible + '.';
         if (ch.pire && ch.pire.perte > 0 && ch.perte > 0) {
@@ -178,14 +217,14 @@
                 + ' m sur ' + fr(ch.pire.longueur * 1000, 0) + ' m, soit ' + fr(ch.pire.perte / ch.perte * 100, 0) + ' % du total.';
         }
         if (ch.arrivee < 0) {
-            phrase += ' Pression négative à l\'arrivée : ce point n\'est pas alimenté dans ce scénario.';
+            phrase += ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m) : la demande n\'y est pas servie.';
         } else if (isFinite(lo)) {
             phrase += ' Pression à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
         }
         return phrase;
     }
 
-    /* opts : { svg, profils, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
+    /* opts : { svg, profils, bilan, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
     function afficher(f, opts) {
         var tous = chemins(f, opts.profils);
         if (!tous.length) { return false; }
@@ -196,7 +235,11 @@
             opts.legende.dataset.lo = isFinite(opts.lo) ? String(opts.lo) : '';
             opts.legende.dataset.hi = isFinite(opts.hi) ? String(opts.hi) : '';
             liste(opts.legende, tous, i, choisir);
-            opts.surChemin([
+            var neg = instantsNegatifs(opts.bilan, cleScenario(f));
+            opts.surChemin(ch.nonSatisfaite ? [
+                { valeur: 'Non alimenté', unite: '', libelle: 'Arrivée ' + ch.cible + ' dans ce scénario' },
+                { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
+            ].concat(neg.total ? [{ valeur: fr(neg.n), unite: '/ ' + fr(neg.total), libelle: 'Instants avec pressions négatives (EPANET)' }] : []) : [
                 { valeur: m(ch.arrivee), unite: 'm', libelle: 'Pression à l\'arrivée (' + ch.cible + ')' },
                 { valeur: m(ch.perte), unite: 'm', libelle: 'Perte de charge totale' },
                 { valeur: m(ch.pente), unite: 'm/km', libelle: 'Perte de charge moyenne' },
@@ -207,5 +250,5 @@
         return true;
     }
 
-    window.HPGalerieProfil = { estProfil: estProfil, scenario: scenario, chemins: chemins, afficher: afficher };
+    window.HPGalerieProfil = { estProfil: estProfil, scenario: scenario, noteEpanet: noteEpanet, chemins: chemins, afficher: afficher };
 }());

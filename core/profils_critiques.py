@@ -2,16 +2,20 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Préparation des profils critiques à partir du modèle EPANET (lecture des tronçons,
         simulation source seule ou ensemble, choix des profils les plus défavorables et export CSV).
         Extrait de scripts/visualize_branches_critiques.py sans changement de comportement.
+        Bilan des avertissements EPANET par scénario (pressions négatives) conservé à côté des
+        profils, pour que l'affichage ne présente pas une pression non physique comme une mesure.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import math
+from collections import Counter
 from pathlib import Path
 
 from core.epanet_interface import charger_reseau, lancer_simulation
@@ -163,11 +167,15 @@ def _write_inp_with_closed_links(
     output_inp.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str]):
+def _simulate_profiles_for_sources(inp_path: Path, active_sources: list[str], bilan: dict | None = None):
+    """Profils des sources actives ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul."""
     wn = charger_reseau(str(inp_path))
     try:
         results = lancer_simulation(wn)
         hours = results.get("time", {}).get("hours", [])
+        if bilan is not None:
+            bilan["pas_total"] = len(hours)
+            bilan["avertissements"] = dict(Counter(results.get("warnings", []) or []))
         pressure_ts = results.get("node", {}).get("pressure_ts", {})
         flow_ts = results.get("link", {}).get("flowrate_ts", {})
         topo_adj, link_meta = _build_topology_with_lengths(wn)
@@ -429,3 +437,14 @@ def _export_profile_csv(csv_path: Path, branches: dict, scenario_name: str):
         )
         writer.writeheader()
         writer.writerows(filtered_rows)
+
+
+def ecrire_bilan_epanet(chemin: Path, bilans: dict) -> Path:
+    """Écrit le bilan des avertissements EPANET par scénario (« source_only:<src> », « ensemble »).
+
+    Chaque scénario : pas_total (instants simulés) et avertissements {message: nombre d'instants}.
+    EPANET émet « negative pressures » quand la demande imposée ne peut pas être satisfaite.
+    """
+    chemin = Path(chemin)
+    chemin.write_text(json.dumps(bilans, ensure_ascii=False, indent=1), encoding="utf-8")
+    return chemin

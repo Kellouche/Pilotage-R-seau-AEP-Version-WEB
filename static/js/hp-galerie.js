@@ -169,10 +169,11 @@
             svgP.setAttribute('role', 'img');
             scene.appendChild(svgP);
             var p = (donnees() || {}).p || {};
-            $('galScenario').textContent = Profil.scenario(f);
+            var bilan = ((plansDonnees || {}).plans || {}).bilan_epanet;
+            $('galScenario').textContent = Profil.scenario(f, bilan);
             $('galScenario').hidden = false;
             Profil.afficher(f, {
-                svg: svgP, profils: profils, legende: $('galLegende'),
+                svg: svgP, profils: profils, bilan: bilan, legende: $('galLegende'),
                 lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: hauteurCourbe(720),
                 ajuster: function (fn) { ajuster(svgP, fn); },
                 surChemin: function (lesCles, phrase) {

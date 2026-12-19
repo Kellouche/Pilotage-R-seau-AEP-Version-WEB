@@ -200,7 +200,7 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 |---------|----------|-------------|
 | GET | `/galerie/<project_id>/figures` | Figures classées (thèmes, titres français, doublons, figures écartées, calcul antérieur) et documents |
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
-| GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
+| GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), bilan des avertissements EPANET par scénario (`bilan_epanet`, `{}` pour un calcul antérieur), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
 
 ---
 

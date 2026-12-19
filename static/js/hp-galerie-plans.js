@@ -157,7 +157,7 @@
                     series.push({
                         id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
                         etiquette: PL.etiquettePression(cible, pression),
-                        libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m', couleur: couleurEtat(pression)
+                        libelle: 'Vers ' + cible + ' · ' + (PL.libellePression(pression) || 'pression ' + PL.fr(pression, 1) + ' m'), couleur: couleurEtat(pression)
                     });
                     points.forEach(function (pt, i) {
                         if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
@@ -207,16 +207,26 @@
                 cles.push({ valeur: fr((futur.links || []).length), unite: '', libelle: 'Conduites du réseau futur' });
             } else if (type) {
                 var groupes = groupesProfils(f), n = Object.keys(groupes).length;
-                var tri = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); })
-                    .filter(isFinite).sort(function (a, b) { return a - b; });
+                var arrivees = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); });
+                // Sous la pression de vapeur, la valeur n'est pas une pression : comptée à part, jamais affichée.
+                var nonSatisfaites = arrivees.filter(function (v) { return v < PL.SEUIL_PRESSION_VAPEUR_M; }).length;
+                var tri = arrivees.filter(function (v) { return isFinite(v) && v >= PL.SEUIL_PRESSION_VAPEUR_M; }).sort(function (a, b) { return a - b; });
                 cles.push({ valeur: fr(n), unite: '', libelle: 'Chemins tracés' });
+                if (nonSatisfaites) { cles.push({ valeur: fr(nonSatisfaites), unite: '/ ' + fr(n), libelle: "Arrivées où la demande n'est pas satisfaite" }); }
                 if (tri.length) { cles.push({ valeur: fr(tri[0], 1), unite: 'm', libelle: "Pression la plus basse à l'arrivée" }); }
                 if (tri.length > 1) { cles.push({ valeur: fr(tri[tri.length - 1], 1), unite: 'm', libelle: "Pression la plus haute à l'arrivée" }); }
             }
             return cles;
         }
 
-        return { typePlan: typePlan, dessiner: dessiner, chiffres: chiffres, scenario: scenario };
+        return {
+            typePlan: typePlan, dessiner: dessiner, chiffres: chiffres,
+            scenario: function (f) {
+                var type = typePlan(f), cle = type === 'branches_source' ? 'source_only:' + sourceDe(f) : 'ensemble';
+                var note = window.HPGalerieProfil ? window.HPGalerieProfil.noteEpanet((plans().plans || {}).bilan_epanet, cle) : '';
+                return scenario(f) + (scenario(f) ? note : '');
+            }
+        };
     }
 
     window.HPGaleriePlans = { typePlan: typePlan, creer: creer };

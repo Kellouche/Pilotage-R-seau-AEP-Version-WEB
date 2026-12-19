@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Cartes des profils critiques (simulation source seule ou ensemble) et génération
         des profils de perte de charge qui leur sont associés.
         Préparation des données extraite dans core/profils_critiques.py.
@@ -55,6 +55,7 @@ from core.profils_critiques import (
     _select_top,
     _simulate_profiles_for_sources,
     _write_inp_with_closed_links,
+    ecrire_bilan_epanet,
     parse_inp_coordinates,
     parse_links,
     parse_section_ids,
@@ -440,6 +441,7 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
 
     all_res_set = set(reservoirs)
     generated = []
+    bilans_epanet: dict = {}
 
     # Scenarios source seule
     for src in reservoirs:
@@ -450,7 +452,8 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
         with tempfile.TemporaryDirectory(prefix="hydropilot_src_") as td:
             inp_case = Path(td) / f"{_safe_name(inp_base.stem)}_{_safe_name(src)}_only.inp"
             _write_inp_with_closed_links(inp_base, inp_case, to_close, links_to_open=to_open)
-            branches = _simulate_profiles_for_sources(inp_case, [src])
+            branches = _simulate_profiles_for_sources(
+                inp_case, [src], bilan=bilans_epanet.setdefault(f"source_only:{src}", {}))
 
         selected = _select_top(branches, top_per_zone=top_per_zone)
         suffix = f"source_{_safe_name(src)}"
@@ -496,7 +499,8 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
             print(f"  Avertissement: profil PDC non genere pour {src}: {e}")
 
     # Scenario ensemble
-    branches_all = _simulate_profiles_for_sources(inp_base, reservoirs)
+    branches_all = _simulate_profiles_for_sources(inp_base, reservoirs, bilan=bilans_epanet.setdefault("ensemble", {}))
+    generated.append(ecrire_bilan_epanet(profile_dir / "profils_bilan_epanet.json", bilans_epanet))
     selected_all = _select_top(branches_all, top_per_zone=top_per_zone)
     png_all = output_dir / f"branches_critiques_{project_path.name}_ensemble.png"
     txt_all = output_dir / f"branches_critiques_{project_path.name}_ensemble.txt"

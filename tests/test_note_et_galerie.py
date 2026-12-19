@@ -97,6 +97,10 @@ def client(tmp_path, monkeypatch):
         "source_only:wNode_1,wNode_1,BD2206,9.00,wNode_3,wLink_2,0.004,29.841,0.136\n",
         encoding="utf-8",
     )
+    (sorties / "courbes" / "pression_vitesse" / "profils_bilan_epanet.json").write_text(json.dumps({
+        "source_only:wNode_1": {"pas_total": 25, "avertissements": {"WARNING: System has negative pressures.": 25}},
+        "ensemble": {"pas_total": 25, "avertissements": {}},
+    }), encoding="utf-8")
     with app.test_client() as test_client:
         yield test_client
 
@@ -225,6 +229,9 @@ def test_route_des_plans_pour_le_proprietaire(client):
     profil = donnees["profils_chute_pression"][0]
     assert profil["source"] == "wNode_1" and profil["cible"] == "BD2206"
     assert len(profil["points"]) == 2 and profil["points"][1]["pression_m"] == 29.841
+    # Avertissements EPANET du scénario conservés par le calcul, servis tels quels
+    bilan = donnees["bilan_epanet"]["source_only:wNode_1"]
+    assert bilan["pas_total"] == 25 and bilan["avertissements"]["WARNING: System has negative pressures."] == 25
     futur = donnees["reseau_futur"]
     assert futur["nodes"] and futur["variante"]["key"] == "pilotage"
 
