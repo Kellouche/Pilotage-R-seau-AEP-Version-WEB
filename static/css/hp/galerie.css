@@ -109,7 +109,7 @@
 .hp-res-scene__legende li[data-legende-id]:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 2px; }
 .hp-res-scene__legende li[aria-pressed="true"] { font-weight: var(--hp-fw-semibold); }
 
-/* Galerie : la carte du th?me sur toute la largeur, puis ses courbes sur deux colonnes. */
+/* Galerie : la carte du thème sur toute la largeur, puis ses courbes sur deux colonnes. */
 .gal-cartes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hp-space-4); }
 .gal-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-4); margin-top: var(--hp-space-4); }
 .gal-courbes .gal-carte { margin: 0; }

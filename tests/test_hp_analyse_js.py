@@ -143,7 +143,7 @@ def test_piezometrie_points_coherents():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
 def test_enveloppe_sans_seuil_aucune_ligne_de_seuil():
-    # Seuil absent : aucune ligne ni valeur de repli (r?gime permanent comme s?rie horaire).
+    # Seuil absent : aucune ligne ni valeur de repli (régime permanent comme série horaire).
     script = """
 global.window = {};
 function noeud(nom) {
@@ -181,6 +181,19 @@ def test_galerie_sans_seuil_par_defaut():
     source = (RACINE / "static" / "js" / "hp-galerie.js").read_text(encoding="utf-8")
     for parametre in ("seuil", "seuil_max", "seuil_vitesse_min", "seuil_vitesse_max"):
         assert f"A.nombre(d.p.{parametre}, NaN)" in source
-    assert "seuil non d?fini dans le projet" in source
+    assert "seuil non défini dans le projet" in source
     for repli in (", 20)", ", 70)", ", 0.3)", ", 2)"):
         assert f"p.seuil{repli}" not in source
+
+
+def test_galerie_sous_titres_sans_point_interrogation():
+    # Les sous-titres de la galerie séparent leurs mesures par « · », jamais par « ? ».
+    source = (RACINE / "static" / "js" / "hp-galerie.js").read_text(encoding="utf-8")
+    lignes = [ligne for ligne in source.splitlines() if "mesures.push" in ligne or "mesures.join" in ligne]
+    assert lignes
+    for ligne in lignes:
+        assert "?" not in ligne, ligne
+        assert "·" in ligne, ligne
+    assert "mesures.join(' · ')" in source
+    for attendu in ("' jonctions · '", "' conduites · '", "' m · '", "' km · '", "' instants'"):
+        assert attendu in source
