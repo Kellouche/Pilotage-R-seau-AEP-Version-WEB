@@ -175,7 +175,11 @@
         var horsCadre = [];
         if (isFinite(lo) && vmin >= lo) { horsCadre.push(nomsSeuils.min + ' ' + valeurCourte(lo) + ' ' + unite); }
         if (isFinite(hi) && vmax <= hi) { horsCadre.push(nomsSeuils.max + ' ' + valeurCourte(hi) + ' ' + unite); }
-        if (horsCadre.length) { etiquette(svg, g + 4, t + 10, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre); }
+        if (horsCadre.length) {
+            var texteHors = etiquette(svg, g + 4, H - b - 6, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre);
+            var boHors = texteHors.getBBox();
+            svg.insertBefore(el('rect', { x: boHors.x - 2, y: boHors.y - 1, width: boHors.width + 4, height: boHors.height + 2, rx: 2, fill: c.fond, opacity: 0.9 }), texteHors);
+        }
         graduationsTemps(svg, h0, h1, function (h) { return g + (h - h0) / (h1 - h0 || 1) * (W - g - d); }, H - 6);
         var trace = '';
         for (var i = 0; i < n; i++) { trace += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(vals[i]).toFixed(1); }

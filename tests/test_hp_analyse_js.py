@@ -84,6 +84,41 @@ for (var j = 0; j < t.length; j++) {
 """ % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse-piezometrie.js"))}
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_courbe_vitesse_sans_unite_de_pression():
+    # Une courbe de vitesse ne doit jamais afficher un seuil ou une unité de pression.
+    script = """
+global.window = {};
+function noeud(nom) {
+    return {
+        nom: nom, attrs: {}, enfants: [], _texte: '',
+        setAttribute: function (k, v) { this.attrs[k] = String(v); },
+        appendChild: function (e) { this.enfants.push(e); return e; },
+        insertBefore: function (e, avant) { var i = this.enfants.indexOf(avant); this.enfants.splice(i < 0 ? 0 : i, 0, e); return e; },
+        getBBox: function () { return { x: 0, y: 0, width: 10, height: 10 }; },
+        get textContent() { return this._texte; },
+        set textContent(v) { this._texte = v; if (v === '') { this.enfants = []; } }
+    };
+}
+global.document = { documentElement: {}, createElementNS: function (ns, nom) { return noeud(nom); } };
+global.getComputedStyle = function () { return { getPropertyValue: function () { return '#000000'; } }; };
+require(%(module)s);
+var A = window.HPAnalyse;
+var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+A.courbe(svg, [0.4, 1.2, 1.7, 0.9], [0, 1, 2, 3], 0.5, 1.5, 'm/s', { critiqueAuDessus: true, libelleSeuilMin: "seuil d'autocurage", libelleSeuilMax: 'seuil haut' });
+var textes = svg.enfants.filter(function (e) { return e.nom === 'text'; }).map(function (e) { return e._texte; });
+var seuils = textes.filter(function (t) { return t && t.indexOf('seuil') === 0; });
+if (seuils.length < 2) { process.exit(1); }
+for (var i = 0; i < seuils.length; i++) {
+    if (seuils[i].indexOf('m/s') < 0) { process.exit(2); }
+    if (seuils[i].replace(/m\\/s/g, '').indexOf(' m') >= 0) { process.exit(3); }
+}
+var joint = seuils.join(' ');
+if (joint.indexOf('20 m') >= 0 || joint.indexOf('70 m') >= 0) { process.exit(4); }
+""" % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse.js"))}
+    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
 def test_piezometrie_points_coherents():
     script = (
         "global.window = {};"
