@@ -1,7 +1,7 @@
 # ADR 0009 — Demande dépendante de la pression pour les scénarios « source seule »
 
 - **Décision feuille de route :** session de vérification des calculs (roadmap, backlog « Calcul en demande dépendant de la pression »)
-- **Statut :** Proposée
+- **Statut :** Acceptée (paramètres validés par le propriétaire le 19/12/2026)
 - **Date :** 2026-12-19
 
 ## Contexte
@@ -45,11 +45,23 @@ L'environnement du projet (epyt, EPANET 2.3.05) dispose de ce mode (`setDemandMo
 1. **Périmètre.** Les scénarios où des sources sont volontairement arrêtées passent en PDA : « source seule »
    aujourd'hui, « scénario de secours » demain. Le **scénario de base reste en demande imposée**. Les calculs, les
    agents, le scoring et le Golden Master `SC2026-Base/reference.json` restent inchangés.
-2. **Paramètres, tous tirés du projet, sans valeur inventée.**
-   - Pmin = 0 m.
-   - Preq = seuil minimal de pression du projet (`params_used.seuil`).
-   - e = 0,5 (valeur par défaut d'EPANET, documentée dans le rapport).
+2. **Paramètres : ceux d'EPANET, et le seuil du projet là où EPANET n'a pas de norme.** HydroPilot ne fixe
+   aucune valeur lui-même.
+   - Pmin = 0 m et e = 0,5 : les valeurs par défaut d'EPANET, lues dans le moteur installé (2.3.05). L'exposant
+     0,5 est la loi d'un orifice, la référence classique de ce mode de calcul (Wagner et al., 1988).
+   - Preq = seuil minimal de pression du projet (`params_used.seuil`). La valeur par défaut d'EPANET (0,1 m) est
+     technique et n'est pas une norme : EPANET attend que l'utilisateur fixe la pression de service. La pratique
+     reconnue retient la pression de service minimale, et c'est ce que représente le seuil du projet.
    - Sans seuil défini dans le projet, le scénario n'est pas calculé en PDA : la galerie l'indique, sans valeur de repli.
+
+   Effet du choix de Preq (AKID_LOTFI13, « wNode_7 seule », 9 h, Pmin 0 m, e 0,5) :
+
+   | Preq | Débit livré (environ 314 m³/h demandés) | Jonctions servies en entier | Jonctions non servies |
+   |---|---|---|---|
+   | 0,1 m (valeur par défaut d'EPANET) | 124,5 m³/h, soit 39 % | 219 | 404 sur 644 |
+   | 20 m (seuil du projet, retenu) | 38,0 m³/h, soit 12 % | 0 | 409 sur 644 |
+
+   Avec 0,1 m, un nœud à 0,2 m de pression compterait comme servi en entier : le débit livré serait surestimé.
 3. **Grandeurs produites par scénario et par instant**, conservées à côté des profils :
    - débit demandé, débit livré, déficit (m³/h et %) ;
    - nombre de jonctions servies en entier, en partie, et pas du tout ;
