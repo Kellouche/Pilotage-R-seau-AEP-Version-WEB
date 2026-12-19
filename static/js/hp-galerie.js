@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html). Lit /galerie/<projet>/figures
  *         (classement, titres, doublons et figures écartées décidés côté serveur :
  *         core/galerie_sorties.py) ; filtres par thème, recherche, documents, visionneuse plein
@@ -12,7 +12,7 @@
     'use strict';
     var racine = document.getElementById('galerie');
     if (!racine || !window.HPAnalyse) { return; }
-    var fr = window.HPAnalyse.fr, esc = window.HPAnalyse.texte;
+    var A = window.HPAnalyse, fr = A.fr, esc = A.texte;
     var projet = racine.dataset.projet, P = encodeURIComponent(projet);
     var $ = function (id) { return document.getElementById(id); };
     var taille = function (o) { return !o ? '' : (o >= 1048576 ? fr(o / 1048576, 1) + ' Mo' : fr(Math.max(1, o / 1024)) + ' ko'); };
@@ -85,22 +85,35 @@
     function dessiner() {
         var q = recherche.toLowerCase();
         visibles = [];
+        var carte = function (f, k) {
+            var titre = f.titre + (f.sous ? ', ' + f.sous : '');
+            var media = typePlan(f)
+                ? '<div class="gal-carte__plan" data-plan="' + k + '"></div>'
+                : (plansDonnees && plansDonnees.resultats && courbeConnue(f)
+                    ? '<svg class="gal-courbe" data-courbe="' + k + '" role="img" aria-label="' + esc(titre) + '"></svg>'
+                    : '<button type="button" class="gal-carte__ouvrir" data-ouvrir="' + k + '" aria-label="Agrandir : ' + esc(titre) + '"><img src="' + esc(f.vignette) + '" alt="" loading="lazy"></button>');
+            return '<article class="gal-carte' + (typePlan(f) ? ' gal-carte--plan' : ' gal-carte--courbe') + '">' + media
+                + '<div class="gal-carte__corps"><div class="gal-carte__texte"><p class="gal-carte__titre">' + esc(f.titre) + '</p><p class="gal-carte__sous">' + esc(f.sous) + (f.sous && f.taille ? ' · ' : '') + taille(f.taille) + '</p></div>'
+                + '<a class="gal-carte__dl" href="' + esc(f.url) + '" download title="Télécharger en haute définition" aria-label="Télécharger ' + esc(titre) + '"><i class="fas fa-download" aria-hidden="true"></i></a></div></article>';
+        };
         $('galGroupes').innerHTML = themes.map(function (t) {
             if (filtre !== 'toutes' && filtre !== t.cle) { return ''; }
             var liste = figures.filter(function (f) { return f.theme === t.cle && (!q || (f.titre + ' ' + f.sous + ' ' + f.chemin).toLowerCase().indexOf(q) >= 0); });
             if (!liste.length) { return ''; }
-            return '<section class="gal-groupe" aria-label="' + esc(t.libelle) + '"><div class="gal-groupe__tete"><h2>' + esc(t.libelle) + '</h2><span>' + fr(liste.length) + ' ' + (liste.length > 1 ? 'figures' : 'figure') + '</span></div><div class="gal-grille">'
-                + liste.map(function (f) {
-                    var k = visibles.push(f) - 1, titre = f.titre + (f.sous ? ', ' + f.sous : '');
-                    var media = typePlan(f)
-                        ? '<div class="gal-carte__plan" data-plan="' + k + '"></div>'
-                        : '<button type="button" class="gal-carte__ouvrir" data-ouvrir="' + k + '" aria-label="Agrandir : ' + esc(titre) + '"><img src="' + esc(f.vignette) + '" alt="" loading="lazy"></button>';
-                    return '<article class="gal-carte' + (typePlan(f) ? ' gal-carte--plan' : '') + '">' + media
-                        + '<div class="gal-carte__corps"><div class="gal-carte__texte"><p class="gal-carte__titre">' + esc(f.titre) + '</p><p class="gal-carte__sous">' + esc(f.sous) + (f.sous && f.taille ? ' · ' : '') + taille(f.taille) + '</p></div>'
-                        + '<a class="gal-carte__dl" href="' + esc(f.url) + '" download title="Télécharger en haute définition" aria-label="Télécharger ' + esc(titre) + '"><i class="fas fa-download" aria-hidden="true"></i></a></div></article>';
-                }).join('') + '</div></section>';
+            var plans = liste.filter(typePlan), courbes = liste.filter(function (f) { return !typePlan(f); });
+            return '<section class="gal-groupe" aria-label="' + esc(t.libelle) + '"><div class="gal-groupe__tete"><h2>' + esc(t.libelle) + '</h2><span>' + fr(liste.length) + ' ' + (liste.length > 1 ? 'figures' : 'figure') + '</span></div>'
+                + '<div class="gal-cartes">' + plans.map(function (f) { return carte(f, visibles.push(f) - 1); }).join('') + '</div>'
+                + (courbes.length ? '<div class="gal-courbes">' + courbes.map(function (f) { return carte(f, visibles.push(f) - 1); }).join('') + '</div>' : '')
+                + '</section>';
         }).join('') || (figures.length ? '<p class="gal-vide">Aucune figure ne correspond à la recherche.</p>' : '');
         observerPlans();
+        dessinerCourbes();
+    }
+
+    /* Figures dont on sait redessiner la lecture interactive ? partir des r?sultats. */
+    function courbeConnue(f) {
+        var nom = nomFichier(f.chemin);
+        return /^(pressions_enveloppe|pression_noeud_defavorable|vitesses_enveloppe|vitesses_lineaire_classes|ligne_piezometrique)/.test(nom);
     }
 
     // ---------- Cartes en plan interactif ----------
@@ -109,6 +122,109 @@
             if (e.isIntersecting && dessinerPlan(e.target)) { observateur.unobserve(e.target); }
         });
     }, { rootMargin: '200px' }) : null;
+
+    // Horizons de la page de r?sultats : m?mes cl?s, m?mes libell?s.
+    var HORIZONS = [['immediat_0_24h', 'I', 'Imm?diat', '0 ? 24 h'], ['court_terme_1_7j', 'C', 'Court terme', '1 ? 7 jours'], ['structurel_plus_7j', 'S', 'Structurel', 'au-del? de 7 jours']];
+
+    function messageCourbe(svg, texte) {
+        svg.textContent = '';
+        svg.setAttribute('viewBox', '0 0 600 200');
+        var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', '300'); t.setAttribute('y', '100'); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-size', '13'); t.textContent = texte;
+        svg.appendChild(t);
+    }
+
+    /* Aucun seuil par d?faut : sans seuil dans params_used, pas de ligne de seuil et une note. */
+    function noterSeuil(svg) {
+        if (!svg.insertAdjacentElement) { return; }
+        var note = document.createElement('p');
+        note.className = 'gal-courbe__note';
+        note.textContent = 'seuil non d?fini dans le projet';
+        svg.insertAdjacentElement('afterend', note);
+    }
+
+    function legendePiezo(svg, donnees, seuilMin) {
+        if (!svg.insertAdjacentElement || !window.HPAnalysePiezo) { return; }
+        var ul = document.createElement('ul');
+        ul.className = 'hp-res-scene__legende gal-courbe__legende';
+        ul.innerHTML = window.HPAnalysePiezo.legende(donnees, { min: seuilMin }).map(function (it) {
+            return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
+        }).join('');
+        svg.insertAdjacentElement('afterend', ul);
+    }
+
+    /* Lecture interactive des courbes (HPAnalyse), calculs et chiffres de la page de r?sultats
+       (HPResultatsDonnees.deriver) : m?mes jonctions, m?mes conduites, m?me n?ud d?favorable. */
+    function dessinerCourbes() {
+        if (!plansDonnees || !plansDonnees.resultats || !window.HPResultatsDonnees) { return; }
+        var resultats = plansDonnees.resultats, reseau = plansDonnees.reseau || {};
+        var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS);
+        var s = {
+            min: A.nombre(d.p.seuil, NaN), max: A.nombre(d.p.seuil_max, NaN),
+            vmin: A.nombre(d.p.seuil_vitesse_min, NaN), vmax: A.nombre(d.p.seuil_vitesse_max, NaN)
+        };
+        var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
+        var serieLiens = d.liens.map(function (l) {
+            return d.seriesV[l.id].map(function (v) { return Math.abs(Number(v)); });
+        });
+        var elevations = {}, charges = {};
+        (reseau.nodes || []).forEach(function (n) {
+            var cote = A.nombre(n.elevation, NaN), charge = A.nombre(n.head, NaN);
+            elevations[String(n.id)] = isFinite(cote) ? cote : charge;
+            charges[String(n.id)] = isFinite(charge) ? charge : cote;
+        });
+        document.querySelectorAll('svg[data-courbe]').forEach(function (svg) {
+            var f = visibles[+svg.dataset.courbe] || {}, nom = nomFichier(f.chemin), mesures = [];
+            if (/^pressions_enveloppe/.test(nom)) {
+                A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm');
+                mesures.push(fr(d.noeuds.length) + ' jonctions ? ' + fr(d.heures.length) + ' instants');
+                if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(svg); }
+            } else if (/^pression_noeud_defavorable/.test(nom)) {
+                if (d.pire) {
+                    A.courbe(svg, d.seriesP[d.pire.id], d.heures, s.min, s.max, 'm');
+                    mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m ? ' + d.pire.id
+                        + (isFinite(d.heurePire) ? ' ? ' + fr(d.heurePire) + ' h' : ''));
+                } else {
+                    messageCourbe(svg, 'Aucune jonction avec s?rie horaire de pression');
+                }
+                if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(svg); }
+            } else if (/^vitesses_enveloppe/.test(nom)) {
+                A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s');
+                mesures.push(fr(d.liens.length) + ' conduites ? ' + fr(d.heures.length) + ' instants');
+                if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(svg); }
+            } else if (/^vitesses_lineaire_classes/.test(nom)) {
+                A.repartition(svg, d.repartitionV, d.totalKm);
+                mesures.push(fr(d.totalKm, 1) + ' km ? ' + fr(d.liens.length) + ' conduites');
+                if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(svg); }
+            } else if (/^ligne_piezometrique/.test(nom) && window.HPAnalysePiezo) {
+                var cle = window.HPAnalysePiezo.choisirChemin(d.chemins, elevations, charges, s.min);
+                var chemin = cle ? d.chemins[cle] : null;
+                var charge = chemin ? charges[String(chemin.source)] : NaN;
+                if (!chemin || !isFinite(charge)) {
+                    messageCourbe(svg, "Chemin critique ou charge du r?servoir indisponible : ligne pi?zom?trique non trac?e");
+                } else {
+                    var trouveHeure = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/);
+                    var instant = trouveHeure ? A.nombre(trouveHeure[1], NaN) : NaN;
+                    var donnees = window.HPAnalysePiezo.points(chemin, elevations, charge, s.min);
+                    window.HPAnalysePiezo.profil(svg, donnees, {
+                        chargeSource: charge,
+                        instant: isFinite(instant) ? fr(instant, instant % 1 ? 2 : 0) + ' h' : ''
+                    });
+                    mesures.push(chemin.source + ' ? ' + chemin.target + ' ? charge du r?servoir ' + fr(charge, 0) + ' m');
+                    legendePiezo(svg, donnees, s.min);
+                }
+                if (!isFinite(s.min)) { noterSeuil(svg); }
+            }
+            if (!mesures.length) { return; }
+            var carte = svg.closest('.gal-carte'), corps = carte ? carte.querySelector('.gal-carte__texte') : null;
+            if (!corps || corps.querySelector('.gal-carte__mesure')) { return; }
+            var p = document.createElement('p');
+            p.className = 'gal-carte__mesure';
+            p.textContent = mesures.join(' ? ');
+            corps.appendChild(p);
+        });
+    }
 
     function typePlan(f) {
         var nom = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '');

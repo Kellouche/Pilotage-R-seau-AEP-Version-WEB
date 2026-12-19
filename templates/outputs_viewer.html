@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-18
+  Date de modification : 2026-12-19
   Objet : Galerie des sorties graphiques (/outputs/<projet>) — phase 6b : figures du calcul classées
           dans l'ordre de lecture de l'exploitant (où, pourquoi, que faire), titres français,
           vignettes, doublons masqués, figures écartées signalées, documents, visionneuse plein
@@ -92,6 +92,8 @@
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-resultats-donnees.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-analyse-piezometrie.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>

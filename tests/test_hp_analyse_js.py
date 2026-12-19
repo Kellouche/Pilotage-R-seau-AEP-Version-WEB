@@ -176,3 +176,11 @@ A.enveloppe(horaire, [[42, 45], [38, 41], [51, 49]], [0, 1], NaN, NaN, 'm');
 """ % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse.js"))}
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
 
+def test_galerie_sans_seuil_par_defaut():
+    # La galerie lit les seuils de params_used, sans valeur de repli, et le dit quand ils manquent.
+    source = (RACINE / "static" / "js" / "hp-galerie.js").read_text(encoding="utf-8")
+    for parametre in ("seuil", "seuil_max", "seuil_vitesse_min", "seuil_vitesse_max"):
+        assert f"A.nombre(d.p.{parametre}, NaN)" in source
+    assert "seuil non d?fini dans le projet" in source
+    for repli in (", 20)", ", 70)", ", 0.3)", ", 2)"):
+        assert f"p.seuil{repli}" not in source
