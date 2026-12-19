@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-19
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
           atelier-resultats.css (ancien volet), resultats.css (vue résultats) ; interface :
-          js/hp-carte.js, hp-plan-outils.js, hp-atelier.js, hp-analyse.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats.js, hp-retour-terrain.js,
+          js/hp-carte.js, hp-plan-outils.js, hp-atelier.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats.js, hp-retour-terrain.js,
           chargés avant le script historique simulation_v2/_scripts.html.
 #}
 {% set hp_menu = 'poste' %}
@@ -45,6 +45,7 @@
 <script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-atelier.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-piezometrie.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-donnees.js') }}"></script>

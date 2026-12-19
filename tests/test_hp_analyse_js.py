@@ -22,12 +22,16 @@ def test_duree_hors_serie_un_instant():
     script = (
         "global.window = {};"
         f"require({json.dumps(str(RACINE / 'static' / 'js' / 'hp-analyse.js'))});"
+        f"require({json.dumps(str(RACINE / 'static' / 'js' / 'hp-analyse-cartes.js'))});"
         "const A = window.HPAnalyse;"
         "const d = A.dureeHors([5], [0], () => true);"
         "if (!Number.isNaN(d)) { process.exit(1); }"
         "const c = A.classesVitesse({ min: 0.5, max: 1.5 });"
         "if (A.classeVitesse(0, c).cle !== 'nul') { process.exit(2); }"
         "if (A.classeVitesse(1.0, c).cle !== 'ok') { process.exit(3); }"
+        "const c3 = A.classesVitesse({ min: 0.3, max: 2 }).map(x => x.libelle).join('|');"
+        "if (c3 !== 'Débit nul|Moins de 0,1 m/s|0,1 à 0,3 m/s|0,3 à 2 m/s|Plus de 2 m/s') { process.exit(4); }"
+        "if (A.classesVitesse({}).length !== 0) { process.exit(5); }"
     )
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
 
