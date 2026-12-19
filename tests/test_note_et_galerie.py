@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Phase 6b — note de résultats (/report/<projet>) et galerie des sorties (/outputs/<projet>) :
         classement des figures (titres, thèmes, figures écartées, doublons, calcul antérieur),
         vignettes WebP, routes /galerie/<projet>/figures et /vignette (404 discret pour une autre
@@ -205,7 +205,8 @@ def test_page_de_la_galerie(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/outputs/reseau-a").get_data(as_text=True)
     assert "<style" not in page
-    for repere in ('id="galerie"', 'id="galVis"', 'id="galVisStyle"', "js/hp-galerie.js", "css/hp/galerie.css",
+    for repere in ('id="galerie"', 'id="galThemes"', 'id="galScene"', 'id="galPanneau"', 'id="galStyle"',
+                   "js/hp-galerie.js", "js/hp-galerie-plans.js", "css/hp/galerie.css",
                    "/download_maps/reseau-a", "/download_curves/reseau-a"):
         assert repere in page
 

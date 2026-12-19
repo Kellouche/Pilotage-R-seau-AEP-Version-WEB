@@ -655,6 +655,17 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       accru » : le modèle ne simule pas de fuites). Clôture du 19/12/2026 : cartes des durées et des classes
       de vitesse interactives dans la galerie, heure de pointe lue dans le `.inp`, classes de vitesse sans
       classe vide, aucun seuil par défaut côté interface, `hp-analyse-cartes.js` détaché de `hp-analyse.js`.
+- [x] M Galerie des sorties à onglets (maquette validée du 19/12/2026) : rail des thèmes, une figure en grand
+      qui tient dans l'écran sans débordement (1280 × 720 à 1920 × 1080), panneau de lecture (chiffres clés
+      mesurés, légende lisible, navigation, exports PNG 300 DPI, style et CSV), courbes à la hauteur de la zone.
+- [ ] M Galerie : profil de perte de charge interactif par chemin (source puis nœud d'arrivée), à la place des
+      images `profil_pdc_*` ; titres français des séries temporelles en annexes ; étiquettes de nœuds qui se
+      chevauchent sur la carte des chemins critiques.
+- [ ] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,
+      `web_core/web_routes_auth.py`) ; à programmer : lien à durée limitée, page de nouveau mot de passe, lien
+      consigné dans le journal en local.
+- [ ] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
+      persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
       commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
