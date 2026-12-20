@@ -155,7 +155,7 @@
                 cadre = PL.cadre({ nodes: futur.nodes, coordinates: futur.coordinates });
                 items = [
                     { libelle: 'Réseau futur proposé', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
-                    { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
+                    { libelle: 'Jonction', couleur: jeton('--hp-carte-jonction') },
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
                 ];
                 if (futur.variante && futur.variante.label) { items.push({ libelle: futur.variante.label, couleur: jeton('--hp-carte-ok'), forme: 'trait' }); }
@@ -180,7 +180,7 @@
                 unite = PL.unite(P.reseau, segments);
                 items = [
                     { libelle: 'Conduite', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
-                    { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
+                    { libelle: 'Jonction', couleur: jeton('--hp-carte-jonction') },
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
                 ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
                 PL.notesPression(series.filter(function (serie) {

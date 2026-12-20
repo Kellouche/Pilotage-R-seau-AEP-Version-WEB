@@ -2,10 +2,11 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-19
  * Objet : Poste de pilotage — atelier de simulation (colonne des réglages, plan du réseau sur
- *         fond encre, carte du dernier calcul, lancement) et page de résultats (bandeau de
- *         verdict, indicateurs, plan, courbe, agents, actions par horizon). Jetons uniquement.
+ *         fond encre, carte du dernier calcul, lancement, légende de la topologie à quatre
+ *         symboles) et page de résultats (bandeau de verdict, indicateurs, plan, courbe, agents,
+ *         actions par horizon). Jetons uniquement.
  */
 
 /* ---------- En-tête de projet ---------- */
@@ -353,13 +354,14 @@
 }
 
 .hp-legende li { display: inline-flex; align-items: center; gap: 0.375rem; }
-.hp-legende__pastille { width: 10px; height: 10px; border-radius: 50%; }
+.hp-legende__pastille { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
 .hp-legende__pastille--ok { background: var(--hp-carte-ok); }
 .hp-legende__pastille--warn { background: var(--hp-carte-warn); }
 .hp-legende__pastille--crit { background: var(--hp-carte-crit); }
 .hp-legende__pastille--faible { background: var(--hp-carte-faible); }
-.hp-legende__pastille--pompe { background: var(--hp-carte-pompe); border-radius: 2px; }
-.hp-legende__pastille--noeud { background: var(--hp-carte-noeud); }
+.hp-legende__pastille--noeud { background: var(--hp-carte-jonction); }
+.hp-legende__pastille--lien { width: 16px; height: 3px; border-radius: 2px; background: var(--hp-carte-lien); }
+.hp-legende__pastille--pompe { width: 16px; height: 5px; border-radius: 2px; background: var(--hp-carte-pompe); }
 .hp-legende__pastille--reservoir { background: var(--hp-carte-reservoir); border-radius: 2px; }
 
 .hp-scene__donnees {

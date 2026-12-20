@@ -61,6 +61,10 @@
 
     <section class="gal-zone" id="galZone" aria-label="Figure affichée">
         <div class="gal-scene" id="galScene" aria-live="polite"></div>
+        <div class="gal-figure-legende" id="galLegendeBloc" hidden>
+            <p class="gal-panneau__label">Légende</p>
+            <div class="gal-legende" id="galLegende"></div>
+        </div>
         <p class="gal-zone__aide" id="galAide" hidden></p>
     </section>
 
@@ -75,9 +79,13 @@
                 <p class="gal-panneau__label">Chiffres clés</p>
                 <ul class="gal-cles" id="galChiffres"></ul>
             </div>
-            <div class="gal-panneau__bloc" id="galLegendeBloc" hidden>
-                <p class="gal-panneau__label">Légende</p>
-                <div class="gal-legende" id="galLegende"></div>
+            <div class="gal-panneau__bloc" id="galNotesBloc" hidden>
+                <p class="gal-panneau__label">Remarques</p>
+                <ul class="gal-notes" id="galNotes"></ul>
+            </div>
+            <div class="gal-panneau__bloc" id="galListeBloc" hidden>
+                <p class="gal-panneau__label">Chemins</p>
+                <div class="gal-liste" id="galListe"></div>
             </div>
         </div>
         <div class="gal-panneau__pied">

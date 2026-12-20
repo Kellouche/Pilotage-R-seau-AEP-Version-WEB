@@ -153,6 +153,11 @@
         zone.classList.remove('is-zoome');
         $('galAide').hidden = true;
         $('galLegende').innerHTML = '';
+        $('galListe').innerHTML = '';
+        $('galNotes').innerHTML = '';
+        $('galLegendeBloc').hidden = true;
+        $('galListeBloc').hidden = true;
+        $('galNotesBloc').hidden = true;
         $('galScenario').hidden = true;
         $('galLecture').hidden = true;
         var cles = [], plans = (plansDonnees || {}).plans || {};
@@ -163,7 +168,23 @@
             $('galScenario').textContent = Plans.scenario(f);
             $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
-            if (legende && legende.children.length) { $('galLegende').appendChild(legende); }
+            if (legende && legende.children.length) {
+                // Les entrées sélectionnables (un chemin chacune) vont dans la liste ;
+                // la légende ne garde que la symbologie.
+                var chemins = Array.prototype.slice.call(legende.querySelectorAll('[data-legende-id]'));
+                if (chemins.length) {
+                    var ulListe = document.createElement('ul');
+                    ulListe.className = 'hp-res-scene__legende';
+                    chemins.forEach(function (li) { ulListe.appendChild(li); });
+                    $('galListe').appendChild(ulListe);
+                }
+                // Les remarques ne sont pas une légende : elles restent dans le panneau, sous les chiffres clés.
+                Array.prototype.slice.call(legende.querySelectorAll('li.hp-plan-note')).forEach(function (li) {
+                    $('galNotes').appendChild(li);
+                });
+                // La symbologie reste dans la scène : elle est superposée en bas de la carte
+                // (même principe que la légende de /simulation/model).
+            }
         } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils, bilan).length) {
             scene.classList.add('gal-scene--courbe');
             var svgP = document.createElementNS(NS, 'svg');
@@ -173,17 +194,20 @@
             var p = (donnees() || {}).p || {};
             $('galScenario').textContent = Profil.scenario(f, bilan);
             $('galScenario').hidden = false;
+            // Légende visible avant le tracé : la hauteur du repère est mesurée sur la scène restante.
+            $('galLegendeBloc').hidden = false;
             Profil.afficher(f, {
-                svg: svgP, profils: profils, bilan: bilan, legende: $('galLegende'),
-                lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: hauteurCourbe(720),
+                svg: svgP, profils: profils, bilan: bilan, liste: $('galListe'), legende: $('galLegende'),
+                lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: function () { return hauteurCourbe(720); },
                 ajuster: function (fn) { ajuster(svgP, fn); },
                 surChemin: function (lesCles, phrase) {
                     afficherChiffres(lesCles);
                     $('galLecture').textContent = phrase;
                     $('galLecture').hidden = !phrase;
-                    $('galLegendeBloc').hidden = false;
                 }
             });
+            $('galListeBloc').hidden = !$('galListe').children.length;
+            $('galLegendeBloc').hidden = !$('galLegende').children.length;
             return;
         } else if (plansDonnees.resultats && courbeConnue(f)) {
             scene.classList.add('gal-scene--courbe');
@@ -202,7 +226,9 @@
             $('galAide').textContent = 'Cliquer pour lire à pleine résolution';
         }
         afficherChiffres(cles);
+        $('galListeBloc').hidden = !$('galListe').children.length;
         $('galLegendeBloc').hidden = !$('galLegende').children.length;
+        $('galNotesBloc').hidden = !$('galNotes').children.length;
     }
 
     function afficherChiffres(cles) {
@@ -240,12 +266,13 @@
         svg.appendChild(t);
     }
 
-    /* Aucun seuil par défaut : sans seuil dans params_used, pas de ligne de seuil et une note. */
+    /* Aucun seuil par défaut : sans seuil dans params_used, pas de ligne de seuil et une remarque
+       dans le panneau, sous les chiffres clés (ce n'est pas un symbole de légende). */
     function noterSeuil() {
-        var note = document.createElement('p');
-        note.className = 'gal-courbe__note';
+        var note = document.createElement('li');
+        note.className = 'hp-plan-note';
         note.textContent = 'seuil non défini dans le projet';
-        scene.appendChild(note);
+        $('galNotes').appendChild(note);
     }
 
     /* Repère redessiné au rapport de la zone (0,7 au plus), puis textes rendus à 14 px au moins. */
@@ -319,6 +346,14 @@
             } else {
                 var trouve = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/), instant = trouve ? A.nombre(trouve[1], NaN) : NaN;
                 var points = window.HPAnalysePiezo.points(chemin, elevations, chargeSource, s.min);
+                // Légende d'abord : la scène se réduit d'autant et le cadre du graphique est recalculé.
+                var ul = document.createElement('ul');
+                ul.className = 'hp-res-scene__legende';
+                ul.innerHTML = window.HPAnalysePiezo.legende(points, { min: s.min }).map(function (it) {
+                    return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
+                }).join('');
+                $('galLegende').appendChild(ul);
+                $('galLegendeBloc').hidden = false;
                 ajuster(svg, function () {
                     window.HPAnalysePiezo.profil(svg, points, {
                         hauteur: haut(720), chargeSource: chargeSource,
@@ -328,12 +363,6 @@
                 mesures.push(chemin.source + ' → ' + chemin.target + ' · charge du réservoir ' + fr(chargeSource, 0) + ' m');
                 cles.push({ valeur: chemin.source + ' → ' + chemin.target, unite: '', libelle: 'Chemin critique tracé' });
                 cles.push({ valeur: fr(chargeSource, 0), unite: 'm', libelle: 'Charge du réservoir' });
-                var ul = document.createElement('ul');
-                ul.className = 'hp-res-scene__legende';
-                ul.innerHTML = window.HPAnalysePiezo.legende(points, { min: s.min }).map(function (it) {
-                    return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
-                }).join('');
-                $('galLegende').appendChild(ul);
             }
             if (!isFinite(s.min)) { noterSeuil(); }
         }

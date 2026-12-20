@@ -237,9 +237,11 @@
         return p.segment && p.segment !== p.noeud ? 'le tronçon ' + p.segment : 'le tronçon qui arrive au nœud ' + p.noeud;
     }
 
-    /* Liste des chemins (boutons) et légende, dans le bloc légende du panneau. */
-    function liste(conteneur, tous, actif, choisir) {
-        conteneur.innerHTML = '';
+    /* Liste des chemins (boutons) au-dessus, puis légende de la symbologie, dans le panneau.
+       La liste n'est pas une légende : elle est rangée dans son propre bloc. */
+    function liste(zoneListe, zoneLegende, tous, actif, choisir) {
+        zoneListe.innerHTML = '';
+        zoneLegende.innerHTML = '';
         var ul = document.createElement('ul');
         ul.className = 'gal-chemins';
         tous.forEach(function (ch, i) {
@@ -258,10 +260,10 @@
             li.appendChild(bouton);
             ul.appendChild(li);
         });
-        conteneur.appendChild(ul);
+        zoneListe.appendChild(ul);
         if (tous[actif].nonSatisfaite) { return; }
         var c = O.couleurs(), leg = document.createElement('ul'), ch = tous[actif];
-        var lo = conteneur.dataset.lo === '' ? NaN : Number(conteneur.dataset.lo), hi = conteneur.dataset.hi === '' ? NaN : Number(conteneur.dataset.hi);
+        var lo = zoneLegende.dataset.lo === '' ? NaN : Number(zoneLegende.dataset.lo), hi = zoneLegende.dataset.hi === '' ? NaN : Number(zoneLegende.dataset.hi);
         var items = [[c.ok, isFinite(lo) || isFinite(hi) ? 'Pression dans la plage' : 'Nœud du chemin']];
         if (ch.points.some(function (p) { return p.pression_m < lo; })) { items.push([c.sous, 'Sous le seuil minimal']); }
         if (ch.points.some(function (p) { return p.pression_m > hi; })) { items.push([c.sur, 'Au-dessus du seuil maximal']); }
@@ -275,7 +277,7 @@
                 li.appendChild(document.createTextNode(it[1]));
                 leg.appendChild(li);
             });
-        conteneur.appendChild(leg);
+        zoneLegende.appendChild(leg);
     }
 
     function lecture(ch, lo) {
@@ -307,7 +309,7 @@
         return phrase;
     }
 
-    /* opts : { svg, profils, bilan, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
+    /* opts : { svg, profils, bilan, liste, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
     function afficher(f, opts) {
         var cle = cleScenario(f), d = modeDemande(opts.bilan, cle);
         var pda = d && d.mode === 'PDA' ? d : null;
@@ -316,11 +318,13 @@
         if (!tous.length) { return false; }
         function choisir(i) {
             var ch = tous[i];
-            opts.ajuster(function () { tracer(opts.svg, ch, opts.lo, opts.hi, opts.hauteur); });
-            opts.svg.setAttribute('aria-label', 'Profil de pression de ' + ch.source + ' à ' + ch.cible);
             opts.legende.dataset.lo = isFinite(opts.lo) ? String(opts.lo) : '';
             opts.legende.dataset.hi = isFinite(opts.hi) ? String(opts.hi) : '';
-            liste(opts.legende, tous, i, choisir);
+            // Liste et légende d'abord : la hauteur du repère est mesurée sur la scène restante.
+            liste(opts.liste || opts.legende, opts.legende, tous, i, choisir);
+            var hauteur = typeof opts.hauteur === 'function' ? opts.hauteur() : opts.hauteur;
+            opts.ajuster(function () { tracer(opts.svg, ch, opts.lo, opts.hi, hauteur); });
+            opts.svg.setAttribute('aria-label', 'Profil de pression de ' + ch.source + ' à ' + ch.cible);
             var neg = instantsNegatifs(opts.bilan, cle);
             var cles = enTete.concat(ch.nonSatisfaite ? [
                 { valeur: ch.modePDA ? 'Non servi' : 'Non alimenté', unite: '', libelle: 'Arrivée ' + ch.cible + ' dans ce scénario' },

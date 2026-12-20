@@ -2,10 +2,11 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-19
  * Objet : Poste de pilotage de l'atelier (lecture seule, aucune logique de calcul) :
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
+ *         - légende de la topologie : jonction, conduite, pompe, réservoir ou bâche ;
  *         - carte « Dernier calcul » et lien vers la page de résultats ;
  *         - publication du réseau (« hp:reseau ») pour la vue résultats (hp-resultats.js) ;
  *         - frise des phases du calcul, pilotée par le pourcentage réel renvoyé par le serveur.
@@ -126,7 +127,7 @@
             ? [['ok', 'Vitesse max ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'], ['crit', '> ' + fr(s.vmax, 1) + ' m/s'], ['faible', '< ' + fr(s.vmin, 1) + ' m/s'], ['pompe', 'Pompe']]
             : mode === 'pression'
                 ? [['ok', 'Conforme'], ['warn', 'Pression max > ' + fr(s.max) + ' m'], ['crit', 'Pression min < ' + fr(s.min) + ' m'], ['reservoir', 'Réservoir, bâche']]
-                : [['noeud', 'Nœud'], ['pompe', 'Pompe'], ['reservoir', 'Réservoir, bâche']];
+                : [['noeud', 'Nœud de jonction'], ['lien', 'Conduite'], ['pompe', 'Pompe'], ['reservoir', 'Réservoir ou bâche']];
         liste.textContent = '';
         items.forEach(function (it) {
             var li = document.createElement('li');

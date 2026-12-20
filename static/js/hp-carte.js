@@ -4,7 +4,9 @@
  * Date de création : 2026-12-17
  * Date de modification : 2026-12-19
  * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
- *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats.
+ *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats ; infobulles
+ *         des éléments selon le mode du plan (pression, vitesse, topologie) et couleur distincte
+ *         des jonctions en topologie.
  *         Lecture seule : coordonnées de /network_data/<projet>, statistiques et séries de
  *         /get_project_results/<projet>, seuils = paramètres réellement utilisés par le calcul.
  *         Couleurs : jetons --hp-carte-* (ou --hp-carte-papier-* à l'impression) et --hp-chart-*. Aucune valeur inventée :
@@ -103,6 +105,7 @@
         var p = options.palette || '--hp-carte-';   // '--hp-carte-papier-' : plan imprimé sur fond clair
         var c = {
             fond: jeton(p + 'fond'), lien: jeton(p + 'lien'), noeud: jeton(p + 'noeud'),
+            jonction: jeton(p + 'jonction'),
             ok: jeton(p + 'ok'), warn: jeton(p + 'warn'), crit: jeton(p + 'crit'),
             faible: jeton(p + 'faible'), pompe: jeton(p + 'pompe'), reservoir: jeton(p + 'reservoir')
         };
@@ -143,7 +146,7 @@
                 'stroke-dasharray': e === 'faible' ? '4 5' : ''
             }, gl);
             var texte = (l.t === 'pump' ? 'Pompe ' : 'Conduite ') + l.id;
-            if (l.v && l.t !== 'pump') { texte += ' · vitesse max ' + fr(l.v.max, 2) + ' m/s'; }
+            if (mode === 'vitesse' && l.v && l.t !== 'pump') { texte += ' · vitesse max ' + fr(l.v.max, 2) + ' m/s'; }
             infobulle(trait, texte);
         });
 
@@ -162,10 +165,10 @@
             var point = el('circle', {
                 'data-id': n.id,
                 cx: x, cy: y, r: affiche === 'warn' || affiche === 'crit' ? rayon * 1.5 : rayon,
-                fill: { crit: c.crit, warn: c.warn, ok: c.ok, neutre: c.noeud }[affiche],
+                fill: { crit: c.crit, warn: c.warn, ok: c.ok, neutre: c.jonction }[affiche],
                 stroke: c.fond, 'stroke-width': 1.5
             }, gn);
-            infobulle(point, 'Nœud ' + n.id + (n.p ? ' · pression ' + fr(n.p.min, 1) + ' à ' + fr(n.p.max, 1) + ' m' : ''));
+            infobulle(point, 'Nœud ' + n.id + (mode === 'pression' && n.p ? ' · pression ' + fr(n.p.min, 1) + ' à ' + fr(n.p.max, 1) + ' m' : ''));
             if (options.marquer && mode === 'pression' && n.id === modele.pire) {
                 el('circle', { cx: x, cy: y, r: rayon * 4, fill: 'none', stroke: c.warn, 'stroke-width': 2, 'pointer-events': 'none' }, gn);
             }

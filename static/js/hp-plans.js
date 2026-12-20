@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-19
  * Objet : Outils communs des plans interactifs de la galerie et de la note
  *         (window.HPPlans) : clonage du partiel de scène, légende fidèle,
  *         mise en évidence d'un chemin au survol ou au clic, message d'absence,
@@ -87,6 +87,11 @@
     /* Survol, focus ou clic d'une entrée de légende : met en évidence le chemin du plan. */
     function brancherLegende(scene, svg) {
         var traces = function () { return svg.querySelectorAll('polyline[data-id]'); };
+        // La légende peut être déplacée hors de la scène (panneau de lecture de la galerie),
+        // et ses entrées sélectionnables rangées dans un autre bloc : garder la liste des
+        // entrées pour que la sélection reste unique dans toute la légende.
+        var liste = scene.querySelector('[data-role="legende"]');
+        var entrees = Array.prototype.slice.call((liste || scene).querySelectorAll('[data-legende-id]'));
         function appliquer(id) {
             traces().forEach(function (trace) {
                 var actif = trace.getAttribute('data-id') === id;
@@ -100,7 +105,7 @@
                 trace.removeAttribute('stroke-opacity');
             });
         }
-        scene.querySelectorAll('[data-legende-id]').forEach(function (entree) {
+        entrees.forEach(function (entree) {
             var id = entree.getAttribute('data-legende-id');
             entree.addEventListener('mouseenter', function () { appliquer(id); });
             entree.addEventListener('mouseleave', reposer);
@@ -111,7 +116,7 @@
                     entree.removeAttribute('aria-pressed');
                     reposer();
                 } else {
-                    scene.querySelectorAll('[data-legende-id]').forEach(function (x) { x.removeAttribute('aria-pressed'); });
+                    entrees.forEach(function (x) { x.removeAttribute('aria-pressed'); });
                     entree.setAttribute('aria-pressed', 'true');
                     appliquer(id);
                 }
