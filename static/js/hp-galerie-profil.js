@@ -200,7 +200,7 @@
         [[lo, 'seuil minimal'], [hi, 'seuil maximal']].forEach(function (s) {
             if (!isFinite(s[0]) || s[0] < bas || s[0] > haut || (s[0] === hi && vmax <= hi)) { return; }
             el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '6 4' }, svg);
-            fond(svg, etiquette(svg, W - d - 4, Y(s[0]) - 6, s[1] + ' ' + vc(s[0]) + ' m', 'end', c.encre), c);
+            fond(svg, etiquette(svg, g + 6, Y(s[0]) - 6, s[1] + ' ' + vc(s[0]) + ' m', 'start', c.encre), c);
         });
         // Ligne de pression, puis le tronçon qui perd le plus de charge, plus épais.
         var trace = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.distance_km).toFixed(1) + ' ' + Y(p.pression_m).toFixed(1); }).join('');
@@ -222,7 +222,7 @@
         var arr = pts[pts.length - 1];
         var yArr = Y(arr.pression_m);
         etiquette(svg, g, H - 6, 'Départ : ' + ch.source, 'start', c.encre);
-        fond(svg, etiquette(svg, X(arr.distance_km), yArr < t + 40 ? yArr + 32 : yArr - 22, 'Arrivée ' + ch.cible + ' · ' + fr(arr.pression_m, 1) + ' m', 'end', c.encre), c);
+        fond(svg, etiquette(svg, X(arr.distance_km), yArr + 34 < H - b ? yArr + 28 : yArr - 22, 'Arrivée ' + ch.cible + ' · ' + fr(arr.pression_m, 1) + ' m', 'end', c.encre), c);
     }
 
     /* Fond opaque sous une étiquette, pour qu'elle reste lisible sur les courbes. */
