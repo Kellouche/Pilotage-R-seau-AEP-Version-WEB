@@ -66,6 +66,8 @@ def analyze_critical_hydraulic_paths(
         print(f"[DEBUG]   Construction topologie...")
         topo_adj, link_meta = _build_topology_with_lengths(wn)
         print(f"[DEBUG]   Topologie: {len(topo_adj)} nœuds, {len(link_meta)} liens")
+        print(f"[DEBUG]   Sources présentes dans la topologie: {sum(1 for s in sources if str(s) in topo_adj)}/{len(sources)}")
+        print(f"[DEBUG]   Nœuds critiques présents dans la topologie: {sum(1 for c in critical_nodes if str(c) in topo_adj)}/{len(critical_nodes)}")
         
         # Récupération des propriétés des conduites
         print(f"[DEBUG]   Extraction propriétés conduites...")
@@ -131,17 +133,21 @@ def analyze_critical_hydraulic_paths(
             continue
  
         # Analyser le chemin
-        path_analysis = _analyze_path_segments(
-            path=shortest_path,
-            link_meta=link_meta,
-            pipe_properties=pipe_properties,
-            pressure_results=pressure_results,
-            elev_by_node=elev_by_node,
-            time_hours=time_hours,
-            velocity_results=velocity_results,
-            flow_results=flow_results,
-            quick_mode=quick_mode,
-        )
+        try:
+            path_analysis = _analyze_path_segments(
+                path=shortest_path,
+                link_meta=link_meta,
+                pipe_properties=pipe_properties,
+                pressure_results=pressure_results,
+                elev_by_node=elev_by_node,
+                time_hours=time_hours,
+                velocity_results=velocity_results,
+                flow_results=flow_results,
+                quick_mode=quick_mode,
+            )
+        except Exception as exc:
+            print(f"[WARN] Chemin critique ignoré (nœud {i+1}/{len(critical_nodes)}) : {exc}")
+            continue
         
         critical_paths[critical_node] = {
             'source': best_source,

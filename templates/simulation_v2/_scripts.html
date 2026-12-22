@@ -1401,7 +1401,6 @@
                 
                 const results = await response.json();
                 if (results.error) return;
-                const enCours = etat.status === 'running';
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};
                 document.dispatchEvent(new CustomEvent('hp:preparation', { detail: readinessGate }));
@@ -1420,7 +1419,9 @@
                     alert.style.display = 'block';
                 }
                 
-                if (!enCours && (workflow.status === 'completed' || results.summary)) {
+                // Des résultats déjà écrits s'affichent même si un nouveau calcul est en cours :
+                // l'avis de calcul en cours reste affiché à part.
+                if (workflow.status === 'completed' || results.summary || (results.workflow_auto || {}).phase === 'screening_completed') {
                     // Afficher le loader pendant le chargement des résultats
                     document.getElementById('noResultsBlock').style.display = 'none';
                     document.getElementById('resultsContent').style.display = 'none';

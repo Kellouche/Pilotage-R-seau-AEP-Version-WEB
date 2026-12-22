@@ -594,7 +594,8 @@
         var w = (d.r || {}).workflow_auto || {};
         var dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
         var choisi = new URLSearchParams(window.location.search).get('scenario');
-        return choisi && dispo.indexOf(choisi) >= 0 ? choisi : (w.worst_scenario || '');
+        if (choisi && dispo.indexOf(choisi) >= 0) { return choisi; }
+        return w._restitue ? '' : (w.worst_scenario || '');
     }
 
     function etiqueterScenario(nom) {
@@ -627,12 +628,15 @@
             + dispo.map(function (x) {
                 return '<a href="?scenario=' + encodeURIComponent(x) + '#resScreening"' + (x === affiche ? ' class="is-actif" aria-current="page"' : '') + '>' + esc(x) + '</a>';
             }).join('') + '</nav>' : '';
+        var texteScenario = affiche
+            ? 'Scénario affiché : <b>' + esc(affiche) + '</b>'
+                + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + esc(pire) + '</b>')
+                + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + esc(ex.join(', ')) + ')' : '')
+                + '. Les sections ci-dessous le détaillent.'
+            : 'Comparaison des 4 scénarios disponible. Choisissez un scénario pour en voir le détail.';
         zone.innerHTML = '<div class="hp-res-screening__tete"><i class="fas fa-layer-group" aria-hidden="true"></i><div>'
             + '<p class="hp-res-screening__titre">Comparaison des 4 scénarios</p>'
-            + '<p class="hp-res-screening__texte">Scénario affiché : <b>' + esc(affiche) + '</b>'
-            + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + esc(pire) + '</b>')
-            + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + esc(ex.join(', ')) + ')' : '')
-            + '. Les sections ci-dessous le détaillent.</p>'
+            + '<p class="hp-res-screening__texte">' + texteScenario + '</p>'
             + '<p class="hp-res-screening__note">Indice de gravité : 0 = conforme, 100 = très dégradé (déficit de pression, service, vitesses, surpression).</p></div></div>'
             + '<ul class="hp-res-screening__liste">' + liste + '</ul>'
             + nav

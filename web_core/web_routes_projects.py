@@ -365,6 +365,35 @@ def load_project(project_id):
         return jsonify({'error': f'Erreur lors du chargement: {str(e)}'}), 500
 
 
+def _workflow_auto_du_projet(project_path: Path):
+    """Métadonnées de comparaison survivantes : fichier stable, sinon dernier rapport de screening."""
+    try:
+        stable = project_path / 'outputs' / 'workflow_auto.json'
+        if stable.exists():
+            return json.loads(stable.read_text(encoding='utf-8'))
+        rapports = project_path / 'reports' / 'rapports'
+        if rapports.is_dir():
+            fichiers = sorted(rapports.glob('workflow_auto_screening_*.json'), key=lambda p: p.stat().st_mtime, reverse=True)
+            if fichiers:
+                payload = json.loads(fichiers[0].read_text(encoding='utf-8'))
+                return payload.get('workflow_auto') or None
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _completer_workflow_auto(results: dict, project_id: str) -> dict:
+    """Rétablit la comparaison si une simulation ultérieure a écrasé les métadonnées racines."""
+    if (results.get('workflow_auto') or {}).get('phase'):
+        return results
+    workflow = _workflow_auto_du_projet(Path('projects') / project_id)
+    if workflow:
+        workflow = dict(workflow)
+        workflow['_restitue'] = True
+        results['workflow_auto'] = workflow
+    return results
+
+
 @bp_projects.route('/get_project_results/<project_id>')
 @require_project_access(min_role="viewer")
 def get_project_results(project_id):
@@ -383,8 +412,11 @@ def get_project_results(project_id):
         # La comparaison et ses métadonnées décrivent l'ensemble des scénarios, pas la série choisie.
         try:
             racine = load_results(Path('projects') / project_id, load_export=False)
-            if racine.get('workflow_auto'):
-                results['workflow_auto'] = racine['workflow_auto']
+            workflow = racine.get('workflow_auto')
+            if not (workflow or {}).get('phase'):
+                workflow = _workflow_auto_du_projet(Path('projects') / project_id)
+            if workflow:
+                results['workflow_auto'] = workflow
             if racine.get('params_used') and not results.get('params_used'):
                 results['params_used'] = racine['params_used']
         except ResultsNotFoundError:
@@ -402,7 +434,7 @@ def get_project_results(project_id):
                     project_id=project_id,
                     load_export=True,
                 )
-                return jsonify(results)
+                return jsonify(_completer_workflow_auto(results, project_id))
             except ResultsNotFoundError:
                 # Fallback vers filesystem local
                 pass
@@ -414,7 +446,7 @@ def get_project_results(project_id):
         except ResultsNotFoundError:
             return jsonify({'error': 'Résultats non trouvés'}), 404
 
-        return jsonify(results)
+        return jsonify(_completer_workflow_auto(results, project_id))
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500

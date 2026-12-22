@@ -1025,7 +1025,8 @@ def execute_simulation(args, progress_cb=None):
             # Générer un rapport texte des chemins critiques
             if critical_paths_analysis:
                 paths_summary = format_critical_paths_summary(critical_paths_analysis)
-                paths_report_path = outputs_dir / "rapports" / "chemins_critiques_analyse.txt"
+                base_sorties = outputs_dir if outputs_dir is not None else (Path(args.project) / "outputs")
+                paths_report_path = base_sorties / "rapports" / "chemins_critiques_analyse.txt"
                 paths_report_path.parent.mkdir(parents=True, exist_ok=True)
                 with paths_report_path.open("w", encoding="utf-8") as f:
                     f.write("\n".join(paths_summary))
@@ -1042,7 +1043,9 @@ def execute_simulation(args, progress_cb=None):
         import traceback
         print(f"[ERROR] Erreur analyse chemins critiques: {e}")
         print(traceback.format_exc())
-        critical_paths_analysis = None
+        # Ne pas jeter une analyse déjà produite si l'erreur vient d'une étape suivante.
+        if 'critical_paths_analysis' not in locals():
+            critical_paths_analysis = None
     conference = enrich_conference_with_graphs(
         conference=conference,
         final_analysis=final_analysis,

@@ -1483,6 +1483,14 @@ def _register_routes_on(app):
                     export_pire = Path(project_path) / 'outputs' / 'scenarios' / worst_scenario / 'results_export.json'
                     if export_pire.exists():
                         shutil.copy2(export_pire, Path(project_path) / 'results_export.json')
+                    # Métadonnées de comparaison conservées à part : une simulation ultérieure
+                    # peut réécrire results_core.json sans faire disparaître la comparaison.
+                    try:
+                        (Path(project_path) / 'outputs').mkdir(parents=True, exist_ok=True)
+                        (Path(project_path) / 'outputs' / 'workflow_auto.json').write_text(
+                            json.dumps(screening_payload['workflow_auto'], ensure_ascii=False, indent=2), encoding='utf-8')
+                    except OSError:
+                        pass
 
                     with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                         ex_aequo_note = ''
