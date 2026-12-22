@@ -15,9 +15,6 @@ Objet : Calage sur les données terrain (ADR 0010). Prépare l'unique modèle .i
 import hashlib
 import json
 import math
-import subprocess
-import sys
-import threading
 from pathlib import Path
 
 from core.donnees_terrain import (
@@ -41,7 +38,6 @@ from core.modele_inp import (
 
 COEFFICIENT_MIN, COEFFICIENT_MAX = 0.1, 3.0
 DELAI_APERCU_S = 90
-_apercus = threading.BoundedSemaphore(2)   # au plus deux aperçus à la fois sur le serveur
 # (écart maximal, part minimale des relevés) : m pour une pression, fraction pour un débit.
 TOLERANCES = {PRESSION: ((1.0, 0.85), (2.0, 1.0)), 'debit': ((0.05, 0.85), (0.10, 0.95))}
 
@@ -235,15 +231,12 @@ def apercu(inp_path, donnees) -> dict:
 
 def apercu_isole(inp_path, donnees) -> dict:
     """apercu() dans un processus à part, sans effet sur les calculs en cours."""
-    entree = json.dumps({'inp': str(Path(inp_path).resolve()), 'donnees': donnees})
-    with _apercus:
-        fini = subprocess.run(
-            [sys.executable, '-W', 'ignore', '-m', 'core.calage_terrain'], input=entree, capture_output=True,
-            encoding='utf-8', cwd=Path(__file__).resolve().parent.parent, timeout=DELAI_APERCU_S, check=False,
-            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    if fini.returncode:
-        raise RuntimeError(f'EPANET a échoué : {fini.stderr[-500:]}')
-    return json.loads(fini.stdout.rsplit('\n', 1)[-1])   # epyt peut écrire avant le résultat
+    from core.processus_epanet import executer
+    return executer(
+        'apercu_terrain',
+        {'inp': str(Path(inp_path).resolve()), 'donnees': donnees},
+        delai_s=DELAI_APERCU_S,
+    )
 
 
 
@@ -266,8 +259,11 @@ def concordance(projet) -> dict:
         pass
     donnees = lire(projet, types_elements(inp))
     presentes = {PRESSION if m['grandeur'] == PRESSION else 'debit' for m in donnees['mesures']}
+    from core.processus_epanet import ServeurOccupe
     try:
         groupes = apercu_isole(inp, donnees)['groupes'] if len(presentes) == 2 else {}
+    except ServeurOccupe:
+        return {'ok': False, 'detail': 'comparaison avec EPANET différée : serveur occupé'}
     except Exception:
         return {'ok': False, 'detail': 'comparaison avec EPANET impossible'}
     textes = []
@@ -280,8 +276,3 @@ def concordance(projet) -> dict:
     if dossier.is_dir():
         garde.write_text(json.dumps({'cle': cle, **resultat}, ensure_ascii=False), encoding='utf-8')
     return resultat
-
-
-if __name__ == '__main__':
-    _lu = json.loads(sys.stdin.buffer.read())
-    sys.stdout.write('\n' + json.dumps(apercu(_lu['inp'], _lu['donnees'])))

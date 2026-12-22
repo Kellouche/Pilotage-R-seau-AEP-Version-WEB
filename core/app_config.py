@@ -55,6 +55,8 @@ class BaseConfig:
     AUTH_REQUIRED = True
     # Organisation autorisée à ouvrir les projets présents uniquement sur disque (vide = refus).
     ORG_PROJETS_LOCAUX = os.environ.get("ORG_PROJETS_LOCAUX", "")
+    # Nombre maximal de processus EPANET simultanés par processus serveur (ex. 2 gunicorn = jusqu'à 4).
+    EPANET_PROCESSUS_MAX = int(os.environ.get("EPANET_PROCESSUS_MAX", 2))
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False

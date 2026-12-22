@@ -25,6 +25,7 @@ from core.donnees_terrain import (
     valider,
 )
 from core.modele_inp import profil_du_modele
+from core.processus_epanet import ServeurOccupe
 
 logger = logging.getLogger(__name__)
 bp_terrain = Blueprint('terrain', __name__)
@@ -48,6 +49,13 @@ def _introuvable(project_id):
 def _calcul_impossible(project_id):
     logger.exception('Aperçu des données terrain impossible : %s', project_id)
     return jsonify({'success': False, 'error': 'EPANET n\'a pas pu calculer ce modèle.'}), 422
+
+
+def _serveur_occupe():
+    return jsonify({
+        'success': False,
+        'error': 'Le serveur traite déjà plusieurs réseaux. Réessayez dans une minute.',
+    }), 503
 
 
 def _refus(erreurs):
@@ -78,6 +86,8 @@ def enregistrer_donnees(project_id):
     if donnees['caler']:
         try:
             calage = apercu_isole(inp, donnees)['calage']
+        except ServeurOccupe:
+            return _serveur_occupe()
         except Exception:
             return _calcul_impossible(project_id)
         if not calage['possible']:
@@ -99,6 +109,8 @@ def apercu_donnees(project_id):
         return _refus(exc.erreurs)
     try:
         return jsonify({'success': True, **apercu_isole(inp, donnees)})
+    except ServeurOccupe:
+        return _serveur_occupe()
     except Exception:
         return _calcul_impossible(project_id)
 

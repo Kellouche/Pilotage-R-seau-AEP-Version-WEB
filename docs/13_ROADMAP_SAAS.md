@@ -692,6 +692,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés
       arrêtent tout le serveur (5 essais sur 6). Décision : chaque travail EPANET dans son propre processus — E1a imports,
       copies et aperçus, E1b simulations, E1c figures et exports. Bloquant avant mise en ligne.
+      E1a faite (imports, copies, aperçus ; identifiant réservé entre processus serveur) ; restent E1b et E1c.
 - [ ] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
 - [ ] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».

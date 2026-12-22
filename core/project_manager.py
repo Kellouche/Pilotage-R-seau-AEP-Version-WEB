@@ -1,4 +1,4 @@
-﻿import json
+import json
 import shutil
 import unicodedata
 from datetime import datetime
@@ -235,13 +235,17 @@ def list_projects():
     return sorted([p for p in PROJECTS_ROOT.iterdir() if p.is_dir()], key=lambda p: p.name.lower())
 
 
-def create_project(project_name, inp_source):
+def create_project(project_name, inp_source, dossier_reserve=False):
     PROJECTS_ROOT.mkdir(parents=True, exist_ok=True)
     safe = _safe_project_name(project_name)
     project_dir = PROJECTS_ROOT / safe
     if project_dir.exists():
-        raise FileExistsError(f"Projet déjà existant: {project_dir.name}")
-    project_dir.mkdir(parents=True, exist_ok=False)
+        if dossier_reserve and project_dir.is_dir() and not any(project_dir.iterdir()):
+            pass
+        else:
+            raise FileExistsError(f"Projet déjà existant: {project_dir.name}")
+    else:
+        project_dir.mkdir(parents=True, exist_ok=False)
     for rel in [
         "data",
         "config",

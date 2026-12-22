@@ -4,15 +4,19 @@ Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
 Date de modification : 2026-12-22
 Objet : Création commune d'un projet à partir d'un fichier EPANET (.inp) :
-        contrôle des quotas (taille du réseau, nombre de projets), résolution
-        d'identifiant sans divulgation de conflit, écriture dans l'ArtifactStore,
-        double écriture locale de compatibilité et enregistrement en base.
-        Utilisé par l'import (/upload) et la copie de démonstration (/projets/<id>/copier).
+        contrôle des quotas (taille du réseau, nombre de projets), réservation
+        atomique de l'identifiant par mkdir(exist_ok=False) sous projects/,
+        préparation isolée EPANET / matplotlib via core.processus_epanet
+        (un seul sous-processus par import), écriture dans l'ArtifactStore et
+        enregistrement en base. Nettoyage strict du seul dossier réservé par
+        la requête en cas d'échec, sans fuite de détail SQL ni technique.
 """
 
 from __future__ import annotations
 
 import logging
+import secrets
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -21,11 +25,21 @@ from sqlalchemy import select
 from core.acces_projet import IdentifiantDejaUtilise, resoudre_identifiant_import
 from core.database import get_db_session
 from core.models import Organization, Project
-from core.project_manager import _safe_project_name, create_project
+from core.processus_epanet import (
+    ProcessusInterrompu,
+    ServeurOccupe,
+    executer,
+)
+from core.project_manager import _safe_project_name
 from core.project_manager_saas import get_project_manager_saas
 from core.quotas import check_network_size_quota, check_projects_count_quota
 
 logger = logging.getLogger(__name__)
+
+MSG_SERVEUR_OCCUPE = "Le serveur traite déjà plusieurs réseaux. Réessayez dans une minute."
+MSG_EPANET_INTERROMPU = "EPANET n'a pas pu lire ce réseau : import annulé."
+MSG_ERREUR_CREATION = "Erreur lors de la création du projet."
+MAX_ESSAIS_RESERVATION = 20
 
 
 class ErreurCreationProjet(Exception):
@@ -36,6 +50,27 @@ class ErreurCreationProjet(Exception):
         self.message = message
         self.code_http = code_http
         self.extra = dict(extra or {})
+
+
+def _reserver_identifiant(nom_base: str, org: Any, racine: Path = Path('projects')) -> tuple[str, Path]:
+    """Réserve atomiquement projects/<id> par mkdir(exist_ok=False).
+
+    Retourne (project_id, dossier_reserve). Seule la requête ayant réussi le mkdir
+    possède ce dossier et peut le supprimer en cas d'échec.
+    """
+    racine.mkdir(parents=True, exist_ok=True)
+    base_courte = nom_base[:40]
+    for essai in range(MAX_ESSAIS_RESERVATION):
+        nom_demande = nom_base if essai == 0 else f"{base_courte}-{secrets.token_hex(3)}"
+        candidat = resoudre_identifiant_import(nom_demande, org, racine_projets=str(racine))
+        dossier = racine / candidat
+        try:
+            dossier.mkdir(exist_ok=False)
+            return candidat, dossier
+        except FileExistsError:
+            continue
+    logger.warning("Impossible de réserver un identifiant libre après %s essais pour %s", MAX_ESSAIS_RESERVATION, nom_base)
+    raise ErreurCreationProjet(MSG_SERVEUR_OCCUPE, 503)
 
 
 def creer_projet_depuis_inp(
@@ -49,12 +84,7 @@ def creer_projet_depuis_inp(
     pipes_count: int,
     auth_required: bool = True,
 ) -> tuple[str, str]:
-    """Valide les quotas et crée le projet (ArtifactStore, disque, base).
-
-    Retourne le couple ``(project_id, project_name)``.
-    Lève ``ErreurCreationProjet`` si un quota est dépassé, si l'identifiant est
-    déjà utilisé dans la même organisation, ou si la persistance échoue.
-    """
+    """Valide les quotas, réserve atomiquement projects/<id> et crée le projet."""
     allowed_nodes, err_nodes = check_network_size_quota(org, nodes_count)
     if not allowed_nodes:
         raise ErreurCreationProjet(err_nodes, 403, {'quota_exceeded': 'network_size'})
@@ -65,7 +95,7 @@ def creer_projet_depuis_inp(
             raise ErreurCreationProjet(err_proj, 403, {'quota_exceeded': 'max_projects'})
 
     project_manager = get_project_manager_saas()
-    project_id = _safe_project_name(nom_projet)
+    nom_base = _safe_project_name(nom_projet)
 
     target_org_id = org.id if org else None
     if not target_org_id and not actor and not auth_required:
@@ -75,12 +105,40 @@ def creer_projet_depuis_inp(
                 target_org_id = default_org.id
 
     try:
-        project_id = resoudre_identifiant_import(project_id, org)
+        project_id, dossier_projet = _reserver_identifiant(nom_base, org)
     except IdentifiantDejaUtilise as exc:
         raise ErreurCreationProjet('Un projet avec cet identifiant existe déjà', 409) from exc
 
-    if target_org_id:
+    reussi = False
+    artefacts_ecrits = False
+    try:
         try:
+            prep = executer(
+                'preparer_projet',
+                {
+                    'inp_source': str(Path(chemin_inp).resolve()),
+                    'project_id': project_id,
+                    'creer_disque': True,
+                    'generer_profils': bool(target_org_id),
+                },
+                delai_s=90.0,
+            )
+        except ServeurOccupe as exc:
+            raise ErreurCreationProjet(MSG_SERVEUR_OCCUPE, 503) from exc
+        except ProcessusInterrompu as exc:
+            raise ErreurCreationProjet(MSG_EPANET_INTERROMPU, 422) from exc
+
+        if prep.get('avertissement_profils'):
+            logger.warning("Erreur lors de la génération des profils réseau: %s", prep['avertissement_profils'])
+        if prep.get('avertissement_disque'):
+            logger.error("Échec de la préparation disque pour %s : %s", project_id, prep['avertissement_disque'])
+            raise ErreurCreationProjet(MSG_ERREUR_CREATION, 500)
+
+        if target_org_id:
+            profils = None
+            if prep.get('network_profile') is not None and prep.get('mapping') is not None:
+                profils = (prep['network_profile'], prep['mapping'])
+            artefacts_ecrits = True
             project_manager.create_project(
                 org_id=str(target_org_id),
                 project_id=project_id,
@@ -88,32 +146,37 @@ def creer_projet_depuis_inp(
                 inp_source_path=Path(chemin_inp),
                 nodes_count=nodes_count,
                 pipes_count=pipes_count,
+                profils=profils,
+                calculer_profils=False,
             )
-        except Exception as exc:
-            raise ErreurCreationProjet(f'Erreur lors de la création du projet: {exc}', 500) from exc
+            with get_db_session() as session:
+                db_proj = Project(
+                    id=project_id,
+                    name=nom_projet,
+                    slug=project_id,
+                    org_id=target_org_id,
+                    created_by_id=getattr(actor, 'id', None) if actor else None,
+                    source_inp_key=f"{target_org_id}/{project_id}/data/{nom_fichier}",
+                    nodes_count=nodes_count,
+                    pipes_count=pipes_count,
+                )
+                session.add(db_proj)
+                session.commit()
+        else:
+            project_id = str(prep.get('project_id') or project_id)
 
-        # Double écriture temporaire pour rétro-compatibilité (Phase 1)
-        try:
-            create_project(project_id, str(chemin_inp))
-        except Exception as exc:
-            logger.warning("Double écriture filesystem échouée (non bloquant): %s", exc)
-
-        with get_db_session() as session:
-            db_proj = Project(
-                id=project_id,
-                name=nom_projet,
-                slug=project_id,
-                org_id=target_org_id,
-                created_by_id=getattr(actor, 'id', None) if actor else None,
-                source_inp_key=f"{target_org_id}/{project_id}/data/{nom_fichier}",
-                nodes_count=nodes_count,
-                pipes_count=pipes_count,
-            )
-            session.add(db_proj)
-            session.commit()
-    else:
-        # Repli rétro-compatible pour le développement local sans organisation
-        project_dir = create_project(project_id, str(chemin_inp))
-        project_id = project_dir.name
-
-    return project_id, nom_projet
+        reussi = True
+        return project_id, nom_projet
+    except ErreurCreationProjet:
+        raise
+    except Exception as exc:
+        logger.exception("Erreur lors de la création du projet %s : %s", project_id, exc)
+        raise ErreurCreationProjet(MSG_ERREUR_CREATION, 500) from exc
+    finally:
+        if not reussi:
+            if artefacts_ecrits and target_org_id:
+                try:
+                    project_manager.delete_project(org_id=str(target_org_id), project_id=project_id)
+                except Exception:
+                    pass
+            shutil.rmtree(dossier_projet, ignore_errors=True)
