@@ -1176,6 +1176,7 @@ class WebSimulationPipeline:
                 bool((dict(config_overrides or {})).get("use_document_daily_inputs", False)),
             )
             setattr(args, "coefficient_calage", modele.coefficient)
+            setattr(args, "inp_origine", str(self.inp_path))
         
             def sim_progress_callback(progress_pct, message):
                 """Callback pour la progression de la simulation EPANET."""

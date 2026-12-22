@@ -693,7 +693,8 @@ def execute_simulation(args, progress_cb=None):
     selected_variant_label = "Variante future"
     if simulate_future:
         if getattr(args, "project", None):
-            future_base = Path(str(args.project)) / "data"
+            future_base = Path(str(args.project)) / "outputs" / "reseaux_futurs"
+            future_base.mkdir(parents=True, exist_ok=True)
         else:
             future_base = Path(str(args.inp)).parent if args.inp else Path(".")
 
@@ -745,7 +746,8 @@ def execute_simulation(args, progress_cb=None):
             v_label = variant.get("label", f"Variante {i}")
             _progress(progress_cb, 52 + i * 2, f"Phase FUTURE - simulation {v_label}...")
             v_key = variant.get("key", f"v{i}")
-            v_inp_path = _future_variant_path(str(future_base / f"{Path(str(args.inp)).stem}_future.inp"), v_key, ".inp")
+            nom_modele = Path(str(getattr(args, "inp_origine", None) or args.inp)).stem
+            v_inp_path = _future_variant_path(str(future_base / f"{nom_modele}_future.inp"), v_key, ".inp")
             try:
                 future_build = build_future_inp(
                     inp_path=args.inp,
