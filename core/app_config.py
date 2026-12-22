@@ -53,6 +53,8 @@ class BaseConfig:
     # Toute route non publique exige un acteur authentifié (session ou clé d'API).
     # Volontairement non réglable par variable d'environnement.
     AUTH_REQUIRED = True
+    # Organisation autorisée à ouvrir les projets présents uniquement sur disque (vide = refus).
+    ORG_PROJETS_LOCAUX = os.environ.get("ORG_PROJETS_LOCAUX", "")
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False

@@ -17,6 +17,17 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 - **Ingénieurs Hydrauliciens (`role = 'engineer'`)** : Import de modèles `.inp`, calculs hydrauliques, analyse des chemins critiques, comparaison de variantes, exports haute résolution.
 - **Observateurs / Décideurs (`role = 'viewer'`)** : Consultation des tableaux de bord, rapports d'audit et cartes en lecture seule.
 
+### Règle d’accès aux projets
+
+Toute route non publique exige un acteur authentifié (session ou clé d’API). Pour un `project_id` présent dans l’adresse, un paramètre, un formulaire ou un corps JSON, l’accès est ensuite décidé par `core/acces_projet.py` :
+
+- projet de l’organisation de l’acteur → accès propriétaire (les écritures demandent au moins le rôle `engineer`) ;
+- projet de démonstration (`SC2026-Base`, `demo-model`) → lecture seule pour toute organisation ;
+- projet uniquement présent sur disque → accessible seulement à l’organisation dont le slug vaut `ORG_PROJETS_LOCAUX` (vide par défaut : refus) ;
+- autre organisation ou projet inexistant → **404** identique, sans révéler l’existence du projet.
+
+Les routes à `job_id` suivent la même règle : job d’une autre organisation ou inconnu → 404.
+
 ---
 
 ## 1. Administration SaaS & Opérateur Plateforme (9 routes)

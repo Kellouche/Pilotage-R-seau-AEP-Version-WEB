@@ -46,6 +46,10 @@ def upload_file():
     if not clean_filename.lower().endswith('.inp'):
         return jsonify({'error': 'Format invalide. Seuls les fichiers de modélisation EPANET (.inp) sont acceptés.'}), 400
 
+    actor, org, role = resolve_actor()
+    if actor and not org:
+        return jsonify({'error': 'Aucune organisation active : import impossible.'}), 403
+
     raw_project_name = request.form.get('project_name', '').strip() or Path(clean_filename).stem
     upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
     temp_path = os.path.join(upload_folder, clean_filename)
@@ -60,8 +64,6 @@ def upload_file():
                 return jsonify({'error': 'Le fichier .inp ne contient aucun composant réseau valide (nœuds/conduites).'}), 400
         except Exception as pe:
             return jsonify({'error': f'Le fichier .inp est invalide ou corrompu : {str(pe)}'}), 400
-
-        actor, org, role = resolve_actor()
 
         # Contrôle des quotas selon le plan d'abonnement (Fiche Produit & ADR-0005)
         from core.quotas import check_network_size_quota, check_projects_count_quota
@@ -85,25 +87,19 @@ def upload_file():
 
         # Créer le projet avec ArtifactStore
         target_org_id = org.id if org else None
-        if not target_org_id:
+        if not target_org_id and not actor and not current_app.config.get('AUTH_REQUIRED', True):
             with get_db_session() as session:
                 default_org = session.execute(select(Organization).limit(1)).scalar_one_or_none()
                 if default_org:
                     target_org_id = default_org.id
 
-        if target_org_id:
-            # Vérifier si le projet existe déjà
-            with get_db_session() as session:
-                existing = session.execute(
-                    select(Project).where((Project.id == project_id) | (Project.slug == project_id))
-                ).scalar_one_or_none()
-                if existing:
-                    if org:
-                        return jsonify({'error': 'Un projet avec cet identifiant existe déjà'}), 409
-                    else:
-                        session.delete(existing)
-                        session.commit()
+        from core.acces_projet import IdentifiantDejaUtilise, resoudre_identifiant_import
+        try:
+            project_id = resoudre_identifiant_import(project_id, org)
+        except IdentifiantDejaUtilise:
+            return jsonify({'error': 'Un projet avec cet identifiant existe déjà'}), 409
 
+        if target_org_id:
             # Créer dans ArtifactStore
             try:
                 project_manager.create_project(
@@ -120,7 +116,7 @@ def upload_file():
             # Double écriture temporaire pour rétro-compatibilité (Phase 1)
             # À supprimer une fois toutes les routes migrées vers ArtifactStore
             try:
-                project_dir = create_project(raw_project_name, temp_path)
+                project_dir = create_project(project_id, temp_path)
             except Exception as e:
                 logger.warning(f"Double écriture filesystem échouée (non bloquant): {e}")
 
@@ -140,7 +136,7 @@ def upload_file():
                 session.commit()
         else:
             # Fallback rétro-compatible pour développement local
-            project_dir = create_project(raw_project_name, temp_path)
+            project_dir = create_project(project_id, temp_path)
             project_id = project_dir.name
 
         return jsonify({

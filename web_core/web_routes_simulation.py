@@ -72,9 +72,6 @@ def simulation_select():
     return render_template('simulation_select.html', projects=projects)
 
 
-PROJETS_PARTAGES = ('Test', 'demo', 'sample')
-
-
 def _projet_atelier(project_id):
     """Projet ouvert dans l'atelier, filtré par organisation (ADR 0002).
 
@@ -98,9 +95,14 @@ def _projet_atelier(project_id):
                     'reservoirs': project.tanks_count,
                     'pompes': project.pumps_count,
                 }
-        # Projets de démonstration/tutoriel partagés (ex. 'Test')
-        return os.path.exists(f'projects/{project_id}') and project_id in PROJETS_PARTAGES, None
-    return os.path.exists(f'projects/{project_id}'), None
+        from core.acces_projet import decision_acces_projet
+        if decision_acces_projet(project_id, org) in ('proprietaire', 'demonstration'):
+            return True, None
+        return False, None
+    from flask import current_app
+    if not current_app.config.get('AUTH_REQUIRED', True):
+        return os.path.exists(f'projects/{project_id}'), None
+    return False, None
 
 
 def _rendre_atelier(project_id, vue):
