@@ -6,7 +6,7 @@ Routes Flask pour la simulation et les variantes (Blueprint).
 import os
 from pathlib import Path
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from core.auth_decorators import require_auth, resolve_actor
 from core.database import get_db_session
@@ -50,7 +50,7 @@ def simulation_select():
                     'has_results': has_results,
                     'inp_file': inp_file
                 })
-    else:
+    elif not current_app.config.get('AUTH_REQUIRED', True):
         # Fallback pour développement local non partitionné
         projects_dir = 'projects'
         if os.path.exists(projects_dir):

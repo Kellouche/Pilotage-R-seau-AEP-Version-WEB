@@ -36,6 +36,7 @@ ENDPOINTS_PUBLICS = frozenset({
 # POST qui ne font que lire ou retourner des données déjà présentes (aucune écriture du projet).
 ENDPOINTS_POST_LECTURE = frozenset({
     'export.export_csv_data',  # exporte un CSV à partir des résultats existants, sans écrire
+    'projects.copier_demonstration',  # lit le modèle d'une démonstration sans la modifier
 })
 
 # GET qui écrivent dans le projet : ils suivent les règles des écritures (rôle engineer,

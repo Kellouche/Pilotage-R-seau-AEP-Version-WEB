@@ -1,0 +1,119 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-22
+Date de modification : 2026-12-22
+Objet : Création commune d'un projet à partir d'un fichier EPANET (.inp) :
+        contrôle des quotas (taille du réseau, nombre de projets), résolution
+        d'identifiant sans divulgation de conflit, écriture dans l'ArtifactStore,
+        double écriture locale de compatibilité et enregistrement en base.
+        Utilisé par l'import (/upload) et la copie de démonstration (/projets/<id>/copier).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+
+from core.acces_projet import IdentifiantDejaUtilise, resoudre_identifiant_import
+from core.database import get_db_session
+from core.models import Organization, Project
+from core.project_manager import _safe_project_name, create_project
+from core.project_manager_saas import get_project_manager_saas
+from core.quotas import check_network_size_quota, check_projects_count_quota
+
+logger = logging.getLogger(__name__)
+
+
+class ErreurCreationProjet(Exception):
+    """Erreur contrôlée lors de la création d'un projet (code HTTP et champs JSON)."""
+
+    def __init__(self, message: str, code_http: int = 500, extra: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.message = message
+        self.code_http = code_http
+        self.extra = dict(extra or {})
+
+
+def creer_projet_depuis_inp(
+    *,
+    nom_projet: str,
+    chemin_inp: str | Path,
+    nom_fichier: str,
+    actor: Any,
+    org: Any,
+    nodes_count: int,
+    pipes_count: int,
+    auth_required: bool = True,
+) -> tuple[str, str]:
+    """Valide les quotas et crée le projet (ArtifactStore, disque, base).
+
+    Retourne le couple ``(project_id, project_name)``.
+    Lève ``ErreurCreationProjet`` si un quota est dépassé, si l'identifiant est
+    déjà utilisé dans la même organisation, ou si la persistance échoue.
+    """
+    allowed_nodes, err_nodes = check_network_size_quota(org, nodes_count)
+    if not allowed_nodes:
+        raise ErreurCreationProjet(err_nodes, 403, {'quota_exceeded': 'network_size'})
+
+    with get_db_session() as quota_session:
+        allowed_proj, err_proj = check_projects_count_quota(quota_session, org)
+        if not allowed_proj:
+            raise ErreurCreationProjet(err_proj, 403, {'quota_exceeded': 'max_projects'})
+
+    project_manager = get_project_manager_saas()
+    project_id = _safe_project_name(nom_projet)
+
+    target_org_id = org.id if org else None
+    if not target_org_id and not actor and not auth_required:
+        with get_db_session() as session:
+            default_org = session.execute(select(Organization).limit(1)).scalar_one_or_none()
+            if default_org:
+                target_org_id = default_org.id
+
+    try:
+        project_id = resoudre_identifiant_import(project_id, org)
+    except IdentifiantDejaUtilise as exc:
+        raise ErreurCreationProjet('Un projet avec cet identifiant existe déjà', 409) from exc
+
+    if target_org_id:
+        try:
+            project_manager.create_project(
+                org_id=str(target_org_id),
+                project_id=project_id,
+                project_name=nom_projet,
+                inp_source_path=Path(chemin_inp),
+                nodes_count=nodes_count,
+                pipes_count=pipes_count,
+            )
+        except Exception as exc:
+            raise ErreurCreationProjet(f'Erreur lors de la création du projet: {exc}', 500) from exc
+
+        # Double écriture temporaire pour rétro-compatibilité (Phase 1)
+        try:
+            create_project(project_id, str(chemin_inp))
+        except Exception as exc:
+            logger.warning("Double écriture filesystem échouée (non bloquant): %s", exc)
+
+        with get_db_session() as session:
+            db_proj = Project(
+                id=project_id,
+                name=nom_projet,
+                slug=project_id,
+                org_id=target_org_id,
+                created_by_id=getattr(actor, 'id', None) if actor else None,
+                source_inp_key=f"{target_org_id}/{project_id}/data/{nom_fichier}",
+                nodes_count=nodes_count,
+                pipes_count=pipes_count,
+            )
+            session.add(db_proj)
+            session.commit()
+    else:
+        # Repli rétro-compatible pour le développement local sans organisation
+        project_dir = create_project(project_id, str(chemin_inp))
+        project_id = project_dir.name
+
+    return project_id, nom_projet

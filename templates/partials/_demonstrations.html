@@ -1,0 +1,45 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-22
+  Date de modification : 2026-12-22
+  Objet : Section des réseaux de démonstration sous la liste des projets.
+          Cartes sans attribut data-projet (exclues de la recherche, du tri et du compteur)
+          et sans action Supprimer ni Simulation. Bouton Copier masqué pour viewer ou sans org.
+#}
+{% if demonstrations %}
+<section class="hp-demos" aria-labelledby="titreDemonstrations">
+    <header class="hp-demos__tete">
+        <h2 id="titreDemonstrations" class="hp-demos__titre">Réseaux de démonstration</h2>
+        <p class="hp-demos__sous-titre">Modèles en lecture seule pour explorer HydroPilot. Copiez un réseau dans votre organisation pour lancer vos propres simulations.</p>
+    </header>
+    <div class="hp-projets-grille">
+        {% for demo in demonstrations %}
+        <article class="hp-projet">
+            <div class="hp-projet__tete">
+                <h3 class="hp-projet__nom">
+                    <span class="hp-status hp-status--info hp-badge-projet">Démonstration</span>
+                    <a href="{{ url_for('simulation.simulation_resultats', project_id=demo.id) }}">{{ demo.name }}</a>
+                    <span class="hp-projet__id">{{ demo.id }}</span>
+                </h3>
+                {{ statut_projet(demo.status) }}
+            </div>
+            <dl class="hp-projet__mesures">
+                <div><dt>Dernière simulation</dt><dd>{{ date_projet(demo.date) }}</dd></div>
+                <div><dt>Nœuds</dt><dd>{{ nombre(demo.nodes_count) }}</dd></div>
+                <div><dt>Conduites</dt><dd>{{ nombre(demo.pipes_count) }}</dd></div>
+            </dl>
+            <div class="hp-projet__actions">
+                <a href="{{ url_for('simulation.simulation_resultats', project_id=demo.id) }}" class="btn btn-outline-secondary btn-sm">Résultats</a>
+                <a href="/report/{{ demo.id }}" class="btn btn-outline-secondary btn-sm">Rapport</a>
+                {% if peut_copier %}
+                <button type="button" class="btn btn-primary btn-sm" data-copier="{{ demo.id }}">
+                    Copier dans mon organisation
+                </button>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

@@ -104,7 +104,8 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 |---------|----------|-------------|
 | POST | `/upload` | Téléversement sécurisé de fichier `.inp` EPANET et création de projet SaaS |
 | GET | `/projects` | Interface de consultation de la liste des projets de l'organisation (HTML) |
-| GET | `/projects_list` | Liste des projets de l'organisation au format JSON (filtre archivés/actifs) |
+| GET | `/projects_list` | Liste des projets de l'organisation et des démonstrations (clé `demonstrations`) au format JSON |
+| POST | `/projets/<project_id>/copier` | Copie du modèle d'une démonstration dans l'organisation active (201 ; `engineer` min ; 404 hors démo ; mêmes quotas que `/upload`) |
 | DELETE | `/delete_project/<project_id>` | Archivage / suppression sécurisée d'un projet et de ses artefacts |
 | GET | `/load_project/<project_id>` | Chargement des métadonnées et résultats d'un projet (JSON) |
 | GET | `/get_project_results/<project_id>` | Résultats consolidés du projet (JSON) |
