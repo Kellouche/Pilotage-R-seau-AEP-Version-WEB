@@ -169,7 +169,7 @@ def test_adresse_projet_b_corps_projet_a_refuse(env):
     _projet(session_factory, org_b, 'projet-b')
     client = app.test_client()
     _connecter(client, "b@regie.test")
-    reponse = client.post('/save_daily_inputs/projet-b', json={'project_id': 'projet-a'})
+    reponse = client.post('/donnees_terrain/projet-b', json={'project_id': 'projet-a'})
     assert reponse.status_code == 404
 
 
@@ -249,11 +249,11 @@ def test_roles_lecture_et_ecriture(env):
     client = app.test_client()
     _connecter(client, "viewer@regie.test")
     assert client.get('/simulation/projet-a').status_code == 200
-    assert client.post('/save_daily_inputs/projet-a', json={}).status_code == 403
+    assert client.post('/donnees_terrain/projet-a', json={}).status_code == 403
 
     client = app.test_client()
     _connecter(client, "engineer@regie.test")
-    reponse = client.post('/save_daily_inputs/projet-a', json={})
+    reponse = client.post('/donnees_terrain/projet-a', json={})
     assert reponse.status_code != 403
 
 

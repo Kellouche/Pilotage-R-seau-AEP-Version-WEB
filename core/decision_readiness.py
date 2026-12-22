@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+from core.calage_terrain import concordance
+
 
 DEFAULT_RULES_PATH = Path("config") / "rules_minimum_decision.json"
 VALID_QUALITY_FLAGS = {"ok", "valide", "validé", "admis", "approved"}
@@ -26,6 +28,11 @@ INPUT_REQUIREMENTS = {
         "label": "Profil horaire de demande",
         "definition": "Répartition horaire de la consommation (24 h) via [PATTERNS] dans l'INP ou CSV dédié.",
         "expected_file": "projects/<projet>/inputs/daily/hourly_demand_pattern.csv",
+    },
+    "releves_concordants": {
+        "label": "Accord entre relevés et calcul",
+        "definition": "Pressions et débits relevés dans les tolérances du guide CWMAG 2020 (ADR 0010).",
+        "expected_file": "écran « Données terrain » de l'atelier",
     },
 }
 
@@ -212,6 +219,11 @@ def evaluate_data_readiness(project_dir=None, inp_path=None, rules_path=None):
 
     available = [k for k, v in checks.items() if bool(v.get("ok"))]
     missing = [k for k in required_inputs if not bool(checks.get(k, {}).get("ok"))]
+    # 5) Accord entre relevés et calcul (ADR 0010) : évalué seulement quand tout le reste est présent.
+    if rule.get("concordance_requise") and not missing and proj is not None:
+        checks["releves_concordants"] = concordance(proj)
+        required_inputs.append("releves_concordants")
+        (available if checks["releves_concordants"]["ok"] else missing).append("releves_concordants")
     status = ok_status if not missing else ko_status
 
     notes = []

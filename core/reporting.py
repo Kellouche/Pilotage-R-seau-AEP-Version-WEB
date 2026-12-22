@@ -75,9 +75,12 @@ def _readiness_checks_lines(readiness):
         "pressure_timeseries_min_3_points": "Série temporelle de pression (au moins 3 points)",
         "inlet_flow_timeseries": "Série temporelle de débit entrant",
         "hourly_demand_pattern": "Profil horaire de demande",
+        "releves_concordants": "Accord entre relevés et calcul",
     }
     lines = []
-    for key in ["pressure_timeseries_min_3_points", "inlet_flow_timeseries", "hourly_demand_pattern"]:
+    for key in ["pressure_timeseries_min_3_points", "inlet_flow_timeseries", "hourly_demand_pattern", "releves_concordants"]:
+        if key == "releves_concordants" and key not in checks:
+            continue
         check = dict(checks.get(key, {}) or {})
         status = "OK" if bool(check.get("ok")) else "MANQUANT"
         detail = str(check.get("detail", "non renseigné")).strip() or "non renseigné"

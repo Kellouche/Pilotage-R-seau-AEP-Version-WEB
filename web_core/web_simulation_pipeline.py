@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-21
+Date de modification : 2026-12-22
 Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
         Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
@@ -11,7 +11,6 @@ from pathlib import Path
 import json
 import os
 import math
-import tempfile
 
 import pandas as pd
 import matplotlib
@@ -19,6 +18,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 from core.app_config import build_parser
+from core.calage_terrain import ModeleTerrain
+from core.donnees_terrain import lire, types_elements
 from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
 from core.epanet_interface import charger_reseau, lancer_simulation
@@ -103,9 +104,6 @@ def _to_float(value, default):
         return float(default)
 
 
-PATTERN_HORAIRE_ID = 'HP_HORAIRE'
-
-
 def lire_pattern_horaire(project_path) -> list:
     """24 multiplicateurs horaires du CSV du projet, ou liste vide s'ils sont absents ou invalides."""
     fichier = Path(project_path) / 'inputs' / 'daily' / 'hourly_demand_pattern.csv'
@@ -123,103 +121,6 @@ def lire_pattern_horaire(project_path) -> list:
     except OSError:
         return []
     return valeurs if len(valeurs) == 24 and all(v > 0 for v in valeurs) else []
-
-
-def inp_avec_pattern_horaire(inp_path, valeurs) -> str:
-    """Copie temporaire de l'INP où le profil horaire devient le pattern global.
-
-    Le pattern est ajouté à [PATTERNS], imposé dans [OPTIONS] Pattern et affecté à chaque
-    jonction et à chaque demande, pour qu'il s'applique à tout le réseau. Le fichier
-    temporaire est à supprimer par l'appelant.
-    """
-    ident = PATTERN_HORAIRE_ID
-    lignes = Path(inp_path).read_text(encoding='utf-8', errors='ignore').splitlines()
-    bloc = [
-        ident + ' ' + ' '.join(f'{float(v):.4f}'.rstrip('0').rstrip('.') for v in valeurs[i:i + 6])
-        for i in range(0, min(len(valeurs), 24), 6)
-    ]
-    sortie, section, patterns_vus = [], '', False
-    for ligne in lignes:
-        brut = ligne.strip()
-        if brut.startswith('[') and brut.endswith(']'):
-            section = brut.upper()
-            sortie.append(ligne)
-            if section == '[PATTERNS]':
-                sortie.extend(bloc)
-                patterns_vus = True
-            elif section == '[OPTIONS]':
-                sortie.append(' Pattern ' + ident)
-            continue
-        if not brut or brut.startswith(';'):
-            sortie.append(ligne)
-            continue
-        corps = ligne.split(';', 1)[0].rstrip()
-        commentaire = ligne[len(corps):]
-        parts = corps.split()
-        if section == '[PATTERNS]' and parts and parts[0] == ident:
-            continue
-        if section == '[OPTIONS]' and parts and parts[0].lower() == 'pattern':
-            continue
-        if section == '[JUNCTIONS]' and len(parts) >= 3:
-            while len(parts) < 4:
-                parts.append('')
-            parts[3] = ident
-            sortie.append(' '.join(parts) + commentaire)
-            continue
-        if section == '[DEMANDS]' and len(parts) >= 2:
-            while len(parts) < 3:
-                parts.append('')
-            parts[2] = ident
-            sortie.append(' '.join(parts) + commentaire)
-            continue
-        sortie.append(ligne)
-    if not patterns_vus:
-        sortie = [ligne for ligne in sortie if ligne.strip().upper() != '[END]'] + ['[PATTERNS]'] + bloc + ['[END]']
-    tmp = tempfile.NamedTemporaryFile('w', suffix='.inp', delete=False, encoding='utf-8')
-    try:
-        tmp.write('\n'.join(sortie) + '\n')
-    finally:
-        tmp.close()
-    return tmp.name
-
-
-def inp_avec_facteur_demande(inp_path, facteur) -> str:
-    """Copie temporaire de l'INP où les demandes des jonctions sont multipliées par facteur.
-
-    Le fichier temporaire est à supprimer par l'appelant.
-    """
-    facteur = float(facteur)
-    lignes = Path(inp_path).read_text(encoding='utf-8', errors='ignore').splitlines()
-    sortie, section = [], ''
-    for ligne in lignes:
-        brut = ligne.strip()
-        if brut.startswith('[') and brut.endswith(']'):
-            section = brut.upper()
-            sortie.append(ligne)
-            continue
-        if not brut or brut.startswith(';'):
-            sortie.append(ligne)
-            continue
-        corps = ligne.split(';', 1)[0].rstrip()
-        commentaire = ligne[len(corps):]
-        parts = corps.split()
-        if section == '[JUNCTIONS]' and len(parts) >= 3:
-            try:
-                parts[2] = f'{float(parts[2]) * facteur:.6g}'
-            except ValueError:
-                pass
-        elif section == '[DEMANDS]' and len(parts) >= 2:
-            try:
-                parts[1] = f'{float(parts[1]) * facteur:.6g}'
-            except ValueError:
-                pass
-        sortie.append(' '.join(parts) + commentaire)
-    tmp = tempfile.NamedTemporaryFile('w', suffix='.inp', delete=False, encoding='utf-8')
-    try:
-        tmp.write('\n'.join(sortie) + '\n')
-    finally:
-        tmp.close()
-    return tmp.name
 
 
 def _to_int(value, default):
@@ -1244,61 +1145,51 @@ class WebSimulationPipeline:
         # Mise à jour progression: Exécution EPANET
         update_progress(35, "Exécution de la simulation EPANET...")
         
-        inp_effectif = self.inp_path
-        temporaires = []
-        if (dict(config_overrides or {})).get('use_hourly_pattern'):
-            valeurs = lire_pattern_horaire(self.project_path)
-            if valeurs:
-                inp_effectif = inp_avec_pattern_horaire(inp_effectif, valeurs)
-                temporaires.append(inp_effectif)
+        # Un seul modèle pour tout le calcul (agents, séries, chemins critiques) : ADR 0010.
         try:
-            facteur = float((dict(config_overrides or {})).get('demand_factor', 1.0))
+            facteur = float(self.config_overrides.get('demand_factor', 1.0))
         except (TypeError, ValueError):
             facteur = 1.0
-        if facteur != 1.0:
-            inp_effectif = inp_avec_facteur_demande(inp_effectif, facteur)
-            temporaires.append(inp_effectif)
-        args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
-        if not getattr(args, "skip_db_write", False):
-            try:
-                from core.database import get_db_engine
-                engine = get_db_engine()
-                if engine is None:
+        types = types_elements(self.inp_path) if Path(self.inp_path).exists() else {}
+        donnees = lire(self.project_path, types)
+        if not donnees['profil'] and self.config_overrides.get('use_hourly_pattern'):
+            donnees['profil'] = lire_pattern_horaire(self.project_path)
+        with ModeleTerrain(self.inp_path, donnees, facteur) as modele:
+            inp_effectif = modele.chemin
+            args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
+            if not getattr(args, "skip_db_write", False):
+                try:
+                    from core.database import get_db_engine
+                    engine = get_db_engine()
+                    if engine is None:
+                        setattr(args, "skip_db_write", True)
+                    else:
+                        try:
+                            engine.dispose()
+                        except Exception:
+                            pass
+                except Exception:
                     setattr(args, "skip_db_write", True)
-                else:
-                    try:
-                        engine.dispose()
-                    except Exception:
-                        pass
-            except Exception:
-                setattr(args, "skip_db_write", True)
-        setattr(
-            args,
-            "use_document_daily_inputs",
-            bool((dict(config_overrides or {})).get("use_document_daily_inputs", False)),
-        )
+            setattr(
+                args,
+                "use_document_daily_inputs",
+                bool((dict(config_overrides or {})).get("use_document_daily_inputs", False)),
+            )
+            setattr(args, "coefficient_calage", modele.coefficient)
+            setattr(args, "inp_origine", str(self.inp_path))
         
-        def sim_progress_callback(progress_pct, message):
-            """Callback pour la progression de la simulation EPANET."""
-            # progress_pct est un pourcentage (0-100) venant de execute_simulation
-            # On le map de 35-55% pour la phase EPANET
-            progress = int(35 + (progress_pct / 100.0) * 20)  # 35-55%
-            update_progress(progress, f"Simulation EPANET: {message}")
+            def sim_progress_callback(progress_pct, message):
+                """Callback pour la progression de la simulation EPANET."""
+                # progress_pct est un pourcentage (0-100) venant de execute_simulation
+                # On le map de 35-55% pour la phase EPANET
+                progress = int(35 + (progress_pct / 100.0) * 20)  # 35-55%
+                update_progress(progress, f"Simulation EPANET: {message}")
         
-        try:
             desktop_result = execute_simulation(args, progress_cb=sim_progress_callback)
 
             # Mise à jour progression: Post-traitement (étapes détaillées)
             update_progress(55, "Post-traitement: Préparation du payload...")
-
-            config_for_payload = dict(config_overrides or {}) if config_overrides else {}
-            payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, config_for_payload, inp_simulation=inp_effectif)
-        finally:
-            for temporaire in temporaires:
-                try:
-                    Path(temporaire).unlink()
-                except OSError:
-                    pass
+            payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif)
 
         update_progress(56, "Post-traitement: Export données CSV...")
 

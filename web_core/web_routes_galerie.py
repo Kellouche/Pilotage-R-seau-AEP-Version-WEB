@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-22
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
@@ -234,18 +234,19 @@ def _resoudre_inp_projet(project_id: str, chemin) -> Path | None:
 
 
 def _lire_inp_artifact(project_id: str, nom: str) -> bytes | None:
-    """Contenu d'un .inp du dossier data/ de l'organisation (ArtifactStore), par son nom."""
+    """Contenu d'un .inp du projet dans l'ArtifactStore (outputs/reseaux_futurs/ puis data/), par son nom."""
     org_id = _org_id()
     if not org_id:
         return None
     gestionnaire = get_project_manager_saas()
-    try:
-        cles = gestionnaire.list_project_artifacts(org_id=org_id, project_id=project_id, prefix='data/')
-    except Exception:
-        return None
-    for cle in cles:
-        if Path(cle).name == nom:
-            return gestionnaire.get_project_artifact(org_id, project_id, cle)
+    for prefixe in ('outputs/reseaux_futurs/', 'data/'):
+        try:
+            cles = gestionnaire.list_project_artifacts(org_id=org_id, project_id=project_id, prefix=prefixe)
+        except Exception:
+            continue
+        for cle in cles:
+            if Path(cle).name == nom:
+                return gestionnaire.get_project_artifact(org_id, project_id, cle)
     return None
 
 

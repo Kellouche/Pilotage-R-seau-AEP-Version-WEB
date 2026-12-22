@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-22
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -301,18 +301,20 @@
         inp_model: 'Modèle INP du réseau',
         pressure_timeseries_min_3_points: 'Série temporelle de pression avec au moins 3 points',
         inlet_flow_timeseries: 'Série temporelle de débit entrant',
-        hourly_demand_pattern: 'Profil horaire de demande'
+        hourly_demand_pattern: 'Profil horaire de demande',
+        releves_concordants: 'Accord entre relevés et calcul'
     };
     document.addEventListener('hp:preparation', function (e) {
         var portail = e.detail || {};
         var manquantes = (portail.missing_inputs || []).map(function (cle) { return LIBELLES[cle] || cle; });
         document.querySelectorAll('[data-exigences] li').forEach(function (li) {
-            var manque = manquantes.indexOf(li.dataset.libelle) !== -1;
+            // L'accord n'est évalué que si toutes les données sont présentes.
+            var manque = manquantes.indexOf(li.dataset.libelle) !== -1 || (manquantes.length > 0 && li.dataset.libelle === LIBELLES.releves_concordants);
             li.classList.toggle('is-manquant', manque);
             li.classList.toggle('is-present', !manque);
             li.querySelector('i').className = manque ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check';
         });
-        $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.';
+        if ($('exigencesEtat')) { $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.'; }
         var pastille = $('pastilleDonnees');
         pastille.hidden = manquantes.length === 0;
         pastille.textContent = manquantes.length + ' manquante' + (manquantes.length > 1 ? 's' : '');

@@ -142,9 +142,6 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
-| POST | `/apply_extraction_to_daily_inputs` | Injection des données extraites dans les chroniques journalières |
-| GET | `/get_daily_inputs/<project_id>` | Consultation des chroniques journalières de débit/pression |
-| POST | `/save_daily_inputs/<project_id>` | Sauvegarde des chroniques journalières éditées |
 | GET | `/get_business_bounds/<project_id>` | Bornes métier d'entrée de réseau (débits min/max) |
 | POST | `/save_business_bounds/<project_id>` | Sauvegarde des bornes métier d'entrée |
 
@@ -213,6 +210,17 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/galerie/<project_id>/figures` | Figures classées (thèmes, titres français, doublons, figures écartées, calcul antérieur) et documents |
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
 | GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), bilan des avertissements EPANET par scénario (`bilan_epanet`, `{}` pour un calcul antérieur), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
+
+### Données terrain
+
+*Module : `web_core/web_routes_terrain.py` (`bp_terrain`) — `require_project_access` (404 discret, ADR 0002) ; règles : ADR 0010*
+
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/donnees_terrain/<project_id>` | Relevés, gros consommateurs, profil horaire, calage et profil du modèle |
+| POST | `/donnees_terrain/<project_id>` | Enregistrement (refus complet si une ligne est fausse) |
+| POST | `/donnees_terrain/<project_id>/apercu` | Relevés face au calcul EPANET et coefficient de calage, sans enregistrer |
+| POST | `/donnees_terrain/<project_id>/importer` | Lecture d'un fichier CSV ou Excel de relevés, sans enregistrer |
 
 ---
 
