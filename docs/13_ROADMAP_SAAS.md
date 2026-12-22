@@ -685,7 +685,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       un seul modèle pour tout le calcul (ADR 0010) — reste le test du propriétaire.
 - [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
 - [ ] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
-      même temps dans le serveur web (threads) peuvent se mélanger. Un processus par calcul ou une file d'attente.
+      même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés
+      arrêtent tout le serveur (5 essais sur 6). Décision : chaque travail EPANET dans son propre processus — E1a imports,
+      copies et aperçus, E1b simulations, E1c figures et exports. Bloquant avant mise en ligne.
+- [ ] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
+- [ ] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
+      (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
+- [ ] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
