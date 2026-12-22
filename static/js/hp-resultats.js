@@ -28,7 +28,7 @@
     var ETATS = { crit: 'critique', warn: 'vigilance', ok: 'conforme', neutre: 'information' };
     var HORIZONS = [['immediat_0_24h', 'I', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'C', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'S', 'Structurel', 'au-delà de 7 jours']];
     var THEMES = { pressions: 'Pressions', vitesses: 'Vitesses', chemins: 'Chemins critiques' };
-    var DONNEES = { inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée (au moins 3 points)', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
+    var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée (au moins 3 points)', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var ICONES = { 'Agent Pression': 'fa-gauge', 'Agent Énergie': 'fa-bolt', 'Agent Hydraulicien': 'fa-water', 'Coordinateur': 'fa-scale-balanced' };
     var RE_ELEMENT = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
 
@@ -466,6 +466,9 @@
 
         var conf = d.di.confidence || {}, cr = d.di.curve_robustness || {};
         var etapes = manque.map(function (k) {
+            if (k === 'releves_concordants') {
+                return '<li>Vérifier les relevés ou le modèle : ils ne concordent pas<small>tolérances CWMAG, détail dans « Données terrain »</small></li>';
+            }
             return '<li>Fournir : ' + esc((DONNEES[k] || k).toLowerCase()) + (rd.minimum_calibration_window_h ? '<small>sur une fenêtre d\'au moins ' + fr(rd.minimum_calibration_window_h) + ' h, pour passer en mode décisionnel</small>' : '') + '</li>';
         });
         if (isFinite(num(cr.score_0_100, NaN))) {

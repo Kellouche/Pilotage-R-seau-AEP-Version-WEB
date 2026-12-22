@@ -12,6 +12,7 @@ Objet : Calage sur les données terrain (ADR 0010). Prépare l'unique modèle .i
         Tolérances : guide CWMAG 2020, sections 5.2 (débits) et 5.4 (pressions).
 """
 
+import hashlib
 import json
 import math
 import subprocess
@@ -19,7 +20,16 @@ import sys
 import threading
 from pathlib import Path
 
-from core.donnees_terrain import DEBIT_CONDUITE, DEBIT_ENTRANT, PRESSION, sections_inp
+from core.donnees_terrain import (
+    DEBIT_CONDUITE,
+    DEBIT_ENTRANT,
+    PRESSION,
+    dossier_terrain,
+    inp_du_projet,
+    lire,
+    sections_inp,
+    types_elements,
+)
 from core.modele_inp import (
     UNITES_PAR_LS,
     UNITES_US,
@@ -234,6 +244,42 @@ def apercu_isole(inp_path, donnees) -> dict:
     if fini.returncode:
         raise RuntimeError(f'EPANET a échoué : {fini.stderr[-500:]}')
     return json.loads(fini.stdout.rsplit('\n', 1)[-1])   # epyt peut écrire avant le résultat
+
+
+
+def concordance(projet) -> dict:
+    """{ok, detail} : relevés enregistrés dans les tolérances, pressions et débits. Condition du mode
+    décisionnel. Résultat gardé tant que ni le modèle ni les données terrain ne changent."""
+    inp, dossier = inp_du_projet(projet), dossier_terrain(projet)
+    if inp is None:
+        return {'ok': False, 'detail': 'modèle absent'}
+    empreinte = hashlib.sha256(json.dumps(TOLERANCES).encode() + inp.read_bytes())
+    for fichier in sorted(dossier.glob('*.csv')) + [dossier / 'reglages_terrain.json']:
+        if fichier.exists():
+            empreinte.update(fichier.name.encode() + fichier.read_bytes())
+    cle, garde = empreinte.hexdigest(), dossier / 'concordance.json'
+    try:
+        connu = json.loads(garde.read_text(encoding='utf-8'))
+        if connu.get('cle') == cle:
+            return {'ok': connu['ok'] is True, 'detail': connu['detail']}
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    donnees = lire(projet, types_elements(inp))
+    presentes = {PRESSION if m['grandeur'] == PRESSION else 'debit' for m in donnees['mesures']}
+    try:
+        groupes = apercu_isole(inp, donnees)['groupes'] if len(presentes) == 2 else {}
+    except Exception:
+        return {'ok': False, 'detail': 'comparaison avec EPANET impossible'}
+    textes = []
+    for groupe, nom in ((PRESSION, 'pressions'), ('debit', 'débits')):
+        if groupe not in presentes:
+            textes.append(f'{nom} : aucun relevé comparable')
+        elif groupe in groupes:
+            textes.append(f"{nom} {'dans les' if groupes[groupe]['conforme'] else 'hors'} tolérances")
+    resultat = {'ok': len(groupes) == 2 and all(g['conforme'] for g in groupes.values()), 'detail': ', '.join(textes)}
+    if dossier.is_dir():
+        garde.write_text(json.dumps({'cle': cle, **resultat}, ensure_ascii=False), encoding='utf-8')
+    return resultat
 
 
 if __name__ == '__main__':

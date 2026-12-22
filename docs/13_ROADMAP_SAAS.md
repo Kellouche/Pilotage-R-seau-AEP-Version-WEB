@@ -683,7 +683,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
 - [ ] M Données terrain : saisie sur le plan, import CSV ou Excel, gros consommateurs, calage explicite de la demande,
       un seul modèle pour tout le calcul (ADR 0010) — reste le test du propriétaire.
-- [ ] M Mode décisionnel : exiger aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010) — à décider.
+- [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
 - [ ] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
       même temps dans le serveur web (threads) peuvent se mélanger. Un processus par calcul ou une file d'attente.
 - [ ] S Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`

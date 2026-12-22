@@ -422,6 +422,8 @@ def build_workflow_readiness_gate(readiness):
         "reason": (
             "Mode DÉCISIONNEL: Toutes les données minimales sont présentes et qualifiées."
             if is_decisional
+            else "Mode INDICATIF: les relevés ne concordent pas avec le calcul (tolérances CWMAG)."
+            if missing == ["releves_concordants"]
             else f"Mode INDICATIF: {len(missing)} donnée(s) manquante(s) pour un mode décisionnel."
         ),
     }

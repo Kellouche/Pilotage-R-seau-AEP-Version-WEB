@@ -18,7 +18,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var STATUT = { OK: ['ok', 'Conforme'], ALERTE: ['warn', 'Vigilance'], CRITIQUE: ['crit', 'Critique'] };
     var HORIZONS = [['immediat_0_24h', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'Structurel', 'au-delà de 7 jours']];
-    var DONNEES = { inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
+    var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var EFFICACITE = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' };
     var RE = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
     var pluriel = function (n, m, mp) { return n > 1 ? (mp || m + 's') : m; };

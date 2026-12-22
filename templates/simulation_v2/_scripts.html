@@ -26,7 +26,8 @@
             inp_model: 'Modèle INP du réseau',
             pressure_timeseries_min_3_points: 'Série temporelle de pression avec au moins 3 points',
             inlet_flow_timeseries: 'Série temporelle de débit entrant',
-            hourly_demand_pattern: 'Profil horaire de demande'
+            hourly_demand_pattern: 'Profil horaire de demande',
+            releves_concordants: 'Accord entre relevés et calcul'
         };
 
         function formatReadinessInputLabel(inputKey) {
@@ -48,6 +49,11 @@
             }
             if (!demandCheck.ok) {
                 messages.push(`Profil horaire: ${escapeHtml(demandCheck.detail || 'profil manquant')}.`);
+            }
+
+            const accordCheck = checks.releves_concordants;
+            if (accordCheck && !accordCheck.ok) {
+                messages.push(`Accord entre relevés et calcul : ${escapeHtml(accordCheck.detail || 'non établi')}.`);
             }
 
             messages.push('Les saisies journalières manuelles ne font passer en mode décisionnel que si elles sont valides et dans les bornes attendues.');

@@ -180,6 +180,32 @@ def test_anciennes_routes_retirees(client):
         assert client.post(route, json={}).status_code == 404
 
 
+# ---------- Mode décisionnel ----------
+@pytest.mark.parametrize('pression, debits, attendu, extrait', [
+    (0.0, {'R1': 1.0}, 'admissible_exploitation', 'dans les tolérances'),
+    (5.0, {'R1': 1.0}, 'indicatif_uniquement', 'pressions hors tolérances'),
+    (0.0, {'R1': 1.2}, 'indicatif_uniquement', 'débits hors tolérances'),
+])
+def test_mode_decisionnel_exige_l_accord(client, projet, inp, pression, debits, attendu, extrait):
+    from core.decision_readiness import evaluate_data_readiness
+    identifiant, dossier = projet
+    sim = calage.simuler(inp)
+    mesures = [_mesure('N1', f'{h:02d}:00', sim['pression']['N1'][h] + pression) for h in (0, 1, 2)]
+    mesures += [_mesure('R1', f'{h:02d}:00', sim['fourni']['R1'][h] * debits['R1']) for h in (0, 1, 2)]
+    assert client.post(f'/donnees_terrain/{identifiant}', json={'mesures': mesures}).status_code == 200
+    etat = evaluate_data_readiness(project_dir=dossier)
+    assert etat['status'] == attendu and extrait in etat['checks']['releves_concordants']['detail']
+    # Le verdict suit les données : sans relevé, l'ancien résultat gardé ne sert plus.
+    assert client.post(f'/donnees_terrain/{identifiant}', json={}).status_code == 200
+    assert calage.concordance(dossier)['ok'] is False
+
+
+def test_accord_non_evalue_si_des_donnees_manquent(projet):
+    from core.decision_readiness import evaluate_data_readiness
+    etat = evaluate_data_readiness(project_dir=projet[1])
+    assert 'releves_concordants' not in etat['checks'] and 'releves_concordants' not in etat['missing_inputs']
+
+
 # ---------- Calage avec EPANET ----------
 def test_un_releve_ne_modifie_jamais_le_modele(inp):
     donnees = _donnees(inp, mesures=[_mesure('R1', '00:00', 7.5), _mesure('N1', '00:00', 40)])

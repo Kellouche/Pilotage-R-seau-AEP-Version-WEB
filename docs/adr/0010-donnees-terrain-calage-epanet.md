@@ -41,5 +41,5 @@ comparer au calcul, pas à les imposer
   que le calage n'est pas activé. Le Golden Master `SC2026-Base` est inchangé.
 - Les débits saisis autrefois à un nœud sont ignorés et signalés ; l'enregistrement suivant les retire.
 - L'aperçu s'exécute dans un processus à part, car la bibliothèque EPANET n'ouvre qu'un réseau par processus.
-- La règle du mode décisionnel (`config/rules_minimum_decision.json`) n'est pas modifiée : elle contrôle toujours la
-  présence des relevés, pas leur accord avec le calcul.
+- **Mode décisionnel** : en plus des quatre données déjà requises, les pressions et les débits relevés doivent être dans
+  les tolérances (`concordance_requise` dans `config/rules_minimum_decision.json`). Sinon le mode reste indicatif.

@@ -6,6 +6,7 @@
       "inlet_flow_timeseries",
       "hourly_demand_pattern"
     ],
+    "concordance_requise": true,
     "if_all_present": "admissible_exploitation",
     "else": "indicatif_uniquement"
   },
