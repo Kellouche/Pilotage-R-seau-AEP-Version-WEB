@@ -261,6 +261,8 @@
                         if (retry && resultsLoadAttempts < MAX_RESULTS_LOAD_ATTEMPTS) {
                             resultsLoadAttempts += 1;
                             setTimeout(() => loadResults({ retry: true }), 800 * resultsLoadAttempts);
+                        } else {
+                            signalerSansResultats(scenarioChoisi ? 'scenario' : 'absent');
                         }
                         return;
                     }
@@ -272,6 +274,7 @@
                     console.error('Erreur chargement résultats:', results.error);
                     document.getElementById('loadingResultsBlock').style.display = 'none';
                     document.getElementById('noResultsBlock').style.display = 'block';
+                    signalerSansResultats('erreur');
                     alert('Erreur lors du chargement des résultats: ' + results.error);
                     return;
                 }
@@ -287,6 +290,7 @@
                         setTimeout(() => loadResults({ retry: true }), 800 * resultsLoadAttempts);
                     } else {
                         document.getElementById('noResultsBlock').style.display = 'block';
+                        signalerSansResultats('erreur');
                         alert(errorMsg);
                     }
                     return;
@@ -388,6 +392,7 @@
                 // L'utilisateur peut naviguer manuellement entre les onglets
             } catch (error) {
                 console.error('Erreur chargement résultats:', error);
+                signalerSansResultats('erreur');
                 alert('Erreur lors du chargement des résultats. Vérifiez la console.');
             }
         }
@@ -1264,16 +1269,23 @@
             initCriticalPathMap(criticalPathsAnalysis);
         }
 
+        // Page de résultats (hp-resultats.js) : remplace l'attente par un message exact.
+        function signalerSansResultats(raison, etat) {
+            document.dispatchEvent(new CustomEvent('hp:sans-resultats', { detail: { raison: raison, etat: etat || {} } }));
+        }
+
         async function checkReadiness() {
             try {
-                // Projet jamais simulé : aucun résultat à demander (évite un 404 inutile)
+                // Seule l'absence réelle de résultats évite la demande (404 inutile) : l'état du
+                // dernier calcul (échec, arrêt, fichier d'état absent) ne masque pas des résultats valides.
                 const etat = await fetch(`/simulation_status/${projectId}`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-                if (etat.status === 'not_started') return;
+                if (etat.resultats_disponibles === false) { signalerSansResultats('absent', etat); return; }
                 const response = await fetch(`/get_project_results/${projectId}`);
-                if (!response.ok) return;
-                
+                if (!response.ok) { signalerSansResultats(response.status === 404 ? 'absent' : 'erreur', etat); return; }
+
                 const results = await response.json();
-                if (results.error) return;
+                if (results.error) { signalerSansResultats('erreur', etat); return; }
+                document.dispatchEvent(new CustomEvent('hp:etat-calcul', { detail: etat }));
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};
                 document.dispatchEvent(new CustomEvent('hp:preparation', { detail: readinessGate }));
@@ -1286,8 +1298,11 @@
                     document.getElementById('resultsContent').style.display = 'none';
                     document.getElementById('loadingResultsBlock').style.display = 'block';
                     loadResults();
+                } else {
+                    signalerSansResultats('absent', etat);
                 }
             } catch (error) {
+                signalerSansResultats('erreur');
                 console.error('Erreur vérification readiness:', error);
             }
         }

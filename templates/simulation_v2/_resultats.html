@@ -3,7 +3,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-20
+  Date de modification : 2026-12-22
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -96,6 +96,7 @@
             </div>
         </div>
         <p class="hp-res-attente" id="resAttente" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement des résultats…</p>
+        <p class="hp-res-avis" id="resAvis" role="status" hidden></p>
 
         <div id="resContenu" hidden>
             <div class="hp-res-screening" id="resScreening" hidden></div>
@@ -141,8 +142,8 @@
                          'km, pourcentage et effectif par classe de vitesse de pointe · seuils du projet',
                          '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Pointe (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col" class="hp-col-num">Longueur (m)</th><th scope="col" class="hp-col-num">Diamètre (mm)</th><th scope="col">Sous autocurage</th><th scope="col">Au-dessus du seuil haut</th><th scope="col">Classe</th>',
                          'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés · source : second calcul du .inp, sans scénario', 'Conduite à examiner') }}
-                {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
-                         'mètres perdus de la source au nœud, couleur par goulot',
+                {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', "Où l'eau perd sa charge"],
+                         'les conduites qui perdent le plus, en mètres · à droite, le nombre de chemins qui les traversent · goulots en rouge',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',
                          'Profil de charge vers', 'perte de charge cumulée le long du chemin le plus pénalisant · goulot en rouge') }}
                 <section class="hp-res-bloc" id="resComparaison" aria-labelledby="resComparaisonTitre" hidden>

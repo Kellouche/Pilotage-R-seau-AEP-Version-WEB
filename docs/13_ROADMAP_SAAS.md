@@ -683,6 +683,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
 - [ ] M Données terrain : saisie sur le plan, import CSV ou Excel, gros consommateurs, calage explicite de la demande,
       un seul modèle pour tout le calcul (ADR 0010) — reste le test du propriétaire.
+- [ ] S Résultats, chemins critiques : « Où l'eau perd sa charge » (les 8 conduites qui perdent le plus, liées au plan)
+      remplace la liste de tous les chemins — reste le test du propriétaire.
+- [ ] S Résultats : les derniers résultats valides s'affichent quel que soit l'état du dernier calcul, avec un avis
+      discret s'il n'a pas abouti — reste le test du propriétaire.
 - [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
 - [ ] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
       même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés

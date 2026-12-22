@@ -12,6 +12,7 @@ from flask import Blueprint, jsonify, request
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import build_workflow_readiness_gate, indicateurs_scenario
 from core.project_manager import ensure_units_reference
+from web_core.etat_resultats import decrire_resultats
 from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 
@@ -1800,7 +1801,12 @@ def _register_routes_on(app):
 
     @app.route('/simulation_status/<project_id>')
     def simulation_status(project_id):
-        """Statut de la simulation ; un « running » sans activité depuis 30 minutes est interrompu."""
+        """Statut de la simulation et présence de résultats lisibles, même si le dernier calcul a échoué."""
+        etat = _lire_etat_simulation(project_id)
+        return jsonify({**etat, **decrire_resultats(project_id, etat.get('status', ''))})
+
+    def _lire_etat_simulation(project_id):
+        """État enregistré ; un « running » sans activité depuis 30 minutes est interrompu."""
         try:
             project_path = Path(f'projects/{project_id}')
             status_file = project_path / 'simulation_status.json'
@@ -1810,24 +1816,24 @@ def _register_routes_on(app):
                     with open(status_file, 'r', encoding='utf-8') as f:
                         status = json.load(f)
                 except json.JSONDecodeError:
-                    return jsonify({
+                    return {
                         'status': 'interrupted',
                         'progress': 0,
                         'message': 'État du calcul illisible : relancez la simulation.'
-                    })
+                    }
                 if str(status.get('status', '')).lower() == 'running' and not simulation_en_cours(project_path):
                     status = dict(status)
                     status['status'] = 'interrupted'
                     status['message'] = "Calcul interrompu : aucune activité depuis 30 minutes. Relancez la simulation."
-                return jsonify(status)
-            return jsonify({'status': 'not_started'})
+                return status
+            return {'status': 'not_started'}
 
         except Exception as e:
-            return jsonify({
+            return {
                 'status': 'interrupted',
                 'progress': 0,
                 'message': f'Statut temporairement indisponible: {str(e)}'
-            })
+            }
 
     @app.route('/stop_simulation/<project_id>', methods=['POST'])
     def stop_simulation(project_id):

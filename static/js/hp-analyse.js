@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-22
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -320,25 +320,32 @@
         }
     }
 
-    // ---------- Barres horizontales : perte de charge par chemin, couleur par goulot ----------
-    var COULEURS_GROUPES = ['--hp-series-8', '--hp-series-2', '--hp-series-7', '--hp-series-1', '--hp-series-3', '--hp-series-4'];
-    function barres(svg, lignes, groupes, unite) {
+    // ---------- Barres horizontales : conduites qui perdent le plus de charge, sélection au clic ou au clavier ----------
+    function barres(svg, lignes, unite, choisir) {
+        var c = couleurs(), W = 360, H = 30, g = 84, fin = 288;
+        var m = Math.max.apply(null, lignes.map(function (l) { return l.perte; }).concat([0])) || 1;
+        function selectionner(groupe) {
+            Array.prototype.forEach.call(svg.children, function (x) { x.setAttribute('aria-pressed', x === groupe ? 'true' : 'false'); });
+        }
         svg.textContent = '';
-        var c = couleurs(), W = 520, g = 70, d = 44, H = 34 + lignes.length * 18;
-        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        var m = Math.max.apply(null, lignes.map(function (l) { return l.valeur; }).concat([0])) || 1;
-        var couleur = function (grp) { return jeton(COULEURS_GROUPES[Math.max(0, groupes.indexOf(grp)) % COULEURS_GROUPES.length]); };
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Math.max(H, lignes.length * H));
+        svg.setAttribute('role', 'group');
         lignes.forEach(function (l, i) {
-            var y = 6 + i * 18, w = l.valeur / m * (W - g - d);
-            etiquette(svg, g - 6, y + 11, l.libelle, 'end');
-            bulle(el('rect', { x: g, y: y + 2, width: Math.max(1, w), height: 12, rx: 3, fill: couleur(l.groupe) }, svg), l.libelle + ' · ' + fr(l.valeur, 2) + ' ' + unite + ' · goulot ' + l.groupe);
-            etiquette(svg, g + w + 6, y + 12, fr(l.valeur, 1) + ' ' + unite, 'start', c.encre);
+            var y = i * H, w = Math.max(2, l.perte / m * (fin - g - 48));
+            var chemins = fr(l.chemins) + (l.chemins > 1 ? ' chemins' : ' chemin');
+            var description = l.id + ' : ' + fr(l.perte, 2) + ' ' + unite + ' perdus, ' + chemins + (l.goulot ? ', goulot' : '');
+            var ligne = el('g', { class: 'hp-res-barre', role: 'button', tabindex: 0, 'aria-pressed': 'false', 'aria-label': description + '. Montrer sur le plan' }, svg);
+            bulle(ligne, description);
+            el('rect', { class: 'hp-res-barre__fond', x: 1, y: y + 1, width: W - 2, height: H - 2, rx: 4 }, ligne);
+            etiquette(ligne, g - 6, y + 19, l.id.length > 12 ? l.id.slice(0, 11) + '…' : l.id, 'end', c.encre);
+            el('rect', { x: g, y: y + 9, width: w, height: 12, rx: 3, fill: l.goulot ? c.sous : c.trait }, ligne);
+            etiquette(ligne, g + w + 6, y + 19, fr(l.perte, 1) + ' ' + unite, 'start', c.encre);
+            etiquette(ligne, W - 6, y + 19, chemins, 'end');
+            var activer = function () { selectionner(ligne); choisir(l); };
+            ligne.addEventListener('click', activer);
+            ligne.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activer(); } });
         });
-        var x = g, yL = 14 + lignes.length * 18;
-        groupes.forEach(function (grp) {
-            el('rect', { x: x, y: yL, width: 10, height: 10, rx: 2, fill: couleur(grp) }, svg);
-            x += 24 + etiquette(svg, x + 14, yL + 9, 'goulot ' + grp).getComputedTextLength();
-        });
+        return { deselectionner: function () { selectionner(null); } };
     }
 
     // ---------- Jauge semi-circulaire (indice de confiance sur 100) ----------

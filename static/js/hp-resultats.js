@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-20
+ * Date de modification : 2026-12-22
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -285,20 +285,39 @@
         var sec = $('theme-chemins'), ids = Object.keys(d.chemins), nb = ids.length, g1 = d.goulots[d.ordreG[0]], s = d.s;
         var dn = function (g) { return (g.raison.match(/DN\d+/) || [''])[0] || (g.seg ? 'DN' + fr(g.seg.diameter_mm) : ''); };
         etatTheme(sec, nb ? 'warn' : 'ok', nb ? 'Vigilance' : 'Conforme');
+        var pp = d.pertePrincipale;
+        var conclusion = pp ? ' Vers ' + d.cheminMax + ', le chemin le plus défavorable, la conduite ' + pp.id + ' prend à elle seule '
+            + fr(pp.perte, 1) + ' m des ' + fr(pp.total, 1) + ' m perdus (' + fr(pp.part * 100) + ' %).' : '';
         role(sec, 'phrase').textContent = nb
-            ? 'Quelques conduites goulots concentrent les pertes de charge des chemins critiques ; la plus pénalisante est ' + g1.id + (dn(g1) ? ' (' + dn(g1) + ')' : '') + '.'
+            ? 'Quelques conduites goulots concentrent les pertes de charge des chemins critiques ; la plus pénalisante est ' + g1.id + (dn(g1) ? ' (' + dn(g1) + ')' : '') + '.' + conclusion
             : 'Aucun chemin critique n\'a été produit par ce calcul.';
         role(sec, 'chiffres').innerHTML = nb
             ? chiffre(fr(nb), '', pluriel(nb, 'chemin analysé', 'chemins analysés') + ' depuis les sources', 'neutre')
               + chiffre(fr(d.chemins[d.cheminMax].total_head_loss_m, 1), ' m', 'perte de charge maximale · vers ' + esc(d.cheminMax), 'warn')
-              + chiffre(fr(g1.cibles.length), '', pluriel(g1.cibles.length, 'chemin commandé', 'chemins commandés') + ' par ' + esc(g1.id), 'warn')
+              + chiffre(fr(g1.cibles.length), '', pluriel(g1.cibles.length, 'chemin') + ' sur ' + fr(nb) + ' ' + pluriel(g1.cibles.length, 'a', 'ont') + ' ' + esc(g1.id) + ' pour goulot', 'warn')
             : '';
         nav('theme-chemins', nb ? 'warn' : 'ok', fr(d.ordreG.length) + '<small> ' + pluriel(d.ordreG.length, 'goulot') + '</small>');
         var svg = preparerPlan(sec, 'chemins', modele, { mode: 'neutre', rayon: 2.6, epaisseur: 1.8 });
         legende(role(sec, 'legende'), [['warn', 'Chemin critique'], ['crit', 'Conduite goulot'], ['lien', 'Autres conduites']]);
-        A.barres(role(sec, 'graphe'), ids.sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); }).map(function (k) {
-            return { libelle: k, valeur: num(d.chemins[k].total_head_loss_m, 0), groupe: d.chemins[k].bottleneck_pipe };
-        }), d.ordreG, 'm');
+        ids.sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); });
+        /* Plan : tous les chemins en couleur, ceux que retient le filtre au premier plan, visée sur la conduite. */
+        function montrerConduite(id, retenir) {
+            var etats = {}, actifs = {};
+            ids.forEach(function (cible) {
+                var retenu = retenir(d.chemins[cible]);
+                (d.chemins[cible].segments || []).forEach(function (sg) {
+                    etats[sg.pipe_id] = d.goulots[sg.pipe_id] ? 'crit' : 'warn';
+                    if (retenu) { actifs[sg.pipe_id] = true; }
+                });
+            });
+            C.surligner(svg, etats, actifs);
+            C.cibler(svg, id);
+            rafraichir(svg);
+        }
+        var pertes = A.barres(role(sec, 'graphe'), d.pertesConduites, 'm', function (p) {
+            montrerConduite(p.id, function (c) { return (c.segments || []).some(function (sg) { return sg.pipe_id === p.id; }); });
+            svg.closest('.hp-res-scene').scrollIntoView({ block: 'nearest' });
+        });
         vide(sec, nb ? '' : 'Aucun chemin critique à détailler.');
         // Ligne piézométrique du chemin choisi, pleine largeur sous le tableau des goulots.
         var detail = sec.querySelector('.hp-res-detail');
@@ -356,16 +375,8 @@
         }, function (g) {
             dessinerPiezo(g.pire);
             selectPiezo.value = g.pire;
-            var etats = {}, actifs = {};
-            ids.forEach(function (cible) {
-                (d.chemins[cible].segments || []).forEach(function (sg) {
-                    etats[sg.pipe_id] = d.goulots[sg.pipe_id] ? 'crit' : (etats[sg.pipe_id] || 'warn');
-                    if (d.chemins[cible].bottleneck_pipe === g.id) { actifs[sg.pipe_id] = true; }
-                });
-            });
-            C.surligner(svg, etats, actifs);
-            C.cibler(svg, g.id);
-            rafraichir(svg);
+            pertes.deselectionner();
+            montrerConduite(g.id, function (c) { return c.bottleneck_pipe === g.id; });
         });
         // Le chemin par défaut est le plus défavorable, comme en publication (le tableau a
         // d'abord sélectionné son premier goulot).
@@ -671,15 +682,31 @@
     document.addEventListener('hp:resultats', function (e) { resultats = e.detail || null; rendre(); });
     document.addEventListener('hp:reseau', function (e) { reseau = e.detail || { nodes: [] }; rendre(); });
 
-    // Sans résultat (projet jamais simulé), la page l'indique au lieu de rester en attente.
-    fetch('/simulation_status/' + encodeURIComponent(poste.dataset.projet))
-        .then(function (rep) { return rep.ok ? rep.json() : {}; })
-        .then(function (etat) {
-            if (!rendu && (etat.status === 'not_started' || etat.status === 'error')) {
-                $('resAttente').textContent = 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.';
-            }
-        })
-        .catch(function () { /* l'attente reste affichée */ });
+    // État du calcul (_scripts.html) : message exact sans résultat, avis discret quand les résultats sont antérieurs.
+    var SANS_RESULTATS = {
+        absent: 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.',
+        scenario: 'Aucun résultat enregistré pour ce scénario.',
+        erreur: 'Les résultats n\'ont pas pu être chargés : rechargez la page.'
+    };
+    document.addEventListener('hp:sans-resultats', function (e) {
+        if (rendu) { return; }
+        var enCours = e.detail.raison === 'absent' && e.detail.etat.status === 'running';
+        $('resAttente').textContent = enCours
+            ? 'Calcul en cours, aucun résultat encore enregistré : rechargez cette page quand il sera terminé.'
+            : SANS_RESULTATS[e.detail.raison];
+    });
+    document.addEventListener('hp:etat-calcul', function (e) {
+        var etat = e.detail || {}, avis = '';
+        if (etat.status === 'running') {
+            avis = 'Un nouveau calcul est en cours. Les résultats affichés sont ceux du calcul précédent.';
+        } else if (etat.resultats_anterieurs) {
+            avis = (etat.status === 'cancelled' ? 'Le dernier calcul a été arrêté.'
+                : (etat.status === 'interrupted' ? 'Le dernier calcul a été interrompu.' : 'Le dernier calcul a échoué.'))
+                + ' Les résultats affichés sont ceux du dernier calcul terminé.';
+        }
+        $('resAvis').textContent = avis;
+        $('resAvis').hidden = !avis;
+    });
 
     // ---------- Interactions : retour terrain, visée sur le plan, export SVG ----------
     racine.addEventListener('click', function (e) {
