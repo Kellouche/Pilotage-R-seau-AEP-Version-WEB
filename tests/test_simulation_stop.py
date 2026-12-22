@@ -6,8 +6,13 @@ from app import create_app
 @pytest.fixture
 def client():
     app = create_app('testing')
-    with app.test_client() as client:
-        yield client
+    ancien = app.config.get('AUTH_REQUIRED', True)
+    app.config['AUTH_REQUIRED'] = False  # transitoire : retiré en tâche S3
+    try:
+        with app.test_client() as client:
+            yield client
+    finally:
+        app.config['AUTH_REQUIRED'] = ancien
 
 def test_stop_simulation_endpoint(client):
     project_id = "Test"

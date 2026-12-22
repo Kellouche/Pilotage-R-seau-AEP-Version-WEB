@@ -22,9 +22,14 @@ from web_core.web_simulation_pipeline import inp_avec_facteur_demande, inp_avec_
 
 @pytest.fixture
 def client():
+    ancien = app.config.get('AUTH_REQUIRED', True)
+    app.config['AUTH_REQUIRED'] = False  # transitoire : retiré en tâche S3
     app.config['TESTING'] = True
-    with app.test_client() as c:
-        yield c
+    try:
+        with app.test_client() as c:
+            yield c
+    finally:
+        app.config['AUTH_REQUIRED'] = ancien
 
 
 @pytest.fixture

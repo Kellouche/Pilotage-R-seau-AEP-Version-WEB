@@ -30,9 +30,20 @@ def test_create_app_testing_config():
     assert app.config["DEBUG"] is False
 
 
-def test_app_core_routes():
-    """Vérifie la disponibilité des routes principales via le client de test."""
+@pytest.fixture
+def app_non_verrouillee():
     app = create_app("testing")
+    ancien = app.config.get("AUTH_REQUIRED", True)
+    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
+    try:
+        yield app
+    finally:
+        app.config["AUTH_REQUIRED"] = ancien
+
+
+def test_app_core_routes(app_non_verrouillee):
+    """Vérifie la disponibilité des routes principales via le client de test."""
+    app = app_non_verrouillee
     client = app.test_client()
 
     # Route d'accueil (misc)

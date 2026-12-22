@@ -35,7 +35,13 @@ RESSOURCES_LOCALES = [
 
 @pytest.fixture
 def app_test():
-    return create_app("testing")
+    app = create_app("testing")
+    ancien = app.config.get("AUTH_REQUIRED", True)
+    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
+    try:
+        yield app
+    finally:
+        app.config["AUTH_REQUIRED"] = ancien
 
 
 def test_design_accessible_en_test(app_test):

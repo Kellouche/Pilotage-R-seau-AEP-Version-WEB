@@ -60,9 +60,14 @@ def test_client(monkeypatch, tmp_path):
     app = create_app("testing")
     app.config["TESTING"] = True
     app.config["WTF_CSRF_ENABLED"] = False
+    ancien = app.config.get("AUTH_REQUIRED", True)
+    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
 
-    with app.test_client() as client:
-        yield client, session_factory
+    try:
+        with app.test_client() as client:
+            yield client, session_factory
+    finally:
+        app.config["AUTH_REQUIRED"] = ancien
 
 
 # =========================================================================

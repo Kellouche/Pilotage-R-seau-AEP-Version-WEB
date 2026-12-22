@@ -8,6 +8,7 @@ results_export.json - Données d'export (séries temporelles pour CSV/PNG)
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 from datetime import datetime
@@ -102,7 +103,15 @@ def write_split_results(
         temporaire = chemin.with_name(chemin.name + '.tmp')
         with temporaire.open("w", encoding="utf-8") as f:
             json.dump(contenu, f, ensure_ascii=False, indent=2)
-        os.replace(temporaire, chemin)
+        # Windows : le renommage peut échouer tant qu'un lecteur garde le fichier ouvert.
+        for tentative in range(5):
+            try:
+                os.replace(temporaire, chemin)
+                return
+            except PermissionError:
+                if tentative == 4:
+                    raise
+                time.sleep(0.2 * (tentative + 1))
 
     _ecrire_atomique(core_path, core_results)
     logger.info(f"Écrit: {core_path}")

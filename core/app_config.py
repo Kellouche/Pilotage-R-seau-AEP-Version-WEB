@@ -50,6 +50,9 @@ class BaseConfig:
     
     # Sécurité web & Sessions Flask
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    # Toute route non publique exige un acteur authentifié (session ou clé d'API).
+    # Volontairement non réglable par variable d'environnement.
+    AUTH_REQUIRED = True
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False
@@ -147,6 +150,10 @@ class ProdConfig(BaseConfig):
         if not cls.DATABASE_URL:
             if not cls.POSTGRES_PASSWORD or cls.POSTGRES_PASSWORD in ("mysecretpassword", "postgres", "password"):
                 errors.append("POSTGRES_PASSWORD est manquant ou utilise le mot de passe par défaut faible.")
+
+        # 3. Garde d'accès globale
+        if not cls.AUTH_REQUIRED:
+            errors.append("AUTH_REQUIRED doit rester vrai en production.")
                 
         if errors:
             msg = "Erreur fatale de configuration de Production (12-factor) :\n  - " + "\n  - ".join(errors)

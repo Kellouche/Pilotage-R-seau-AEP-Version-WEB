@@ -33,9 +33,14 @@ UPLOADS_DIR = "uploads"
 @pytest.fixture
 def client():
     """Client de test Flask."""
+    ancien = app.config.get('AUTH_REQUIRED', True)
+    app.config['AUTH_REQUIRED'] = False  # transitoire : retiré en tâche S3
     app.config['TESTING'] = True
-    with app.test_client() as c:
-        yield c
+    try:
+        with app.test_client() as c:
+            yield c
+    finally:
+        app.config['AUTH_REQUIRED'] = ancien
 
 
 @pytest.fixture
@@ -530,6 +535,7 @@ class TestApplyVariantRoute:
             "project_id": TEST_PROJECT_ID,
             "variant_key": "variant_1"
         })
+        print("REPONSE_APPLY_VARIANT", resp.status_code, resp.get_json())
         assert resp.status_code == 200
         data = resp.get_json()
         assert data.get("success") is True

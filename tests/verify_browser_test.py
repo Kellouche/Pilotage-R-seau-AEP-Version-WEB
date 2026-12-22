@@ -24,6 +24,14 @@ PROJECT_ID = "SC2026-Base"
 CSV_STEM = "pressure_time_series"
 
 
+@pytest.fixture(autouse=True)
+def _acces_transitoire():
+    ancien = app.config.get("AUTH_REQUIRED", True)
+    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
+    yield
+    app.config["AUTH_REQUIRED"] = ancien
+
+
 def _fetch_csv_data():
     """Effectue la requête d'export CSV pour tests."""
     file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
