@@ -1468,10 +1468,18 @@ def _register_routes_on(app):
                     with open(f'{project_path}/workflow_auto_pending.json', 'w', encoding='utf-8') as f:
                         json.dump(pending_state, f, ensure_ascii=False, indent=2)
 
-                    from core.results_manager import write_split_results
-                    write_split_results(Path(project_path), screening_payload, write_export=False)
-                    # Le détail affiché par défaut est celui du scénario le plus défavorable :
-                    # ses séries remplacent celles du dernier scénario simulé.
+                    from core.results_manager import write_split_results, load_results
+                    # La page par défaut montre le scénario le plus défavorable en entier (actions,
+                    # chemins, priorités), avec les métadonnées de la comparaison.
+                    try:
+                        resultat_pire = load_results(Path(project_path) / 'outputs' / 'scenarios' / worst_scenario, load_export=False)
+                    except Exception:
+                        resultat_pire = dict(screening_payload)
+                    resultat_pire['workflow_auto'] = screening_payload['workflow_auto']
+                    if not resultat_pire.get('params_used'):
+                        resultat_pire['params_used'] = screening_payload['params_used']
+                    write_split_results(Path(project_path), resultat_pire, write_export=False)
+                    # Ses séries remplacent celles du dernier scénario simulé.
                     export_pire = Path(project_path) / 'outputs' / 'scenarios' / worst_scenario / 'results_export.json'
                     if export_pire.exists():
                         shutil.copy2(export_pire, Path(project_path) / 'results_export.json')
