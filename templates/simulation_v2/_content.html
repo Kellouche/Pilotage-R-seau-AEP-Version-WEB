@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-19
+  Date de modification : 2026-12-22
   Objet : Atelier de simulation, identité « Poste de pilotage ». Deux vues d'une même page :
           - vue = 'atelier'   : colonne des réglages + plan du réseau sur fond encre, lancement
                                 verrouillé tant qu'un réglage est invalide ;
@@ -62,7 +62,7 @@
                 <button type="button" class="hp-ligne-repli" id="donnees-tab" data-bs-toggle="offcanvas" data-bs-target="#voletDonnees" aria-controls="voletDonnees">
                     <i class="fas fa-database hp-repli__icone" aria-hidden="true"></i>
                     <span class="hp-repli__titre">Données terrain</span>
-                    <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Mesures et extraction</span></span>
+                    <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Relevés et profil horaire</span></span>
                     <i class="fas fa-chevron-right hp-ligne-repli__fleche" aria-hidden="true"></i>
                 </button>
             </div>
@@ -127,15 +127,13 @@
         </section>
     </div>
 
-    <div class="offcanvas offcanvas-end hp-volet" tabindex="-1" id="voletDonnees" aria-labelledby="voletDonneesTitre">
-        <div class="offcanvas-header">
-            <h2 class="offcanvas-title h5" id="voletDonneesTitre">Données terrain</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
-        </div>
+    {% if vue != 'resultats' %}
+    <div class="offcanvas offcanvas-end hp-terrain" tabindex="-1" id="voletDonnees" aria-labelledby="voletDonneesTitre">
         <div class="offcanvas-body" id="etapeDonnees">
             {% include "simulation_v2/_donnees_pane.html" %}
         </div>
     </div>
+    {% endif %}
 </div>
 
 {% include "simulation_v2/_simulation_pane.html" %}

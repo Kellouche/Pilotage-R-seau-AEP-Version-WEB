@@ -1,0 +1,119 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-22
+ * Date de modification : 2026-12-22
+ * Objet : Écran « Données terrain » (saisie sur le plan) : en-tête, plan, fiche de saisie,
+ *         colonne de synthèse, profil horaire et pied d'action. Jetons uniquement.
+ */
+
+.hp-terrain { --bs-offcanvas-width: 100vw; border: 0; }
+.hp-terrain .offcanvas-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+
+.hp-terrain__tete { display: flex; align-items: center; gap: var(--hp-space-3); padding: var(--hp-space-3) var(--hp-space-4); background: var(--hp-ink-900); color: var(--hp-rail-text); }
+.hp-terrain__titres { flex: 1 1 auto; min-width: 0; }
+.hp-terrain__titre { margin: 0; font-size: var(--hp-fs-lg); font-weight: var(--hp-fw-semibold); color: var(--hp-rail-text-strong); }
+.hp-terrain__consigne { margin: 0; font-size: var(--hp-fs-sm); }
+.hp-terrain__recherche { display: flex; gap: var(--hp-space-1); }
+.hp-terrain__recherche .form-control { width: 150px; }
+.hp-terrain__bouton { display: inline-flex; align-items: center; gap: var(--hp-space-2); margin: 0; padding: 0.3rem 0.75rem; border: 1px solid var(--hp-rail-text); border-radius: var(--hp-radius); background: transparent; color: var(--hp-rail-text-strong); font-size: var(--hp-fs-sm); white-space: nowrap; cursor: pointer; }
+.hp-terrain__bouton:hover { background: var(--hp-rail-hover-bg); }
+.hp-terrain__bouton:focus-visible,
+.hp-terrain__tete:has(#terrainFichier:focus-visible) label[for="terrainFichier"] { outline: 2px solid var(--hp-rail-active-text); outline-offset: 2px; }
+
+.hp-terrain__corps { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+.hp-terrain__corps:has(.hp-terrain__fiche:not([hidden])) { grid-template-columns: minmax(0, 1fr) 380px 320px; }
+.hp-terrain__scene { min-height: 0; border-radius: 0; }
+.hp-terrain__scene svg { min-height: 0; cursor: pointer; }
+.hp-terrain__anneau { width: 11px; height: 11px; border: 2px solid var(--hp-carte-warn); border-radius: 50%; }
+.hp-terrain-marque { fill: none; stroke: var(--hp-carte-warn); stroke-width: 2.5; pointer-events: none; }
+.hp-terrain-marque--active { stroke: var(--hp-rail-text-strong); stroke-width: 3; }
+
+.hp-terrain__fiche { overflow: auto; padding: var(--hp-space-4); border-left: 1px solid var(--hp-border); background: var(--hp-bg-surface); }
+.hp-terrain__fiche-tete { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.hp-terrain__fiche-tete h3 { margin: 0; font-size: var(--hp-fs-lg); font-weight: var(--hp-fw-semibold); outline: none; overflow-wrap: anywhere; }
+.hp-terrain__fiche-tete p { grid-column: 1 / -1; margin: 0; color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
+.hp-terrain__releves { width: 100%; margin-top: var(--hp-space-3); font-size: var(--hp-fs-sm); }
+.hp-terrain__releves th { padding: 0 var(--hp-space-1) var(--hp-space-1) 0; font-weight: var(--hp-fw-medium); color: var(--hp-text-secondary); text-align: left; }
+.hp-terrain__releves td { padding: 2px var(--hp-space-1) 2px 0; }
+.hp-terrain__releves td:nth-child(2) { width: 76px; }
+.hp-terrain__releves td:nth-child(3) { width: 58px; text-align: right; font-variant-numeric: tabular-nums; color: var(--hp-text-secondary); }
+.hp-terrain__releves th:nth-child(3) { text-align: right; }
+.hp-terrain__releves .form-control { padding-inline: 0.4rem; font-size: var(--hp-fs-sm); }
+.hp-terrain__releves .form-control.is-invalid { background-image: none; }
+.hp-terrain__releves input[inputmode] { text-align: right; }
+.hp-terrain__oter { width: 28px; height: 28px; border: 0; border-radius: var(--hp-radius-sm); background: transparent; color: var(--hp-text-tertiary); }
+.hp-terrain__oter:hover { background: var(--hp-crit-bg); color: var(--hp-crit-text); }
+.hp-terrain__erreur td { padding-top: 0; color: var(--hp-crit-text); font-size: var(--hp-fs-xs); text-align: left; }
+.hp-terrain__fiche .btn-link { padding-inline: 0; }
+.hp-terrain__courbe { display: block; width: 100%; height: 130px; margin-top: var(--hp-space-2); }
+.hp-terrain__courbe[hidden] { display: none; }
+.hp-terrain__courbe .axe { stroke: var(--hp-chart-grid); }
+.hp-terrain__courbe text { fill: var(--hp-text-secondary); font-size: 10px; }
+.hp-terrain__courbe .calcul { fill: none; stroke: var(--hp-text-secondary); stroke-width: 1.6; }
+.hp-terrain__courbe .mesure { fill: var(--hp-accent); }
+.hp-terrain__alerte { margin: var(--hp-space-2) 0 0; padding: var(--hp-space-2) var(--hp-space-3); border-radius: var(--hp-radius); background: var(--hp-warn-bg); color: var(--hp-warn-text); font-size: var(--hp-fs-sm); }
+.hp-terrain__conso { margin-top: var(--hp-space-3); padding-top: var(--hp-space-3); border-top: 1px solid var(--hp-border); }
+.hp-terrain__conso legend { margin: 0; font-size: var(--hp-fs-sm); }
+.hp-terrain__conso .form-check { margin: 0; }
+.hp-terrain__conso-champs { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: var(--hp-space-2); margin-top: var(--hp-space-2); font-size: var(--hp-fs-sm); }
+.hp-terrain__conso-champs[hidden] { display: none; }
+.hp-terrain__conso-champs .form-text { grid-column: 1 / -1; margin: 0; }
+
+.hp-terrain__cote { overflow: auto; padding: var(--hp-space-4); border-left: 1px solid var(--hp-border); background: var(--hp-bg-surface); }
+.hp-terrain__cote section + section { margin-top: var(--hp-space-6); }
+.hp-terrain__cote h3 { margin: 0 0 var(--hp-space-2); font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); }
+.hp-terrain__vide,
+.hp-terrain__aide { margin: var(--hp-space-1) 0 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.hp-terrain__liste { max-height: 260px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.hp-terrain__liste button { display: flex; justify-content: space-between; gap: var(--hp-space-2); width: 100%; padding: var(--hp-space-2); border: 0; border-bottom: 1px solid var(--hp-border-subtle); background: transparent; color: var(--hp-text); font-size: var(--hp-fs-sm); text-align: left; }
+.hp-terrain__liste button:hover { background: var(--hp-bg-subtle); }
+.hp-terrain__liste button[aria-current="true"] { background: var(--hp-accent-subtle); }
+.hp-terrain__liste button:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: -2px; }
+.hp-terrain__liste span { color: var(--hp-text-secondary); text-align: right; }
+.hp-terrain__verdict { margin: 0 0 var(--hp-space-3); font-size: var(--hp-fs-sm); }
+.hp-terrain__verdict strong[data-etat="ok"] { color: var(--hp-ok-text); }
+.hp-terrain__verdict strong[data-etat="warn"] { color: var(--hp-warn-text); }
+.hp-terrain__verdict span { display: block; color: var(--hp-text-secondary); font-variant-numeric: tabular-nums; }
+
+.hp-terrain__barres { display: flex; align-items: flex-end; gap: 2px; height: 110px; margin-top: var(--hp-space-3); border-bottom: 1px solid var(--hp-border-strong); touch-action: none; cursor: ns-resize; }
+.hp-terrain__barres > div { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; }
+.hp-terrain__barres > div::before { content: ""; width: 100%; height: calc(var(--facteur) * 100%); border-radius: 2px 2px 0 0; background: var(--hp-text-tertiary); }
+.hp-terrain__barres[data-origine="saisi"] > div::before,
+.hp-terrain__barres[data-origine="residentiel"] > div::before { background: var(--hp-accent-mark); }
+.hp-terrain__barres > div:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 1px; }
+.hp-terrain__heures { display: flex; justify-content: space-between; font-size: var(--hp-fs-xs); color: var(--hp-text-secondary); }
+
+.hp-terrain__pied { display: flex; align-items: center; gap: var(--hp-space-2); padding: var(--hp-space-3) var(--hp-space-4); border-top: 1px solid var(--hp-border); background: var(--hp-bg-surface); }
+.hp-terrain__etat { flex: 1 1 auto; margin: 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.hp-terrain__etat[data-etat="modifie"] { color: var(--hp-warn-text); }
+.hp-terrain__etat[data-etat="erreur"] { color: var(--hp-crit-text); }
+.hp-terrain__etat[data-etat="ok"] { color: var(--hp-ok-text); }
+
+/* Largeur moyenne : la fiche ouverte prend la place de la synthèse */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .hp-terrain__corps:has(.hp-terrain__fiche:not([hidden])) { grid-template-columns: minmax(0, 1fr) 380px; }
+    .hp-terrain__fiche:not([hidden]) + .hp-terrain__cote { display: none; }
+}
+@media (max-width: 991.98px) {
+    .hp-terrain .offcanvas-body { overflow: auto; }
+    .hp-terrain__tete { flex-wrap: wrap; }
+    .hp-terrain__titres { flex-basis: calc(100% - 60px); }
+    .hp-terrain__tete .btn-close { order: -1; margin-left: auto; }
+    .hp-terrain__titres { order: -2; }
+    .hp-terrain__recherche { flex: 1 1 auto; }
+    .hp-terrain__recherche .form-control { flex: 1 1 auto; width: auto; min-width: 0; }
+    .hp-terrain__corps,
+    .hp-terrain__corps:has(.hp-terrain__fiche:not([hidden])) { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); }
+    .hp-terrain__scene { height: 55vh; }
+    .hp-terrain__fiche { overflow: visible; border-left: 0; border-bottom: 1px solid var(--hp-border); }
+    .hp-terrain__cote { border-left: 0; overflow: visible; }
+    .hp-terrain__pied { position: sticky; bottom: 0; }
+}
+@media (max-width: 575.98px) {
+    .hp-terrain__consigne { font-size: var(--hp-fs-xs); }
+    .hp-terrain__pied { flex-wrap: wrap; }
+    .hp-terrain__etat { flex-basis: 100%; }
+    .hp-terrain__etat:empty { display: none; }
+    .hp-terrain__pied .btn { flex: 1 1 0; }
+}

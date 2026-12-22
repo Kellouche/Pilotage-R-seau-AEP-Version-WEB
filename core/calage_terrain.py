@@ -1,0 +1,241 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-22
+Date de modification : 2026-12-22
+Objet : Calage sur les données terrain (ADR 0010). Prépare l'unique modèle .inp du calcul (profil
+        horaire, gros consommateurs, coefficient de calage, facteur de scénario) et compare les
+        relevés au calcul EPANET avec les statistiques du rapport de calage d'EPANET. Par défaut,
+        un relevé ne modifie jamais le calcul : le calage de la demande est un choix explicite.
+        L'aperçu s'exécute dans un processus à part : la bibliothèque EPANET n'ouvre qu'un réseau par
+        processus et se mélangerait avec une simulation en cours.
+        Tolérances : guide CWMAG 2020, sections 5.2 (débits) et 5.4 (pressions).
+"""
+
+import json
+import math
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+from core.donnees_terrain import DEBIT_CONDUITE, DEBIT_ENTRANT, PRESSION, sections_inp
+from core.modele_inp import (
+    UNITES_PAR_LS,
+    UNITES_US,
+    inp_avec_consommateurs,
+    inp_avec_facteur_demande,
+    inp_avec_pattern_horaire,
+    options_inp,
+)
+
+COEFFICIENT_MIN, COEFFICIENT_MAX = 0.1, 3.0
+DELAI_APERCU_S = 90
+_apercus = threading.BoundedSemaphore(2)   # au plus deux aperçus à la fois sur le serveur
+# (écart maximal, part minimale des relevés) : m pour une pression, fraction pour un débit.
+TOLERANCES = {PRESSION: ((1.0, 0.85), (2.0, 1.0)), 'debit': ((0.05, 0.85), (0.10, 0.95))}
+
+
+class CalageImpossible(ValueError):
+    """Le calage demandé n'a pas de sens physique ou manque de relevés."""
+
+
+def simuler(inp_path) -> dict:
+    """Un calcul EPANET : pressions (m), débits (l/s) et débit fourni par chaque source (l/s)."""
+    from core.epanet_interface import charger_reseau
+    unite, _, _, modele = options_inp(sections_inp(inp_path))
+    par_ls = UNITES_PAR_LS.get(unite, 1.0)
+    pression_m, longueur_m = (0.70307, 0.3048) if unite in UNITES_US else (1.0, 1.0)
+    wn = charger_reseau(str(inp_path))
+    try:
+        r = wn.getComputedHydraulicTimeSeries(['Pressure', 'Flow', 'Demand', 'Head'])
+        noeuds, liens = list(wn.getNodeNameID()), list(wn.getLinkNameID())
+        reservoirs, cuves = list(wn.getNodeReservoirNameID() or []), list(wn.getNodeTankNameID() or [])
+        cotes = [float(v) * longueur_m for v in wn.getNodeElevations()]
+        depart = float(wn.getTimeStartTime() or 0) / 3600.0
+        a_pompes = int(wn.getLinkPumpCount() or 0) > 0
+    finally:
+        wn.unload()
+    rang = {n: i for i, n in enumerate(noeuds)}
+    sources = reservoirs + cuves
+    return {
+        'heures': [float(t) / 3600.0 for t in r.Time],
+        'depart': depart,
+        'pression': {n: [float(v) * pression_m for v in r.Pressure[:, i]] for i, n in enumerate(noeuds)},
+        'debit': {n: [float(v) / par_ls for v in r.Flow[:, i]] for i, n in enumerate(liens)},
+        'demande': {n: [float(v) / par_ls for v in r.Demand[:, i]] for i, n in enumerate(noeuds) if n not in sources},
+        'fourni': {n: [-float(v) / par_ls for v in r.Demand[:, rang[n]]] for n in sources},
+        'charge_max': None if a_pompes or not sources else max(
+            float(v) * longueur_m for n in sources for v in r.Head[:, rang[n]]),
+        'cotes': dict(zip(noeuds, cotes, strict=True)),
+        'sources': sources,
+        'modele_demande': modele,
+    }
+
+
+def valeur_a(serie, heures, h):
+    """Valeur calculée à l'heure h, interpolée linéairement comme dans EPANET ; None hors calcul."""
+    if not serie or h < heures[0] or h > heures[-1]:
+        return None
+    for i in range(1, len(heures)):
+        if h <= heures[i]:
+            ecart = heures[i] - heures[i - 1]
+            part = (h - heures[i - 1]) / ecart if ecart else 0.0
+            return serie[i - 1] + part * (serie[i] - serie[i - 1])
+    return serie[-1]
+
+
+def _heure(date_heure, depart) -> float:
+    return (int(date_heure[11:13]) + int(date_heure[14:16]) / 60 + int(date_heure[17:19]) / 3600 - depart) % 24
+
+
+def coefficient_calage(mesures, consommateurs, sim) -> float:
+    """Coefficient appliqué à la demande hors gros consommateurs (bilan des débits, CWMAG 5.2)."""
+    if sim['modele_demande'] not in ('DDA', ''):
+        raise CalageImpossible('Le modèle utilise une demande dépendante de la pression : le calage par coefficient ne s\'applique pas.')
+    par_source = {}
+    for m in mesures:
+        if m['grandeur'] == DEBIT_ENTRANT:
+            par_source.setdefault(m['element'], {})[m['date_heure']] = m['valeur']
+    manquantes = [s for s in sim['sources'] if s not in par_source]
+    if manquantes:
+        raise CalageImpossible('Débit entrant à relever à toutes les sources. Il manque : ' + ', '.join(manquantes) + '.')
+    communes = sorted(set.intersection(*(set(v) for v in par_source.values()))) if par_source else []
+    if not communes:
+        raise CalageImpossible('Les débits entrants doivent être relevés aux mêmes heures à toutes les sources.')
+    mesure = calcul = 0.0
+    for quand in communes:
+        h = _heure(quand, sim['depart'])
+        if valeur_a(sim['heures'], sim['heures'], h) is None:
+            continue
+        gros = sum(valeur_a(sim['demande'][c['noeud']], sim['heures'], h) for c in consommateurs if c['noeud'] in sim['demande'])
+        mesure += sum(par_source[s][quand] for s in sim['sources']) - gros
+        calcul += sum(valeur_a(v, sim['heures'], h) for v in sim['demande'].values()) - gros
+    if calcul <= 0:
+        raise CalageImpossible('Le modèle ne contient aucune demande à caler à ces heures.')
+    if mesure <= 0:
+        raise CalageImpossible('Le débit entrant relevé ne couvre pas les gros consommateurs.')
+    coefficient = mesure / calcul
+    if not COEFFICIENT_MIN <= coefficient <= COEFFICIENT_MAX:
+        texte = f'{coefficient:.2f}'.replace('.', ',')
+        raise CalageImpossible(f'Coefficient de {texte} : l\'écart entre relevés et modèle est trop grand pour un simple calage. Vérifiez les débits et les demandes.')
+    return coefficient
+
+
+def _statistiques(couples) -> dict:
+    n = len(couples)
+    moyenne_m, moyenne_c = sum(m for m, _ in couples) / n, sum(c for _, c in couples) / n
+    return {'n': n, 'moyenne_mesuree': moyenne_m, 'moyenne_calculee': moyenne_c,
+            'erreur_absolue': sum(abs(m - c) for m, c in couples) / n,
+            'erreur_quadratique': math.sqrt(sum((m - c) ** 2 for m, c in couples) / n)}
+
+
+def _verdict(couples, tolerances, relatif) -> dict:
+    ecarts = [abs(m - c) / abs(m) if relatif and m else (abs(m - c) if not relatif else (0.0 if c == m else math.inf))
+              for m, c in couples]
+    paliers = [{'tolerance': t, 'part_requise': p, 'part': sum(e <= t + 1e-9 for e in ecarts) / len(ecarts)}
+               for t, p in tolerances]
+    return {'paliers': paliers, 'conforme': all(p['part'] + 1e-9 >= p['part_requise'] for p in paliers)}
+
+
+def comparer(mesures, sim) -> dict:
+    """Relevés face au calcul : écarts, statistiques par élément et verdict par grandeur."""
+    lignes, par_element, groupes, alertes, series = [], {}, {PRESSION: [], 'debit': []}, [], {}
+    for m in mesures:
+        serie = {PRESSION: sim['pression'], DEBIT_CONDUITE: sim['debit'], DEBIT_ENTRANT: sim['fourni']}[m['grandeur']].get(m['element'])
+        calcule = valeur_a(serie, sim['heures'], _heure(m['date_heure'], sim['depart']))
+        if calcule is not None and m['grandeur'] == DEBIT_CONDUITE and m['valeur'] >= 0:
+            calcule = abs(calcule)   # sens inconnu sur le terrain : comparer les débits, pas l'orientation du modèle
+        lignes.append({**m, 'calcule': calcule, 'ecart': None if calcule is None else m['valeur'] - calcule})
+        if serie:
+            series[f"{m['grandeur']}:{m['element']}"] = serie
+        if calcule is not None:
+            par_element.setdefault(f"{m['grandeur']}:{m['element']}", []).append((m['valeur'], calcule))
+            groupes[PRESSION if m['grandeur'] == PRESSION else 'debit'].append((m['valeur'], calcule))
+        if m['grandeur'] == PRESSION and sim['charge_max'] is not None:
+            maximum = sim['charge_max'] - sim['cotes'][m['element']]
+            if m['valeur'] > maximum + TOLERANCES[PRESSION][0][0]:
+                alertes.append({'element': m['element'], 'date_heure': m['date_heure'], 'maximum': maximum})
+    return {
+        'lignes': lignes,
+        'elements': {e: _statistiques(c) for e, c in par_element.items()},
+        'groupes': {g: {**_statistiques(c), **_verdict(c, TOLERANCES[g], g != PRESSION)} for g, c in groupes.items() if c},
+        'alertes': alertes,
+        'heures': [h + sim['depart'] for h in sim['heures']],
+        'series': series,
+    }
+
+
+class ModeleTerrain:
+    """Modèle .inp effectif du calcul ; à utiliser avec « with » (fichiers temporaires supprimés)."""
+
+    def __init__(self, inp_path, donnees, facteur_scenario=1.0):
+        self.source, self.donnees, self.facteur = str(inp_path), donnees, float(facteur_scenario)
+        self.chemin, self.coefficient, self.reference, self._temporaires = self.source, 1.0, None, []
+
+    def _etape(self, fonction, *args):
+        self.chemin = fonction(self.chemin, *args)
+        self._temporaires.append(self.chemin)
+
+    def _appliquer(self, facteur):
+        """Profil, puis facteur de demande, puis gros consommateurs (mesurés : jamais multipliés)."""
+        self.chemin = self.source
+        if self.donnees.get('profil'):
+            self._etape(inp_avec_pattern_horaire, self.donnees['profil'])
+        if facteur != 1.0:
+            self._etape(inp_avec_facteur_demande, facteur)
+        if self.donnees.get('consommateurs'):
+            self._etape(inp_avec_consommateurs, self.donnees['consommateurs'])
+
+    def __enter__(self):
+        try:
+            if self.donnees.get('caler'):
+                self._appliquer(1.0)
+                self.reference = simuler(self.chemin)
+                self.coefficient = coefficient_calage(self.donnees['mesures'], self.donnees['consommateurs'], self.reference)
+            self._appliquer(self.coefficient * self.facteur)
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def __exit__(self, *_):
+        for chemin in self._temporaires:
+            Path(chemin).unlink(missing_ok=True)
+        self._temporaires = []
+
+
+def apercu(inp_path, donnees) -> dict:
+    """Comparaison au scénario normal, avec ou sans calage, et coefficient qui serait appliqué."""
+    with ModeleTerrain(inp_path, {**donnees, 'caler': False}) as m:
+        base = simuler(m.chemin)
+    calage = {'possible': False, 'coefficient': None, 'raison': ''}
+    try:
+        calage.update(possible=True, coefficient=coefficient_calage(donnees['mesures'], donnees['consommateurs'], base))
+    except CalageImpossible as exc:
+        calage.update(possible=False, raison=str(exc))
+    sim, applique = base, False
+    if donnees['caler'] and calage['possible']:
+        with ModeleTerrain(inp_path, donnees) as m:
+            sim, applique = simuler(m.chemin), True
+    fourni = [sum(v[i] for v in sim['fourni'].values()) for i in range(len(sim['heures']))]
+    return {**comparer(donnees['mesures'], sim), 'calage': {**calage, 'applique': applique},
+            'debit_entrant_calcule': sum(fourni) / len(fourni) if fourni else None, 'sources': sim['sources']}
+
+
+def apercu_isole(inp_path, donnees) -> dict:
+    """apercu() dans un processus à part, sans effet sur les calculs en cours."""
+    entree = json.dumps({'inp': str(Path(inp_path).resolve()), 'donnees': donnees})
+    with _apercus:
+        fini = subprocess.run(
+            [sys.executable, '-W', 'ignore', '-m', 'core.calage_terrain'], input=entree, capture_output=True,
+            encoding='utf-8', cwd=Path(__file__).resolve().parent.parent, timeout=DELAI_APERCU_S, check=False,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    if fini.returncode:
+        raise RuntimeError(f'EPANET a échoué : {fini.stderr[-500:]}')
+    return json.loads(fini.stdout.rsplit('\n', 1)[-1])   # epyt peut écrire avant le résultat
+
+
+if __name__ == '__main__':
+    _lu = json.loads(sys.stdin.buffer.read())
+    sys.stdout.write('\n' + json.dumps(apercu(_lu['inp'], _lu['donnees'])))

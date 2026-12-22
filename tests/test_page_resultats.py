@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-20
+Date de modification : 2026-12-22
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -192,14 +192,19 @@ def test_atelier_ne_relance_pas_le_suivi_sans_accord(client):
     assert 'data-hp-masquer="simRepriseInfo"' in page
 
 
-def test_volet_donnees_terrain_organise(client):
+def test_ecran_donnees_terrain_sur_le_plan(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a").get_data(as_text=True)
-    for repere in ['id="terrainCompte"', 'id="terrainMode"', 'id="ongletMesures"', 'id="ongletProfil"',
-                   'id="ongletImporter"', 'id="panneauMesures"', 'id="panneauProfil"', 'id="panneauImporter"',
-                   'id="manualDailyStatus"', 'id="loadDailyBtn"', 'id="saveDailyBtn"']:
+    for repere in ['id="planTerrain"', 'id="ficheTerrain"', 'id="terrainFichier"', 'id="terrainCaler"',
+                   'id="terrainBarres"', 'id="terrainEnregistrer"', 'id="terrainLancer"']:
         assert repere in page
-    assert page.index('id="ongletMesures"') < page.index('id="panneauMesures"')
+    assert 'id="planTerrain"' not in client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
+
+
+def test_donnees_terrain_d_une_autre_organisation_404(client):
+    _connecter(client, "ingenieur.b@regie-eaux.test")
+    assert client.get("/donnees_terrain/reseau-a").status_code == 404
+    assert client.post("/donnees_terrain/reseau-a", json={}).status_code == 404
 
 
 def test_resultats_d_un_scenario(client):

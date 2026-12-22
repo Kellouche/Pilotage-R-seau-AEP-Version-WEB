@@ -2,11 +2,12 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-19
+Date de modification : 2026-12-22
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
         Profils critiques des scénarios source seule calculés en demande dépendante de la pression
-        (PDA) avec le seuil de pression du projet (ADR 0009).
+        (PDA) avec le seuil de pression du projet (ADR 0009). Les relevés ne modifient jamais le
+        modèle ici : le calage éventuel est déjà inscrit dans le .inp reçu (ADR 0010).
 """
 from datetime import datetime
 from pathlib import Path
@@ -198,44 +199,6 @@ def _compute_inlet_flow_context(project_dir, include_document_sources=False):
         }
     except Exception:
         return {"avg_m3_h": None, "used_count": 0, "valid_count": 0, "rejected_out_of_bounds": 0, "bounds": _load_inlet_flow_bounds(project_dir)}
-
-
-def _estimate_base_demand_m3_h(wn_probe):
-    try:
-        base_demands = wn_probe.getNodeBaseDemands()
-        if isinstance(base_demands, dict) and base_demands:
-            first_key = next(iter(base_demands.keys()))
-            vec = list(base_demands[first_key])
-        else:
-            vec = list(base_demands or [])
-        vals = []
-        for v in vec:
-            fv = _safe_float(v, default=None)
-            if fv is None:
-                continue
-            if abs(fv) > 1e-12:
-                vals.append(abs(fv))
-        if not vals:
-            return None
-        base_sum = sum(vals)
-        if base_sum <= 100:
-            return base_sum * 3.6
-        return base_sum
-    except Exception:
-        return None
-
-
-def _compute_hydraulic_demand_multiplier(wn_probe, project_dir, inlet_flow_context=None, include_document_sources=False):
-    measured_inlet_m3_h = (inlet_flow_context or {}).get("avg_m3_h")
-    if measured_inlet_m3_h is None:
-        measured_inlet_m3_h = (
-            _compute_inlet_flow_context(project_dir, include_document_sources=include_document_sources) or {}
-        ).get("avg_m3_h")
-    base_demand_m3_h = _estimate_base_demand_m3_h(wn_probe)
-    if measured_inlet_m3_h is None or base_demand_m3_h is None or base_demand_m3_h <= 1e-6:
-        return 1.0
-    raw = measured_inlet_m3_h / base_demand_m3_h
-    return max(0.10, min(3.00, float(raw)))
 
 
 def _inp_has_curves(inp_path):
@@ -492,12 +455,8 @@ def execute_simulation(args, progress_cb=None):
             include_document_sources=include_document_daily_inputs,
         )
         assets["inlet_flow_context"] = inlet_flow_context
-        inlet_demand_multiplier = _compute_hydraulic_demand_multiplier(
-            wn_probe,
-            getattr(args, "project", None),
-            inlet_flow_context=inlet_flow_context,
-            include_document_sources=include_document_daily_inputs,
-        )
+        # Coefficient déjà inscrit dans le modèle reçu ; un relevé ne modifie rien ici (ADR 0010).
+        inlet_demand_multiplier = float(getattr(args, "coefficient_calage", 1.0) or 1.0)
         assets["inlet_demand_multiplier"] = inlet_demand_multiplier
         pump_id, node_id, _, _, components = resolve_ids(wn_probe, args.pump_id, args.node_id)
         if args.list_elements:
@@ -526,7 +485,7 @@ def execute_simulation(args, progress_cb=None):
         seuil_vitesse_min=args.seuil_vitesse_min,
         seuil_vitesse_max=args.seuil_vitesse_max,
         time_step_s=args.time_step_s,
-        demand_multiplier=float((assets or {}).get("inlet_demand_multiplier", 1.0) or 1.0),
+        demand_multiplier=1.0,
     )
 
     if not args.no_console_output:

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-22
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -312,7 +312,7 @@
             li.classList.toggle('is-present', !manque);
             li.querySelector('i').className = manque ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check';
         });
-        $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.';
+        if ($('exigencesEtat')) { $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.'; }
         var pastille = $('pastilleDonnees');
         pastille.hidden = manquantes.length === 0;
         pastille.textContent = manquantes.length + ' manquante' + (manquantes.length > 1 ? 's' : '');
