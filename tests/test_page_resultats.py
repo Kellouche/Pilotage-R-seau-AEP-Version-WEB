@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-17
+Date de modification : 2026-12-20
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -12,6 +12,10 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         nœuds et des conduites ; outils des plans (zoom, échelle, curseur) ; bouton du journal
         d'audit de la page rapport.
 """
+
+import json
+import shutil
+from pathlib import Path
 
 import pytest
 
@@ -156,8 +160,19 @@ def test_formulaire_de_retour_terrain(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
     assert 'id="retourTerrain"' in page
-    for champ in ['id="retourObserve"', 'name="efficacite"', 'id="retourOperateur"', 'id="retourNotes"']:
+    for champ in ['id="retourObserve"', 'name="efficacite"', 'name="intervention"', 'id="retourOperateur"', 'id="retourNotes"',
+                  'id="retourContexte"', 'id="retourElementsBande"', 'id="retourPrevisionsBloc"', 'id="retourPrevisions"',
+                  'id="retourTriageBloc"', 'id="retourTriage"', 'id="retourTriageVide"',
+                  'id="retourMotifChamp"', 'id="retourMotif"', 'id="retourMesuresBloc"', 'id="retourFamille"',
+                  'id="retourPressionAvant"', 'id="retourPressionApres"', 'id="retourPrvAmont"',
+                  'id="retourPurgeDebit"', 'id="retourPurgeDuree"', 'id="retourPurgeVolume"',
+                  'id="retourChloreAvant"', 'id="retourTurbiditeApres"', 'id="retourDebitNuit"',
+                  'id="retourMethode"', 'id="retourPompeRefoulement"',
+                  'id="retourNiveau"', 'id="retourHeure"', 'id="retourInstrument"',
+                  'id="retourControles"', 'id="retourConstats"', 'id="retourComposer"', 'id="retourNonFait"']:
         assert champ in page
+    for famille in ['pression', 'purge', 'fuite', 'pompe', 'niveau']:
+        assert f'data-famille="{famille}"' in page
     for valeur in ["efficace", "partiellement_efficace", "inefficace", "non_renseigne"]:
         assert f'value="{valeur}"' in page
     assert "prompt(" not in page.split("function recordFeedback", 1)[1].split("function ", 1)[0]
@@ -167,3 +182,41 @@ def test_atelier_sans_vue_resultats(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a").get_data(as_text=True)
     assert 'id="resultats"' not in page and 'id="retourTerrain"' not in page
+
+
+def test_atelier_ne_relance_pas_le_suivi_sans_accord(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a").get_data(as_text=True)
+    # Un calcul déjà marqué en cours est seulement signalé : l'utilisateur peut le suivre ou le masquer.
+    assert 'id="simRepriseInfo"' in page and 'id="suivreSimBtn"' in page
+    assert 'data-hp-masquer="simRepriseInfo"' in page
+
+
+def test_volet_donnees_terrain_organise(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a").get_data(as_text=True)
+    for repere in ['id="terrainCompte"', 'id="terrainMode"', 'id="ongletMesures"', 'id="ongletProfil"',
+                   'id="ongletImporter"', 'id="panneauMesures"', 'id="panneauProfil"', 'id="panneauImporter"',
+                   'id="manualDailyStatus"', 'id="loadDailyBtn"', 'id="saveDailyBtn"']:
+        assert repere in page
+    assert page.index('id="ongletMesures"') < page.index('id="panneauMesures"')
+
+
+def test_resultats_d_un_scenario(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    dossier = Path("projects") / "reseau-a" / "outputs" / "scenarios" / "TESTSCEN"
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / "results_core.json").write_text(
+        json.dumps({"summary": {"overall_status": "OK"}, "marqueur": "scenario-test"}), encoding="utf-8"
+    )
+    try:
+        ok = client.get("/get_project_results/reseau-a?scenario=TESTSCEN")
+        assert ok.status_code == 200 and ok.get_json()["marqueur"] == "scenario-test"
+        assert client.get("/get_project_results/reseau-a?scenario=INCONNU").status_code == 404
+        assert client.get("/get_project_results/reseau-a?scenario=..%2Fx").status_code == 400
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
+        try:
+            dossier.parent.rmdir()
+        except OSError:
+            pass

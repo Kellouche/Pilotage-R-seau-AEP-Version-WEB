@@ -7,6 +7,19 @@
         let cachedSortedNetworkNodes = null;
         let cachedDailyInputBounds = null;
         let cachedDailyInputUnits = null;
+        let profilsDemande = {};
+        let profilHoraireModifie = false;
+        /* Courbe de modulation AEP : 24 facteurs horaires de moyenne 1,0 (source : support de
+           formation Dimensionnement d'un réseau d'AEP à l'aide d'EPANET, diffusé sur Scribd/Academia).
+           Valeur indicative, à remplacer par des mesures dès qu'elles existent. */
+        const PROFILS_HORAIRES_TYPES = {
+            residentiel: {
+                libelle: 'Résidentiel type (indicatif)',
+                source: 'Profil type résidentiel · 24 facteurs de moyenne 1,0 · indicatif, non mesuré',
+                valeurs: [0.366, 0.322, 0.293, 0.293, 0.366, 0.659, 1.170, 1.756, 1.243, 0.877, 0.805, 0.805,
+                    1.097, 1.170, 0.877, 0.805, 0.951, 1.390, 2.000, 2.000, 1.902, 1.390, 0.877, 0.586]
+            }
+        };
         let cachedCriticalPaths = null;
         let criticalPathMapState = {
             scale: 1,
@@ -106,38 +119,32 @@
         }
 
         function getUnitLabelForTable(tableId) {
-            return tableId === 'pressureDailyTable' ?
-                 (cachedDailyInputUnits.pressure_ui || 'm')
-                : (cachedDailyInputUnits.flow_ui || 'l/s');
+            const units = cachedDailyInputUnits || {};
+            return tableId === 'pressureDailyTable' ? (units.pressure_ui || 'm') : (units.flow_ui || 'l/s');
         }
 
         function renderProjectUnitsReference() {
             const box = document.getElementById('projectUnitsReference');
-            const pressureUnit = cachedDailyInputUnits.pressure_ui || 'm';
-            const flowUnit = cachedDailyInputUnits.flow_ui || 'l/s';
-            const flowEpanet = cachedDailyInputUnits.flow_epanet || 'CMH';
-            const pressureEpanet = cachedDailyInputUnits.pressure_epanet || 'METERS';
-            const source = cachedDailyInputUnits.reference_inp ?
-                 String(cachedDailyInputUnits.reference_inp).split(/[\\\\/]/).pop()
+            const units = cachedDailyInputUnits || {};
+            const pressureUnit = units.pressure_ui || 'm';
+            const flowUnit = units.flow_ui || 'l/s';
+            const flowEpanet = units.flow_epanet || 'CMH';
+            const pressureEpanet = units.pressure_epanet || 'METERS';
+            const source = units.reference_inp ?
+                 String(units.reference_inp).split(/[\\\\/]/).pop()
                 : 'premier fichier INP du projet';
 
             const pressureTitle = document.getElementById('pressureDailyTitle');
-            const pressureHeader = document.getElementById('pressureDailyValueHeader');
             const inletTitle = document.getElementById('inletDailyTitle');
-            const inletHeader = document.getElementById('inletDailyValueHeader');
 
             if (pressureTitle) {
                 pressureTitle.innerHTML = `<i class="fas fa-tachometer-alt me-2"></i>Pression (${escapeHtml(pressureUnit)})`;
             }
-            if (pressureHeader) {
-                pressureHeader.textContent = `Pression (${pressureUnit})`;
-            }
+            document.querySelectorAll('.entete-pression').forEach(th => { th.textContent = `Pression (${pressureUnit})`; });
             if (inletTitle) {
                 inletTitle.innerHTML = `<i class="fas fa-water me-2"></i>Débit entrant (${escapeHtml(flowUnit)})`;
             }
-            if (inletHeader) {
-                inletHeader.textContent = `Débit entrant (${flowUnit})`;
-            }
+            document.querySelectorAll('.entete-debit').forEach(th => { th.textContent = `Débit entrant (${flowUnit})`; });
             if (box) {
                 box.innerHTML = `
                     <i class="fas fa-ruler-combined me-2"></i>
@@ -304,7 +311,7 @@
                             resultsLoadAttempts = 0;
                             loadResults({ retry: true });
                         }, 500);
-                    } else if (data.status === 'cancelled') {
+                    } else if (data.status === 'cancelled' || data.status === 'interrupted') {
                         clearInterval(simulationPolling);
                         simulationPolling = null;
                         if (simulationTimerInterval) {
@@ -318,7 +325,9 @@
                         if (cancelledAlert) {
                             const cancelledText = document.getElementById('simCancelledText');
                             if (cancelledText) {
-                                cancelledText.textContent = data.message || "Simulation arrêtée par l'utilisateur.";
+                                cancelledText.textContent = data.message || (data.status === 'interrupted'
+                                    ? 'Calcul interrompu. Relancez la simulation.'
+                                    : "Simulation arrêtée par l'utilisateur.");
                             }
                             cancelledAlert.style.display = 'block';
                         }
@@ -370,7 +379,8 @@
                 document.getElementById('resultsContent').style.display = 'none';
                 document.getElementById('loadingResultsBlock').style.display = 'block';
                 
-                const response = await fetch(`/get_project_results/${projectId}`);
+                const scenarioChoisi = new URLSearchParams(window.location.search).get('scenario');
+                const response = await fetch(`/get_project_results/${projectId}` + (scenarioChoisi ? `?scenario=${encodeURIComponent(scenarioChoisi)}` : ''));
                 if (!response.ok) {
                     if (response.status === 404) {
                         document.getElementById('loadingResultsBlock').style.display = 'none';
@@ -1222,6 +1232,7 @@
             const decisionIntel = results.decision_intelligence || {};
             const criticalPathsAnalysis = decisionIntel.critical_paths_analysis;
             const contentDiv = document.getElementById('criticalPathsContent');
+            if (!contentDiv) return;
             
             if (!criticalPathsAnalysis || Object.keys(criticalPathsAnalysis).length === 0) {
                 contentDiv.innerHTML = `
@@ -1389,8 +1400,8 @@
                 if (!response.ok) return;
                 
                 const results = await response.json();
-                if (results.error || !results.workflow) return;
-                
+                if (results.error) return;
+                const enCours = etat.status === 'running';
                 const workflow = results.workflow || {};
                 const readinessGate = workflow.readiness_gate || {};
                 document.dispatchEvent(new CustomEvent('hp:preparation', { detail: readinessGate }));
@@ -1409,7 +1420,7 @@
                     alert.style.display = 'block';
                 }
                 
-                if (workflow.status === 'completed') {
+                if (!enCours && (workflow.status === 'completed' || results.summary)) {
                     // Afficher le loader pendant le chargement des résultats
                     document.getElementById('noResultsBlock').style.display = 'none';
                     document.getElementById('resultsContent').style.display = 'none';
@@ -1765,65 +1776,222 @@
         // Fonctions d'extraction de données
         let extractionData = null;
 
-        async function addDailyRow(tableId, rowData = null) {
-            const table = document.getElementById(tableId);
-            if (!table) return;
-            const tbody = table.querySelector('tbody');
-            const row = document.createElement('tr');
-            const dateValue = rowData.date_heure ? rowData.date_heure.replace(' ', 'T').slice(0, 16) : '';
-            const pointValue = rowData.point_id || '';
-            const valueKey = tableId === 'pressureDailyTable' ? 'pression_bar' : 'debit_ls';
-            const value = rowData[valueKey] || '';
+        /* Une carte par point : sélection du point, lignes de mesure et ajout de mesures. */
+        async function ajouterSerie(donnees = {}) {
+            donnees = donnees || {};
+            const zone = document.getElementById('seriesMesures');
+            if (!zone) return null;
             const nodes = await getSortedNetworkNodes();
-            const bounds = await getDailyInputBounds();
-            const valueBounds = getValueBoundsForTable(tableId, bounds);
-            const unitLabel = getUnitLabelForTable(tableId);
-
-            row.innerHTML = `
-                <td><input type="datetime-local" class="form-control form-control-sm" value="${dateValue}"></td>
-                <td>
-                    <select class="form-select form-select-sm daily-point-select" aria-label="Point de mesure">
-                        ${buildPointOptionsHtml(nodes, pointValue)}
-                    </select>
-                </td>
-                <td><input type="number" step="0.01" min="${valueBounds.min}" max="${valueBounds.max}" class="form-control form-control-sm daily-value-input" value="${value}" placeholder="Valeur (${unitLabel})" aria-label="Valeur ${unitLabel}"></td>
-                <td><button class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove()"><i class="fas fa-times"></i></button></td>
+            const carte = document.createElement('fieldset');
+            carte.className = 'hp-serie';
+            carte.innerHTML = `
+                <legend class="hp-serie__tete">
+                    <label class="hp-serie__point-label" for="">Point de mesure
+                        <select class="form-select form-select-sm hp-serie__point">${buildPointOptionsHtml(nodes, donnees.point || '')}</select>
+                    </label>
+                    <button type="button" class="btn btn-sm btn-outline-danger hp-serie__supprimer" aria-label="Supprimer ce point"><i class="fas fa-times" aria-hidden="true"></i></button>
+                </legend>
+                <div class="table-responsive">
+                    <table class="table table-sm hp-serie__table">
+                        <thead><tr><th scope="col">Date et heure</th><th scope="col" class="entete-pression">Pression (m)</th><th scope="col" class="entete-debit">Débit (l/s)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-link btn-sm hp-serie__ajouter"><i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter une mesure</button>
             `;
-            tbody.appendChild(row);
+            zone.appendChild(carte);
+            carte.querySelector('.hp-serie__supprimer').addEventListener('click', function () {
+                if (document.querySelectorAll('#seriesMesures .hp-serie').length <= 1) return;
+                carte.remove();
+                rafraichirSeries();
+            });
+            carte.querySelector('.hp-serie__ajouter').addEventListener('click', async function () {
+                await ajouterLigneMesure(carte, {});
+            });
+            const lignes = Array.isArray(donnees.lignes) && donnees.lignes.length ? donnees.lignes : [{}, {}, {}];
+            for (const ligne of lignes) { await ajouterLigneMesure(carte, ligne); }
+            rafraichirSeries();
+            return carte;
         }
 
-        function validateDailyRows(rows, tableId) {
-            const bounds = getValueBoundsForTable(tableId, cachedDailyInputBounds || getDefaultDailyInputBounds());
-            const unitLabel = getUnitLabelForTable(tableId);
-            const invalidRows = [];
-
-            rows.forEach((row, index) => {
-                const rawValue = tableId === 'pressureDailyTable' ? row.pression_bar : row.debit_ls;
-                const numericValue = Number.parseFloat(String(rawValue ?? '').replace(',', '.'));
-                if (!row.date_heure || !row.point_id || !Number.isFinite(numericValue) || numericValue < bounds.min || numericValue > bounds.max) {
-                    invalidRows.push(index + 1);
-                }
+        function rafraichirSeries() {
+            const cartes = Array.from(document.querySelectorAll('#seriesMesures .hp-serie'));
+            cartes.forEach(function (carte, i) {
+                const bouton = carte.querySelector('.hp-serie__supprimer');
+                if (bouton) bouton.disabled = cartes.length <= 1;
+                const sel = carte.querySelector('.hp-serie__point');
+                if (sel) sel.setAttribute('aria-label', 'Point de mesure ' + (i + 1));
             });
+            marquerNoeudsMesures();
+            majEtatTerrain();
+        }
 
-            if (invalidRows.length > 0) {
-                throw new Error(`Lignes invalides (${tableId === 'pressureDailyTable' ? 'pression' : 'débit entrant'}) : ${invalidRows.join(', ')}. Valeurs attendues en ${unitLabel} entre ${bounds.min} et ${bounds.max}, avec date/heure et point renseignés.`);
-            }
+        function rafraichirLignes(carte) {
+            const lignes = Array.from(carte.querySelectorAll('tbody tr'));
+            lignes.forEach(function (tr) {
+                const b = tr.querySelector('.mesure-supprimer');
+                if (b) b.disabled = lignes.length <= 3;
+            });
+        }
+
+        async function ajouterLigneMesure(carte, rowData = null) {
+            rowData = rowData || {};
+            const tbody = carte.querySelector('tbody');
+            if (!tbody) return;
+            const row = document.createElement('tr');
+            const dateValue = rowData.date_heure ? rowData.date_heure.replace(' ', 'T').slice(0, 16) : '';
+            const bounds = cachedDailyInputBounds || getDefaultDailyInputBounds();
+            const pb = getValueBoundsForTable('pressureDailyTable', bounds);
+            const qb = getValueBoundsForTable('inletDailyTable', bounds);
+            const pu = getUnitLabelForTable('pressureDailyTable');
+            const qu = getUnitLabelForTable('inletDailyTable');
+            row.innerHTML = `
+                <td><input type="datetime-local" class="form-control form-control-sm mesure-date" value="${dateValue}"></td>
+                <td><input type="number" step="0.01" min="${pb.min}" max="${pb.max}" class="form-control form-control-sm pression-input" value="${rowData.pression_bar || ''}" placeholder="${pu}" aria-label="Pression (${pu})"></td>
+                <td><input type="number" step="0.01" min="${qb.min}" max="${qb.max}" class="form-control form-control-sm debit-input" value="${rowData.debit_ls || ''}" placeholder="${qu}" aria-label="Débit entrant (${qu})"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger mesure-supprimer" aria-label="Supprimer cette mesure"><i class="fas fa-times" aria-hidden="true"></i></button></td>
+            `;
+            row.querySelector('.mesure-supprimer').addEventListener('click', function () {
+                if (tbody.querySelectorAll('tr').length <= 3) return;
+                row.remove();
+                rafraichirLignes(carte);
+                rafraichirSeries();
+            });
+            tbody.appendChild(row);
+            rafraichirLignes(carte);
+        }
+
+        function lireSeries() {
+            return Array.from(document.querySelectorAll('#seriesMesures .hp-serie')).map(function (carte) {
+                return {
+                    point: (carte.querySelector('.hp-serie__point') || {}).value || '',
+                    lignes: Array.from(carte.querySelectorAll('tbody tr')).map(function (tr) {
+                        return {
+                            date_heure: (tr.querySelector('input.mesure-date') || {}).value || '',
+                            pression: (tr.querySelector('.pression-input') || {}).value || '',
+                            debit: (tr.querySelector('.debit-input') || {}).value || ''
+                        };
+                    })
+                };
+            });
+        }
+
+        /* Règle imposée : au moins un point, 3 mesures minimum par point, heures distinctes,
+           pression et débit renseignés, un point différent par série. */
+        function validateDailyRows(series) {
+            const boundsP = getValueBoundsForTable('pressureDailyTable', cachedDailyInputBounds || getDefaultDailyInputBounds());
+            const boundsQ = getValueBoundsForTable('inletDailyTable', cachedDailyInputBounds || getDefaultDailyInputBounds());
+            if (!series.length) throw new Error('Ajoutez au moins un point de mesure.');
+            const points = series.map(s => s.point).filter(Boolean);
+            if (points.length !== series.length) throw new Error('Chaque série doit avoir un point de mesure.');
+            if (new Set(points).size !== points.length) throw new Error('Un même point ne peut pas apparaître deux fois : ajoutez plutôt une mesure à sa série.');
+            series.forEach(function (s, index) {
+                const nom = s.point || ('série ' + (index + 1));
+                if (s.lignes.length < 3) throw new Error(`${nom} : au moins 3 mesures attendues.`);
+                if (s.lignes.some(l => !l.date_heure)) throw new Error(`${nom} : date et heure obligatoires pour chaque mesure.`);
+                if (new Set(s.lignes.map(l => l.date_heure)).size !== s.lignes.length) throw new Error(`${nom} : les mesures doivent être à des heures distinctes.`);
+                s.lignes.forEach(function (l, i) {
+                    const p = Number.parseFloat(String(l.pression).replace(',', '.'));
+                    const q = Number.parseFloat(String(l.debit).replace(',', '.'));
+                    if (!Number.isFinite(p) || p < boundsP.min || p > boundsP.max) throw new Error(`${nom}, ligne ${i + 1} : pression attendue entre ${boundsP.min} et ${boundsP.max} m.`);
+                    if (!Number.isFinite(q) || q < boundsQ.min || q > boundsQ.max) throw new Error(`${nom}, ligne ${i + 1} : débit attendu entre ${boundsQ.min} et ${boundsQ.max} l/s.`);
+                });
+            });
         }
 
         async function seedDailyRows() {
-            const now = new Date();
-            const dateStr = now.toISOString().slice(0, 10);
-            const times = ['00:00', '06:00', '18:00'];
-            ['pressureDailyTable', 'inletDailyTable'].forEach(tableId => {
-                const tbody = document.getElementById(tableId).querySelector('tbody');
-                if (!tbody) return;
-                tbody.innerHTML = '';
+            const zone = document.getElementById('seriesMesures');
+            if (zone) zone.innerHTML = '';
+            const now = new Date(), dateStr = now.toISOString().slice(0, 10);
+            await ajouterSerie({
+                lignes: ['00:00', '06:00', '18:00'].map(t => ({ date_heure: `${dateStr} ${t}:00` }))
             });
-            for (const tableId of ['pressureDailyTable', 'inletDailyTable']) {
-                for (const t of times) {
-                    await addDailyRow(tableId, { date_heure: `${dateStr} ${t}:00` });
+        }
+
+        /* Anneau sur le plan pour chaque point dont une mesure est saisie. */
+        function marquerNoeudsMesures() {
+            if (!window.HPCarte) return;
+            const svg = document.getElementById('planReseau');
+            if (!svg) return;
+            const ids = [];
+            Array.from(document.querySelectorAll('#seriesMesures .hp-serie')).forEach(function (carte) {
+                const sel = carte.querySelector('.hp-serie__point');
+                const aValeur = Array.from(carte.querySelectorAll('input[type="number"]')).some(i => String(i.value).trim() !== '');
+                if (sel && sel.value && aValeur) ids.push(sel.value);
+            });
+            window.HPCarte.marquer(svg, ids);
+        }
+
+        /* État du volet : quatre exigences calculées sur la saisie en cours. */
+        function exigencesLocales() {
+            let pression = false, debit = false;
+            Array.from(document.querySelectorAll('#seriesMesures .hp-serie')).forEach(function (carte) {
+                const sel = carte.querySelector('.hp-serie__point');
+                const p = Array.from(carte.querySelectorAll('.pression-input')).filter(i => String(i.value).trim() !== '').length;
+                const q = Array.from(carte.querySelectorAll('.debit-input')).filter(i => String(i.value).trim() !== '').length;
+                if (sel && sel.value) {
+                    if (p >= 3) pression = true;
+                    if (q >= 3) debit = true;
                 }
+            });
+            const zone = document.getElementById('hourlyDemandPattern');
+            const valeurs = zone ? zone.value.split(',').map(v => v.trim()).filter(v => v !== '') : [];
+            const p = patternInp();
+            const profil = valeurs.length === 24 || !!(p && (p.multipliers || []).length);
+            const reseau = !!(cachedSortedNetworkNodes && cachedSortedNetworkNodes.length);
+            return { reseau: reseau, pression: pression, debit: debit, profil: profil };
+        }
+
+        function majEtatTerrain() {
+            const etats = exigencesLocales(), cles = ['reseau', 'pression', 'debit', 'profil'];
+            const n = cles.filter(k => etats[k]).length;
+            const compte = document.getElementById('terrainCompte');
+            if (compte) compte.textContent = n + '/4';
+            const mode = document.getElementById('terrainMode');
+            if (mode) {
+                mode.textContent = n === 4 ? 'Mode décisionnel' : 'Mode indicatif';
+                mode.dataset.mode = n === 4 ? 'decisionnel' : 'indicatif';
             }
+            document.querySelectorAll('#listeExigences li').forEach(function (li, i) {
+                const ok = !!etats[cles[i]];
+                li.classList.toggle('is-present', ok);
+                li.classList.toggle('is-manquant', !ok);
+                const ic = li.querySelector('i');
+                if (ic) ic.className = ok ? 'fas fa-circle-check' : 'far fa-circle';
+            });
+        }
+
+        (function brancherOngletsTerrain() {
+            const onglets = Array.from(document.querySelectorAll('.hp-terrain__onglet'));
+            onglets.forEach(function (onglet) {
+                onglet.addEventListener('click', function () {
+                    onglets.forEach(function (x) {
+                        const actif = x === onglet;
+                        x.classList.toggle('is-actif', actif);
+                        x.setAttribute('aria-selected', actif ? 'true' : 'false');
+                        const panneau = document.getElementById(x.getAttribute('aria-controls'));
+                        if (panneau) panneau.hidden = !actif;
+                    });
+                    majEtatTerrain();
+                });
+            });
+        }());
+
+        document.addEventListener('hp:plan', marquerNoeudsMesures);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { updateSimulationTimer(); } });
+        document.addEventListener('input', function (e) {
+            if (e.target.closest('#voletDonnees')) { marquerNoeudsMesures(); majEtatTerrain(); }
+        });
+        document.addEventListener('change', function (e) {
+            if (e.target.closest('#voletDonnees')) { marquerNoeudsMesures(); majEtatTerrain(); }
+        });
+        const ajouterPointBtn = document.getElementById('ajouterPointBtn');
+        if (ajouterPointBtn) {
+            ajouterPointBtn.addEventListener('click', async function () {
+                const carte = await ajouterSerie({});
+                const sel = carte && carte.querySelector('.hp-serie__point');
+                if (sel) sel.focus();
+            });
         }
 
         async function loadDailyInputs() {
@@ -1840,30 +2008,46 @@
                 cachedDailyInputBounds = data.bounds || getDefaultDailyInputBounds();
                 cachedDailyInputUnits = data.units || null;
 
-                const pressureBody = document.getElementById('pressureDailyTable').querySelector('tbody');
-                const inletBody = document.getElementById('inletDailyTable').querySelector('tbody');
-                if (pressureBody) pressureBody.innerHTML = '';
-                if (inletBody) inletBody.innerHTML = '';
-
-                for (const row of (data.pressure_rows || [])) {
-                    await addDailyRow('pressureDailyTable', row);
-                }
-                for (const row of (data.inlet_rows || [])) {
-                    await addDailyRow('inletDailyTable', row);
-                }
-
-                if ((data.pressure_rows || []).length === 0 && (data.inlet_rows || []).length === 0) {
+                const parPoint = {};
+                (data.pressure_rows || []).forEach(r => {
+                    const p = String(r.point_id || '');
+                    parPoint[p] = parPoint[p] || {};
+                    parPoint[p][r.date_heure] = parPoint[p][r.date_heure] || { date_heure: r.date_heure };
+                    parPoint[p][r.date_heure].pression_bar = r.pression_bar;
+                });
+                (data.inlet_rows || []).forEach(r => {
+                    const p = String(r.point_id || '');
+                    parPoint[p] = parPoint[p] || {};
+                    parPoint[p][r.date_heure] = parPoint[p][r.date_heure] || { date_heure: r.date_heure };
+                    parPoint[p][r.date_heure].debit_ls = r.debit_ls;
+                });
+                const zone = document.getElementById('seriesMesures');
+                if (zone) zone.innerHTML = '';
+                const points = Object.keys(parPoint);
+                if (!points.length) {
                     await seedDailyRows();
+                } else {
+                    for (const point of points) {
+                        const lignes = Object.keys(parPoint[point]).sort().map(h => parPoint[point][h]);
+                        completerSerie(lignes);
+                        await ajouterSerie({ point: point, lignes: lignes });
+                    }
                 }
 
                 if (data.hourly_demand_pattern && data.hourly_demand_pattern.length > 0) {
                     document.getElementById('hourlyDemandPattern').value = data.hourly_demand_pattern.join(',');
+                    profilHoraireModifie = true;
+                    sourceProfil('Profil enregistré dans le projet.');
+                } else {
+                    prefillProfilHoraire(false);
                 }
 
                 if (status) {
                     status.className = 'alert alert-success mt-3';
                     status.textContent = 'Données daily chargées.';
                 }
+                marquerNoeudsMesures();
+                majEtatTerrain();
             } catch (error) {
                 console.error('Erreur chargement daily:', error);
                 if (status) {
@@ -1873,6 +2057,76 @@
             }
         }
 
+        /* Complète à 3 lignes une série enregistrée avant la règle (mêmes heures par défaut, sans doublon). */
+        function completerSerie(lignes) {
+            const times = ['00:00', '06:00', '18:00'];
+            const prises = lignes.map(l => String(l.date_heure || '').slice(11, 16));
+            const dateStr = lignes[0] && lignes[0].date_heure ? String(lignes[0].date_heure).slice(0, 10) : new Date().toISOString().slice(0, 10);
+            for (const t of times) {
+                if (lignes.length >= 3) break;
+                if (prises.indexOf(t) >= 0) continue;
+                lignes.push({ date_heure: `${dateStr} ${t}:00` });
+            }
+        }
+
+        /* ---------- Profil horaire : profil type, pattern INP, saisie libre ---------- */
+        function valeurs24(valeurs) {
+            const liste = (valeurs || []).map(Number).filter(Number.isFinite);
+            if (!liste.length) return [];
+            const sortie = [];
+            for (let i = 0; i < 24; i++) sortie.push(liste[i % liste.length]);
+            return sortie;
+        }
+
+        function patternInp() {
+            const sel = document.getElementById('demandProfile');
+            return sel ? (profilsDemande[sel.value] || null) : null;
+        }
+
+        function sourceProfil(texte) {
+            const el = document.getElementById('profilSource');
+            if (el) el.textContent = texte;
+        }
+
+        function ecrireProfil(valeurs, source) {
+            const zone = document.getElementById('hourlyDemandPattern');
+            if (!zone) return;
+            zone.value = valeurs.map(v => Number(v).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')).join(', ');
+            profilHoraireModifie = false;
+            sourceProfil(source);
+            majEtatTerrain();
+        }
+
+        /* Pré-remplit depuis le pattern INP sélectionné, sauf si l'utilisateur a modifié la zone. */
+        function prefillProfilHoraire(force) {
+            const zone = document.getElementById('hourlyDemandPattern');
+            if (!zone || (profilHoraireModifie && !force)) return;
+            const p = patternInp();
+            if (!p || !(p.multipliers || []).length) {
+                if (force) sourceProfil('Aucun pattern horaire dans le modèle INP.');
+                return;
+            }
+            ecrireProfil(valeurs24(p.multipliers), 'Issu du modèle INP · pattern ' + (p.id || p.label || 'sélectionné'));
+        }
+
+        function appliquerProfilType(id) {
+            const p = PROFILS_HORAIRES_TYPES[id];
+            if (!p) return;
+            ecrireProfil(p.valeurs, p.source);
+            profilHoraireModifie = true;
+        }
+
+        (function brancherProfilHoraire() {
+            const typeEl = document.getElementById('profilType');
+            if (typeEl) typeEl.addEventListener('change', function () { appliquerProfilType(this.value); });
+            const inpHint = document.getElementById('rechargerProfilInpBtn');
+            if (inpHint) inpHint.addEventListener('click', function () { prefillProfilHoraire(true); });
+            const zone = document.getElementById('hourlyDemandPattern');
+            if (zone) zone.addEventListener('input', function () { profilHoraireModifie = true; sourceProfil('Profil saisi ou modifié à la main.'); });
+            const demandProfileEl = document.getElementById('demandProfile');
+            if (demandProfileEl) demandProfileEl.addEventListener('change', function () { prefillProfilHoraire(false); });
+        }());
+
         async function saveDailyInputs() {
             const status = document.getElementById('manualDailyStatus');
             if (status) {
@@ -1881,30 +2135,24 @@
                 status.textContent = 'Enregistrement des données daily...';
             }
             cachedDailyInputBounds = await getDailyInputBounds();
-            const pressureRows = Array.from(document.querySelectorAll('#pressureDailyTable tbody tr')).map(tr => {
-                const inputs = tr.querySelectorAll('input');
-                const pointSelect = tr.querySelector('select.daily-point-select');
-                return {
-                    date_heure: inputs[0].value || '',
-                    point_id: pointSelect.value || '',
-                    pression_bar: inputs[1].value || ''
-                };
-            });
-            const inletRows = Array.from(document.querySelectorAll('#inletDailyTable tbody tr')).map(tr => {
-                const inputs = tr.querySelectorAll('input');
-                const pointSelect = tr.querySelector('select.daily-point-select');
-                return {
-                    date_heure: inputs[0].value || '',
-                    point_id: pointSelect.value || '',
-                    debit_ls: inputs[1].value || ''
-                };
-            });
+            const series = lireSeries();
             const hourlyText = document.getElementById('hourlyDemandPattern').value || '';
             const hourlyValues = hourlyText.split(',').map(v => v.trim()).filter(v => v.length > 0);
 
             try {
-                validateDailyRows(pressureRows, 'pressureDailyTable');
-                validateDailyRows(inletRows, 'inletDailyTable');
+                if (series.some(s => s.point || s.lignes.some(l => l.date_heure || l.pression || l.debit))) {
+                    validateDailyRows(series);
+                } else if (!hourlyValues.length) {
+                    throw new Error('Renseignez au moins un point de mesure ou un profil horaire.');
+                }
+                if (hourlyValues.length && (hourlyValues.length !== 24 || hourlyValues.some(v => !(Number(v) > 0)))) {
+                    throw new Error('Profil horaire : 24 valeurs numériques positives attendues (ou laissez le champ vide).');
+                }
+                const pressureRows = [], inletRows = [];
+                series.forEach(s => s.lignes.forEach(l => {
+                    pressureRows.push({ date_heure: l.date_heure, point_id: s.point, pression_bar: l.pression });
+                    inletRows.push({ date_heure: l.date_heure, point_id: s.point, debit_ls: l.debit });
+                }));
                 const response = await fetch(`/save_daily_inputs/${projectId}`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -1923,7 +2171,7 @@
                 }
                 document.getElementById('useDailyInputs').checked = true;
                 setTimeout(async () => {
-                    await launchSimulation({ useDocumentDailyInputs: true });
+                    await launchSimulation({ useDocumentDailyInputs: true, useHourlyPattern: hourlyValues.length > 0 });
                 }, 600);
             } catch (error) {
                 console.warn('Validation/sauvegarde données journalières:', error);
@@ -2426,7 +2674,11 @@
             // Masquer simIdleBlock et afficher simRunningBlock avec progression
             document.getElementById('simIdleBlock').style.display = 'none';
             document.getElementById('simRunningBlock').style.display = 'block';
-            window.hpAtelier.progressionIndeterminee('Lancement de la comparaison des 4 scénarios (normal, jour, nuit, pointe)…');
+            simulationStartTime = Date.now();
+            if (simulationTimerInterval) { clearInterval(simulationTimerInterval); }
+            simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
+            updateSimulationTimer();
+            if (window.hpAtelier.progression) { window.hpAtelier.progression(0, 'Lancement de la comparaison des 4 scénarios (normal, jour, nuit, pointe)…'); }
 
             try {
                 const response = await fetch('/run_auto_workflow', {
@@ -2438,11 +2690,10 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    window.hpAtelier.progressionIndeterminee('Comparaison des 4 scénarios en cours…');
-                    
                     // Le screening s'exécute en arrière-plan, on doit attendre les résultats
                     await pollScreeningResults();
                 } else {
+                    if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
                     if (window.setSimulationLocked) window.setSimulationLocked(false);
                     window.hpAtelier.erreurLancement(data, response.status);
                     document.getElementById('simRunningBlock').style.display = 'none';
@@ -2452,6 +2703,7 @@
                 }
             } catch (error) {
                 console.error('Erreur workflow auto:', error);
+                if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
                 if (window.setSimulationLocked) window.setSimulationLocked(false);
                 alert('Erreur lors du screening automatique');
                 document.getElementById('simRunningBlock').style.display = 'none';
@@ -2462,47 +2714,75 @@
         }
 
         async function pollScreeningResults() {
-            const maxAttempts = 60; // 2 minutes max
+            const maxAttempts = 300; // 10 minutes max
             let attempts = 0;
             const scenarios = ['Normal', 'Jour', 'Nuit', 'Pointe'];
 
-            const pollInterval = setInterval(async () => {
+            if (simulationPolling) { clearInterval(simulationPolling); }
+            simulationPolling = setInterval(async () => {
                 attempts++;
-                
-                // Le serveur ne publie pas d'avancement par scénario : progression sans pourcentage
-                window.hpAtelier.progressionIndeterminee('Comparaison des 4 scénarios (' + scenarios.join(', ').toLowerCase() + ') en cours…');
-                
                 try {
+                    // Avancement réel publié par le serveur (10 à 55 % pendant le screening).
+                    const etatResp = await fetch(`/simulation_status/${projectId}`);
+                    const etat = etatResp.ok ? await etatResp.json() : {};
+                    if (etat.status === 'running' && isFinite(Number(etat.progress))) {
+                        if (window.hpAtelier.progression) {
+                            window.hpAtelier.progression(
+                                Number(etat.progress),
+                                etat.message || ('Comparaison des 4 scénarios (' + scenarios.join(', ').toLowerCase() + ') en cours…')
+                            );
+                        }
+                    }
+
                     const response = await fetch(`/get_project_results/${projectId}`);
                     const results = await response.json();
-                    
                     const workflowAuto = results.workflow_auto || {};
-                    
-                    // Vérifier si le screening est terminé
-                    if (workflowAuto.phase === 'screening_completed' && workflowAuto.screening_summary) {
-                        clearInterval(pollInterval);
-                        
-                        // Compléter la barre de progression
-                        document.getElementById('simProgressBar').style.width = '100%';
-                        document.getElementById('simProgressBar').textContent = '100%';
-                        document.getElementById('simStatusText').textContent = 'Comparaison terminée. Affichage du classement…';
-                        
-                        // Attendre 1 seconde puis afficher les résultats
+
+                    const termineServeur = etat.status === 'awaiting_confirmation' || etat.status === 'completed';
+                    const termineAvecClassement = workflowAuto.phase === 'screening_completed' && workflowAuto.screening_summary;
+
+                    if (termineAvecClassement || termineServeur) {
+                        clearInterval(simulationPolling);
+                        simulationPolling = null;
+                        if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
+                        if (window.hpAtelier.progression) { window.hpAtelier.progression(100, 'Comparaison terminée.'); }
                         setTimeout(() => {
                             if (window.setSimulationLocked) window.setSimulationLocked(false);
                             document.getElementById('simRunningBlock').style.display = 'none';
                             document.getElementById('simIdleBlock').style.display = 'block';
-                            
-                            screeningData = results;
-                            displayScreeningResults(results);
-                            document.getElementById('screeningResultsCard').style.display = 'block';
+                            if (termineAvecClassement) {
+                                screeningData = results;
+                                displayScreeningResults(results);
+                                document.getElementById('screeningResultsCard').style.display = 'block';
+                            } else if (window.hpAtelier.afficherMessage) {
+                                window.hpAtelier.afficherMessage('Le serveur a terminé la comparaison, mais le classement n\'a pas pu être relu (écriture en cours). Ouvrez la page Résultats du projet pour le consulter.', { titre: 'Comparaison terminée' });
+                            }
                             document.getElementById('autoWorkflowBtn').disabled = false;
                             document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
                         }, 1000);
-                    } else if (attempts >= maxAttempts) {
-                        clearInterval(pollInterval);
+                    } else if (etat.status === 'cancelled' || etat.status === 'error' || etat.status === 'failed') {
+                        clearInterval(simulationPolling);
+                        simulationPolling = null;
+                        if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
                         if (window.setSimulationLocked) window.setSimulationLocked(false);
-                        alert('Timeout: le screening prend trop de temps');
+                        document.getElementById('simRunningBlock').style.display = 'none';
+                        document.getElementById('simIdleBlock').style.display = 'block';
+                        const alerte = document.getElementById('simCancelledAlert');
+                        if (alerte) {
+                            document.getElementById('simCancelledText').textContent = etat.message || (etat.status === 'cancelled'
+                                ? 'Comparaison arrêtée.'
+                                : 'La comparaison a échoué : ' + (etat.error || etat.message || 'cause inconnue'));
+                            alerte.style.display = 'block';
+                        }
+                        document.getElementById('autoWorkflowBtn').disabled = false;
+                        document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                    } else if (attempts >= maxAttempts) {
+                        clearInterval(simulationPolling);
+                        simulationPolling = null;
+                        if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
+                        if (window.setSimulationLocked) window.setSimulationLocked(false);
+                        const minutesMax = Math.round(maxAttempts * 2 / 60);
+                        if (window.hpAtelier.afficherMessage) { window.hpAtelier.afficherMessage('Le suivi de la comparaison s\'est arrêté après ' + minutesMax + ' minutes. Le calcul peut continuer côté serveur : ouvrez la page Résultats du projet pour vérifier son état.', { titre: 'Suivi arrêté' }); }
                         document.getElementById('simRunningBlock').style.display = 'none';
                         document.getElementById('simIdleBlock').style.display = 'block';
                         document.getElementById('autoWorkflowBtn').disabled = false;
@@ -2511,7 +2791,7 @@
                 } catch (error) {
                     console.error('Erreur polling screening:', error);
                 }
-            }, 2000); // Poll toutes les 2 secondes
+            }, 2000);
         }
 
         function displayScreeningResults(data) {
@@ -2946,6 +3226,7 @@
                 // Charger les profils de demande
                 const profilesResponse = await fetch(`/get_simulation_profiles?project_id=${projectId}`);
                 const profilesData = await profilesResponse.json();
+                profilsDemande = (profilesData && profilesData.profiles) || {};
                 
                 if (profilesData && profilesData.profiles) {
                     const profileSelect = document.getElementById('demandProfile');
@@ -3009,6 +3290,7 @@
                             profileSelect.selectedIndex = 0;
                         }
                         updateProfileDescription();
+                        prefillProfilHoraire(true);
                     }
                 }
                 
@@ -3169,6 +3451,9 @@
                 return;
             }
             const stopBtn = document.getElementById('stopSimBtn');
+            const barre = document.getElementById('simProgressBar');
+            const dernierMessage = (document.getElementById('simStatusText') || {}).textContent || '';
+            const dernierPct = barre ? Math.round(parseFloat(barre.style.width) || 0) : 0;
             if (stopBtn) {
                 stopBtn.disabled = true;
                 stopBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Arrêt en cours...';
@@ -3189,14 +3474,22 @@
                         clearInterval(simulationTimerInterval);
                         simulationTimerInterval = null;
                     }
+                    if (barre) { barre.classList.remove('progress-bar-striped', 'progress-bar-animated'); }
                     if (window.setSimulationLocked) window.setSimulationLocked(false);
                     document.getElementById('simRunningBlock').style.display = 'none';
                     document.getElementById('simIdleBlock').style.display = 'block';
+                    const autoBtn = document.getElementById('autoWorkflowBtn');
+                    if (autoBtn) {
+                        autoBtn.disabled = false;
+                        autoBtn.innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                    }
                     const cancelledAlert = document.getElementById('simCancelledAlert');
                     if (cancelledAlert) {
                         const cancelledText = document.getElementById('simCancelledText');
                         if (cancelledText) {
-                            cancelledText.textContent = data.message || "Simulation arrêtée par l'utilisateur.";
+                            cancelledText.textContent = 'Arrêté à ' + dernierPct + ' %'
+                                + (dernierMessage ? ' · ' + dernierMessage : '')
+                                + '. ' + (data.message || "Calcul arrêté par l'utilisateur.");
                         }
                         cancelledAlert.style.display = 'block';
                     }
@@ -3212,6 +3505,12 @@
                 if (window.setSimulationLocked) window.setSimulationLocked(false);
                 document.getElementById('simRunningBlock').style.display = 'none';
                 document.getElementById('simIdleBlock').style.display = 'block';
+                const alerte = document.getElementById('simCancelledAlert');
+                if (alerte) {
+                    document.getElementById('simCancelledText').textContent = 'Arrêt non confirmé par le serveur. Dernier état connu : '
+                        + dernierPct + ' %' + (dernierMessage ? ' · ' + dernierMessage : '') + '.';
+                    alerte.style.display = 'block';
+                }
             }
         }
 
@@ -3228,18 +3527,46 @@
                 const response = await fetch(`/simulation_status/${projectId}`);
                 if (!response.ok) return;
                 const data = await response.json();
+                const info = document.getElementById('simRepriseInfo');
+                const texte = document.getElementById('simRepriseTexte');
+                const suivre = document.getElementById('suivreSimBtn');
+                if (!info || !texte || !suivre) return;
                 if (data.status === 'running') {
-                    if (window.setSimulationLocked) window.setSimulationLocked(true);
-                    if (window.showMainTab) window.showMainTab('simulation');
-                    document.getElementById('simIdleBlock').style.display = 'none';
-                    document.getElementById('simRunningBlock').style.display = 'block';
-                    const progress = data.progress || 0;
-                    document.getElementById('simProgressBar').style.width = progress + '%';
-                    document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
-                    document.getElementById('simStatusText').textContent = data.message || 'Simulation en cours...';
-                    simulationStartTime = Date.now();
-                    simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
-                    startPolling();
+                    // Jamais de verrouillage automatique : l'utilisateur décide de suivre le calcul.
+                    texte.textContent = data.message
+                        ? 'Une simulation est déjà en cours : ' + data.message
+                        : 'Une simulation est déjà en cours pour ce projet.';
+                    suivre.hidden = false;
+                    suivre.onclick = function () {
+                        info.hidden = true;
+                        if (window.setSimulationLocked) window.setSimulationLocked(true);
+                        if (window.showMainTab) window.showMainTab('simulation');
+                        document.getElementById('simIdleBlock').style.display = 'none';
+                        document.getElementById('simRunningBlock').style.display = 'block';
+                        const progress = data.progress || 0;
+                        document.getElementById('simProgressBar').style.width = progress + '%';
+                        document.getElementById('simProgressBar').textContent = Math.round(progress) + '%';
+                        document.getElementById('simStatusText').textContent = data.message || 'Simulation en cours...';
+                        simulationStartTime = Date.now();
+                        simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
+                        startPolling();
+                    };
+                    info.hidden = false;
+                } else if (data.status === 'interrupted') {
+                    texte.textContent = data.message || 'Le calcul précédent a été interrompu. Relancez la simulation.';
+                    suivre.hidden = true;
+                    info.hidden = false;
+                } else if (data.status === 'awaiting_confirmation') {
+                    // Comparaison terminée : réafficher le classement déjà calculé après un rechargement.
+                    try {
+                        const r = await fetch('/get_project_results/' + projectId);
+                        const results = await r.json();
+                        if ((results.workflow_auto || {}).screening_summary) {
+                            screeningData = results;
+                            displayScreeningResults(results);
+                            document.getElementById('screeningResultsCard').style.display = 'block';
+                        }
+                    } catch (ignore) { /* classement indisponible : l'utilisateur peut relancer */ }
                 }
             } catch (e) {
                 console.error('Erreur check initial status:', e);

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-17
+Date de modification : 2026-12-20
 Objet : Garde contre le double lancement d'une simulation (web_core/garde_simulation.py) et
         réponse 409 des routes /run_simulation, /run_auto_workflow et /run_auto_workflow_continue. Aucun calcul n'est lancé :
         les projets de test n'ont pas de modèle .inp.
@@ -88,3 +88,25 @@ class TestRoutesRefusentDoubleLancement:
         # La garde est levée : la route va plus loin et refuse faute de modèle .inp
         assert reponse.status_code == 400
         assert '.inp' in reponse.get_json()['error']
+
+
+class TestRouteStatut:
+    def test_statut_recent_reste_en_cours(self, client, projet_garde):
+        identifiant, dossier = projet_garde
+        _ecrire_etat(dossier, 'running')
+        corps = client.get(f'/simulation_status/{identifiant}').get_json()
+        assert corps['status'] == 'running'
+
+    def test_statut_perime_devient_interrompu(self, client, projet_garde):
+        identifiant, dossier = projet_garde
+        _ecrire_etat(dossier, 'running', age_s=DELAI_INACTIVITE_S + 60)
+        corps = client.get(f'/simulation_status/{identifiant}').get_json()
+        assert corps['status'] == 'interrupted'
+        assert '30 minutes' in corps['message']
+
+    def test_statut_illisible_ne_verrouille_pas(self, client, projet_garde):
+        identifiant, dossier = projet_garde
+        dossier.mkdir(parents=True, exist_ok=True)
+        (dossier / 'simulation_status.json').write_text('{pas du json', encoding='utf-8')
+        corps = client.get(f'/simulation_status/{identifiant}').get_json()
+        assert corps['status'] == 'interrupted'

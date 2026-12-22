@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-20
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -19,7 +19,7 @@
     var racine = document.getElementById('resultats');
     var poste = document.querySelector('.hp-poste');
     if (!racine || !poste || !window.HPCarte || !window.HPAnalyse) { return; }
-    var A = window.HPAnalyse, C = window.HPCarte, fr = A.fr, num = A.nombre, esc = A.texte;
+    var A = window.HPAnalyse, O = A._outils, C = window.HPCarte, fr = A.fr, num = A.nombre, esc = A.texte;
     var $ = function (id) { return document.getElementById(id); };
     var resultats = null, reseau = null, rendu = false, derniers = null;
 
@@ -489,6 +489,157 @@
         $('resMetaMobile').textContent = morceaux.concat(indicatif ? ['mode indicatif'] : []).join(' · ');
     }
 
+    // ---------- Comparaison des 4 scénarios (workflow auto) ----------
+    var COULEURS_SCENARIOS = ['--hp-series-1', '--hp-series-2', '--hp-series-3', '--hp-series-4'];
+
+    function remplirChoix(sel, ids) {
+        if (!sel) { return; }
+        sel.innerHTML = '';
+        ids.sort().forEach(function (id) {
+            var o = document.createElement('option');
+            o.value = id;
+            o.textContent = id;
+            sel.appendChild(o);
+        });
+        sel.disabled = !ids.length;
+    }
+
+    function comparerCourbes(svg, series, heures, unite, lo, hi) {
+        if (!svg) { return; }
+        svg.textContent = '';
+        var W = 640, H = 230, g = 48, d = 12, t = 12, b = 28, n = 0;
+        series.forEach(function (s) { n = Math.max(n, (s.valeurs || []).length); });
+        if (!n) { return; }
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var hx = (heures && heures.length >= n) ? heures.slice(0, n) : Array.from({ length: n }, function (_, i) { return i; });
+        var vals = [];
+        series.forEach(function (s) { (s.valeurs || []).forEach(function (v) { if (isFinite(v)) { vals.push(v); } }); });
+        if (isFinite(lo)) { vals.push(lo); }
+        if (isFinite(hi)) { vals.push(hi); }
+        if (!vals.length) { return; }
+        var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+        var marge = Math.max((vmax - vmin) * 0.08, 0.5);
+        vmin -= marge; vmax += marge;
+        var etendue = vmax - vmin, p = Math.pow(10, Math.floor(Math.log10(etendue))), r = etendue / p;
+        var pas = (r <= 2 ? 0.5 : r <= 5 ? 1 : 2) * p;
+        var X = function (i) { return g + i / Math.max(n - 1, 1) * (W - g - d); };
+        var Y = function (v) { return t + (1 - (v - vmin) / (vmax - vmin || 1)) * (H - t - b); };
+        var c = O.couleurs();
+        for (var v0 = Math.ceil(vmin / pas) * pas; v0 <= vmax; v0 += pas) {
+            O.el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
+            O.etiquette(svg, g - 6, Y(v0) + 4, fr(v0, pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2)), 'end');
+        }
+        [0, 6, 12, 18, 23].forEach(function (i) {
+            if (i >= n) { return; }
+            O.etiquette(svg, X(i), H - b + 16, fr(hx[i], hx[i] % 1 ? 1 : 0) + ' h', 'middle');
+        });
+        O.el('line', { x1: g, x2: W - d, y1: H - b, y2: H - b, stroke: c.encre }, svg);
+        [[lo, 'seuil min'], [hi, 'seuil max']].forEach(function (s) {
+            if (!isFinite(s[0]) || s[0] < vmin || s[0] > vmax) { return; }
+            O.el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            O.etiquette(svg, W - d - 4, Y(s[0]) - 5, s[1] + ' ' + fr(s[0], 1) + ' ' + unite, 'end', c.encre);
+        });
+        series.forEach(function (s) {
+            var pts = (s.valeurs || []).slice(0, n).map(function (v, i) {
+                return isFinite(v) ? X(i).toFixed(1) + ',' + Y(v).toFixed(1) : null;
+            }).filter(Boolean).join(' ');
+            if (pts) { O.el('polyline', { points: pts, fill: 'none', stroke: s.couleur, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg); }
+        });
+    }
+
+    function rendreComparaison(d) {
+        var bloc = $('resComparaison');
+        if (!bloc) { return; }
+        var workflow = (d.r || {}).workflow_auto || {};
+        var comparaison = workflow.comparaison || {}, noms = Object.keys(comparaison);
+        bloc.hidden = !noms.length;
+        if (!noms.length) { return; }
+        var classement = {};
+        (workflow.screening_summary || []).forEach(function (x) { classement[x.scenario] = x; });
+        var legende = $('compareLegende'), couleurs = {};
+        legende.innerHTML = '';
+        noms.forEach(function (nom, i) {
+            couleurs[nom] = O.jeton(COULEURS_SCENARIOS[i % COULEURS_SCENARIOS.length]);
+            var info = classement[nom] || {}, ind = info.indicateurs || {}, li = document.createElement('li'), past = document.createElement('i');
+            past.style.background = couleurs[nom];
+            li.appendChild(past);
+            li.appendChild(document.createTextNode(nom + (info.overall_status ? ' · ' + info.overall_status : '')
+                + (isFinite(info.score) ? ' · gravité ' + fr(info.score, 1) + '/100' : '')
+                + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '')));
+            legende.appendChild(li);
+        });
+        var noeuds = {}, conduites = {};
+        noms.forEach(function (nom) {
+            Object.keys(comparaison[nom].pressions_serie || {}).forEach(function (id) { noeuds[id] = true; });
+            Object.keys(comparaison[nom].vitesses_serie || {}).forEach(function (id) { conduites[id] = true; });
+        });
+        remplirChoix($('compareNoeud'), Object.keys(noeuds));
+        remplirChoix($('compareConduite'), Object.keys(conduites));
+        var heures = comparaison[noms[0]].heures || [];
+        function dessiner() {
+            var noeud = $('compareNoeud').value, conduite = $('compareConduite').value;
+            comparerCourbes($('comparePression'), noms.map(function (nom) {
+                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].pressions_serie || {})[noeud] || [] };
+            }), heures, 'm', d.s.min, d.s.max);
+            comparerCourbes($('compareVitesse'), noms.map(function (nom) {
+                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].vitesses_serie || {})[conduite] || [] };
+            }), heures, 'm/s', d.s.vmin, d.s.vmax);
+        }
+        $('compareNoeud').onchange = dessiner;
+        $('compareConduite').onchange = dessiner;
+        dessiner();
+    }
+
+    function scenarioAffiche(d) {
+        var w = (d.r || {}).workflow_auto || {};
+        var dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
+        var choisi = new URLSearchParams(window.location.search).get('scenario');
+        return choisi && dispo.indexOf(choisi) >= 0 ? choisi : (w.worst_scenario || '');
+    }
+
+    function etiqueterScenario(nom) {
+        document.querySelectorAll('.hp-res-theme__tete, .hp-res-horizon__tete').forEach(function (tete) {
+            var ancien = tete.querySelector('.hp-res-scenario-chip');
+            if (ancien) { ancien.remove(); }
+            if (!nom) { return; }
+            var chip = document.createElement('span');
+            chip.className = 'hp-res-scenario-chip';
+            chip.textContent = nom;
+            tete.appendChild(chip);
+        });
+    }
+
+    // ---------- Bandeau des résultats issus d'une comparaison de scénarios ----------
+    function rendreScreening(d) {
+        var zone = $('resScreening');
+        if (!zone) { return; }
+        var w = (d.r || {}).workflow_auto || {};
+        if (w.phase !== 'screening_completed') { zone.hidden = true; return; }
+        var pire = w.worst_scenario || '', ex = w.worst_scenarios_ex_aequo || [];
+        var affiche = scenarioAffiche(d), dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
+        var liste = (w.screening_summary || []).map(function (x) {
+            var ind = x.indicateurs || {};
+            return '<li><b>' + esc(x.scenario) + '</b> · ' + esc(x.overall_status || '')
+                + (isFinite(x.score) ? ' · gravité ' + fr(x.score, 1) + '/100' : '')
+                + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '') + '</li>';
+        }).join('');
+        var nav = dispo.length > 1 ? '<nav class="hp-res-scenarios-nav" aria-label="Changer de scénario">'
+            + dispo.map(function (x) {
+                return '<a href="?scenario=' + encodeURIComponent(x) + '#resScreening"' + (x === affiche ? ' class="is-actif" aria-current="page"' : '') + '>' + esc(x) + '</a>';
+            }).join('') + '</nav>' : '';
+        zone.innerHTML = '<div class="hp-res-screening__tete"><i class="fas fa-layer-group" aria-hidden="true"></i><div>'
+            + '<p class="hp-res-screening__titre">Comparaison des 4 scénarios</p>'
+            + '<p class="hp-res-screening__texte">Scénario affiché : <b>' + esc(affiche) + '</b>'
+            + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + esc(pire) + '</b>')
+            + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + esc(ex.join(', ')) + ')' : '')
+            + '. Les sections ci-dessous le détaillent.</p>'
+            + '<p class="hp-res-screening__note">Indice de gravité : 0 = conforme, 100 = très dégradé (déficit de pression, service, vitesses, surpression).</p></div></div>'
+            + '<ul class="hp-res-screening__liste">' + liste + '</ul>'
+            + nav
+            + '<a class="hp-res-screening__lien" href="#resComparaison">Voir les courbes comparées des 4 scénarios <i class="fas fa-arrow-right" aria-hidden="true"></i></a>';
+        zone.hidden = false;
+    }
+
     // ---------- Assemblage ----------
     function rendre() {
         if (rendu || !resultats || !reseau) { return; }
@@ -497,10 +648,13 @@
         derniers = d;
         preparerCadre(d);
         rendreEntete(d);
+        rendreScreening(d);
         rendreDecision(d);
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);
+        rendreComparaison(d);
+        etiqueterScenario(scenarioAffiche(d));
         rendreLeviers(d);
         rendreFiabilite(d);
         $('resAttente').hidden = true;
@@ -527,7 +681,17 @@
             var code = b.dataset.retour;
             var a = (derniers ? derniers.actions : []).filter(function (x) { return x.code === code; })[0];
             if (!a) { return; }
-            window.HPRetourTerrain.ouvrir({ code: a.libelle, horizon: a.horizon, texte: a.texte }, function (donnees) {
+            // Prévisions par élément (pression calculée) et seuils du projet, pour situer le relevé terrain.
+            var previsions = {};
+            ((derniers || {}).noeuds || []).forEach(function (n) { previsions[String(n.id)] = { min: n.min, max: n.max }; });
+            var seuils = (derniers || {}).p || {};
+            window.HPRetourTerrain.ouvrir({
+                code: a.libelle, horizon: a.horizon, texte: a.texte,
+                elements: (a.elements || []).map(String),
+                previsions: previsions,
+                seuil: A.nombre(seuils.seuil, NaN),
+                seuilMax: A.nombre(seuils.seuil_max, NaN)
+            }, function (donnees) {
                 var libelle = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' }[donnees.effectiveness] || 'efficacité non évaluée';
                 racine.querySelectorAll('.hp-res-retour-etat[data-code="' + code + '"]').forEach(function (x) { x.dataset.etat = 'ok'; x.textContent = 'Retour enregistré · ' + libelle; });
             });

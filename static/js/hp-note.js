@@ -37,7 +37,8 @@
     document.querySelectorAll('[data-note="imprimer"]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
     brancherAudit();
 
-    Promise.all([lire('/get_project_results/' + P), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
+    var SCENARIO = new URLSearchParams(window.location.search).get('scenario');
+    Promise.all([lire('/get_project_results/' + P + (SCENARIO ? '?scenario=' + encodeURIComponent(SCENARIO) : '')), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
         var R = r[0] || {}, sim = R.simulation || {};
         if (!sim.node_pressure_stats || !(sim.time_hours || []).length) {
             $('noteEtat').textContent = 'Aucun résultat de calcul pour ce projet : lancez une simulation depuis l\'atelier, puis revenez à la note.';

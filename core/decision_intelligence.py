@@ -277,6 +277,61 @@ def build_decision_confidence(readiness, contradiction_summary, pressure_diag, e
     }
 
 
+def indicateurs_scenario(stats_pression, stats_vitesse, seuils) -> dict:
+    """Indice de gravité continu d'un scénario, à partir des statistiques réelles des éléments.
+
+    Ne sature pas comme un simple décompte : il combine le déficit de pression moyen
+    (jusqu'à 60 points), la part de nœuds en service (20), l'excès de vitesse (10) et la
+    surpression (10). 0 = conforme, 100 = très dégradé. Aucune valeur inventée : les
+    statistiques viennent du calcul, les seuils des paramètres du projet.
+    """
+    seuils = dict(seuils or {})
+    s_min = float(seuils.get('seuil') or 0)
+    s_max = float(seuils.get('seuil_max') or 0)
+    v_min = float(seuils.get('seuil_vitesse_min') or 0)
+    v_max = float(seuils.get('seuil_vitesse_max') or 0)
+    noeuds = [v for v in dict(stats_pression or {}).values()
+              if isinstance(v, dict) and v.get('min') is not None and v.get('max') is not None]
+    liens = [v for v in dict(stats_vitesse or {}).values()
+             if isinstance(v, dict) and v.get('max') is not None]
+    n, m = len(noeuds), len(liens)
+
+    service = deficit = surplus = depressions = 0
+    mediane = 0.0
+    if n:
+        service = sum(1 for v in noeuds if float(v['min']) >= s_min and (not s_max or float(v['max']) <= s_max))
+        deficit = sum(max(0.0, s_min - float(v['min'])) for v in noeuds)
+        surplus = sum(max(0.0, float(v['max']) - s_max) for v in noeuds) if s_max else 0.0
+        depressions = sum(1 for v in noeuds if float(v['min']) < 0)
+        mins = sorted(float(v['min']) for v in noeuds)
+        mediane = mins[len(mins) // 2]
+
+    sous_vitesse = sum(1 for v in liens if v_min and float(v['max']) < v_min)
+    sur_vitesse = sum(1 for v in liens if v_max and float(v['max']) > v_max)
+    service_pct = 100.0 * service / n if n else 0.0
+    deficit_moyen = deficit / n if n else 0.0
+    surplus_moyen = surplus / n if n else 0.0
+
+    penalite_pression = min(60.0, 60.0 * deficit_moyen / max(s_min, 1.0))
+    penalite_service = 20.0 * (1.0 - service_pct / 100.0)
+    penalite_vitesse = 10.0 * min(1.0, ((sous_vitesse + sur_vitesse) / m) if m else 0.0)
+    penalite_surplus = min(10.0, 10.0 * surplus_moyen / max(s_max, 1.0)) if s_max else 0.0
+    gravite = max(0.0, min(100.0, penalite_pression + penalite_service + penalite_vitesse + penalite_surplus))
+
+    return {
+        'score': round(gravite, 1),
+        'service_pct': round(service_pct, 1),
+        'deficit_moyen_m': round(deficit_moyen, 2),
+        'surplus_moyen_m': round(surplus_moyen, 2),
+        'pression_mediane_m': round(mediane, 2),
+        'noeuds_depression': depressions,
+        'vitesse_sous_pct': round(100.0 * sous_vitesse / m, 1) if m else 0.0,
+        'vitesse_sur_pct': round(100.0 * sur_vitesse / m, 1) if m else 0.0,
+        'noeuds': n,
+        'liens': m,
+    }
+
+
 def build_curve_robustness_metrics(sim_snapshot, n_ref=24):
     snapshot = dict(sim_snapshot or {})
     pressure_ts = dict(snapshot.get("node_pressure_ts", {}) or {})

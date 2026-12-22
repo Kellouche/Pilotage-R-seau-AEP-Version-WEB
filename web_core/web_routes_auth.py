@@ -4,44 +4,52 @@ Module web_core.web_routes_auth : Routes d'authentification Flask-Login pour Hyd
 Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
 """
 
+import hmac
 import logging
-from urllib.parse import urlparse, urljoin
+import time
+from urllib.parse import urljoin, urlparse
+
 from flask import (
     Blueprint,
-    render_template,
-    request,
-    redirect,
-    url_for,
+    current_app,
     flash,
     jsonify,
-    current_app,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
 )
 from flask_login import (
+    current_user,
+    login_required,
     login_user,
     logout_user,
-    login_required,
-    current_user,
 )
 from sqlalchemy import select
 
-from core.database import get_db_session
 from core.auth import (
-    authenticate_user,
-    check_user_credentials,
     activate_user_account,
+    check_user_credentials,
     create_user_with_org,
-    generate_api_key,
-    verify_password,
-    delete_user_account,
     delete_unverified_registration,
+    delete_user_account,
+    hash_password,
     is_academic_email,
+    verify_password,
 )
+from core.database import get_db_session
 from core.mailer import (
+    empreinte_mot_de_passe,
     generate_activation_token,
-    verify_activation_token,
+    generate_password_reset_token,
     send_activation_email,
+    send_password_reset_email,
+    verify_activation_token,
+    verify_password_reset_token,
 )
-from core.models import User, Organization, Membership
+from core.models import Membership, Organization, User
 
 logger = logging.getLogger(__name__)
 
@@ -306,14 +314,91 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
+MESSAGE_DEMANDE_RESET = "Si cette adresse est enregistrée, les instructions de réinitialisation vous ont été envoyées."
+
+
 @bp_auth.route("/forgot_password", methods=["GET", "POST"])
 def forgot_password():
-    """Demande de réinitialisation de mot de passe."""
+    """Demande de réinitialisation de mot de passe.
+
+    Même réponse que l'adresse existe ou non (pas d'énumération des comptes). Un lien signé,
+    valable une heure et lié au mot de passe actuel, n'est envoyé qu'aux comptes actifs.
+    """
     if request.method == "POST":
-        email = request.form.get("email", "").strip()
-        flash("Si cette adresse est enregistrée, les instructions de réinitialisation vous ont été envoyées.", "info")
+        email = request.form.get("email", "").strip().lower()
+        # Garde simple contre les demandes en rafale depuis la même session.
+        maintenant = time.time()
+        derniere = session.get("reset_demande", 0)
+        if not isinstance(derniere, (int, float)) or maintenant - derniere >= 60:
+            session["reset_demande"] = maintenant
+            if email and "@" in email:
+                try:
+                    with get_db_session() as db:
+                        user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+                        if user and user.is_active:
+                            token = generate_password_reset_token(user.id, user.email, user.password_hash)
+                            lien = url_for("auth.reset_password", token=token, _external=True)
+                            envoye, statut = send_password_reset_email(user.email, user.full_name or "", lien)
+                            if not envoye:
+                                logger.warning("Échec de l'envoi du lien de réinitialisation (statut : %s)", statut)
+                except Exception as e:
+                    logger.error("Erreur lors de la demande de réinitialisation : %s", e)
+        flash(MESSAGE_DEMANDE_RESET, "info")
         return redirect(url_for("auth.login"))
     return render_template("auth/forgot_password.html")
+
+
+def _utilisateur_du_lien(db, token: str):
+    """Utilisateur si le lien est valide, non expiré, actif et lié au mot de passe actuel."""
+    charge, _ = verify_password_reset_token(token)
+    if not charge:
+        return None
+    user = db.get(User, charge["uid"])
+    if (not user or not user.is_active
+            or str(user.email or "").strip().lower() != charge["email"]
+            or not hmac.compare_digest(empreinte_mot_de_passe(user.password_hash), str(charge["pwd"]))):
+        return None
+    return user
+
+
+def _page_reset(token: str, code: int = 200):
+    """Page de nouveau mot de passe : jeton gardé hors des referrers et du cache."""
+    reponse = make_response(render_template("auth/reset_password.html", token=token), code)
+    reponse.headers["Referrer-Policy"] = "no-referrer"
+    reponse.headers["Cache-Control"] = "no-store"
+    reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return reponse
+
+
+@bp_auth.route("/reset_password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    """Nouveau mot de passe par lien signé : expirant et à usage unique de fait."""
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirmation = request.form.get("password_confirm", "")
+        if len(password) < 8:
+            flash("Le mot de passe doit comporter au moins 8 caractères.", "warning")
+            return _page_reset(token, 400)
+        if password != confirmation:
+            flash("Les deux mots de passe ne correspondent pas.", "danger")
+            return _page_reset(token, 400)
+        with get_db_session() as db:
+            user = _utilisateur_du_lien(db, token)
+            if not user:
+                flash("Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.", "warning")
+                return redirect(url_for("auth.forgot_password"))
+            if verify_password(user.password_hash, password):
+                flash("Choisissez un mot de passe différent de l'ancien.", "warning")
+                return _page_reset(token, 400)
+            user.password_hash = hash_password(password)
+        logger.info("Mot de passe réinitialisé par lien signé.")
+        flash("Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.", "success")
+        return redirect(url_for("auth.login"))
+    with get_db_session() as db:
+        if not _utilisateur_du_lien(db, token):
+            flash("Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.", "warning")
+            return redirect(url_for("auth.forgot_password"))
+    return _page_reset(token)
 
 
 @bp_auth.route("/profile", methods=["GET", "POST"])
@@ -321,9 +406,9 @@ def forgot_password():
 @login_required
 def profile_settings():
     """Gestion du profil utilisateur et modification du nom de l'organisation (correction d'erreurs de saisie)."""
-    from core.auth_decorators import resolve_actor
     from core.auth import hash_password
-    from core.models import User, Organization
+    from core.auth_decorators import resolve_actor
+    from core.models import User
     from core.quotas import get_trial_status
 
     actor, org, role = resolve_actor()

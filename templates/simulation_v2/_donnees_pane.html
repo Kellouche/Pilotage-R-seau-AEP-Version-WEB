@@ -2,114 +2,70 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
-  Objet : Étape « Données terrain » de l'atelier : données requises pour le mode décisionnel,
-          saisie manuelle des mesures journalières et import d'un document, repliés par défaut.
-          Identifiants inchangés (lus par simulation_v2/_scripts.html).
+  Date de modification : 2026-12-21
+  Objet : Étape « Données terrain » de l'atelier : en-tête d'état (mode et 4 exigences),
+          onglets thématiques (Mesures, Profil horaire, Importer), pied d'action fixe
+          (recharger, enregistrer et lancer). Identifiants inchangés (lus par
+          simulation_v2/_scripts.html).
 #}
-<section class="hp-panel mb-3" aria-labelledby="exigencesTitre">
-    <div class="hp-panel__header">
-        <h2 class="hp-panel__title" id="exigencesTitre">Données requises pour le mode décisionnel</h2>
-        <p class="hp-panel__hint mb-0">Sans elles, la simulation reste possible mais ses résultats sont indicatifs.</p>
-    </div>
-    <div class="hp-panel__body">
-        <ul class="hp-exigences" id="listeExigences" data-exigences>
-            <li data-libelle="Modèle INP du réseau"><i class="far fa-circle" aria-hidden="true"></i><span>Modèle INP du réseau</span></li>
-            <li data-libelle="Série temporelle de pression avec au moins 3 points"><i class="far fa-circle" aria-hidden="true"></i><span>Série temporelle de pression avec au moins 3 points</span></li>
-            <li data-libelle="Série temporelle de débit entrant"><i class="far fa-circle" aria-hidden="true"></i><span>Série temporelle de débit entrant</span></li>
-            <li data-libelle="Profil horaire de demande"><i class="far fa-circle" aria-hidden="true"></i><span>Profil horaire de demande</span></li>
-        </ul>
-        <p class="form-text mb-0 mt-3" id="exigencesEtat">Leur présence est vérifiée à chaque simulation ; l'état s'affiche ici après le premier calcul.</p>
-        <div class="alert alert-warning mt-3 mb-0" id="readinessAlert" style="display: none;">
-            <strong class="d-block mb-1">Manquant lors de la dernière simulation</strong>
-            <ul class="mb-0" id="missingDataList"></ul>
-        </div>
+<section class="hp-terrain" aria-label="État des données terrain">
+    <header class="hp-terrain__tete">
+        <p class="hp-terrain__mode" id="terrainMode" data-mode="indicatif">Mode indicatif</p>
+        <p class="hp-terrain__compte" id="terrainCompte" aria-live="polite">0/4</p>
+    </header>
+    <ul class="hp-terrain__exigences" id="listeExigences" data-exigences>
+        <li data-libelle="Modèle INP du réseau"><i class="far fa-circle" aria-hidden="true"></i><span>Réseau</span></li>
+        <li data-libelle="Série temporelle de pression avec au moins 3 points"><i class="far fa-circle" aria-hidden="true"></i><span>Pression</span></li>
+        <li data-libelle="Série temporelle de débit entrant"><i class="far fa-circle" aria-hidden="true"></i><span>Débit</span></li>
+        <li data-libelle="Profil horaire de demande"><i class="far fa-circle" aria-hidden="true"></i><span>Profil</span></li>
+    </ul>
+    <p class="visually-hidden" id="exigencesEtat"></p>
+    <div class="alert alert-warning mt-3 mb-0" id="readinessAlert" style="display: none;">
+        <strong class="d-block mb-1">Manquant lors de la dernière simulation</strong>
+        <ul class="mb-0" id="missingDataList"></ul>
     </div>
 </section>
 
-<details class="hp-repli" id="manualDailySection">
-    <summary>
-        <i class="fas fa-pen hp-repli__icone" aria-hidden="true"></i>
-        <span class="hp-repli__titre">Saisir les mesures journalières</span>
-        <span class="hp-repli__resume">Pression et débit entrant, au moins 3 valeurs</span>
-    </summary>
-    <div class="hp-repli__corps">
-        <p class="hp-text-secondary small">Les valeurs saisies ne comptent pour le mode décisionnel que si elles sont valides et dans les bornes attendues.</p>
-        <div id="projectUnitsReference" class="alert alert-secondary small py-2">
-            Chargement du référentiel d'unités du projet…
-        </div>
+<div id="projectUnitsReference" class="alert alert-secondary small py-2">
+    Chargement du référentiel d'unités du projet…
+</div>
 
+<div class="hp-terrain__onglets" role="tablist" aria-label="Sections des données terrain">
+    <button type="button" class="hp-terrain__onglet is-actif" id="ongletMesures" role="tab" aria-selected="true" aria-controls="panneauMesures">Mesures</button>
+    <button type="button" class="hp-terrain__onglet" id="ongletProfil" role="tab" aria-selected="false" aria-controls="panneauProfil">Profil horaire</button>
+    <button type="button" class="hp-terrain__onglet" id="ongletImporter" role="tab" aria-selected="false" aria-controls="panneauImporter">Importer</button>
+</div>
+
+<div class="hp-terrain__panneaux">
+    <section class="hp-terrain__panneau" id="panneauMesures" role="tabpanel" aria-labelledby="ongletMesures">
         <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" id="useDailyInputs" checked>
             <label class="form-check-label" for="useDailyInputs">Utiliser ces mesures lors de la simulation</label>
         </div>
 
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <h3 class="hp-section-title" id="pressureDailyTitle">Pression (m)</h3>
-                <div class="table-responsive">
-                    <table class="table table-sm" id="pressureDailyTable">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date et heure</th>
-                                <th scope="col">Point</th>
-                                <th scope="col" id="pressureDailyValueHeader">Pression (m)</th>
-                                <th scope="col"><span class="visually-hidden">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('pressureDailyTable')">
-                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter une ligne
-                </button>
-            </div>
-            <div class="col-lg-6">
-                <h3 class="hp-section-title" id="inletDailyTitle">Débit entrant (l/s)</h3>
-                <div class="table-responsive">
-                    <table class="table table-sm" id="inletDailyTable">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date et heure</th>
-                                <th scope="col">Point</th>
-                                <th scope="col" id="inletDailyValueHeader">Débit entrant (l/s)</th>
-                                <th scope="col"><span class="visually-hidden">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('inletDailyTable')">
-                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter une ligne
-                </button>
-            </div>
-        </div>
+        <div class="hp-series" id="seriesMesures"></div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="ajouterPointBtn">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter un point
+        </button>
+        <p class="hp-text-secondary small mb-0 mt-2">Chaque point a au moins 3 mesures à 3 heures distinctes, pression et débit ensemble.</p>
+    </section>
 
-        <div class="mt-4">
-            <label for="hourlyDemandPattern" class="form-label">Profil horaire <span class="hp-text-tertiary">(facultatif, 24 valeurs séparées par des virgules)</span></label>
-            <textarea class="form-control" id="hourlyDemandPattern" rows="2" placeholder="Ex : 0.8, 0.75, 0.7, …"></textarea>
-        </div>
-
-        <div class="mt-3 d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary" id="loadDailyBtn" onclick="loadDailyInputs()">
-                <i class="fas fa-rotate me-1" aria-hidden="true"></i> Recharger les mesures enregistrées
-            </button>
-            <button type="button" class="btn btn-primary" id="saveDailyBtn" onclick="saveDailyInputs()">
-                <i class="fas fa-check me-1" aria-hidden="true"></i> Enregistrer et lancer la simulation
+    <section class="hp-terrain__panneau" id="panneauProfil" role="tabpanel" aria-labelledby="ongletProfil" hidden>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <select class="form-select form-select-sm hp-profil-choix" id="profilType" aria-label="Profil horaire type">
+                <option value="">Profil type…</option>
+                <option value="residentiel">Résidentiel type (indicatif)</option>
+            </select>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="rechargerProfilInpBtn">
+                <i class="fas fa-file-import me-1" aria-hidden="true"></i> Recharger depuis l'INP
             </button>
         </div>
+        <p class="form-text mt-0" id="profilSource">Aucun profil chargé : saisissez 24 valeurs ou choisissez un profil type.</p>
+        <label for="hourlyDemandPattern" class="form-label">24 valeurs horaires <span class="hp-text-tertiary">(multiplicateurs de demande)</span></label>
+        <textarea class="form-control" id="hourlyDemandPattern" rows="3" placeholder="Ex : 0.8, 0.75, 0.7, …"></textarea>
+    </section>
 
-        <div id="manualDailyStatus" class="alert alert-info mt-3 mb-0" style="display: none;"></div>
-    </div>
-</details>
-
-<details class="hp-repli" id="extractionSection">
-    <summary>
-        <i class="fas fa-file-import hp-repli__icone" aria-hidden="true"></i>
-        <span class="hp-repli__titre">Importer un document de mesures</span>
-        <span class="hp-repli__resume">Word, Excel, PDF, TXT, CSV ou JSON</span>
-    </summary>
-    <div class="hp-repli__corps">
+    <section class="hp-terrain__panneau" id="panneauImporter" role="tabpanel" aria-labelledby="ongletImporter" hidden>
         <p class="hp-text-secondary small">Les mesures extraites du document complètent les données manquantes pour passer en mode décisionnel.</p>
 
         <div id="missingDataInfo" class="alert alert-warning" style="display: none;">
@@ -160,5 +116,16 @@
             <strong class="small">Traçabilité (pages et preuves)</strong>
             <div id="documentEvidence" class="alert alert-light small"></div>
         </div>
-    </div>
-</details>
+    </section>
+</div>
+
+<div id="manualDailyStatus" class="alert alert-info mt-3 mb-0" style="display: none;"></div>
+
+<footer class="hp-terrain__pied">
+    <button type="button" class="btn btn-outline-secondary" id="loadDailyBtn" onclick="loadDailyInputs()">
+        <i class="fas fa-rotate me-1" aria-hidden="true"></i> Recharger
+    </button>
+    <button type="button" class="btn btn-primary" id="saveDailyBtn" onclick="saveDailyInputs()">
+        <i class="fas fa-check me-1" aria-hidden="true"></i> Enregistrer et lancer
+    </button>
+</footer>

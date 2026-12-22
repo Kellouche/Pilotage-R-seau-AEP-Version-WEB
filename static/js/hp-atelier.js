@@ -141,6 +141,16 @@
         if (texte) { $('simStatusText').textContent = texte; }
     }
 
+    /* Barre déterminée : pourcentage réel publié par le serveur. */
+    function progression(pct, texte) {
+        var barre = $('simProgressBar');
+        var v = Math.max(0, Math.min(100, Number(pct) || 0));
+        barre.classList.remove('progress-bar-striped', 'progress-bar-animated');
+        barre.style.width = v + '%';
+        barre.textContent = Math.round(v) + '%';
+        if (texte) { $('simStatusText').textContent = texte; }
+    }
+
     function confirmerArret() {
         return new Promise(function (resoudre) {
             var zone = $('confirmationArret');
@@ -445,6 +455,7 @@
         autoriserLancement: autoriserLancement,
         confirmerArret: confirmerArret,
         progressionIndeterminee: progressionIndeterminee,
+        progression: progression,
         erreurLancement: erreurLancement,
         afficherMessage: afficherMessage,
         demanderReglages: demanderReglages,

@@ -368,7 +368,28 @@ def load_project(project_id):
 @bp_projects.route('/get_project_results/<project_id>')
 @require_project_access(min_role="viewer")
 def get_project_results(project_id):
-    """Retourne les résultats complets d'un projet."""
+    """Retourne les résultats complets d'un projet, ou d'un scénario donné (?scenario=POINTE)."""
+    scenario = str(request.args.get('scenario') or '').strip().upper()
+    if scenario:
+        if len(scenario) > 30 or not all(c.isalnum() or c in '_-' for c in scenario):
+            return jsonify({'error': 'Scénario invalide'}), 400
+        dossier = Path('projects') / project_id / 'outputs' / 'scenarios' / scenario
+        if not dossier.exists():
+            return jsonify({'error': 'Scénario non trouvé'}), 404
+        try:
+            results = load_results(dossier, load_export=True)
+        except ResultsNotFoundError:
+            return jsonify({'error': 'Résultats du scénario non trouvés'}), 404
+        # La comparaison et ses métadonnées décrivent l'ensemble des scénarios, pas la série choisie.
+        try:
+            racine = load_results(Path('projects') / project_id, load_export=False)
+            if racine.get('workflow_auto'):
+                results['workflow_auto'] = racine['workflow_auto']
+            if racine.get('params_used') and not results.get('params_used'):
+                results['params_used'] = racine['params_used']
+        except ResultsNotFoundError:
+            pass
+        return jsonify(results)
     try:
         actor, org, role = resolve_actor()
 

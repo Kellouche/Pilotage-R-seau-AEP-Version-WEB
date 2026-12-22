@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-20
  * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
  *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats ; infobulles
  *         des éléments selon le mode du plan (pression, vitesse, topologie) et couleur distincte
@@ -329,5 +329,31 @@
         return true;
     }
 
-    window.HPCarte = { preparer: preparer, dessiner: dessiner, superposer: superposer, courbe: courbe, surligner: surligner, cibler: cibler, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
+    /* Anneaux persistants autour des éléments marqués (points de mesure ajoutés au terrain). */
+    function marquer(svg, ids) {
+        Array.prototype.forEach.call(svg.querySelectorAll('.hp-carte-marque'), function (g) { g.remove(); });
+        var couleur = jeton('--hp-carte-ok'), vus = {};
+        (ids || []).forEach(function (id) {
+            id = String(id || '');
+            if (!id || vus[id]) { return; }
+            vus[id] = true;
+            var e = svg.querySelector('[data-id="' + CSS.escape(id) + '"]');
+            if (!e) { return; }
+            var cx, cy;
+            if (e.tagName === 'line') {
+                cx = (+e.getAttribute('x1') + +e.getAttribute('x2')) / 2;
+                cy = (+e.getAttribute('y1') + +e.getAttribute('y2')) / 2;
+            } else if (e.tagName === 'rect') {
+                cx = +e.getAttribute('x') + +e.getAttribute('width') / 2;
+                cy = +e.getAttribute('y') + +e.getAttribute('height') / 2;
+            } else {
+                cx = +e.getAttribute('cx');
+                cy = +e.getAttribute('cy');
+            }
+            var g = el('g', { class: 'hp-carte-marque', 'pointer-events': 'none' }, svg);
+            el('circle', { cx: cx, cy: cy, r: 14, fill: 'none', stroke: couleur, 'stroke-width': 2 }, g);
+        });
+    }
+
+    window.HPCarte = { preparer: preparer, dessiner: dessiner, superposer: superposer, courbe: courbe, surligner: surligner, cibler: cibler, marquer: marquer, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
 }());

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-20
  * Objet : Poste de pilotage de l'atelier (lecture seule, aucune logique de calcul) :
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
@@ -162,6 +162,7 @@
         var modele = window.HPCarte.preparer(reseau, resultats);
         var mode = modele.avecResultats ? modeAtelier : 'neutre';
         var compte = window.HPCarte.dessiner($('planReseau'), modele, { mode: mode, rayon: 5, epaisseur: 2.2, marquer: true });
+        document.dispatchEvent(new CustomEvent('hp:plan'));
         $('sceneSous').textContent = modele.avecResultats
             ? (mode === 'vitesse' ? 'vitesses maximales du dernier calcul' : mode === 'pression' ? 'pressions extrêmes du dernier calcul' : 'topologie')
             : 'aucun calcul : lancez une simulation pour colorer le plan';

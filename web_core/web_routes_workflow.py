@@ -3,13 +3,14 @@ from pathlib import Path
 import json
 import os
 import re
+import shutil
 import zipfile
 import xml.etree.ElementTree as ET
 
 from flask import Blueprint, jsonify, request
 
 from core.decision_readiness import evaluate_data_readiness
-from core.decision_intelligence import build_workflow_readiness_gate
+from core.decision_intelligence import build_workflow_readiness_gate, indicateurs_scenario
 from core.project_manager import ensure_units_reference
 from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
 from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
@@ -643,6 +644,7 @@ def _register_routes_on(app):
                     'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
                     'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
                     'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
+                    'use_hourly_pattern': _as_bool(_get_first(config_overrides, ['useHourlyPattern', 'use_hourly_pattern'], default=False), default=False),
                     'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
                     'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
                     'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
@@ -1062,6 +1064,55 @@ def _register_routes_on(app):
             pressure_rows = list(body.get("pressure_rows", []) or [])
             inlet_rows = list(body.get("inlet_rows", []) or [])
             demand_values = list(body.get("hourly_demand_pattern", []) or [])
+            if demand_values:
+                if len(demand_values) != 24:
+                    return jsonify({"success": False, "error": "Profil horaire : 24 valeurs attendues."}), 400
+                for v in demand_values:
+                    x = _as_float(v, default=None)
+                    if x is None or x <= 0:
+                        return jsonify({"success": False, "error": "Profil horaire : valeurs numériques positives attendues."}), 400
+
+            # Règle imposée : au moins un point, 3 mesures minimum par point, à des heures
+            # distinctes, avec la même série (points et heures) pour la pression et le débit.
+            def _series_par_point(lignes, cle, nom):
+                par_point = {}
+                for r in lignes:
+                    point = str(r.get("point_id") or "").strip()
+                    if not point:
+                        return None, f"{nom} : point de mesure manquant."
+                    if _as_float(r.get(cle), default=None) is None:
+                        return None, f"{nom} : valeur manquante."
+                    instant = _normalize_datetime_text(r.get("date_heure", ""))
+                    if not instant:
+                        return None, f"{nom} : date et heure manquantes."
+                    par_point.setdefault(point, []).append(instant)
+                return par_point, None
+
+            points_p, erreur_serie = _series_par_point(pressure_rows, "pression_bar", "Pression")
+            points_q = None
+            if not erreur_serie:
+                points_q, erreur_serie = _series_par_point(inlet_rows, "debit_ls", "Débit entrant")
+            if not erreur_serie:
+                for point, instants in points_p.items():
+                    if len(set(instants)) < 3:
+                        erreur_serie = f"{point} : 3 mesures de pression minimum attendues, à des heures distinctes."
+                        break
+            if not erreur_serie:
+                for point, instants in points_q.items():
+                    if len(set(instants)) < 3:
+                        erreur_serie = f"{point} : 3 mesures de débit minimum attendues, à des heures distinctes."
+                        break
+            if not erreur_serie:
+                if set(points_p) != set(points_q):
+                    erreur_serie = "Pression et débit : mêmes points de mesure attendus."
+                else:
+                    for point in points_p:
+                        if set(points_p[point]) != set(points_q[point]):
+                            erreur_serie = f"{point} : mêmes heures attendues pour la pression et le débit."
+                            break
+            if erreur_serie:
+                return jsonify({"success": False, "error": erreur_serie}), 400
+
             inlet_rows_m3_h = []
             for row in inlet_rows:
                 normalized = dict(row)
@@ -1143,20 +1194,11 @@ def _register_routes_on(app):
                     'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
                     'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
                     'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
+                    'use_hourly_pattern': _as_bool(_get_first(config_overrides, ['useHourlyPattern', 'use_hourly_pattern'], default=False), default=False),
                     'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
                     'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
                     'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
                 }
-
-            def _scenario_score(result_payload):
-                summary = (result_payload or {}).get('summary', {}) or {}
-                status = str(summary.get('overall_status', 'OK')).upper()
-                status_weight = {'CRITIQUE': 3, 'ALERTE': 2, 'OK': 1}.get(status, 1)
-                critical = float(summary.get('critical_issues', 0) or 0)
-                warnings = float(summary.get('warnings', 0) or 0)
-                non_conform = float(summary.get('nodes_non_conform', 0) or 0)
-                worst_pressure = float(summary.get('worst_pressure', 0) or 0)
-                return (status_weight * 1000.0) + (critical * 10.0) + (warnings * 2.0) + non_conform - worst_pressure
 
             def _extract_non_conformity_rates(result_payload):
                 result_payload = result_payload or {}
@@ -1238,6 +1280,11 @@ def _register_routes_on(app):
 
                     screening_scenarios = ['NORMAL', 'JOUR', 'NUIT', 'POINTE']
                     screening_results = []
+                    comparaison = {}
+                    series_p_brutes, series_v_brutes = {}, {}
+                    pires_p_ids, pires_v_ids = {}, {}
+                    from core.epanet_patterns import get_available_scenarios
+                    scenarios_info = get_available_scenarios()
 
                     with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                         json.dump({
@@ -1248,7 +1295,16 @@ def _register_routes_on(app):
                             'readiness_gate': readiness_gate,
                         }, f, ensure_ascii=False, indent=2)
 
+                    def _annule():
+                        try:
+                            with open(f'{project_path}/simulation_status.json', 'r', encoding='utf-8') as sf:
+                                return str(json.load(sf).get('status', '')).lower() == 'cancelled'
+                        except Exception:
+                            return False
+
                     for idx, scenario_name in enumerate(screening_scenarios, start=1):
+                        if _annule():
+                            return
                         progress = 10 + int((idx / len(screening_scenarios)) * 45)
                         with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                             json.dump({
@@ -1265,6 +1321,7 @@ def _register_routes_on(app):
                             'skip_courbes': False,  # Générer les courbes pour chaque scénario
                             'skip_audit_hydraulique': False,  # Faire l'audit complet
                             'console_compact': True,
+                            'demand_factor': float((scenarios_info.get(scenario_name) or {}).get('demand_factor', 1.0)),
                         })
 
                         result = run_web_simulation(
@@ -1273,9 +1330,28 @@ def _register_routes_on(app):
                             scenario=scenario_name,
                             config_overrides=screening_config,
                         )
+                        # Conserver chaque scénario pour pouvoir basculer entre eux sur la page résultats.
+                        dossier_scenario = Path(project_path) / 'outputs' / 'scenarios' / scenario_name
+                        dossier_scenario.mkdir(parents=True, exist_ok=True)
+                        for nom_fichier in ('results_core.json', 'results_export.json'):
+                            source = Path(project_path) / nom_fichier
+                            if source.exists():
+                                shutil.copy2(source, dossier_scenario / nom_fichier)
 
                         summary = (result or {}).get('summary', {}) or {}
                         non_conf = _extract_non_conformity_rates(result)
+
+                        # Jeu de comparaison compact : min/max par nœud et par conduite, et
+                        # séries horaires des 5 éléments les plus défavorables du scénario.
+                        sim = (result or {}).get('simulation', {}) or {}
+                        stats_p = sim.get('node_pressure_stats', {}) or {}
+                        stats_v = sim.get('link_velocity_stats', {}) or {}
+                        serie_p = sim.get('node_pressure_ts', {}) or {}
+                        serie_v = sim.get('link_velocity_ts', {}) or {}
+                        pires_p = sorted(stats_p.items(), key=lambda kv: float((kv[1] or {}).get('min', 0) or 0))[:5]
+                        pires_v = sorted(stats_v.items(), key=lambda kv: float((kv[1] or {}).get('max', 0) or 0), reverse=True)[:5]
+                        indicateurs = indicateurs_scenario(stats_p, stats_v, screening_config)
+
                         screening_results.append({
                             'scenario': scenario_name,
                             'overall_status': summary.get('overall_status', 'N/A'),
@@ -1287,9 +1363,31 @@ def _register_routes_on(app):
                             'velocity_non_conformity_pct': non_conf.get('velocity_non_conformity_pct', 0.0),
                             'worst_node': summary.get('worst_node', 'N/A'),
                             'worst_pressure': summary.get('worst_pressure', 0),
-                            'score': _scenario_score(result),
+                            'score': indicateurs.get('score', 0.0),
+                            'indicateurs': indicateurs,
                         })
 
+                        comparaison[scenario_name] = {
+                            'facteur_demande': float((scenarios_info.get(scenario_name) or {}).get('demand_factor', 1.0)),
+                            'pression_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_p.items()},
+                            'vitesse_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_v.items()},
+                            'heures': list(sim.get('time_hours', []) or []),
+                        }
+                        series_p_brutes[scenario_name] = serie_p
+                        series_v_brutes[scenario_name] = serie_v
+                        pires_p_ids[scenario_name] = [str(k) for k, _ in pires_p]
+                        pires_v_ids[scenario_name] = [str(k) for k, _ in pires_v]
+
+                    # Union des éléments les plus défavorables : chaque scénario garde sa courbe
+                    # pour chacun, même s'il ne fait pas partie de son propre top 5.
+                    union_p = sorted({i for ids in pires_p_ids.values() for i in ids})
+                    union_v = sorted({i for ids in pires_v_ids.values() for i in ids})
+                    for scenario_name, bloc in comparaison.items():
+                        bloc['pressions_serie'] = {i: list(series_p_brutes.get(scenario_name, {}).get(i, []) or []) for i in union_p}
+                        bloc['vitesses_serie'] = {i: list(series_v_brutes.get(scenario_name, {}).get(i, []) or []) for i in union_v}
+
+                    if _annule():
+                        return
                     if not screening_results:
                         raise RuntimeError('Aucun résultat de screening généré.')
 
@@ -1327,6 +1425,13 @@ def _register_routes_on(app):
                             'worst_node': worst.get('worst_node', 'N/A'),
                             'worst_pressure': worst.get('worst_pressure', 0),
                         },
+                        'params_used': {
+                            'seuil': float(base_config.get('seuil', 0) or 0),
+                            'seuil_max': float(base_config.get('seuil_max', 0) or 0),
+                            'seuil_vitesse_min': float(base_config.get('seuil_vitesse_min', 0) or 0),
+                            'seuil_vitesse_max': float(base_config.get('seuil_vitesse_max', 0) or 0),
+                            'profile': selected_profile,
+                        },
                         'workflow_auto': {
                             'enabled': True,
                             'phase': 'screening_completed',
@@ -1339,6 +1444,8 @@ def _register_routes_on(app):
                             'requires_confirmation': True,
                             'continuation_endpoint': '/run_auto_workflow_continue',
                             'detailed_simulation_scenario': None,
+                            'comparaison': comparaison,
+                            'scenarios_disponibles': screening_scenarios,
                         },
                     }
 
@@ -1363,6 +1470,11 @@ def _register_routes_on(app):
 
                     from core.results_manager import write_split_results
                     write_split_results(Path(project_path), screening_payload, write_export=False)
+                    # Le détail affiché par défaut est celui du scénario le plus défavorable :
+                    # ses séries remplacent celles du dernier scénario simulé.
+                    export_pire = Path(project_path) / 'outputs' / 'scenarios' / worst_scenario / 'results_export.json'
+                    if export_pire.exists():
+                        shutil.copy2(export_pire, Path(project_path) / 'results_export.json')
 
                     with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                         ex_aequo_note = ''
@@ -1378,6 +1490,8 @@ def _register_routes_on(app):
                         }, f, ensure_ascii=False, indent=2)
 
                 except Exception as e:
+                    if _annule():
+                        return
                     with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                         json.dump({
                             'status': 'error',
@@ -2049,27 +2163,31 @@ def _register_routes_on(app):
 
     @app.route('/simulation_status/<project_id>')
     def simulation_status(project_id):
-        """Obtenir le statut de la simulation en cours"""
+        """Statut de la simulation ; un « running » sans activité depuis 30 minutes est interrompu."""
         try:
-            project_path = f'projects/{project_id}'
-            status_file = f'{project_path}/simulation_status.json'
+            project_path = Path(f'projects/{project_id}')
+            status_file = project_path / 'simulation_status.json'
 
-            if os.path.exists(status_file):
+            if status_file.exists():
                 try:
                     with open(status_file, 'r', encoding='utf-8') as f:
                         status = json.load(f)
-                    return jsonify(status)
                 except json.JSONDecodeError:
                     return jsonify({
-                        'status': 'running',
+                        'status': 'interrupted',
                         'progress': 0,
-                        'message': 'Lecture du statut en cours...'
+                        'message': 'État du calcul illisible : relancez la simulation.'
                     })
+                if str(status.get('status', '')).lower() == 'running' and not simulation_en_cours(project_path):
+                    status = dict(status)
+                    status['status'] = 'interrupted'
+                    status['message'] = "Calcul interrompu : aucune activité depuis 30 minutes. Relancez la simulation."
+                return jsonify(status)
             return jsonify({'status': 'not_started'})
 
         except Exception as e:
             return jsonify({
-                'status': 'running',
+                'status': 'interrupted',
                 'progress': 0,
                 'message': f'Statut temporairement indisponible: {str(e)}'
             })
