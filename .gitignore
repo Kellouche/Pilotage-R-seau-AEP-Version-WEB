@@ -16,6 +16,7 @@ uploads/
 *.sqlite3
 projects/test_*
 projects/model_TEST/
+projects/*/modele_calcul.inp
 .playwright-mcp/
 .uv_cache/
 .uv_python/

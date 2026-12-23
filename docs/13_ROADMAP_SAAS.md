@@ -696,11 +696,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       E1b-1 faite (simulation simple : processus à part, progression propre, attente d'une place, arrêt réel).
       E1b-2 faite (comparaison des 4 scénarios et calcul détaillé : un seul processus, arrêt réel, anciens résultats
       rendus après un arrêt ou un échec, état du calcul écrit d'un bloc). Reste E1c.
-- [ ] H Scénario sans effet hors comparaison : le facteur de demande (Jour ×1,1, Nuit ×0,5, Pointe ×1,5) n'est appliqué
-      ni par la simulation simple ni par le calcul détaillé, qui rendent les résultats du scénario normal. Mesuré le
-      23/12/2026 sur demo-model, scénario Pointe : −20,31 m dans la comparaison, −3,94 m dans le calcul détaillé.
-- [ ] M Atelier, « Choisir le scénario à simuler » : `/run_auto_workflow_continue` ignore `selected_scenario` et calcule
-      toujours le plus défavorable.
+- [x] H Réglages de l'atelier réellement appliqués au modèle EPANET (23/12/2026) : facteur de demande du scénario, durée
+      simulée (`[TIMES] Duration`), profil de demande (celui du modèle par défaut ; profils types ramenés à une moyenne
+      de 1 pour garder le volume journalier), pas et heure de départ des profils respectés. Cartes et profils tracés sur
+      le modèle calculé, conservé dans `modele_calcul.inp`. Mesuré sur le réseau d'essai : 47,47 m en Normal, 44,64 m
+      en Pointe, 49,30 m la nuit (47,47 m partout avant).
+- [x] M Atelier, « Choisir le scénario à simuler » : le scénario choisi est calculé (23/12/2026) ; un scénario absent de
+      la comparaison est refusé ; le classement garde le vrai scénario le plus défavorable.
+- [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
+      les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
+      abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
 - [ ] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
       fonctions qui n'existent pas : à retirer ou à brancher sur `core/tasks/workflow_tasks.py`.
 - [ ] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non

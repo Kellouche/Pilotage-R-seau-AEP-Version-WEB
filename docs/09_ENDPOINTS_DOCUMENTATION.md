@@ -123,8 +123,8 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
 | GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier, lue comme une décision : barre latérale (sommaire et tableau de bord), puis 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur), 2. Diagnostic (pressions, vitesses, chemins critiques : constat, plan et histogramme, tableau et courbe, actions liées ; export SVG des plans), 3. Leviers (actions par horizon avec retour terrain via `POST /project/<project_id>/feedback`, variantes, thèses des agents), 4. Fiabilité (données terrain, hypothèses et seuils). Filtré par organisation (404 sinon) |
 | POST | `/run_web_simulation` | Lancement de simulation web directe |
-| GET | `/get_simulation_profiles` | Profils de demande disponibles (patterns journaliers EPANET) |
-| GET | `/get_simulation_scenarios` | Scénarios prédéfinis (Normal, Pic de demande, Défense incendie) |
+| GET | `/get_simulation_profiles` | Profils de demande (`MODELE` par défaut, profils types de moyenne 1) et durée du modèle (`duree_modele_h`) |
+| GET | `/get_simulation_scenarios` | Scénarios traduits dans EPANET par un facteur de demande (Normal, Jour, Nuit, Pointe, saisons, 10 ans) |
 | GET | `/get_time_variations` | Options de durées temporelles de calcul (24h, 48h, 7 jours) |
 | POST | `/apply_variant` | Application d'une variante hydraulique (vannes, réhabilitation) |
 
@@ -139,7 +139,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) ; `resultats_disponibles` (résultats lisibles, quel que soit l'état du calcul) et `resultats_anterieurs` (dernier calcul non abouti) |
 | POST | `/stop_simulation/<project_id>` | Arrêt d'urgence de la simulation active du projet |
 | POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) ; **409** si un calcul est déjà en cours |
-| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow_continue` | Calcul détaillé du scénario choisi (`selected_scenario`, sinon le plus défavorable) ; **400** s'il n'est pas dans la comparaison ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
 | GET | `/get_business_bounds/<project_id>` | Bornes métier d'entrée de réseau (débits min/max) |

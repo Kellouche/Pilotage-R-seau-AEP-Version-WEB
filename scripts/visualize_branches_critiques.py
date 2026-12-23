@@ -37,6 +37,7 @@ import pandas as pd
 
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.carte_habillage import coin_le_plus_libre, placer_etiquette
+from core.donnees_terrain import inp_du_projet
 from core.plot_layout import (
     apply_standard_layout,
     create_standard_figure,
@@ -411,7 +412,7 @@ def _draw_map(
             f.write("\n")
 
 
-def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None) -> bool:
+def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None, inp_path: Path | str | None = None) -> bool:
     """
     Procedure generique pour tout projet:
     - detecte reservoirs,
@@ -427,11 +428,11 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    inp_files = list((project_path / "data").glob("*.inp"))
-    if not inp_files:
+    # « inp_path » : modèle réellement calculé (scénario, durée, calage) ; à défaut, celui du projet.
+    inp_base = Path(inp_path) if inp_path else inp_du_projet(project_path)
+    if inp_base is None:
         print(f"Erreur: aucun INP dans {project_path / 'data'}")
         return False
-    inp_base = inp_files[0]
     profile_dir = project_path / "outputs" / "courbes" / "pression_vitesse"
     profile_dir.mkdir(parents=True, exist_ok=True)
 

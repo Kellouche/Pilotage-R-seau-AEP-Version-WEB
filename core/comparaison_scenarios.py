@@ -15,7 +15,8 @@ from datetime import datetime
 from pathlib import Path
 
 from core.decision_intelligence import indicateurs_scenario
-from core.epanet_patterns import get_available_scenarios
+from core.epanet_patterns import facteur_demande
+from core.modele_inp import MODELE_CALCUL
 from core.results_manager import load_results, write_split_results
 
 
@@ -58,7 +59,7 @@ def _write_screening_traceability(project_id, project_path, screening_payload):
         '=== WORKFLOW AUTO - SYNTHESE SCREENING 4 SCENARIOS ===',
         f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         f"Projet: {project_id}",
-        f"Profil de demande: {workflow.get('selected_profile', 'DEFAUT')}",
+        f"Profil de demande: {workflow.get('selected_profile', 'MODELE')}",
         '',
         'Classement des scenarios (du plus defavorable au plus favorable):',
     ]
@@ -98,14 +99,13 @@ def comparer(arguments, sur_progression):
     base_config = dict(arguments['base_config'])
     simulation_mode = arguments.get('simulation_mode')
     readiness_gate = arguments.get('readiness_gate')
-    selected_profile = base_config.get('profile', 'DEFAUT')
+    selected_profile = base_config.get('profile', 'MODELE')
 
     screening_scenarios = ['NORMAL', 'JOUR', 'NUIT', 'POINTE']
     screening_results = []
     comparaison = {}
     series_p_brutes, series_v_brutes = {}, {}
     pires_p_ids, pires_v_ids = {}, {}
-    scenarios_info = get_available_scenarios()
 
     # Les scénarios ne remplacent ceux de la comparaison précédente qu'une fois les quatre calculés.
     provisoire = Path(tempfile.mkdtemp(prefix='scenarios_'))
@@ -125,7 +125,6 @@ def comparer(arguments, sur_progression):
             'skip_courbes': False,  # Générer les courbes pour chaque scénario
             'skip_audit_hydraulique': False,  # Faire l'audit complet
             'console_compact': True,
-            'demand_factor': float((scenarios_info.get(scenario_name) or {}).get('demand_factor', 1.0)),
         })
 
         result = run_web_simulation(
@@ -137,7 +136,7 @@ def comparer(arguments, sur_progression):
         # Conserver chaque scénario pour pouvoir basculer entre eux sur la page résultats.
         dossier_scenario = provisoire / scenario_name
         dossier_scenario.mkdir(parents=True, exist_ok=True)
-        for nom_fichier in ('results_core.json', 'results_export.json'):
+        for nom_fichier in ('results_core.json', 'results_export.json', MODELE_CALCUL):
             source = Path(project_path) / nom_fichier
             if source.exists():
                 shutil.copy2(source, dossier_scenario / nom_fichier)
@@ -172,7 +171,7 @@ def comparer(arguments, sur_progression):
         })
 
         comparaison[scenario_name] = {
-            'facteur_demande': float((scenarios_info.get(scenario_name) or {}).get('demand_factor', 1.0)),
+            'facteur_demande': facteur_demande(scenario_name),
             'pression_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_p.items()},
             'vitesse_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_v.items()},
             'heures': list(sim.get('time_hours', []) or []),
@@ -194,7 +193,10 @@ def comparer(arguments, sur_progression):
         raise RuntimeError('Aucun résultat de screening généré.')
 
     sur_progression(96, 'Classement des scénarios...')
-    shutil.copytree(provisoire, Path(project_path) / 'outputs' / 'scenarios', dirs_exist_ok=True)
+    dossier_scenarios = Path(project_path) / 'outputs' / 'scenarios'
+    for nom in screening_scenarios:
+        shutil.rmtree(dossier_scenarios / nom, ignore_errors=True)
+    shutil.copytree(provisoire, dossier_scenarios, dirs_exist_ok=True)
 
     ranked_summary = sorted(screening_results, key=lambda x: float(x.get('score', 0) or 0), reverse=True)
     top_score = float(ranked_summary[0].get('score', 0) or 0)
@@ -287,6 +289,12 @@ def comparer(arguments, sur_progression):
     export_pire = Path(project_path) / 'outputs' / 'scenarios' / worst_scenario / 'results_export.json'
     if export_pire.exists():
         shutil.copy2(export_pire, Path(project_path) / 'results_export.json')
+    # Le modèle de ce scénario aussi : les cartes tracées plus tard en ont besoin.
+    modele_pire = Path(project_path) / 'outputs' / 'scenarios' / worst_scenario / MODELE_CALCUL
+    if modele_pire.exists():
+        shutil.copy2(modele_pire, Path(project_path) / MODELE_CALCUL)
+    else:
+        (Path(project_path) / MODELE_CALCUL).unlink(missing_ok=True)
     # Métadonnées de comparaison conservées à part : une simulation ultérieure
     # peut réécrire results_core.json sans faire disparaître la comparaison.
     try:

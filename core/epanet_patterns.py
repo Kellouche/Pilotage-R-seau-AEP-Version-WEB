@@ -1,8 +1,10 @@
-﻿"""
-Extraction et gestion des profils de demande (patterns) EPANET.
-
-Ce module permet d'extraire les patterns depuis un fichier INP,
-de proposer des profils par défaut, et de gérer les scénarios.
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Profils de demande et scénarios proposés dans l'atelier. Seuls les scénarios réellement
+        traduits dans le modèle EPANET (facteur de demande) sont proposés.
 """
 
 from __future__ import annotations
@@ -15,8 +17,8 @@ import re
 # Profils par défaut si le fichier INP n'en contient pas
 # Les profils = patterns de demande horaires
 DEFAULT_PATTERNS = {
-    "DEFAUT": {
-        "description": "Profil par défaut - demande constante",
+    "CONSTANT": {
+        "description": "Demande constante sur 24 h",
         "multipliers": [1.0] * 24,
         "category": "reference",
     },
@@ -51,6 +53,12 @@ DEFAULT_PATTERNS = {
         "category": "tertiaire",
     },
 }
+
+# Pas encore traduits dans EPANET : arrêt de pompe, baisse du plan d'eau, débit d'incendie ajouté en un
+# point. Un simple facteur de demande global ne les représente pas ; ils ne sont donc pas proposés.
+SCENARIOS_NON_MODELISES = {"PANNE_POMPE", "SECHERESSE", "INCENDIE"}
+
+PROFIL_MODELE = "MODELE"
 
 # Scénarios par défaut
 # Les scénarios = conditions de fonctionnement
@@ -116,6 +124,7 @@ DEFAULT_SCENARIOS = {
         "category": "urgence",
     },
     "ETE": {
+        "label": "Été",
         "description": "Période estivale - consommation élevée",
         "demand_factor": 1.4,
         "pressure_min": 20.0,
@@ -136,6 +145,7 @@ DEFAULT_SCENARIOS = {
         "category": "saisonnier",
     },
     "FUTUR_10ANS": {
+        "label": "Dans 10 ans",
         "description": "Demande projetée +10 ans",
         "demand_factor": 1.2,
         "pressure_min": 20.0,
@@ -277,7 +287,25 @@ def get_available_scenarios() -> Dict[str, Dict[str, Any]]:
     Returns:
         Dictionnaire des scénarios
     """
-    return dict(DEFAULT_SCENARIOS)
+    return {k: v for k, v in DEFAULT_SCENARIOS.items() if k not in SCENARIOS_NON_MODELISES}
+
+
+def facteur_demande(scenario: Optional[str]) -> float:
+    """Facteur appliqué à toutes les demandes pour ce scénario ; 1 s'il est inconnu."""
+    return float(DEFAULT_SCENARIOS.get(str(scenario or "").strip().upper(), {}).get("demand_factor", 1.0))
+
+
+def profil_type(identifiant: Optional[str]) -> Optional[List[float]]:
+    """24 facteurs d'un profil type, ramenés à une moyenne de 1 ; None pour garder les profils du modèle.
+
+    Dans EPANET la demande de base est la demande moyenne : un profil de moyenne différente de 1
+    changerait le volume journalier, et non sa seule répartition dans la journée.
+    """
+    profil = DEFAULT_PATTERNS.get(str(identifiant or "").strip().upper())
+    if not profil:
+        return None
+    moyenne = sum(profil["multipliers"]) / len(profil["multipliers"])
+    return [m / moyenne for m in profil["multipliers"]]
 
 
 def get_time_variations() -> Dict[str, Dict[str, Any]]:
@@ -322,10 +350,10 @@ def build_simulation_metadata(
         Métadonnées complètes pour le rapport
     """
     patterns = get_available_patterns(inp_path)
-    scenarios = get_available_scenarios()
+    scenarios = DEFAULT_SCENARIOS
     variations = get_time_variations()
     
-    pattern_info = patterns.get(pattern_id, DEFAULT_PATTERNS["DEFAUT"])
+    pattern_info = patterns.get(pattern_id, DEFAULT_PATTERNS["CONSTANT"])
     scenario_info = scenarios.get(scenario_id, DEFAULT_SCENARIOS["NORMAL"])
     variation_info = variations.get(time_variation, TIME_VARIATIONS["24h"])
     

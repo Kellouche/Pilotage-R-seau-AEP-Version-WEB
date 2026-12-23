@@ -901,14 +901,14 @@ def execute_simulation(args, progress_cb=None):
     if not args.skip_courbes:
         _progress(progress_cb, 75, "Phase ACTUELLE - génération des profils critiques...")
         try:
-            inp_path_obj = Path(args.inp).resolve()
+            inp_path_obj = Path(getattr(args, "inp_origine", None) or args.inp).resolve()
             if inp_path_obj.parent.name.lower() == "data":
                 project_root = inp_path_obj.parent.parent
                 outputs_dir = project_root / "outputs"
                 if outputs_dir.exists():
                     if create_critical_profiles_map(
                         project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name,
-                        seuil_service=args.seuil
+                        seuil_service=args.seuil, inp_path=args.inp
                     ):
                         critical_branches_map_path = str(
                             outputs_dir / "cartes" / f"branches_critiques_{project_root.name}.png"
@@ -1224,7 +1224,7 @@ def execute_simulation(args, progress_cb=None):
 
     _progress(progress_cb, 100, "Simulation terminée.")
     result = {
-        "network": Path(args.inp).name,
+        "network": Path(getattr(args, "inp_origine", None) or args.inp).name,
         "scenario_name": scenario_name,
         "verdict": final_analysis.get("verdict_global", final_analysis["verdict"]),
         "consigne": consigne_finale,

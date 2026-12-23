@@ -18,12 +18,13 @@ from typing import Any, Callable
 
 from core.app_config import BaseConfig
 from core.etat_calcul import ecrire_etat, lire_etat, remplacer_fichier
+from core.modele_inp import MODELE_CALCUL
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
 from core.results_manager import RESULTS_CORE_FILE, RESULTS_EXPORT_FILE
 
 logger = logging.getLogger("hydropilot.tasks")
 
-FICHIERS_RESULTATS = (RESULTS_CORE_FILE, RESULTS_EXPORT_FILE)
+FICHIERS_RESULTATS = (RESULTS_CORE_FILE, RESULTS_EXPORT_FILE, MODELE_CALCUL)
 
 
 def _copier(source: Path, cible: Path) -> None:

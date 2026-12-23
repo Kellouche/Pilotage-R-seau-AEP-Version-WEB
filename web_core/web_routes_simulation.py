@@ -246,32 +246,36 @@ def get_simulation_profiles():
     """Retourne les profils de simulation disponibles (patterns EPANET)."""
     try:
         project_id = request.args.get('project_id')
-        inp_path = None
+        from core.donnees_terrain import inp_du_projet, lire
+        from core.epanet_patterns import DEFAULT_PATTERNS, PROFIL_MODELE, profil_type
+        from core.modele_inp import duree_du_modele, profil_du_modele
 
-        if project_id:
-            inp_files = list(Path(f'projects/{project_id}/data').glob('*.inp'))
-            if inp_files:
-                inp_path = str(inp_files[0])
+        projet = Path('projects') / str(project_id or '')
+        inp = inp_du_projet(projet) if project_id else None
+        mesure = lire(projet, {})['profil'] if inp else None
 
-        from core.epanet_patterns import get_available_patterns
-
-        patterns = get_available_patterns(inp_path or '')
-
-        profiles = {}
-        for pattern_id, pattern_data in patterns.items():
-            profiles[pattern_id] = {
-                'id': pattern_id,
-                'label': pattern_id.capitalize(),
-                'description': pattern_data.get('description', ''),
-                'category': pattern_data.get('category', 'inconnu'),
-                'source': pattern_data.get('source', 'defaut'),
-                'multipliers': pattern_data.get('multipliers', [1.0] * 24),
+        # Comme dans EPANET, les profils du modèle s'appliquent par défaut ; un profil mesuré prime sur tout.
+        if mesure:
+            modele = ('Mesuré (données terrain)', 'Profil horaire relevé sur le réseau, appliqué à toutes les demandes', mesure)
+        else:
+            modele = ('Celui du modèle', 'Profils de demande enregistrés dans le fichier EPANET du projet',
+                      profil_du_modele(inp)['valeurs'] if inp else [1.0] * 24)
+        profiles = {PROFIL_MODELE: {'id': PROFIL_MODELE, 'label': modele[0], 'description': modele[1],
+                                    'category': 'modele', 'multipliers': modele[2]}}
+        for identifiant, profil in ({} if mesure else DEFAULT_PATTERNS).items():
+            profiles[identifiant] = {
+                'id': identifiant,
+                'label': identifiant.capitalize(),
+                'description': profil['description'] + ' (remplace les profils du modèle, volume journalier inchangé)',
+                'category': profil['category'],
+                'multipliers': profil_type(identifiant),
             }
 
         return jsonify({
             'success': True,
             'profiles': profiles,
-            'count': len(profiles)
+            'count': len(profiles),
+            'duree_modele_h': duree_du_modele(inp) if inp else None,
         })
 
     except Exception as e:
@@ -293,7 +297,7 @@ def get_simulation_scenarios():
         for scenario_id, scenario_data in scenarios.items():
             scenario_list[scenario_id] = {
                 'id': scenario_id,
-                'label': scenario_id.replace('_', ' ').title(),
+                'label': scenario_data.get('label') or scenario_id.replace('_', ' ').capitalize(),
                 'description': scenario_data.get('description', ''),
                 'category': scenario_data.get('category', 'inconnu'),
                 'demand_factor': scenario_data.get('demand_factor', 1.0),

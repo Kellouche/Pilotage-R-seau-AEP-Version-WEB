@@ -14,6 +14,7 @@ from core.decision_intelligence import build_workflow_readiness_gate
 from core.etat_calcul import ecrire_etat, lire_etat
 from core.project_manager import ensure_units_reference
 from core.tasks.workflow_tasks import lancer_en_arriere_plan
+from web_core.config_simulation import construire_config
 from web_core.etat_resultats import decrire_resultats
 from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
 
@@ -434,36 +435,6 @@ def _apply_document_thresholds(payload: dict, project_path: Path, sim_config: di
     return sim_config, changed
 
 
-def _normalize_pump_mode(value: str) -> str:
-    text = str(value or "").strip().lower()
-    if text in {"speed", "vitesse variable", "variable speed", "vv"}:
-        return "speed"
-    if text in {"on/off", "onoff", "on-off", "on off"}:
-        return "onoff"
-    if text in {"on", "off"}:
-        return "onoff"
-    if text in {"onoff", "speed"}:
-        return text
-    return "onoff"
-
-
-def _normalize_time_step_seconds(value) -> float:
-    raw = _as_float(value, default=None)
-    if raw is None or raw <= 0:
-        return 0.0
-    # L'UI envoie des heures (0.25/0.5/1). Si la valeur est petite, convertir en secondes.
-    if raw <= 24:
-        return float(raw) * 3600.0
-    return float(raw)
-
-
-def _get_first(payload: dict, keys: list, default=None):
-    for key in keys:
-        if key in payload:
-            return payload.get(key)
-    return default
-
-
 def _business_bounds_path(project_path: Path) -> Path:
     return project_path / "inputs" / "config" / "business_bounds.json"
 
@@ -519,36 +490,6 @@ def _register_routes_on(app):
                     raise FileNotFoundError(f"Aucun fichier .inp trouvé dans {data_dir_local}")
                 return str(inp_files[0])
 
-            def _build_sim_config(payload):
-                payload = dict(payload or {})
-                config_overrides = payload.get('config_overrides') or payload
-                return {
-                    'scenario': _get_first(config_overrides, ['scenario', 'scenario_name'], default='normal'),
-                    'mode_pompe': _normalize_pump_mode(_get_first(config_overrides, ['pumpMode', 'pump_mode', 'mode_pompe'])),
-                    'seuil': float(_get_first(config_overrides, ['pressureMin', 'pressure_min'], default=20)),
-                    'seuil_max': float(_get_first(config_overrides, ['pressureMax', 'pressure_max'], default=70)),
-                    'seuil_vitesse_min': float(_get_first(config_overrides, ['velocityMin', 'velocity_min'], default=0.3)),
-                    'seuil_vitesse_max': float(_get_first(config_overrides, ['velocityMax', 'velocity_max'], default=2)),
-                    'speed_start': float(_get_first(config_overrides, ['consigneStart', 'consigne_start', 'start_setpoint'], default=0.75)),
-                    'max_rounds': int(_get_first(config_overrides, ['maxRounds', 'max_rounds', 'max_iterations'], default=10)),
-                    'time_step_s': _normalize_time_step_seconds(_get_first(config_overrides, ['timeStep', 'time_step'], default=0.0)),
-                    'seuil_recurrence_pression': float(_get_first(config_overrides, ['seuilRecurrencePression', 'seuil_recurrence_pression'], default=30)),
-                    'seuil_recurrence_energie': float(_get_first(config_overrides, ['seuilRecurrenceEnergie', 'seuil_recurrence_energie'], default=30)),
-                    'seuil_recurrence_vitesse': float(_get_first(config_overrides, ['seuilRecurrenceVitesse', 'seuil_recurrence_vitesse'], default=30)),
-                    'seuil_listing_non_conformites': float(_get_first(config_overrides, ['seuilListingNonConformites', 'seuil_listing_non_conformites'], default=5)),
-                    'comparatif_scope': _get_first(config_overrides, ['comparatifScope', 'comparatif_scope'], default='all'),
-                    'skip_courbes': _as_bool(_get_first(config_overrides, ['skipCourbes', 'skip_courbes'], default=False), default=False),
-                    'skip_audit_hydraulique': _as_bool(_get_first(config_overrides, ['skipAuditHydraulique', 'skip_audit_hydraulique'], default=False), default=False),
-                    'console_compact': _as_bool(_get_first(config_overrides, ['consoleCompact', 'console_compact', 'compact_console'], default=True), default=True),
-                    'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
-                    'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
-                    'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
-                    'use_hourly_pattern': _as_bool(_get_first(config_overrides, ['useHourlyPattern', 'use_hourly_pattern'], default=False), default=False),
-                    'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
-                    'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
-                    'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
-                }
-
             data_dir = Path(project_path) / 'data'
             inp_candidates = sorted(data_dir.glob('*.inp')) if data_dir.exists() else []
             inp_for_gate = str(inp_candidates[0]) if inp_candidates else None
@@ -564,7 +505,7 @@ def _register_routes_on(app):
                 payload = dict(data or {})
             
             inp_path = _resolve_inp_path()
-            sim_config = _build_sim_config(payload)
+            sim_config = construire_config(payload)
             sim_config, doc_thresholds_applied = _apply_document_thresholds(payload, Path(project_path), sim_config)
 
             # Enregistrement du Job multi-tenant et contrôle des quotas de simultanéité
@@ -663,7 +604,7 @@ def _register_routes_on(app):
                 'simulation_mode': simulation_mode,
                 'readiness': readiness,
                 'readiness_gate': readiness_gate,
-                'document_thresholds_applied': _apply_document_thresholds(payload, Path(project_path), _build_sim_config(payload))[1],
+                'document_thresholds_applied': _apply_document_thresholds(payload, Path(project_path), construire_config(payload))[1],
             })
 
         except Exception as e:
@@ -790,41 +731,11 @@ def _register_routes_on(app):
             readiness_gate = build_workflow_readiness_gate(readiness)
             simulation_mode = 'admissible_decisionnel' if readiness_gate.get('is_decisional') else 'indicatif_non_decisionnel'
 
-            def _build_sim_config(payload):
-                payload = dict(payload or {})
-                config_overrides = payload.get('config_overrides') or payload
-                return {
-                    'scenario': _get_first(config_overrides, ['scenario', 'scenario_name'], default='normal'),
-                    'mode_pompe': _normalize_pump_mode(_get_first(config_overrides, ['pumpMode', 'pump_mode', 'mode_pompe'])),
-                    'seuil': float(_get_first(config_overrides, ['pressureMin', 'pressure_min'], default=20)),
-                    'seuil_max': float(_get_first(config_overrides, ['pressureMax', 'pressure_max'], default=70)),
-                    'seuil_vitesse_min': float(_get_first(config_overrides, ['velocityMin', 'velocity_min'], default=0.3)),
-                    'seuil_vitesse_max': float(_get_first(config_overrides, ['velocityMax', 'velocity_max'], default=2)),
-                    'speed_start': float(_get_first(config_overrides, ['consigneStart', 'consigne_start', 'start_setpoint'], default=0.75)),
-                    'max_rounds': int(_get_first(config_overrides, ['maxRounds', 'max_rounds', 'max_iterations'], default=10)),
-                    'time_step_s': _normalize_time_step_seconds(_get_first(config_overrides, ['timeStep', 'time_step'], default=0.0)),
-                    'seuil_recurrence_pression': float(_get_first(config_overrides, ['seuilRecurrencePression', 'seuil_recurrence_pression'], default=30)),
-                    'seuil_recurrence_energie': float(_get_first(config_overrides, ['seuilRecurrenceEnergie', 'seuil_recurrence_energie'], default=30)),
-                    'seuil_recurrence_vitesse': float(_get_first(config_overrides, ['seuilRecurrenceVitesse', 'seuil_recurrence_vitesse'], default=30)),
-                    'seuil_listing_non_conformites': float(_get_first(config_overrides, ['seuilListingNonConformites', 'seuil_listing_non_conformites'], default=5)),
-                    'comparatif_scope': _get_first(config_overrides, ['comparatifScope', 'comparatif_scope'], default='all'),
-                    'skip_courbes': _as_bool(_get_first(config_overrides, ['skipCourbes', 'skip_courbes'], default=False), default=False),
-                    'skip_audit_hydraulique': _as_bool(_get_first(config_overrides, ['skipAuditHydraulique', 'skip_audit_hydraulique'], default=False), default=False),
-                    'console_compact': _as_bool(_get_first(config_overrides, ['consoleCompact', 'console_compact', 'compact_console'], default=True), default=True),
-                    'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
-                    'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
-                    'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
-                    'use_hourly_pattern': _as_bool(_get_first(config_overrides, ['useHourlyPattern', 'use_hourly_pattern'], default=False), default=False),
-                    'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
-                    'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
-                    'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
-                }
-
             payload = dict((data or {}).get('config') or {})
             if not payload:
                 payload = dict(data or {})
 
-            base_config, _ = _apply_document_thresholds(payload, Path(project_path), _build_sim_config(payload))
+            base_config, _ = _apply_document_thresholds(payload, Path(project_path), construire_config(payload))
             etat_commun = {'simulation_mode': simulation_mode, 'readiness_gate': readiness_gate}
 
             def etat_final(resultat):
@@ -857,7 +768,7 @@ def _register_routes_on(app):
                 'workflow': {
                     'phase': 'screening',
                     'scenarios': ['NORMAL', 'JOUR', 'NUIT', 'POINTE'],
-                    'selected_profile': data.get('selectedProfile') or data.get('profile') or 'DEFAUT',
+                    'selected_profile': base_config['profile'],
                     'requires_confirmation': True,
                     'continuation_endpoint': '/run_auto_workflow_continue',
                 },
@@ -885,15 +796,19 @@ def _register_routes_on(app):
             with open(pending_file, 'r', encoding='utf-8') as f:
                 pending = json.load(f)
 
+            scenarios = [str(x.get('scenario', '')).upper() for x in pending.get('screening_summary') or []]
+            scenario_retenu = str(data.get('selected_scenario') or pending.get('worst_scenario') or 'NORMAL').upper()
+            if scenarios and scenario_retenu not in scenarios:
+                return jsonify({'success': False, 'error': f"Scénario absent de la comparaison : {scenario_retenu}."}), 400
+
             lancer_en_arriere_plan(
                 tache='calcul_detaille',
                 project_id=project_id,
-                arguments={'pending': pending},
+                arguments={'pending': pending, 'scenario': scenario_retenu},
                 message_initial='Initialisation de la simulation détaillée après confirmation...',
                 etat_final=lambda resultat: {
                     'status': 'completed',
-                    'message': 'Workflow automatique terminé après confirmation. Scénario critique traité: '
-                               f"{str(pending.get('worst_scenario', 'NORMAL')).upper()}.",
+                    'message': f'Calcul détaillé terminé. Scénario : {scenario_retenu}.',
                     'results': resultat,
                 },
                 a_supprimer=pending_file,

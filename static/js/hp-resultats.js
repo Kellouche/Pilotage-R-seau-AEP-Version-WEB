@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-22
+ * Date de modification : 2026-12-23
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -469,7 +469,8 @@
             ['Récurrence P / E / V', recurrence],
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(d.heures.length) + ' instants' : null],
             ['Scénario', p.scenario_name ? esc(A.scenario(p.scenario_name)) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
-            ['Profil de demande', p.profile ? esc(String(p.profile).toLowerCase()) : null],
+            ['Profil de demande', meta.pattern && meta.pattern.label ? esc(meta.pattern.label) : (p.profile ? esc(String(p.profile).toLowerCase()) : null)],
+            ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? esc(meta.time_variation.label) : null],
             ['Alimentation', pc.mode ? esc(pc.mode) : null]
         ].filter(function (x) { return x[1]; });
         $('resHypothesesListe').innerHTML = paires.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('');

@@ -30,7 +30,9 @@ from core.donnees_terrain import (
 from core.modele_inp import (
     UNITES_PAR_LS,
     UNITES_US,
+    duree_du_modele,
     inp_avec_consommateurs,
+    inp_avec_duree,
     inp_avec_facteur_demande,
     inp_avec_pattern_horaire,
     options_inp,
@@ -175,7 +177,8 @@ def comparer(mesures, sim) -> dict:
 class ModeleTerrain:
     """Modèle .inp effectif du calcul ; à utiliser avec « with » (fichiers temporaires supprimés)."""
 
-    def __init__(self, inp_path, donnees, facteur_scenario=1.0):
+    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None):
+        self.duree_h = duree_h
         self.source, self.donnees, self.facteur = str(inp_path), donnees, float(facteur_scenario)
         self.chemin, self.coefficient, self.reference, self._temporaires = self.source, 1.0, None, []
 
@@ -200,6 +203,8 @@ class ModeleTerrain:
                 self.reference = simuler(self.chemin)
                 self.coefficient = coefficient_calage(self.donnees['mesures'], self.donnees['consommateurs'], self.reference)
             self._appliquer(self.coefficient * self.facteur)
+            if self.duree_h and abs(self.duree_h - duree_du_modele(self.source)) > 1e-9:
+                self._etape(inp_avec_duree, self.duree_h)
         except BaseException:
             self.__exit__()
             raise

@@ -317,9 +317,9 @@
                 
                 const config = results.config || {};
                 const paramsUsed = results.params_used || {};
-                // Prioriser dropdown (valeur actuelle) puis params_used (valeur sauvegardée)
-                const profileName = document.getElementById('demandProfile').selectedOptions[0]?.text || paramsUsed.profile || config.demand_profile || 'Non spécifié';
-                const scenarioName = document.getElementById('scenario').selectedOptions[0]?.text || paramsUsed.scenario_name || config.scenario || 'Non spécifié';
+                // Ce qui a été calculé, jamais les réglages affichés à côté
+                const profileName = results.simulation_metadata?.pattern?.label || paramsUsed.profile || config.demand_profile || 'Non spécifié';
+                const scenarioName = paramsUsed.scenario_name || config.scenario || 'Non spécifié';
                 
                 document.getElementById('simulationModeDisplay').innerHTML = 
                     `<span class="mode-badge ${modeClass}">Mode: ${mode}</span>
@@ -862,13 +862,11 @@
                  `${timeStepS.toFixed(0)} s (${(timeStepS / 3600).toFixed(2)} h)`
                 : 'INP (pas de temps du modèle)';
 
-            // Prioriser dropdown (valeur actuelle) puis params (valeur sauvegardée)
-            const profileFromDropdown = document.getElementById('demandProfile')?.selectedOptions[0]?.text || '';
-            const scenarioFromDropdown = document.getElementById('scenario')?.selectedOptions[0]?.text || '';
-
+            const metaCalcul = results.simulation_metadata || {};
             const lines = [
-                ['Profil', profileFromDropdown || params.profile || 'N/A'],
-                ['Scénario', scenarioFromDropdown || params.scenario_name || 'N/A'],
+                ['Profil', metaCalcul.pattern?.label || params.profile || 'N/A'],
+                ['Scénario', params.scenario_name || 'N/A'],
+                ['Durée simulée', metaCalcul.time_variation?.label || 'N/A'],
                 ['Mode pompe', params.mode_pompe ?? 'N/A'],
                 ['Pression min/max', `${params.seuil ?? 'N/A'} / ${params.seuil_max ?? 'N/A'} m`],
                 ['Vitesse min/max', `${params.seuil_vitesse_min ?? 'N/A'} / ${params.seuil_vitesse_max ?? 'N/A'} m/s`],
@@ -2515,9 +2513,17 @@
                 }
 
                 const config = scenario.config;
-                if (config.demand_profile) document.getElementById('demandProfile').value = config.demand_profile;
-                if (config.scenario) document.getElementById('scenario').value = config.scenario;
-                if (config.duration) document.getElementById('simDuration').value = config.duration;
+                // Un ancien réglage peut citer un choix retiré : on garde alors la valeur courante.
+                const poser = (id, valeur) => {
+                    const select = document.getElementById(id);
+                    if (valeur && Array.from(select.options).some(o => o.value === String(valeur))) {
+                        select.value = valeur;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                };
+                poser('demandProfile', config.demand_profile);
+                poser('scenario', config.scenario);
+                poser('simDuration', config.duration);
                 if (config.pressure_min) document.getElementById('pressureMin').value = config.pressure_min;
                 if (config.pressure_max) document.getElementById('pressureMax').value = config.pressure_max;
                 if (config.velocity_min) document.getElementById('velocityMin').value = config.velocity_min;
@@ -2563,16 +2569,16 @@
                     
                     // Grouper par catégorie - Général (domestique, industriel, tertiaire) + Fichier INP (extrait)
                     const categories = {
-                        'general': [],
-                        'extrait': []
+                        'modele': [],
+                        'general': []
                     };
                     
                     for (const [id, profile] of Object.entries(profilesData.profiles)) {
                         // Regrouper domestique, industriel, tertiaire, reference dans 'general'
                         if (['domestique', 'industriel', 'tertiaire', 'reference'].includes(profile.category)) {
                             categories['general'].push({id, ...profile});
-                        } else if (profile.category === 'extrait') {
-                            categories['extrait'].push({id, ...profile});
+                        } else if (profile.category === 'modele') {
+                            categories['modele'].push({id, ...profile});
                         } else {
                             categories['general'].push({id, ...profile});
                         }
@@ -2580,8 +2586,8 @@
                     
                     // Ajouter les options par catégorie
                     const categoryLabels = {
-                        'general': '📊 Général',
-                        'extrait': '📄 Fichier INP'
+                        'modele': 'Projet',
+                        'general': 'Profils types'
                     };
                     
                     for (const [cat, profiles] of Object.entries(categories)) {
@@ -2602,24 +2608,10 @@
                         }
                     }
                     
-                    // Sélectionner DOMESTIQUE par défaut, sinon premier profil
-                    if (profileSelect.options.length > 0) {
-                        // Chercher d'abord le profil DOMESTIQUE
-                        let defaultSelected = false;
-                        for (let i = 0; i < profileSelect.options.length; i++) {
-                            const opt = profileSelect.options[i];
-                            if (opt.value && opt.value.toLowerCase().includes('domestique')) {
-                                profileSelect.selectedIndex = i;
-                                defaultSelected = true;
-                                break;
-                            }
-                        }
-                        // Si pas trouvé, sélectionner le premier
-                        if (!defaultSelected) {
-                            profileSelect.selectedIndex = 0;
-                        }
-                        updateProfileDescription();
-                    }
+                    // Par défaut, le profil du modèle : c'est ce que calcule EPANET sans autre indication.
+                    profileSelect.value = 'MODELE';
+                    updateProfileDescription();
+                    reglerDureeModele(profilesData.duree_modele_h);
                 }
                 
                 // Charger les scénarios
@@ -2690,6 +2682,26 @@
             }
         }
         
+        // La durée affichée est celle qui sera calculée : on part de celle du modèle.
+        function reglerDureeModele(heures) {
+            const select = document.getElementById('simDuration');
+            if (!select || heures === null || heures === undefined) return;
+            const standard = Array.from(select.options).find(o => Number(o.value) === Number(heures));
+            if (standard) {
+                select.value = standard.value;
+            } else {
+                const option = new Option(heures > 0 ? `Modèle (${String(heures).replace('.', ',')} h)` : 'Modèle (régime permanent)', 'modele');
+                select.insertBefore(option, select.firstChild);
+                select.value = 'modele';
+            }
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        document.getElementById('simDuration')?.addEventListener('change', (e) => {
+            const affichage = document.getElementById('durationDisplay');
+            const heures = parseInt(e.target.value);
+            if (affichage) affichage.textContent = heures ? `${heures} heures` : e.target.selectedOptions[0]?.text || '';
+        });
+
         // Mettre à jour la description du profil
         function updateProfileDescription() {
             const select = document.getElementById('demandProfile');
@@ -2725,7 +2737,8 @@
                 if (profileSelect) {
                     profileSelect.innerHTML = `
                         <optgroup label="General">
-                            <option value="DOMESTIQUE" selected>Domestique</option>
+                            <option value="MODELE" selected>Celui du modèle</option>
+                            <option value="DOMESTIQUE">Domestique</option>
                             <option value="INDUSTRIEL">Industriel</option>
                             <option value="COMMERCIAL">Commercial</option>
                         </optgroup>`;
@@ -2737,8 +2750,7 @@
                             <option value="JOUR">Jour</option>
                             <option value="NUIT">Nuit</option>
                             <option value="POINTE">Pointe</option>
-                            <option value="INCENDIE">Incendie</option>
-                            <option value="ETE">Ete</option>
+                            <option value="ETE">Été</option>
                             <option value="HIVER">Hiver</option>
                         </optgroup>`;
                 }

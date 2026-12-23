@@ -383,7 +383,6 @@ def _build_sectorization_impact(injected_items, future_actions_list, compare_fut
 
 def calculer(arguments, sur_progression):
     """Calcule le scénario retenu, enregistre les résultats du projet et les retourne."""
-    from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
     from web_core.web_simulation_pipeline import run_web_simulation, set_progress_callback
 
     project_id = arguments['project_id']
@@ -393,22 +392,25 @@ def calculer(arguments, sur_progression):
     worst_scenario = str(pending.get('worst_scenario', 'NORMAL')).upper()
     base_config = dict(pending.get('base_config', {}) or {})
     screening_summary = list(pending.get('screening_summary', []) or [])
-    selected_profile = pending.get('selected_profile', 'DEFAUT')
+    selected_profile = pending.get('selected_profile', 'MODELE')
     traces = dict(pending.get('traceability', {}) or {})
     worst_scenarios_ex_aequo = [str(x).upper() for x in list(pending.get('worst_scenarios_ex_aequo', []) or [])]
 
+    # L'utilisateur peut retenir un autre scénario que le plus défavorable.
+    scenario_retenu = str(arguments.get('scenario') or worst_scenario).upper()
+
     worst_before = {}
     for item in screening_summary:
-        if str(item.get('scenario', '')).upper() == worst_scenario:
+        if str(item.get('scenario', '')).upper() == scenario_retenu:
             worst_before = item
             break
 
-    sur_progression(15, f'Lancement du scénario {worst_scenario.capitalize()}...')
+    sur_progression(15, f'Lancement du scénario {scenario_retenu.capitalize()}...')
     set_progress_callback(sur_progression)
     detailed_results = run_web_simulation(
         project_id=project_id,
         inp_path=inp_path,
-        scenario=worst_scenario,
+        scenario=scenario_retenu,
         config_overrides=base_config,
     )
 
@@ -479,15 +481,6 @@ def calculer(arguments, sur_progression):
     map_branches_web = _to_web_path(maps_payload.get('branches'))
     cartes_dir = Path(project_path) / 'outputs' / 'cartes'
     ensemble_branch_map = cartes_dir / f'branches_critiques_{project_id}_ensemble.png'
-    try:
-        create_critical_profiles_map(
-            project_path=Path(project_path),
-            output_dir=cartes_dir,
-            top_per_zone=5,
-            scenario_name=str(worst_scenario or '').strip() or None,
-        )
-    except Exception:
-        pass
     if ensemble_branch_map.exists():
         map_branches_ensemble_web = _to_web_path(ensemble_branch_map.as_posix())
     else:
@@ -518,7 +511,7 @@ def calculer(arguments, sur_progression):
         'worst_scenario': worst_scenario,
         'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
         'is_ex_aequo': len(worst_scenarios_ex_aequo) > 1,
-        'detailed_simulation_scenario': worst_scenario,
+        'detailed_simulation_scenario': scenario_retenu,
         'requires_confirmation': False,
         'traceability': traces,
         'agent_role_overview': role_overview,
@@ -560,7 +553,7 @@ def calculer(arguments, sur_progression):
             'agent_assessment': list(comparatif_futur.get('agent_assessment', []) or []),
         },
         'gains_after_actions': {
-            'reference_scenario': worst_scenario,
+            'reference_scenario': scenario_retenu,
             'source_mode': 'comparatif_futur' if bool(comparatif_futur) else 'global_summary',
             'critical_issues_before': before_critical,
             'critical_issues_after': after_critical,
