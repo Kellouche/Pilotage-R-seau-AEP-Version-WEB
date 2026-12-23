@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-22
+  Date de modification : 2026-12-23
   Objet : Écran « Données terrain » de l'atelier : le plan est l'entrée principale (clic sur un
           nœud, une conduite ou une source), la fiche de saisie s'ouvre à côté ; à droite, éléments
           mesurés, calage de la demande, concordance avec EPANET et profil horaire.
@@ -53,6 +53,7 @@
             <button type="button" class="btn-close" id="ficheFermer" aria-label="Fermer la fiche"></button>
             <p id="ficheNature"></p>
         </header>
+        <p class="hp-terrain__aide" id="ficheRepere" aria-live="polite" hidden></p>
         <table class="hp-terrain__releves">
             <thead><tr><th scope="col">Date et heure</th><th scope="col">Mesuré</th><th scope="col">Calculé</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody id="ficheLignes"></tbody>

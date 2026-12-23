@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-21
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Données terrain (ADR 0010) : routes /donnees_terrain (validation, enregistrement, aperçu,
         import, 404 discret), copies temporaires du .inp et calage physique avec EPANET (coefficient,
         gros consommateur mesuré, un seul modèle pour tout le calcul).
@@ -108,7 +108,6 @@ def test_enregistre_et_relit_chaque_grandeur(client, projet):
     ({'consommateurs': [{'noeud': 'N1', 'debit_ls': 0}]}, 'positive'),
     ({'profil': [1.0] * 23}, '24 facteurs'),
     ({'profil': [1.0] * 23 + [-0.5]}, '24 facteurs'),
-    ({'caler': True}, 'toutes les sources'),
 ])
 def test_refuse_une_saisie_fausse_sans_rien_ecrire(client, projet, corps, extrait):
     identifiant, dossier = projet
@@ -116,6 +115,28 @@ def test_refuse_une_saisie_fausse_sans_rien_ecrire(client, projet, corps, extrai
     assert reponse.status_code == 400
     assert extrait in reponse.get_json()['error']
     assert not (dossier / 'inputs').exists()
+
+
+def test_calage_impossible_garde_les_releves(client, projet):
+    """Un débit saisi sans rapport avec le modèle ne fait plus perdre la saisie ; le refus est chiffré."""
+    identifiant, _ = projet
+    corps = {'mesures': [_mesure('R1', '00:00', 0.3)], 'caler': True}
+    reponse = client.post(f'/donnees_terrain/{identifiant}', json=corps)
+    raison = reponse.get_json()['calage_refuse']
+    assert reponse.status_code == 200
+    assert '15,0 l/s' in raison and 'entre 1,5 et 45,0 l/s' in raison
+    lu = client.get(f'/donnees_terrain/{identifiant}').get_json()
+    assert [m['valeur'] for m in lu['mesures']] == [0.3] and lu['caler'] is False
+
+
+def test_apercu_donne_l_ordre_de_grandeur_avant_la_saisie(client, projet):
+    identifiant, _ = projet
+    url = f'/donnees_terrain/{identifiant}/apercu'
+    d = client.post(url, json={'repere': {'element': 'R1', 'grandeur': 'debit_entrant'}}).get_json()
+    assert d['success'] and d['groupes'] == {}
+    assert d['series']['debit_entrant:R1'][:2] == pytest.approx([15, 30], rel=1e-3)
+    inconnu = client.post(url, json={'repere': {'element': 'X', 'grandeur': 'debit_entrant'}}).get_json()
+    assert inconnu['success'] and inconnu['series'] == {}
 
 
 def test_profil_seul_accepte_puis_retire(client, projet):

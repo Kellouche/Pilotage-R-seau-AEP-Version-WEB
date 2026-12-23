@@ -97,6 +97,10 @@ def _heure(date_heure, depart) -> float:
     return (int(date_heure[11:13]) + int(date_heure[14:16]) / 60 + int(date_heure[17:19]) / 3600 - depart) % 24
 
 
+def _ls(valeur) -> str:
+    return f'{valeur:.1f}'.replace('.', ',')
+
+
 def coefficient_calage(mesures, consommateurs, sim) -> float:
     """Coefficient appliqué à la demande hors gros consommateurs (bilan des débits, CWMAG 5.2)."""
     if sim['modele_demande'] not in ('DDA', ''):
@@ -110,13 +114,16 @@ def coefficient_calage(mesures, consommateurs, sim) -> float:
         raise CalageImpossible('Débit entrant à relever à toutes les sources. Il manque : ' + ', '.join(manquantes) + '.')
     communes = sorted(set.intersection(*(set(v) for v in par_source.values()))) if par_source else []
     if not communes:
-        raise CalageImpossible('Les débits entrants doivent être relevés aux mêmes heures à toutes les sources.')
-    mesure = calcul = 0.0
+        heures = ' ; '.join(f"{s} à {', '.join(sorted({q[11:16] for q in par_source[s]})[:3])}" for s in sim['sources'])
+        raise CalageImpossible(f'Les débits entrants doivent être relevés à la même date et à la même heure à toutes les sources. Heures saisies : {heures}.')
+    mesure = calcul = impose = 0.0
+    n = 0
     for quand in communes:
         h = _heure(quand, sim['depart'])
         if valeur_a(sim['heures'], sim['heures'], h) is None:
             continue
         gros = sum(valeur_a(sim['demande'][c['noeud']], sim['heures'], h) for c in consommateurs if c['noeud'] in sim['demande'])
+        n, impose = n + 1, impose + gros
         mesure += sum(par_source[s][quand] for s in sim['sources']) - gros
         calcul += sum(valeur_a(v, sim['heures'], h) for v in sim['demande'].values()) - gros
     if calcul <= 0:
@@ -126,7 +133,11 @@ def coefficient_calage(mesures, consommateurs, sim) -> float:
     coefficient = mesure / calcul
     if not COEFFICIENT_MIN <= coefficient <= COEFFICIENT_MAX:
         texte = f'{coefficient:.2f}'.replace('.', ',')
-        raise CalageImpossible(f'Coefficient de {texte} : l\'écart entre relevés et modèle est trop grand pour un simple calage. Vérifiez les débits et les demandes.')
+        bas, haut = ((impose + c * calcul) / n for c in (COEFFICIENT_MIN, COEFFICIENT_MAX))
+        raise CalageImpossible(
+            f'Débit relevé, toutes sources réunies : {_ls((mesure + impose) / n)} l/s ; demande du modèle aux mêmes heures : '
+            f'{_ls((calcul + impose) / n)} l/s. Coefficient de {texte} : écart trop grand pour un calage, possible entre '
+            f'{_ls(bas)} et {_ls(haut)} l/s. Vérifiez l\'unité (1 l/s = 3,6 m³/h) et les relevés.')
     return coefficient
 
 
@@ -229,8 +240,14 @@ def apercu(inp_path, donnees) -> dict:
     if donnees['caler'] and calage['possible']:
         with ModeleTerrain(inp_path, donnees) as m:
             sim, applique = simuler(m.chemin), True
+    comparaison = comparer(donnees['mesures'], sim)
+    repere = donnees.get('repere') or {}
+    serie = {PRESSION: sim['pression'], DEBIT_CONDUITE: sim['debit'], DEBIT_ENTRANT: sim['fourni']}.get(
+        repere.get('grandeur'), {}).get(repere.get('element'))
+    if serie:   # élément ouvert à l'écran : ordre de grandeur affiché avant toute saisie
+        comparaison['series'][f"{repere['grandeur']}:{repere['element']}"] = serie
     fourni = [sum(v[i] for v in sim['fourni'].values()) for i in range(len(sim['heures']))]
-    return {**comparer(donnees['mesures'], sim), 'calage': {**calage, 'applique': applique},
+    return {**comparaison, 'calage': {**calage, 'applique': applique},
             'debit_entrant_calcule': sum(fourni) / len(fourni) if fourni else None, 'sources': sim['sources']}
 
 

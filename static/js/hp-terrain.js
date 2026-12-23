@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-22
- * Date de modification : 2026-12-22
+ * Date de modification : 2026-12-23
  * Objet : Écran « Données terrain » : saisie des relevés sur le plan (nœud : pression ; conduite :
  *         débit ; source : débit entrant), gros consommateurs, calage de la demande, profil horaire,
  *         import de fichier et comparaison avec EPANET. Règles et calculs côté serveur
@@ -70,10 +70,11 @@
     }
     var json = function (corps) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }; };
 
-    function corpsSaisi() {
+    function corpsSaisi(numeriques) {
         var mesures = [];
         Object.keys(releves).forEach(function (k) {
             remplis(k).forEach(function (l) {
+                if (numeriques && !isFinite(nombre(l.valeur))) { return; }
                 mesures.push({ element: elements[k].id, grandeur: elements[k].grandeur, date_heure: l.date_heure, valeur: l.valeur });
             });
         });
@@ -138,14 +139,18 @@
         minuterie = window.setTimeout(apercevoir, 900);
     }
     async function apercevoir() {
-        if (requete) { requete.abort(); }
-        var corps = corpsSaisi();
-        if (!corps.mesures.length || erreursLocales().length) { comparaison = null; rendreComparaison(); return; }
+        if (requete) { requete.abort(); requete = null; }
+        var corps = corpsSaisi(true);
+        if (active) { corps.repere = { element: elements[active].id, grandeur: elements[active].grandeur }; }
+        if (!corps.mesures.length && !active) { comparaison = null; rendreComparaison(); return; }
         var controle = requete = new AbortController();
+        rendreComparaison();
         try {
             comparaison = await appeler('/apercu', Object.assign(json(corps), { signal: controle.signal }));
+            requete = null;
         } catch (e) {
             if (e.name === 'AbortError') { return; }
+            requete = null;
             comparaison = null;
             erreurs = e.erreurs || [];
             etat(e.message, 'erreur');
@@ -160,13 +165,19 @@
         try {
             var locales = erreursLocales();
             if (locales.length) { throw Object.assign(new Error(locales[0].message), { erreurs: locales }); }
-            await appeler('', json(corpsSaisi()));
+            var recu = await appeler('', json(corpsSaisi()));
             modifie = false;
             erreurs = [];
             $('terrainIgnorees').hidden = true;
             etat('Données enregistrées.', 'ok');
             resumer();
             montrerErreurs();
+            if (recu.calage_refuse) {
+                $('terrainCaler').checked = false;
+                etat('Relevés enregistrés, calage non appliqué : voir « Calage de la demande ».', 'erreur');
+                demanderApercu();
+                return false;   // l'utilisateur corrige, ou lance le calcul sans calage
+            }
             return true;
         } catch (e) {
             erreurs = e.erreurs || [];
@@ -243,16 +254,20 @@
         var d = new Date();
         return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 11) + '00:00';
     }
-    /* Mêmes heures que le dernier élément saisi (tournée de relevés), valeurs vides. */
-    function lignesVides() {
-        var modele = active && remplis(active).length ? remplis(active) : null;
+    /* Mêmes heures que l'autre source déjà relevée (exigé par le calage), sinon que le dernier élément saisi. */
+    function lignesVides(k) {
+        var source = elements[k].grandeur === 'debit_entrant' && Object.keys(releves).find(function (a) {
+            return a !== k && elements[a].grandeur === 'debit_entrant' && remplis(a).length;
+        });
+        var modele = source ? remplis(source) : (active && remplis(active).length ? remplis(active) : null);
         return (modele || [{ date_heure: maintenant() }]).map(function (l) { return { date_heure: l.date_heure, valeur: '' }; });
     }
     function ouvrir(k, saisir) {
         if (!elements[k]) { return; }
-        if (!releves[k] || !releves[k].length) { releves[k] = lignesVides(); }
+        if (!releves[k] || !releves[k].length) { releves[k] = lignesVides(k); }
         active = k;
         rendreFiche();
+        demanderApercu();
         rendreListe();
         reperer();
         var champ = saisir && $('ficheLignes').querySelector('[data-champ="valeur"]');
@@ -392,6 +407,19 @@
         $('terrainVide').hidden = cles.length > 0;
     }
 
+    /* Ordre de grandeur : ce qu'EPANET calcule pour l'élément ouvert. Jamais recopié dans la saisie. */
+    function rendreRepere(x, c) {
+        var s = c && c.series[active], u = NATURES[x.grandeur].unite, debit = x.grandeur !== 'pression';
+        $('ficheRepere').hidden = !s && !requete;
+        if (!s) { $('ficheRepere').textContent = 'Ordre de grandeur : calcul EPANET en cours…'; return; }
+        var v = debit && x.grandeur === 'debit' ? s.map(Math.abs) : s;
+        var bas = Math.min.apply(null, v), haut = Math.max.apply(null, v);
+        var plage = function (f, n) { return fr(bas * f, n) + ' à ' + fr(haut * f, n); };
+        $('ficheRepere').textContent = 'Ordre de grandeur calculé par EPANET sur la journée : ' + plage(1, 1) + ' ' + u
+            + (debit ? ' (' + plage(3.6, 0) + ' m³/h)' : ' (' + plage(0.0980665, 1) + ' bar)')
+            + '. Saisissez la valeur lue ' + (debit ? 'au débitmètre' : 'au manomètre') + ', en ' + u + ', même si elle diffère.';
+    }
+
     function rendreComparaison() {
         var c = comparaison, cal = c && c.calage;
         $('terrainConcordance').hidden = !c || !Object.keys(c.groupes).length;
@@ -420,6 +448,7 @@
 
         var x = active && elements[active];
         if (!x || $('ficheTerrain').hidden) { return; }
+        rendreRepere(x, c);
         var points = [], decimales = x.grandeur === 'pression' ? 1 : 2;
         releves[active].forEach(function (l, i) {
             var r = c && c.lignes.find(function (m) { return m.element === x.id && m.grandeur === x.grandeur && m.date_heure.slice(0, 16).replace(' ', 'T') === l.date_heure; });

@@ -707,6 +707,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
       retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
       annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
+- [x] H Résultat affiché en retard d'un calcul (23/12/2026) : les pages lisent la copie de l'organisation, que la
+      comparaison et le calcul détaillé ne mettaient jamais à jour, et que le calcul simple n'écrivait qu'après avoir
+      annoncé sa fin. Tout calcul publie avant de se dire terminé ; une copie impossible fait échouer le calcul.
+- [x] M Données terrain, ordre de grandeur (23/12/2026) : la fiche affiche la plage calculée par EPANET avant la saisie
+      (l/s et m³/h, m et bar), sans la recopier ; un calage impossible est chiffré et ne fait plus perdre les relevés.
 - [x] M Projets en lecture seule (23/12/2026) : démonstrations et rôle lecteur annoncés dans la barre supérieure,
       l'atelier, les résultats, la note et la galerie ; commandes d'écriture masquées ; copie proposée ; démonstrations
       ajoutées au choix du projet à simuler ; lire les unités n'écrit plus de fichier ; lien vers les offres réservé aux

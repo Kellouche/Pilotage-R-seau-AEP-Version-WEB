@@ -218,8 +218,8 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | Méthode | Route | Description |
 |---|---|---|
 | GET | `/donnees_terrain/<project_id>` | Relevés, gros consommateurs, profil horaire, calage et profil du modèle |
-| POST | `/donnees_terrain/<project_id>` | Enregistrement (refus complet si une ligne est fausse) |
-| POST | `/donnees_terrain/<project_id>/apercu` | Relevés face au calcul EPANET et coefficient de calage, sans enregistrer |
+| POST | `/donnees_terrain/<project_id>` | Enregistrement (refus complet si une ligne est fausse ; calage impossible : relevés gardés, calage non appliqué, raison dans `calage_refuse`) |
+| POST | `/donnees_terrain/<project_id>/apercu` | Relevés face au calcul EPANET et coefficient de calage, sans enregistrer ; `repere` (`element`, `grandeur`) ajoute la série calculée de l'élément ouvert |
 | POST | `/donnees_terrain/<project_id>/importer` | Lecture d'un fichier CSV ou Excel de relevés, sans enregistrer |
 
 ---

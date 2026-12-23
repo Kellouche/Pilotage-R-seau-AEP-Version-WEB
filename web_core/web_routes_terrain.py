@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Données terrain d'un projet : lecture, aperçu de la comparaison avec EPANET (rien n'est
         enregistré), enregistrement et lecture d'un fichier de relevés. Règles : ADR 0010.
         Cloisonnement multi-tenant : require_project_access (projet d'une autre organisation → 404).
@@ -75,7 +75,8 @@ def lire_donnees(project_id):
 @bp_terrain.route('/donnees_terrain/<project_id>', methods=['POST'])
 @require_project_access(min_role='engineer')
 def enregistrer_donnees(project_id):
-    """Remplace les données terrain du projet ; tout est refusé si une seule ligne est fausse."""
+    """Remplace les données terrain du projet ; tout est refusé si une seule ligne est fausse. Un calage
+    impossible n'est pas appliqué (calage_refuse donne la raison) mais les relevés sont gardés."""
     dossier, inp = _projet(project_id)
     if inp is None:
         return _introuvable(project_id)
@@ -83,6 +84,7 @@ def enregistrer_donnees(project_id):
         donnees = valider(request.get_json(silent=True), types_elements(inp))
     except DonneesInvalides as exc:
         return _refus(exc.erreurs)
+    calage_refuse = None
     if donnees['caler']:
         try:
             calage = apercu_isole(inp, donnees)['calage']
@@ -91,9 +93,9 @@ def enregistrer_donnees(project_id):
         except Exception:
             return _calcul_impossible(project_id)
         if not calage['possible']:
-            return _refus([{'element': '', 'champ': 'caler', 'message': calage['raison']}])
+            donnees['caler'], calage_refuse = False, calage['raison']
     enregistrer(dossier, donnees)
-    return jsonify({'success': True, 'mesures': len(donnees['mesures'])})
+    return jsonify({'success': True, 'mesures': len(donnees['mesures']), 'calage_refuse': calage_refuse})
 
 
 @bp_terrain.route('/donnees_terrain/<project_id>/apercu', methods=['POST'])
@@ -104,9 +106,13 @@ def apercu_donnees(project_id):
     if inp is None:
         return _introuvable(project_id)
     try:
-        donnees = valider(request.get_json(silent=True), types_elements(inp))
+        corps = request.get_json(silent=True)
+        donnees = valider(corps, types_elements(inp))
     except DonneesInvalides as exc:
         return _refus(exc.erreurs)
+    repere = corps.get('repere') if isinstance(corps, dict) else None
+    if isinstance(repere, dict):
+        donnees['repere'] = {c: str(repere.get(c) or '') for c in ('element', 'grandeur')}
     try:
         return jsonify({'success': True, **apercu_isole(inp, donnees)})
     except ServeurOccupe:
