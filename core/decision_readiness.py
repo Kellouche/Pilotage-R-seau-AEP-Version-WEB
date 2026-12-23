@@ -1,9 +1,38 @@
-﻿import csv
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Contrôle des données terrain exigées pour le mode décisionnel, et mise à niveau à la lecture
+        des résultats calculés avant l'ajout du critère d'accord entre relevés et calcul (ADR 0010).
+"""
+
+import csv
 import json
+import logging
 from pathlib import Path
 
+from core.calage_terrain import concordance
 
 DEFAULT_RULES_PATH = Path("config") / "rules_minimum_decision.json"
+logger = logging.getLogger(__name__)
+
+# Exigences appliquées quand le fichier de règles manque, est illisible ou n'exige rien : les mêmes que
+# celles livrées. Un fichier perdu ne doit jamais suffire à déclarer un résultat « décisionnel ».
+REGLES_DE_REPLI = {
+    "decision_status_rule": {
+        "required_inputs": [
+            "inp_model",
+            "pressure_timeseries_min_3_points",
+            "inlet_flow_timeseries",
+            "hourly_demand_pattern",
+        ],
+        "concordance_requise": True,
+        "if_all_present": "admissible_exploitation",
+        "else": "indicatif_uniquement",
+    },
+    "minimum_calibration_window_h": 24,
+}
 VALID_QUALITY_FLAGS = {"ok", "valide", "validé", "admis", "approved"}
 
 INPUT_REQUIREMENTS = {
@@ -27,17 +56,25 @@ INPUT_REQUIREMENTS = {
         "definition": "Répartition horaire de la consommation (24 h) via [PATTERNS] dans l'INP ou CSV dédié.",
         "expected_file": "projects/<projet>/inputs/daily/hourly_demand_pattern.csv",
     },
+    "releves_concordants": {
+        "label": "Accord entre relevés et calcul",
+        "definition": "Pressions et débits relevés dans les tolérances du guide CWMAG 2020 (ADR 0010).",
+        "expected_file": "écran « Données terrain » de l'atelier",
+    },
 }
 
 
 def _load_rules(rules_path=None):
     p = Path(rules_path) if rules_path else DEFAULT_RULES_PATH
-    if not p.exists():
-        return {}
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+        regles = json.loads(p.read_text(encoding="utf-8"))
+        if regles["decision_status_rule"]["required_inputs"]:
+            return regles
+        motif = "aucune donnée exigée"
+    except (OSError, ValueError, KeyError, TypeError) as erreur:
+        motif = f"{type(erreur).__name__}: {erreur}"
+    logger.warning("Règles de décision inutilisables (%s) : exigences de repli appliquées. %s", p, motif)
+    return REGLES_DE_REPLI
 
 
 def _count_csv_rows(csv_path):
@@ -212,6 +249,11 @@ def evaluate_data_readiness(project_dir=None, inp_path=None, rules_path=None):
 
     available = [k for k, v in checks.items() if bool(v.get("ok"))]
     missing = [k for k in required_inputs if not bool(checks.get(k, {}).get("ok"))]
+    # 5) Accord entre relevés et calcul (ADR 0010) : évalué seulement quand tout le reste est présent.
+    if rule.get("concordance_requise") and not missing and proj is not None:
+        checks["releves_concordants"] = concordance(proj)
+        required_inputs.append("releves_concordants")
+        (available if checks["releves_concordants"]["ok"] else missing).append("releves_concordants")
     status = ok_status if not missing else ko_status
 
     notes = []
@@ -230,6 +272,36 @@ def evaluate_data_readiness(project_dir=None, inp_path=None, rules_path=None):
         "notes": notes,
     }
 
+
+
+ACCORD_NON_VERIFIE = "non vérifié : calcul antérieur à ce contrôle, à relancer"
+
+
+def completer_criteres_anterieurs(resultats):
+    """Résultat calculé avant l'ADR 0010 : l'accord entre relevés et calcul y est dit non vérifié.
+
+    Sans cela, il s'afficherait « décisionnel » sur quatre critères à côté d'un calcul récent qui en
+    compte cinq. Rien n'est recalculé ni réécrit : seul ce qui est rendu à l'écran est complété.
+    """
+    rapport = resultats.get("desktop_result") or {}
+    controle = rapport.get("decision_data_readiness") or {}
+    verifs = controle.get("checks") or {}
+    exige = (_load_rules().get("decision_status_rule") or {}).get("concordance_requise")
+    if not exige or not verifs or "releves_concordants" in verifs or controle.get("missing_inputs"):
+        return resultats
+    verifs["releves_concordants"] = {"ok": False, "detail": ACCORD_NON_VERIFIE, "non_verifie": True}
+    controle["required_inputs"] = [*(controle.get("required_inputs") or []), "releves_concordants"]
+    controle["missing_inputs"] = ["releves_concordants"]
+    controle["status"] = "indicatif_uniquement"
+    portail = (resultats.get("workflow") or {}).get("readiness_gate")
+    if portail:
+        portail.update(status="indicatif_uniquement", missing_inputs=["releves_concordants"], can_run=False)
+    for porteur in (rapport, resultats, resultats.get("decision_intelligence") or {}):
+        for cle in ("decision_confidence", "confidence"):
+            confiance = porteur.get(cle)
+            if isinstance(confiance, dict) and "status_data" in confiance:
+                confiance["status_data"] = "indicatif_uniquement"
+    return resultats
 
 
 def missing_inputs_user_lines(readiness):

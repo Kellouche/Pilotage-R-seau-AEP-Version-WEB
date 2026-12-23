@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Phase 6b — note de résultats (/report/<projet>) et galerie des sorties (/outputs/<projet>) :
         classement des figures (titres, thèmes, figures écartées, doublons, calcul antérieur),
         vignettes WebP, routes /galerie/<projet>/figures et /vignette (404 discret pour une autre
@@ -97,6 +97,10 @@ def client(tmp_path, monkeypatch):
         "source_only:wNode_1,wNode_1,BD2206,9.00,wNode_3,wLink_2,0.004,29.841,0.136\n",
         encoding="utf-8",
     )
+    (sorties / "courbes" / "pression_vitesse" / "profils_bilan_epanet.json").write_text(json.dumps({
+        "source_only:wNode_1": {"pas_total": 25, "avertissements": {"WARNING: System has negative pressures.": 25}},
+        "ensemble": {"pas_total": 25, "avertissements": {}},
+    }), encoding="utf-8")
     with app.test_client() as test_client:
         yield test_client
 
@@ -120,7 +124,8 @@ def test_titres_themes_et_figures_ecartees():
     assert decrire("cartes/recommandations.png")["theme"] == "interventions"
     for ecartee in ("equilibre_zones_pression_vitesse", "carte_comparatif_pression_distance_wNode_1",
                     "scatter_pression_vitesse",
-                    "croisement_temporel_spatial", "schema_reseau_initial"):
+                    "croisement_temporel_spatial", "schema_reseau_initial",
+                    "pressure_time_series", "velocity_time_series"):
         assert decrire(f"x/{ecartee}.png")["ecartee"] is True
     for corrigee in ("pressions_enveloppe", "vitesses_enveloppe", "vitesses_carte_classes"):
         classe = decrire(f"graphiques_300_dpi/{corrigee}.png")
@@ -205,7 +210,9 @@ def test_page_de_la_galerie(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/outputs/reseau-a").get_data(as_text=True)
     assert "<style" not in page
-    for repere in ('id="galerie"', 'id="galVis"', 'id="galVisStyle"', "js/hp-galerie.js", "css/hp/galerie.css",
+    for repere in ('id="galerie"', 'id="galThemes"', 'id="galScene"', 'id="galPanneau"', 'id="galPng"', 'id="galCsv"', "js/hp-galerie-export.js",
+                   "js/hp-galerie.js", "js/hp-galerie-plans.js", "js/hp-galerie-profil.js", "css/hp/galerie.css",
+                   'id="galLecture"',
                    "/download_maps/reseau-a", "/download_curves/reseau-a"):
         assert repere in page
 
@@ -222,6 +229,9 @@ def test_route_des_plans_pour_le_proprietaire(client):
     profil = donnees["profils_chute_pression"][0]
     assert profil["source"] == "wNode_1" and profil["cible"] == "BD2206"
     assert len(profil["points"]) == 2 and profil["points"][1]["pression_m"] == 29.841
+    # Avertissements EPANET du scénario conservés par le calcul, servis tels quels
+    bilan = donnees["bilan_epanet"]["source_only:wNode_1"]
+    assert bilan["pas_total"] == 25 and bilan["avertissements"]["WARNING: System has negative pressures."] == 25
     futur = donnees["reseau_futur"]
     assert futur["nodes"] and futur["variante"]["key"] == "pilotage"
 

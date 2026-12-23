@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-22
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
 import tempfile
 from pathlib import Path
@@ -29,6 +30,7 @@ from flask import Blueprint, Response, abort, g, jsonify
 from core.auth_decorators import require_project_access
 from core.galerie_sorties import chemin_sur, classer, empreinte_et_dimensions, empreinte_memorisee, est_image, vignette
 from core.inp_parser import parse_inp_file
+from core.modele_inp import modele_du_calcul
 from core.project_manager_saas import get_project_manager_saas
 
 logger = logging.getLogger(__name__)
@@ -145,6 +147,7 @@ def vignette_figure(project_id, chemin):
 # ---------------------------------------------------------------------------
 
 PREFIXE_PROFILS = 'courbes/pression_vitesse/profils_chute_pression_'
+CHEMIN_BILAN_EPANET = 'courbes/pression_vitesse/profils_bilan_epanet.json'
 
 
 def _charger_resultats(project_id: str) -> dict:
@@ -161,6 +164,18 @@ def _charger_resultats(project_id: str) -> dict:
         return load_results(Path('projects') / project_id, load_export=True)
     except ResultsNotFoundError:
         return {}
+
+
+def _bilan_epanet(project_id: str) -> dict:
+    """Avertissements EPANET par scénario de chemins ({} si le calcul est antérieur à leur conservation)."""
+    for fichier in _fichiers(project_id):
+        if fichier['chemin'] == CHEMIN_BILAN_EPANET:
+            try:
+                bilan = json.loads(fichier['lire']().decode('utf-8-sig'))
+                return bilan if isinstance(bilan, dict) else {}
+            except Exception as erreur:
+                logger.warning("Bilan EPANET illisible %s : %s", project_id, erreur)
+    return {}
 
 
 def _profils_chute_pression(project_id: str) -> list[dict]:
@@ -220,18 +235,19 @@ def _resoudre_inp_projet(project_id: str, chemin) -> Path | None:
 
 
 def _lire_inp_artifact(project_id: str, nom: str) -> bytes | None:
-    """Contenu d'un .inp du dossier data/ de l'organisation (ArtifactStore), par son nom."""
+    """Contenu d'un .inp du projet dans l'ArtifactStore (outputs/reseaux_futurs/ puis data/), par son nom."""
     org_id = _org_id()
     if not org_id:
         return None
     gestionnaire = get_project_manager_saas()
-    try:
-        cles = gestionnaire.list_project_artifacts(org_id=org_id, project_id=project_id, prefix='data/')
-    except Exception:
-        return None
-    for cle in cles:
-        if Path(cle).name == nom:
-            return gestionnaire.get_project_artifact(org_id, project_id, cle)
+    for prefixe in ('outputs/reseaux_futurs/', 'data/'):
+        try:
+            cles = gestionnaire.list_project_artifacts(org_id=org_id, project_id=project_id, prefix=prefixe)
+        except Exception:
+            continue
+        for cle in cles:
+            if Path(cle).name == nom:
+                return gestionnaire.get_project_artifact(org_id, project_id, cle)
     return None
 
 
@@ -273,6 +289,8 @@ def _pointe(project_id: str, resultats: dict) -> dict | None:
     inp = _resoudre_inp_projet(project_id, chemin)
     if inp is None:
         return None
+    # Même modèle que les résultats : scénario et profil de demande changent la pointe.
+    inp = modele_du_calcul(Path('projects') / project_id) or inp
     from core.figures_vitesses import pointe_demande
     try:
         heure, debit = pointe_demande(inp)
@@ -300,6 +318,7 @@ def plans(project_id):
             'vitesse_max': params.get('seuil_vitesse_max'),
         },
         'profils_chute_pression': _profils_chute_pression(project_id),
+        'bilan_epanet': _bilan_epanet(project_id),
         'reseau_futur': _reseau_futur(project_id, resultats),
         'pointe': _pointe(project_id, resultats),
     })

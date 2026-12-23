@@ -18,9 +18,9 @@ services:
           name: hydropilot-db
           property: connectionString
       - key: ADMIN_EMAIL
-        value: kellouche@test-hydropilot.com
+        sync: false
       - key: ADMIN_PASSWORD
-        value: Admin2026!
+        sync: false  # saisi chez l’hébergeur, jamais dans le dépôt
       - key: ADMIN_NAME
         value: Dr Kellouche
 

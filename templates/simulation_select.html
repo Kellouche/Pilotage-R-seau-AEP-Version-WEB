@@ -67,4 +67,10 @@
         <a href="{{ url_for('projects.list_projects') }}" class="btn btn-primary">Aller à l'espace projets</a>
     </div>
     {% endif %}
+    <div id="annonces" aria-live="polite"></div>
+    {% include "partials/_demonstrations.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-demonstrations.js') }}" defer></script>
 {% endblock %}

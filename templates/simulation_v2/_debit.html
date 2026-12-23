@@ -1,0 +1,40 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-23
+  Date de modification : 2026-12-23
+  Objet : Réglage « Modifier le débit » de l'atelier (ADR 0011) : portée, nœud, débit à ajouter ou à
+          retirer, effet calculé par EPANET. Comportement : static/js/hp-debit.js.
+#}
+<div class="hp-poste__sep" id="blocDebit" data-url="{{ url_for('terrain.apercu_modification_debit', project_id=project_id) }}">
+    <div class="hp-champ">
+        <label for="debitPortee" class="hp-champ__etiquette">Modifier le débit</label>
+        <select class="form-select" id="debitPortee" data-hp-segment aria-describedby="debitAide">
+            <option value="aucun">Non</option>
+            <option value="reseau">Tout le réseau</option>
+            <option value="noeud">Un nœud</option>
+        </select>
+        <div class="hp-champ__aide" id="debitAide">Le débit s'ajoute à la demande du modèle ou s'en retire, pour ce calcul seulement. Vos relevés terrain ne changent pas.</div>
+    </div>
+    <div id="debitSaisie" hidden>
+        <div class="hp-champ" id="debitChampNoeud">
+            <label for="debitNoeud" class="hp-champ__etiquette">Nœud</label>
+            <input type="text" class="form-control" id="debitNoeud" list="debitNoeuds" autocomplete="off" placeholder="Cliquez sur le plan ou saisissez son nom" aria-describedby="debitNoeudErreur">
+            <datalist id="debitNoeuds"></datalist>
+            <div class="invalid-feedback d-block" id="debitNoeudErreur"></div>
+        </div>
+        <div class="hp-champ">
+            <label for="debitSens" class="hp-champ__etiquette">Opération</label>
+            <select class="form-select" id="debitSens" data-hp-segment>
+                <option value="1">Ajouter</option>
+                <option value="-1">Retirer</option>
+            </select>
+        </div>
+        <div class="hp-champ">
+            <label for="debitValeur" class="hp-champ__etiquette">Débit moyen (l/s)</label>
+            <input type="number" class="form-control" id="debitValeur" min="0" step="0.1" inputmode="decimal" aria-describedby="debitValeurErreur">
+            <div class="invalid-feedback d-block" id="debitValeurErreur"></div>
+        </div>
+        <div class="hp-debit__effet" id="debitEffet" aria-live="polite"></div>
+    </div>
+</div>

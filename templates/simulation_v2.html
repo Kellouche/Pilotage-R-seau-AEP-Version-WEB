@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-19
+  Date de modification : 2026-12-23
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
-          atelier-resultats.css (ancien volet), resultats.css (vue résultats) ; interface :
-          js/hp-carte.js, hp-plan-outils.js, hp-atelier.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats.js, hp-retour-terrain.js,
+          atelier-resultats.css (ancien volet), resultats.css (vue résultats), terrain.css (données terrain) ; interface :
+          js/hp-carte.js, hp-plan-outils.js, hp-atelier.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-resultats.js, hp-retour-terrain.js, hp-terrain-graphes.js, hp-terrain.js,
           chargés avant le script historique simulation_v2/_scripts.html.
 #}
 {% set hp_menu = 'poste' %}
@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier-resultats.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/resultats.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/terrain.css') }}">
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
 {% endblock %}
 
@@ -29,7 +30,7 @@
 
 {% block content_class %}{{ 'hp-content--flush' if vue == 'resultats' else 'hp-content--full' }}{% endblock %}
 
-{% block topbar_actions %}{% if vue == 'resultats' %}
+{% block topbar_actions %}{% include "partials/_lecture_seule.html" %}{% if vue == 'resultats' %}
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation', project_id=project_id) }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i>&nbsp;Atelier</a>
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="/outputs/{{ project_id }}" title="Sorties graphiques du calcul"><i class="fas fa-images" aria-hidden="true"></i>&nbsp;Sorties graphiques</a>
 <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i>&nbsp;Rapport</a>
@@ -44,11 +45,16 @@
 <script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-atelier.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-debit-bilan.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-piezometrie.js') }}"></script>
+{% if vue != 'resultats' %}<script src="{{ url_for('static', filename='js/hp-terrain-graphes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-terrain.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-debit.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-donnees.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-resultats-releves.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-retour-terrain.js') }}"></script>
 {% include "simulation_v2/_scripts.html" %}

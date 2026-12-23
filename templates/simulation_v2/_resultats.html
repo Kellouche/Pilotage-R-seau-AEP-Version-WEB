@@ -3,7 +3,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-18
+  Date de modification : 2026-12-23
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -12,7 +12,7 @@
           agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
           confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
           sur mobile). Plans à grille graduée x, y et barre d'outils (zoom, échelle, curseur). Rempli par hp-resultats.js à partir des résultats réellement produits par le
-          calcul ; aucune valeur saisie dans le gabarit. Remplace _synthese.html et _analyse.html.
+          calcul ; aucune valeur saisie dans le gabarit. Bandeau des relevés terrain : hp-resultats-releves.js.
 #}
 {% macro entree(cible, libelle) -%}
 <a class="hp-res-nav__entree" href="#{{ cible }}" data-cible="{{ cible }}"><span class="hp-res-pastille" data-etat="neutre" role="img" aria-label="Information"></span><span>{{ libelle }}</span><span class="hp-res-nav__chiffre"></span></a>
@@ -67,6 +67,7 @@
             <p class="hp-res-nav__surtitre">Résultats du calcul</p>
             <p class="hp-res-nav__projet">{{ nom_projet }}</p>
             <p class="hp-res-nav__meta" id="resMeta"></p>
+            <a class="hp-res-nav__autre" data-role="autre-resultat" hidden></a>
             <p class="hp-res-nav__mode" id="resMode" hidden><i class="fas fa-flask" aria-hidden="true"></i> Mode indicatif</p>
         </div>
         <nav class="hp-res-nav__sommaire" aria-label="Sections des résultats">
@@ -75,7 +76,7 @@
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDiagnostic"><b>2</b>Diagnostic</a>
                 {{ entree('theme-pressions', 'Pressions') }}{{ choix('pressions', 'Nœud à examiner', 'Rechercher', 'nav') }}
                 {{ entree('theme-vitesses', 'Vitesses') }}{{ choix('vitesses', 'Conduite à examiner', 'Rechercher', 'nav') }}
-                {{ entree('theme-chemins', 'Chemins critiques') }}</div>
+                {{ entree('theme-chemins', 'Chemins critiques') }}{{ entree('resComparaison', 'Comparaison') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resLeviers"><b>3</b>Leviers</a>
                 {{ entree('resActions', 'Actions par horizon') }}{{ entree('resVariantes', 'Variantes comparées') }}{{ entree('resTheses', 'Thèses des agents') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resFiabilite"><b>4</b>Fiabilité</a>
@@ -89,18 +90,24 @@
     <div class="hp-res-corps">
         <div class="hp-res-mobile">
             <p class="hp-res-mobile__meta" id="resMetaMobile"></p>
+            <a class="hp-res-mobile__autre" data-role="autre-resultat" hidden></a>
             <div class="hp-res-mobile__actions d-sm-none">
                 <a class="btn btn-outline-secondary btn-sm" href="{{ url_atelier }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i> Atelier</a>
                 <a class="btn btn-outline-secondary btn-sm" href="/outputs/{{ project_id }}" title="Sorties graphiques du calcul"><i class="fas fa-images" aria-hidden="true"></i> Sorties graphiques</a>
-                <a class="btn btn-primary btn-sm" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('report.report', project_id=project_id, scenario=request.args.get('scenario')) }}"><i class="fas fa-file-lines" aria-hidden="true"></i> Rapport</a>
             </div>
         </div>
         <p class="hp-res-attente" id="resAttente" role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Chargement des résultats…</p>
+        <p class="hp-res-avis" id="resAvis" role="status" hidden></p>
 
         <div id="resContenu" hidden>
+            <div class="hp-res-screening" id="resScreening" hidden></div>
             {# ================= 1. Décision ================= #}
             <section class="hp-res-groupe" id="resDecision" aria-labelledby="resDecisionTitre">
                 <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">1</span><div><h2 id="resDecisionTitre">Décision</h2><p>Que faire maintenant, et avec quelle assurance</p></div></header>
+
+                <aside class="hp-res-releves" id="resDebit" data-etat="info" aria-labelledby="resDebitTitre" hidden></aside>
+                <aside class="hp-res-releves" id="resReleves" data-url="{{ url_atelier }}#donnees" aria-labelledby="resRelevesTitre" hidden></aside>
 
                 <article class="hp-res-verdict" id="resVerdict" aria-labelledby="resVerdictMot">
                     <div class="hp-res-verdict__sceau" aria-hidden="true"><i class="fas fa-minus" id="resVerdictIcone"></i></div>
@@ -140,10 +147,28 @@
                          'km, pourcentage et effectif par classe de vitesse de pointe · seuils du projet',
                          '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Pointe (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col" class="hp-col-num">Longueur (m)</th><th scope="col" class="hp-col-num">Diamètre (mm)</th><th scope="col">Sous autocurage</th><th scope="col">Au-dessus du seuil haut</th><th scope="col">Classe</th>',
                          'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés · source : second calcul du .inp, sans scénario', 'Conduite à examiner') }}
-                {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', 'Perte de charge par chemin'],
-                         'mètres perdus de la source au nœud, couleur par goulot',
+                {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', "Où l'eau perd sa charge"],
+                         'les conduites qui perdent le plus, en mètres · à droite, le nombre de chemins qui les traversent · goulots en rouge',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',
                          'Profil de charge vers', 'perte de charge cumulée le long du chemin le plus pénalisant · goulot en rouge') }}
+                <section class="hp-res-bloc" id="resComparaison" aria-labelledby="resComparaisonTitre" hidden>
+                    <h3 class="hp-res-bloc__titre" id="resComparaisonTitre">Comparaison des scénarios <small>4 conditions de fonctionnement</small></h3>
+                    <ul class="hp-res-scenarios" id="compareLegende" aria-label="Scénarios comparés"></ul>
+                    <div class="hp-res-compare__choix">
+                        <label for="compareNoeud">Nœud</label><select id="compareNoeud"></select>
+                        <label for="compareConduite">Conduite</label><select id="compareConduite"></select>
+                    </div>
+                    <div class="hp-res-compare__graphes">
+                        <figure>
+                            <figcaption>Pression horaire au nœud</figcaption>
+                            <svg id="comparePression" role="img" aria-label="Pression horaire comparée des scénarios"></svg>
+                        </figure>
+                        <figure>
+                            <figcaption>Vitesse horaire de la conduite</figcaption>
+                            <svg id="compareVitesse" role="img" aria-label="Vitesse horaire comparée des scénarios"></svg>
+                        </figure>
+                    </div>
+                </section>
             </section>
 
             {# ================= 3. Leviers ================= #}
@@ -179,7 +204,7 @@
                     <section class="hp-res-bloc hp-res-bloc--accent" id="resAmeliorer" aria-labelledby="resAmeliorerTitre">
                         <h3 class="hp-res-bloc__titre" id="resAmeliorerTitre">Ce qui ferait monter la confiance</h3>
                         <ol class="hp-res-ameliorer" id="resAmeliorerListe"></ol>
-                        <a class="btn btn-primary btn-sm" href="{{ url_atelier }}"><i class="fas fa-file-arrow-up" aria-hidden="true"></i> Importer des données terrain</a>
+                        <a class="btn btn-primary btn-sm" href="{{ url_atelier }}#donnees"><i class="fas fa-file-arrow-up" aria-hidden="true"></i> Importer des données terrain</a>
                     </section>
                 </div>
             </section>
@@ -190,34 +215,191 @@
 {# ================= Retour terrain : formulaire (remplace les prompt() de recordFeedback) ================= #}
 <dialog class="hp-retour" id="retourTerrain" aria-labelledby="retourTitre">
     <form id="retourForm" novalidate>
-        <header class="hp-retour__tete">
-            <h2 id="retourTitre">Retour terrain</h2>
-            <button type="button" class="hp-retour__fermer" data-retour-fermer aria-label="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-        </header>
-        <p class="hp-retour__action"><span class="hp-res-code" id="retourCode" hidden></span><span id="retourAction"></span></p>
-        <div class="hp-retour__champ">
-            <label for="retourObserve">Résultat observé <em>obligatoire</em></label>
-            <textarea class="form-control" id="retourObserve" rows="3" required aria-describedby="retourErreur" placeholder="Ex. pression remontée à 22 m au nœud après ouverture de la vanne"></textarea>
+        <div class="hp-retour__bande">
+            <header class="hp-retour__tete">
+                <h2 id="retourTitre">Retour terrain</h2>
+                <button type="button" class="hp-retour__fermer" data-retour-fermer aria-label="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            </header>
+            <p class="hp-retour__action"><span class="hp-res-code" id="retourCode" hidden></span><span id="retourAction"></span></p>
+            <p class="hp-retour__elements-bande" id="retourElementsBande" hidden></p>
         </div>
-        <fieldset class="hp-retour__champ">
-            <legend>Efficacité</legend>
-            <div class="hp-retour__segments">
-                <label><input type="radio" name="efficacite" value="efficace"><span>Efficace</span></label>
-                <label><input type="radio" name="efficacite" value="partiellement_efficace"><span>Partiellement</span></label>
-                <label><input type="radio" name="efficacite" value="inefficace"><span>Inefficace</span></label>
-                <label><input type="radio" name="efficacite" value="non_renseigne" checked><span>Non évaluée</span></label>
+
+        <div class="hp-retour__corps">
+            <div class="hp-retour__bloc" id="retourPrevisionsBloc" hidden>
+                <p class="hp-retour__titre-bloc">Ce que le calcul prévoit</p>
+                <ul class="hp-retour__previsions" id="retourPrevisions"></ul>
             </div>
-        </fieldset>
-        <div class="hp-retour__champ">
-            <label for="retourOperateur">Opérateur</label>
-            <input type="text" class="form-control" id="retourOperateur" maxlength="120" placeholder="Ex. équipe d'exploitation secteur nord">
+
+            <div class="hp-retour__bloc">
+                <p class="hp-retour__titre-bloc" id="retourInterventionTitre">L'intervention</p>
+                <div class="hp-retour__segments hp-retour__segments--grand" role="radiogroup" aria-labelledby="retourInterventionTitre">
+                    <label><input type="radio" name="intervention" value="realisee" checked><span>Réalisée</span></label>
+                    <label><input type="radio" name="intervention" value="partielle"><span>Partiellement</span></label>
+                    <label><input type="radio" name="intervention" value="impossible"><span>Impossible</span></label>
+                </div>
+                <label class="hp-retour__libelle" for="retourMotif" id="retourMotifChamp" hidden>Motif
+                    <select id="retourMotif">
+                        <option value="">Non précisé</option>
+                        <option>Accès impossible</option>
+                        <option>Vanne bloquée</option>
+                        <option>Pas d'eau sur la branche</option>
+                        <option>Coupure nécessaire refusée</option>
+                        <option>Autre</option>
+                    </select>
+                </label>
+            </div>
+
+            <p class="hp-retour__contexte" id="retourContexte" hidden></p>
+
+            <fieldset class="hp-retour__sous-groupe" id="retourTriageBloc">
+                <legend>Vérification des éléments</legend>
+                <div class="hp-retour__triage" id="retourTriage"></div>
+                <p class="hp-retour__aide" id="retourTriageVide" hidden>Aucun élément nommé dans cette action : décrivez le résultat dans l'observation.</p>
+            </fieldset>
+
+            <fieldset class="hp-retour__sous-groupe" id="retourMesuresBloc">
+                <legend>Mesures de l'intervention</legend>
+                <div class="hp-retour__famille" data-famille="pression">
+                    <div class="hp-retour__grille">
+                        <label for="retourPressionAvant">Pression avant (m)<input type="number" step="0.1" id="retourPressionAvant" inputmode="decimal"></label>
+                        <label for="retourPressionApres">Pression après (m)<input type="number" step="0.1" id="retourPressionApres" inputmode="decimal"></label>
+                        <label for="retourPrvAmont" class="hp-retour__extra">PRV amont (m)<input type="number" step="0.1" id="retourPrvAmont" inputmode="decimal"></label>
+                        <label for="retourPrvAval">PRV aval (m)<input type="number" step="0.1" id="retourPrvAval" inputmode="decimal"></label>
+                        <label for="retourPrvConsigne" class="hp-retour__extra">Consigne PRV (m)<input type="number" step="0.1" id="retourPrvConsigne" inputmode="decimal"></label>
+                        <label for="retourDebit">Débit (l/s)<input type="number" step="0.1" id="retourDebit" inputmode="decimal"></label>
+                        <label for="retourVitesse" class="hp-retour__extra">Vitesse (m/s)<input type="number" step="0.01" id="retourVitesse" inputmode="decimal"></label>
+                        <label for="retourNiveauBache" class="hp-retour__extra">Niveau bâche (m)<input type="number" step="0.1" id="retourNiveauBache" inputmode="decimal"></label>
+                    </div>
+                </div>
+                <div class="hp-retour__famille" data-famille="purge" hidden>
+                    <div class="hp-retour__grille">
+                        <label for="retourPurgeDebit">Débit de purge (l/s)<input type="number" step="0.1" id="retourPurgeDebit" inputmode="decimal"></label>
+                        <label for="retourPurgeDuree">Durée (min)<input type="number" step="1" id="retourPurgeDuree" inputmode="numeric"></label>
+                        <span class="hp-retour__valeur">Volume purgé<output id="retourPurgeVolume" aria-live="polite">–</output></span>
+                        <label for="retourPurgePressionAvant">Pression avant (m)<input type="number" step="0.1" id="retourPurgePressionAvant" inputmode="decimal"></label>
+                        <label for="retourPurgePressionPendant" class="hp-retour__extra">Pression pendant (m)<input type="number" step="0.1" id="retourPurgePressionPendant" inputmode="decimal"></label>
+                        <label for="retourPurgePressionApres" class="hp-retour__extra">Pression après (m)<input type="number" step="0.1" id="retourPurgePressionApres" inputmode="decimal"></label>
+                        <label for="retourChloreAvant" class="hp-retour__extra">Chlore avant (mg/l)<input type="number" step="0.01" id="retourChloreAvant" inputmode="decimal"></label>
+                        <label for="retourChloreApres">Chlore après (mg/l)<input type="number" step="0.01" id="retourChloreApres" inputmode="decimal"></label>
+                        <label for="retourTurbiditeAvant" class="hp-retour__extra">Turbidité avant (NTU)<input type="number" step="0.1" id="retourTurbiditeAvant" inputmode="decimal"></label>
+                        <label for="retourTurbiditeApres">Turbidité après (NTU)<input type="number" step="0.1" id="retourTurbiditeApres" inputmode="decimal"></label>
+                    </div>
+                </div>
+                <div class="hp-retour__famille" data-famille="fuite" hidden>
+                    <div class="hp-retour__grille">
+                        <label for="retourDebitNuit">Débit de nuit (l/s)<input type="number" step="0.1" id="retourDebitNuit" inputmode="decimal"></label>
+                        <label for="retourDebitMinimum" class="hp-retour__extra">Débit minimum (l/s)<input type="number" step="0.1" id="retourDebitMinimum" inputmode="decimal"></label>
+                        <label for="retourMethode">Méthode
+                            <select id="retourMethode">
+                                <option value="">Non précisée</option>
+                                <option>Écoute acoustique</option>
+                                <option>Corrélateur</option>
+                                <option>Pré-localisation</option>
+                                <option>Recherche à la perche</option>
+                            </select>
+                        </label>
+                        <label for="retourVanneSecteur" class="hp-retour__extra">Vanne de secteur
+                            <select id="retourVanneSecteur">
+                                <option value="">Non précisée</option>
+                                <option>Ouverte</option>
+                                <option>Fermée</option>
+                            </select>
+                        </label>
+                        <label for="retourFuiteNiveau" class="hp-retour__extra">Niveau bâche (m)<input type="number" step="0.1" id="retourFuiteNiveau" inputmode="decimal"></label>
+                    </div>
+                </div>
+                <div class="hp-retour__famille" data-famille="pompe" hidden>
+                    <div class="hp-retour__grille">
+                        <label for="retourPompeAspiration" class="hp-retour__extra">Aspiration (m)<input type="number" step="0.1" id="retourPompeAspiration" inputmode="decimal"></label>
+                        <label for="retourPompeRefoulement">Refoulement (m)<input type="number" step="0.1" id="retourPompeRefoulement" inputmode="decimal"></label>
+                        <label for="retourPompeDebit">Débit (l/s)<input type="number" step="0.1" id="retourPompeDebit" inputmode="decimal"></label>
+                        <label for="retourPompeFrequence" class="hp-retour__extra">Fréquence (Hz)<input type="number" step="0.1" id="retourPompeFrequence" inputmode="decimal"></label>
+                        <label for="retourPompeHeures" class="hp-retour__extra">Heures de marche (h)<input type="number" step="0.1" id="retourPompeHeures" inputmode="decimal"></label>
+                    </div>
+                </div>
+                <div class="hp-retour__famille" data-famille="niveau" hidden>
+                    <div class="hp-retour__grille">
+                        <label for="retourNiveau">Niveau (m)<input type="number" step="0.1" id="retourNiveau" inputmode="decimal"></label>
+                        <label for="retourNiveauPression">Pression au nœud (m)<input type="number" step="0.1" id="retourNiveauPression" inputmode="decimal"></label>
+                    </div>
+                </div>
+                <button type="button" class="hp-retour__plus" id="retourPlusBtn" aria-expanded="false">Plus de mesures</button>
+            </fieldset>
+
+            <div class="hp-retour__sous-groupe">
+                <label class="hp-retour__titre-bloc" for="retourObserve">Observation</label>
+                <textarea class="form-control" id="retourObserve" rows="3" required aria-describedby="retourErreur" placeholder="Ex. BD1339 : anomalie, 4,2 m relevés ; PRV aval à 22 m au lieu de la consigne 25 m."></textarea>
+                <div class="hp-retour__obs-pied">
+                    <button type="button" class="hp-retour__composer" id="retourComposer">Recomposer la note</button>
+                </div>
+            </div>
+
+            <div class="hp-retour__bloc">
+                <p class="hp-retour__titre-bloc" id="retourConclusionTitre">Conclusion</p>
+                <div class="hp-retour__segments" role="radiogroup" aria-labelledby="retourConclusionTitre">
+                    <label><input type="radio" name="efficacite" value="efficace"><span>Efficace</span></label>
+                    <label><input type="radio" name="efficacite" value="partiellement_efficace"><span>Partiellement</span></label>
+                    <label><input type="radio" name="efficacite" value="inefficace"><span>Inefficace</span></label>
+                    <label><input type="radio" name="efficacite" value="non_renseigne" checked><span>Non évaluée</span></label>
+                </div>
+            </div>
+
+            <details class="hp-retour__facultatif">
+                <summary>Détails (organes, anomalies, opérateur, notes)</summary>
+                <div class="hp-retour__facultatif-corps">
+                    <p class="hp-retour__sous-titre">Organes contrôlés</p>
+                    <div class="hp-retour__cases" id="retourControles">
+                        <label data-familles="pression fuite"><input type="checkbox" value="PRV"><span>PRV</span></label>
+                        <label data-familles="pression purge fuite"><input type="checkbox" value="clapet"><span>Clapet</span></label>
+                        <label data-familles="pression purge fuite pompe niveau"><input type="checkbox" value="vanne"><span>Vanne</span></label>
+                        <label data-familles="pression purge fuite"><input type="checkbox" value="purge d'air"><span>Purge d'air</span></label>
+                        <label data-familles="pression purge fuite niveau"><input type="checkbox" value="bâche"><span>Bâche</span></label>
+                        <label data-familles="pression fuite"><input type="checkbox" value="fuite"><span>Fuite</span></label>
+                        <label data-familles="pompe"><input type="checkbox" value="pompe"><span>Pompe</span></label>
+                        <label data-familles="pression purge fuite pompe niveau"><input type="checkbox" value="sectorisation"><span>Sectorisation</span></label>
+                    </div>
+                    <p class="hp-retour__sous-titre">Anomalies constatées</p>
+                    <div class="hp-retour__cases" id="retourConstats">
+                        <label data-familles="pression fuite"><input type="checkbox" value="PRV fermée ou ne régule pas"><span>PRV fermée ou ne régule pas</span></label>
+                        <label data-familles="pression purge fuite"><input type="checkbox" value="clapet bloqué ou fuyard"><span>Clapet bloqué ou fuyard</span></label>
+                        <label data-familles="pression purge fuite pompe niveau"><input type="checkbox" value="vanne fermée ou partiellement fermée"><span>Vanne fermée ou partiellement fermée</span></label>
+                        <label data-familles="pression purge fuite"><input type="checkbox" value="poche d'air"><span>Poche d'air</span></label>
+                        <label data-familles="pression fuite"><input type="checkbox" value="fuite sur la branche"><span>Fuite sur la branche</span></label>
+                        <label data-familles="pompe"><input type="checkbox" value="pompe arrêtée ou en défaut"><span>Pompe arrêtée ou en défaut</span></label>
+                        <label data-familles="pression purge fuite pompe niveau"><input type="checkbox" value="aucun défaut trouvé"><span>Aucun défaut trouvé</span></label>
+                    </div>
+                    <div class="hp-retour__grille">
+                        <label for="retourFamille">Type de relevé
+                            <select id="retourFamille">
+                                <option value="pression">Pression et organes</option>
+                                <option value="purge">Purge et stagnation</option>
+                                <option value="fuite">Recherche de fuite</option>
+                                <option value="pompe">Pompe et énergie</option>
+                                <option value="niveau">Niveau</option>
+                            </select>
+                        </label>
+                        <label for="retourHeure">Heure du relevé<input type="time" id="retourHeure"></label>
+                        <label for="retourInstrument">Instrument
+                            <select id="retourInstrument">
+                                <option value="">Non précisé</option>
+                                <option>Manomètre</option>
+                                <option>Enregistreur</option>
+                                <option>SCADA</option>
+                                <option>Autre</option>
+                            </select>
+                        </label>
+                        <label for="retourOperateur">Opérateur<input type="text" class="form-control" id="retourOperateur" maxlength="120" placeholder="Ex. équipe d'exploitation secteur nord"></label>
+                    </div>
+                    <label class="hp-retour__libelle" for="retourNotes">Notes
+                        <textarea class="form-control" id="retourNotes" rows="2" placeholder="Contexte, imprévus, qualité de l'eau…"></textarea>
+                    </label>
+                </div>
+            </details>
         </div>
-        <div class="hp-retour__champ">
-            <label for="retourNotes">Notes</label>
-            <textarea class="form-control" id="retourNotes" rows="2" placeholder="Facultatif"></textarea>
-        </div>
+
         <p class="hp-retour__erreur" id="retourErreur" role="alert" hidden></p>
         <footer class="hp-retour__pied">
+            <button type="button" class="btn btn-link btn-sm hp-retour__non-fait" id="retourNonFait">Action non réalisable</button>
             <button type="button" class="btn btn-outline-secondary" data-retour-fermer>Annuler</button>
             <button type="submit" class="btn btn-primary" id="retourEnregistrer"><i class="fas fa-check" aria-hidden="true"></i> Enregistrer le retour</button>
         </footer>

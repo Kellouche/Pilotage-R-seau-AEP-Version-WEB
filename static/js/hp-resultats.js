@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-23
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -19,7 +19,7 @@
     var racine = document.getElementById('resultats');
     var poste = document.querySelector('.hp-poste');
     if (!racine || !poste || !window.HPCarte || !window.HPAnalyse) { return; }
-    var A = window.HPAnalyse, C = window.HPCarte, fr = A.fr, num = A.nombre, esc = A.texte;
+    var A = window.HPAnalyse, O = A._outils, C = window.HPCarte, fr = A.fr, num = A.nombre, esc = A.texte;
     var $ = function (id) { return document.getElementById(id); };
     var resultats = null, reseau = null, rendu = false, derniers = null;
 
@@ -28,7 +28,7 @@
     var ETATS = { crit: 'critique', warn: 'vigilance', ok: 'conforme', neutre: 'information' };
     var HORIZONS = [['immediat_0_24h', 'I', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'C', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'S', 'Structurel', 'au-delà de 7 jours']];
     var THEMES = { pressions: 'Pressions', vitesses: 'Vitesses', chemins: 'Chemins critiques' };
-    var DONNEES = { inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée (au moins 3 points)', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
+    var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée (au moins 3 points)', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var ICONES = { 'Agent Pression': 'fa-gauge', 'Agent Énergie': 'fa-bolt', 'Agent Hydraulicien': 'fa-water', 'Coordinateur': 'fa-scale-balanced' };
     var RE_ELEMENT = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
 
@@ -60,8 +60,10 @@
         return '';
     }
 
+    var lectureSeule = Boolean((document.querySelector('.hp-poste') || { dataset: {} }).dataset.lecture);
     function boutonRetour(code) {
-        return '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span><button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
+        var etat = '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span>';
+        return lectureSeule ? etat : etat + '<button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
     }
 
     // ---------- 1. Décision ----------
@@ -285,20 +287,39 @@
         var sec = $('theme-chemins'), ids = Object.keys(d.chemins), nb = ids.length, g1 = d.goulots[d.ordreG[0]], s = d.s;
         var dn = function (g) { return (g.raison.match(/DN\d+/) || [''])[0] || (g.seg ? 'DN' + fr(g.seg.diameter_mm) : ''); };
         etatTheme(sec, nb ? 'warn' : 'ok', nb ? 'Vigilance' : 'Conforme');
+        var pp = d.pertePrincipale;
+        var conclusion = pp ? ' Vers ' + d.cheminMax + ', le chemin le plus défavorable, la conduite ' + pp.id + ' prend à elle seule '
+            + fr(pp.perte, 1) + ' m des ' + fr(pp.total, 1) + ' m perdus (' + fr(pp.part * 100) + ' %).' : '';
         role(sec, 'phrase').textContent = nb
-            ? 'Quelques conduites goulots concentrent les pertes de charge des chemins critiques ; la plus pénalisante est ' + g1.id + (dn(g1) ? ' (' + dn(g1) + ')' : '') + '.'
+            ? 'Quelques conduites goulots concentrent les pertes de charge des chemins critiques ; la plus pénalisante est ' + g1.id + (dn(g1) ? ' (' + dn(g1) + ')' : '') + '.' + conclusion
             : 'Aucun chemin critique n\'a été produit par ce calcul.';
         role(sec, 'chiffres').innerHTML = nb
             ? chiffre(fr(nb), '', pluriel(nb, 'chemin analysé', 'chemins analysés') + ' depuis les sources', 'neutre')
               + chiffre(fr(d.chemins[d.cheminMax].total_head_loss_m, 1), ' m', 'perte de charge maximale · vers ' + esc(d.cheminMax), 'warn')
-              + chiffre(fr(g1.cibles.length), '', pluriel(g1.cibles.length, 'chemin commandé', 'chemins commandés') + ' par ' + esc(g1.id), 'warn')
+              + chiffre(fr(g1.cibles.length), '', pluriel(g1.cibles.length, 'chemin') + ' sur ' + fr(nb) + ' ' + pluriel(g1.cibles.length, 'a', 'ont') + ' ' + esc(g1.id) + ' pour goulot', 'warn')
             : '';
         nav('theme-chemins', nb ? 'warn' : 'ok', fr(d.ordreG.length) + '<small> ' + pluriel(d.ordreG.length, 'goulot') + '</small>');
         var svg = preparerPlan(sec, 'chemins', modele, { mode: 'neutre', rayon: 2.6, epaisseur: 1.8 });
         legende(role(sec, 'legende'), [['warn', 'Chemin critique'], ['crit', 'Conduite goulot'], ['lien', 'Autres conduites']]);
-        A.barres(role(sec, 'graphe'), ids.sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); }).map(function (k) {
-            return { libelle: k, valeur: num(d.chemins[k].total_head_loss_m, 0), groupe: d.chemins[k].bottleneck_pipe };
-        }), d.ordreG, 'm');
+        ids.sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); });
+        /* Plan : tous les chemins en couleur, ceux que retient le filtre au premier plan, visée sur la conduite. */
+        function montrerConduite(id, retenir) {
+            var etats = {}, actifs = {};
+            ids.forEach(function (cible) {
+                var retenu = retenir(d.chemins[cible]);
+                (d.chemins[cible].segments || []).forEach(function (sg) {
+                    etats[sg.pipe_id] = d.goulots[sg.pipe_id] ? 'crit' : 'warn';
+                    if (retenu) { actifs[sg.pipe_id] = true; }
+                });
+            });
+            C.surligner(svg, etats, actifs);
+            C.cibler(svg, id);
+            rafraichir(svg);
+        }
+        var pertes = A.barres(role(sec, 'graphe'), d.pertesConduites, 'm', function (p) {
+            montrerConduite(p.id, function (c) { return (c.segments || []).some(function (sg) { return sg.pipe_id === p.id; }); });
+            svg.closest('.hp-res-scene').scrollIntoView({ block: 'nearest' });
+        });
         vide(sec, nb ? '' : 'Aucun chemin critique à détailler.');
         // Ligne piézométrique du chemin choisi, pleine largeur sous le tableau des goulots.
         var detail = sec.querySelector('.hp-res-detail');
@@ -356,16 +377,8 @@
         }, function (g) {
             dessinerPiezo(g.pire);
             selectPiezo.value = g.pire;
-            var etats = {}, actifs = {};
-            ids.forEach(function (cible) {
-                (d.chemins[cible].segments || []).forEach(function (sg) {
-                    etats[sg.pipe_id] = d.goulots[sg.pipe_id] ? 'crit' : (etats[sg.pipe_id] || 'warn');
-                    if (d.chemins[cible].bottleneck_pipe === g.id) { actifs[sg.pipe_id] = true; }
-                });
-            });
-            C.surligner(svg, etats, actifs);
-            C.cibler(svg, g.id);
-            rafraichir(svg);
+            pertes.deselectionner();
+            montrerConduite(g.id, function (c) { return c.bottleneck_pipe === g.id; });
         });
         // Le chemin par défaut est le plus défavorable, comme en publication (le tableau a
         // d'abord sélectionné son premier goulot).
@@ -445,7 +458,7 @@
         var cles = Object.keys(verifs), manque = rd.missing_inputs || [];
         $('resDonneesListe').innerHTML = cles.map(function (k) {
             var ok = !!verifs[k].ok;
-            return '<li><i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '" aria-hidden="true"></i><span>' + esc(DONNEES[k] || k) + '</span><small>' + (ok ? 'présente' : 'manquante' + (verifs[k].detail ? ' · ' + esc(verifs[k].detail) : '')) + '</small></li>';
+            return '<li><i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '" aria-hidden="true"></i><span>' + esc(DONNEES[k] || k) + '</span><small>' + (ok ? 'présente' : verifs[k].non_verifie ? esc(verifs[k].detail) : 'manquante' + (verifs[k].detail ? ' · ' + esc(verifs[k].detail) : '')) + '</small></li>';
         }).join('') || '<li class="hp-res-vide">Contrôle des données non disponible.</li>';
         nav('resDonnees', manque.length ? 'warn' : (cles.length ? 'ok' : 'neutre'), cles.length ? fr(cles.length - manque.length) + '<small> / ' + fr(cles.length) + '</small>' : '');
 
@@ -458,7 +471,9 @@
             ['Récurrence P / E / V', recurrence],
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(d.heures.length) + ' instants' : null],
             ['Scénario', p.scenario_name ? esc(A.scenario(p.scenario_name)) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
-            ['Profil de demande', p.profile ? esc(String(p.profile).toLowerCase()) : null],
+            ['Profil de demande', meta.pattern && meta.pattern.label ? esc(meta.pattern.label) : (p.profile ? esc(String(p.profile).toLowerCase()) : null)],
+            ['Débit modifié', meta.modification_debit ? esc(window.HPDebitBilan.resume(meta.modification_debit)) : null],
+            ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? esc(meta.time_variation.label) : null],
             ['Alimentation', pc.mode ? esc(pc.mode) : null]
         ].filter(function (x) { return x[1]; });
         $('resHypothesesListe').innerHTML = paires.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('');
@@ -466,6 +481,12 @@
 
         var conf = d.di.confidence || {}, cr = d.di.curve_robustness || {};
         var etapes = manque.map(function (k) {
+            if (k === 'releves_concordants' && (verifs[k] || {}).non_verifie) {
+                return '<li>Relancer ce calcul<small>il date d\'avant le contrôle de l\'accord entre relevés et calcul</small></li>';
+            }
+            if (k === 'releves_concordants') {
+                return '<li>Vérifier les relevés ou le modèle : ils ne concordent pas<small>tolérances CWMAG, détail dans « Données terrain »</small></li>';
+            }
             return '<li>Fournir : ' + esc((DONNEES[k] || k).toLowerCase()) + (rd.minimum_calibration_window_h ? '<small>sur une fenêtre d\'au moins ' + fr(rd.minimum_calibration_window_h) + ' h, pour passer en mode décisionnel</small>' : '') + '</li>';
         });
         if (isFinite(num(cr.score_0_100, NaN))) {
@@ -477,16 +498,187 @@
     }
 
     // ---------- En-tête (barre latérale et mobile) ----------
+    function dateHeure(ts) { return ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16); }
+
     function rendreEntete(d) {
         var info = d.r.project_info || {}, ts = String(info.timestamp || '');
         var morceaux = [];
-        if (ts.length >= 16) { morceaux.push(ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16)); }
+        if (ts.length >= 16) { morceaux.push(dateHeure(ts)); }
+        // Comparaison plus ancienne : un simple lien, pour ne pas la mêler au calcul affiché.
+        var autre = d.r.comparaison_enregistree, dernier = d.r.dernier_calcul;
+        racine.querySelectorAll('[data-role="autre-resultat"]').forEach(function (lien) {
+            lien.hidden = !autre && !dernier;
+            if (autre) {
+                lien.href = '?scenario=' + encodeURIComponent(autre.scenario);
+                lien.textContent = 'Voir la comparaison du ' + dateHeure(autre.date);
+            } else if (dernier) {
+                lien.href = window.location.pathname;
+                lien.textContent = 'Revenir au dernier calcul' + (dernier.date ? ' (' + dateHeure(String(dernier.date)) + ')' : '');
+            }
+        });
         if (d.p.scenario_name || info.scenario) { morceaux.push(A.scenario(d.p.scenario_name || info.scenario)); }
         if (d.totalH) { morceaux.push(fr(d.totalH) + ' h'); }
         var indicatif = (d.di.confidence || {}).status_data === 'indicatif_uniquement';
         $('resMeta').textContent = morceaux.join(' · ');
         $('resMode').hidden = !indicatif;
         $('resMetaMobile').textContent = morceaux.concat(indicatif ? ['mode indicatif'] : []).join(' · ');
+    }
+
+    // ---------- Comparaison des 4 scénarios (workflow auto) ----------
+    var COULEURS_SCENARIOS = ['--hp-series-1', '--hp-series-2', '--hp-series-3', '--hp-series-4'];
+
+    function remplirChoix(sel, ids) {
+        if (!sel) { return; }
+        sel.innerHTML = '';
+        ids.sort().forEach(function (id) {
+            var o = document.createElement('option');
+            o.value = id;
+            o.textContent = id;
+            sel.appendChild(o);
+        });
+        sel.disabled = !ids.length;
+    }
+
+    function comparerCourbes(svg, series, heures, unite, lo, hi) {
+        if (!svg) { return; }
+        svg.textContent = '';
+        var W = 640, H = 230, g = 48, d = 12, t = 12, b = 28, n = 0;
+        series.forEach(function (s) { n = Math.max(n, (s.valeurs || []).length); });
+        if (!n) { return; }
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var hx = (heures && heures.length >= n) ? heures.slice(0, n) : Array.from({ length: n }, function (_, i) { return i; });
+        var vals = [];
+        series.forEach(function (s) { (s.valeurs || []).forEach(function (v) { if (isFinite(v)) { vals.push(v); } }); });
+        if (isFinite(lo)) { vals.push(lo); }
+        if (isFinite(hi)) { vals.push(hi); }
+        if (!vals.length) { return; }
+        var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+        var marge = Math.max((vmax - vmin) * 0.08, 0.5);
+        vmin -= marge; vmax += marge;
+        var etendue = vmax - vmin, p = Math.pow(10, Math.floor(Math.log10(etendue))), r = etendue / p;
+        var pas = (r <= 2 ? 0.5 : r <= 5 ? 1 : 2) * p;
+        var X = function (i) { return g + i / Math.max(n - 1, 1) * (W - g - d); };
+        var Y = function (v) { return t + (1 - (v - vmin) / (vmax - vmin || 1)) * (H - t - b); };
+        var c = O.couleurs();
+        for (var v0 = Math.ceil(vmin / pas) * pas; v0 <= vmax; v0 += pas) {
+            O.el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
+            O.etiquette(svg, g - 6, Y(v0) + 4, fr(v0, pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2)), 'end');
+        }
+        [0, 6, 12, 18, 23].forEach(function (i) {
+            if (i >= n) { return; }
+            O.etiquette(svg, X(i), H - b + 16, fr(hx[i], hx[i] % 1 ? 1 : 0) + ' h', 'middle');
+        });
+        O.el('line', { x1: g, x2: W - d, y1: H - b, y2: H - b, stroke: c.encre }, svg);
+        [[lo, 'seuil min'], [hi, 'seuil max']].forEach(function (s) {
+            if (!isFinite(s[0]) || s[0] < vmin || s[0] > vmax) { return; }
+            O.el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
+            O.etiquette(svg, W - d - 4, Y(s[0]) - 5, s[1] + ' ' + fr(s[0], 1) + ' ' + unite, 'end', c.encre);
+        });
+        series.forEach(function (s) {
+            var pts = (s.valeurs || []).slice(0, n).map(function (v, i) {
+                return isFinite(v) ? X(i).toFixed(1) + ',' + Y(v).toFixed(1) : null;
+            }).filter(Boolean).join(' ');
+            if (pts) { O.el('polyline', { points: pts, fill: 'none', stroke: s.couleur, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg); }
+        });
+    }
+
+    function rendreComparaison(d) {
+        var bloc = $('resComparaison');
+        if (!bloc) { return; }
+        var workflow = (d.r || {}).workflow_auto || {};
+        var comparaison = workflow.comparaison || {}, noms = Object.keys(comparaison);
+        bloc.hidden = !noms.length;
+        racine.querySelector('.hp-res-nav__entree[data-cible="resComparaison"]').hidden = !noms.length;
+        if (!noms.length) { return; }
+        var classement = {};
+        (workflow.screening_summary || []).forEach(function (x) { classement[x.scenario] = x; });
+        var legende = $('compareLegende'), couleurs = {};
+        legende.innerHTML = '';
+        noms.forEach(function (nom, i) {
+            couleurs[nom] = O.jeton(COULEURS_SCENARIOS[i % COULEURS_SCENARIOS.length]);
+            var info = classement[nom] || {}, ind = info.indicateurs || {}, li = document.createElement('li'), past = document.createElement('i');
+            past.style.background = couleurs[nom];
+            li.appendChild(past);
+            li.appendChild(document.createTextNode(nom + (info.overall_status ? ' · ' + info.overall_status : '')
+                + (isFinite(info.score) ? ' · gravité ' + fr(info.score, 1) + '/100' : '')
+                + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '')));
+            legende.appendChild(li);
+        });
+        var noeuds = {}, conduites = {};
+        noms.forEach(function (nom) {
+            Object.keys(comparaison[nom].pressions_serie || {}).forEach(function (id) { noeuds[id] = true; });
+            Object.keys(comparaison[nom].vitesses_serie || {}).forEach(function (id) { conduites[id] = true; });
+        });
+        remplirChoix($('compareNoeud'), Object.keys(noeuds));
+        remplirChoix($('compareConduite'), Object.keys(conduites));
+        var heures = comparaison[noms[0]].heures || [];
+        function dessiner() {
+            var noeud = $('compareNoeud').value, conduite = $('compareConduite').value;
+            comparerCourbes($('comparePression'), noms.map(function (nom) {
+                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].pressions_serie || {})[noeud] || [] };
+            }), heures, 'm', d.s.min, d.s.max);
+            comparerCourbes($('compareVitesse'), noms.map(function (nom) {
+                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].vitesses_serie || {})[conduite] || [] };
+            }), heures, 'm/s', d.s.vmin, d.s.vmax);
+        }
+        $('compareNoeud').onchange = dessiner;
+        $('compareConduite').onchange = dessiner;
+        dessiner();
+    }
+
+    function scenarioAffiche(d) {
+        var w = (d.r || {}).workflow_auto || {};
+        var dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
+        var choisi = new URLSearchParams(window.location.search).get('scenario');
+        if (choisi && dispo.indexOf(choisi) >= 0) { return choisi; }
+        // Un calcul seul n'affiche que son propre scénario (en-tête), sans pastille de comparaison.
+        return w.phase === 'screening_completed' ? (w.worst_scenario || '') : '';
+    }
+
+    function etiqueterScenario(nom) {
+        document.querySelectorAll('.hp-res-theme__tete, .hp-res-horizon__tete').forEach(function (tete) {
+            var ancien = tete.querySelector('.hp-res-scenario-chip');
+            if (ancien) { ancien.remove(); }
+            if (!nom) { return; }
+            var chip = document.createElement('span');
+            chip.className = 'hp-res-scenario-chip';
+            chip.textContent = nom;
+            tete.appendChild(chip);
+        });
+    }
+
+    // ---------- Bandeau des résultats issus d'une comparaison de scénarios ----------
+    function rendreScreening(d) {
+        var zone = $('resScreening');
+        if (!zone) { return; }
+        var w = (d.r || {}).workflow_auto || {};
+        if (w.phase !== 'screening_completed') { zone.hidden = true; return; }
+        var pire = w.worst_scenario || '', ex = w.worst_scenarios_ex_aequo || [];
+        var affiche = scenarioAffiche(d), dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
+        var liste = (w.screening_summary || []).map(function (x) {
+            var ind = x.indicateurs || {};
+            return '<li><b>' + esc(x.scenario) + '</b> · ' + esc(x.overall_status || '')
+                + (isFinite(x.score) ? ' · gravité ' + fr(x.score, 1) + '/100' : '')
+                + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '') + '</li>';
+        }).join('');
+        var nav = dispo.length > 1 ? '<nav class="hp-res-scenarios-nav" aria-label="Changer de scénario">'
+            + dispo.map(function (x) {
+                return '<a href="?scenario=' + encodeURIComponent(x) + '#resScreening"' + (x === affiche ? ' class="is-actif" aria-current="page"' : '') + '>' + esc(x) + '</a>';
+            }).join('') + '</nav>' : '';
+        var texteScenario = affiche
+            ? 'Scénario affiché : <b>' + esc(affiche) + '</b>'
+                + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + esc(pire) + '</b>')
+                + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + esc(ex.join(', ')) + ')' : '')
+                + '. Les sections ci-dessous le détaillent.'
+            : 'Comparaison des 4 scénarios disponible. Choisissez un scénario pour en voir le détail.';
+        zone.innerHTML = '<div class="hp-res-screening__tete"><i class="fas fa-layer-group" aria-hidden="true"></i><div>'
+            + '<p class="hp-res-screening__titre">Comparaison des 4 scénarios</p>'
+            + '<p class="hp-res-screening__texte">' + texteScenario + '</p>'
+            + '<p class="hp-res-screening__note">Indice de gravité : 0 = conforme, 100 = très dégradé (déficit de pression, service, vitesses, surpression).</p></div></div>'
+            + '<ul class="hp-res-screening__liste">' + liste + '</ul>'
+            + nav
+            + '<a class="hp-res-screening__lien" href="#resComparaison">Voir les courbes comparées des 4 scénarios <i class="fas fa-arrow-right" aria-hidden="true"></i></a>';
+        zone.hidden = false;
     }
 
     // ---------- Assemblage ----------
@@ -497,10 +689,15 @@
         derniers = d;
         preparerCadre(d);
         rendreEntete(d);
+        rendreScreening(d);
         rendreDecision(d);
+        window.HPDebitBilan.rendre($('resDebit'), (d.r.simulation_metadata || {}).modification_debit);
+        window.HPResultatsReleves.rendre($('resReleves'), (d.r.simulation_metadata || {}).releves_terrain);
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);
+        rendreComparaison(d);
+        etiqueterScenario(scenarioAffiche(d));
         rendreLeviers(d);
         rendreFiabilite(d);
         $('resAttente').hidden = true;
@@ -510,15 +707,31 @@
     document.addEventListener('hp:resultats', function (e) { resultats = e.detail || null; rendre(); });
     document.addEventListener('hp:reseau', function (e) { reseau = e.detail || { nodes: [] }; rendre(); });
 
-    // Sans résultat (projet jamais simulé), la page l'indique au lieu de rester en attente.
-    fetch('/simulation_status/' + encodeURIComponent(poste.dataset.projet))
-        .then(function (rep) { return rep.ok ? rep.json() : {}; })
-        .then(function (etat) {
-            if (!rendu && (etat.status === 'not_started' || etat.status === 'error')) {
-                $('resAttente').textContent = 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.';
-            }
-        })
-        .catch(function () { /* l'attente reste affichée */ });
+    // État du calcul (_scripts.html) : message exact sans résultat, avis discret quand les résultats sont antérieurs.
+    var SANS_RESULTATS = {
+        absent: 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.',
+        scenario: 'Aucun résultat enregistré pour ce scénario.',
+        erreur: 'Les résultats n\'ont pas pu être chargés : rechargez la page.'
+    };
+    document.addEventListener('hp:sans-resultats', function (e) {
+        if (rendu) { return; }
+        var enCours = e.detail.raison === 'absent' && e.detail.etat.status === 'running';
+        $('resAttente').textContent = enCours
+            ? 'Calcul en cours, aucun résultat encore enregistré : rechargez cette page quand il sera terminé.'
+            : SANS_RESULTATS[e.detail.raison];
+    });
+    document.addEventListener('hp:etat-calcul', function (e) {
+        var etat = e.detail || {}, avis = '';
+        if (etat.status === 'running') {
+            avis = 'Un nouveau calcul est en cours. Les résultats affichés sont ceux du calcul précédent.';
+        } else if (etat.resultats_anterieurs) {
+            avis = (etat.status === 'cancelled' ? 'Le dernier calcul a été arrêté.'
+                : (etat.status === 'interrupted' ? 'Le dernier calcul a été interrompu.' : 'Le dernier calcul a échoué.'))
+                + ' Les résultats affichés sont ceux du dernier calcul terminé.';
+        }
+        $('resAvis').textContent = avis;
+        $('resAvis').hidden = !avis;
+    });
 
     // ---------- Interactions : retour terrain, visée sur le plan, export SVG ----------
     racine.addEventListener('click', function (e) {
@@ -527,7 +740,17 @@
             var code = b.dataset.retour;
             var a = (derniers ? derniers.actions : []).filter(function (x) { return x.code === code; })[0];
             if (!a) { return; }
-            window.HPRetourTerrain.ouvrir({ code: a.libelle, horizon: a.horizon, texte: a.texte }, function (donnees) {
+            // Prévisions par élément (pression calculée) et seuils du projet, pour situer le relevé terrain.
+            var previsions = {};
+            ((derniers || {}).noeuds || []).forEach(function (n) { previsions[String(n.id)] = { min: n.min, max: n.max }; });
+            var seuils = (derniers || {}).p || {};
+            window.HPRetourTerrain.ouvrir({
+                code: a.libelle, horizon: a.horizon, texte: a.texte,
+                elements: (a.elements || []).map(String),
+                previsions: previsions,
+                seuil: A.nombre(seuils.seuil, NaN),
+                seuilMax: A.nombre(seuils.seuil_max, NaN)
+            }, function (donnees) {
                 var libelle = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' }[donnees.effectiveness] || 'efficacité non évaluée';
                 racine.querySelectorAll('.hp-res-retour-etat[data-code="' + code + '"]').forEach(function (x) { x.dataset.etat = 'ok'; x.textContent = 'Retour enregistré · ' + libelle; });
             });

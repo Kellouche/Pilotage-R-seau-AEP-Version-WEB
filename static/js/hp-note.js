@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
  *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
  *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
@@ -18,7 +18,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var STATUT = { OK: ['ok', 'Conforme'], ALERTE: ['warn', 'Vigilance'], CRITIQUE: ['crit', 'Critique'] };
     var HORIZONS = [['immediat_0_24h', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'Structurel', 'au-delà de 7 jours']];
-    var DONNEES = { inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
+    var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var EFFICACITE = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' };
     var RE = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
     var pluriel = function (n, m, mp) { return n > 1 ? (mp || m + 's') : m; };
@@ -37,7 +37,8 @@
     document.querySelectorAll('[data-note="imprimer"]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
     brancherAudit();
 
-    Promise.all([lire('/get_project_results/' + P), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
+    var SCENARIO = new URLSearchParams(window.location.search).get('scenario');
+    Promise.all([lire('/get_project_results/' + P + (SCENARIO ? '?scenario=' + encodeURIComponent(SCENARIO) : '')), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
         var R = r[0] || {}, sim = R.simulation || {};
         if (!sim.node_pressure_stats || !(sim.time_hours || []).length) {
             $('noteEtat').textContent = 'Aucun résultat de calcul pour ce projet : lancez une simulation depuis l\'atelier, puis revenez à la note.';
@@ -116,6 +117,8 @@
         if (pire && horsP.length) { phrases.push(fr(horsP.length) + ' jonctions sur ' + fr(noeuds.length) + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au moins une heure, dont ' + fr(sousToujours) + ' restent sous ' + fr(s.min) + ' m toute la période ; pression minimale ' + fr(pire.min, 1) + ' m (' + esc(pire.id) + ' à ' + heure(heurePire) + ').'); }
         else if (noeuds.length) { phrases.push('Les ' + fr(noeuds.length) + ' jonctions restent dans la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m sur toute la période.'); }
         if (sousV.length || surV.length) { phrases.push(fr(sousV.length) + ' conduites ne dépassent jamais ' + fr(s.vmin, 1) + ' m/s (stagnation) et ' + fr(surV.length) + ' dépassent ' + fr(s.vmax, 1) + ' m/s au moins une heure.'); }
+        var debit = (R.simulation_metadata || {}).modification_debit;
+        if (debit) { phrases.push('Débit modifié pour ce calcul : ' + esc(window.HPDebitBilan.resume(debit)) + '.'); }
         if (indicatif) { phrases.push('Conclusion indicative : ' + fr(manque.length) + ' ' + pluriel(manque.length, 'donnée terrain manque', 'données terrain manquent') + '.'); }
         $('noteConclusion').dataset.etat = st[0];
         $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
@@ -289,7 +292,9 @@
             ['Vitesse admissible', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(heures.length) + ' instants' : null],
             ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
-            ['Profil de demande', p.profile ? String(p.profile).toLowerCase() : null],
+            ['Profil de demande', meta.pattern && meta.pattern.label ? meta.pattern.label : (p.profile ? String(p.profile).toLowerCase() : null)],
+            ['Débit modifié', meta.modification_debit ? window.HPDebitBilan.resume(meta.modification_debit) : null],
+            ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? meta.time_variation.label : null],
             ['Alimentation', pc.mode || null]
         ].filter(function (x) { return x[1]; }).map(function (x) { return '<li><span>' + x[0] + '</span><span>' + esc(x[1]) + '</span></li>'; }).join('');
 

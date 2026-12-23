@@ -10,10 +10,8 @@ from sqlalchemy.orm import sessionmaker
 
 from core.models import Base, Organization, Project, Job
 from core.jobs import create_job, get_job_info
-from core.tasks.simulation_tasks import (
-    execute_simulation_task,
-    execute_auto_workflow_task,
-)
+from core.processus_epanet import ErreurTache
+from core.tasks.simulation_tasks import execute_simulation_task
 
 
 @pytest.fixture
@@ -55,7 +53,7 @@ def test_execute_simulation_task_success(tasks_db):
         job_type="simulation",
     )
 
-    with patch("web_core.web_simulation_pipeline.run_web_simulation") as mock_run, \
+    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run, \
          patch("core.tasks.simulation_tasks.load_results") as mock_load:
         mock_run.return_value = {"status": "ok"}
         mock_load.return_value = {"kpis": {"pression_moyenne": 35.2}}
@@ -95,8 +93,8 @@ def test_execute_simulation_task_failure(tasks_db):
         job_type="simulation",
     )
 
-    with patch("web_core.web_simulation_pipeline.run_web_simulation") as mock_run:
-        mock_run.side_effect = RuntimeError("Erreur réseau hydraulique non connexe")
+    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run:
+        mock_run.side_effect = ErreurTache("RuntimeError", "Erreur réseau hydraulique non connexe")
 
         with pytest.raises(RuntimeError, match="Erreur réseau hydraulique"):
             execute_simulation_task(
@@ -108,3 +106,32 @@ def test_execute_simulation_task_failure(tasks_db):
         info = get_job_info(job.id)
         assert info["status"] == "failed"
         assert "Erreur réseau hydraulique" in info["error_message"]
+
+
+@pytest.fixture
+def worker():
+    """Le worker prend la main sur l'arrêt du processus à l'import : rendu après le test."""
+    import signal
+    anciens = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+    from core import worker as module
+    yield module
+    for s, gestionnaire in anciens.items():
+        signal.signal(s, gestionnaire)
+
+
+def test_worker_traite_plusieurs_calculs_en_attente(tasks_db, worker):
+    session, org, proj = tasks_db
+    premier, second = (create_job(session=session, org_id=org.id, project_id=proj.id, job_type="simulation").id
+                       for _ in range(2))
+    with patch.object(worker, "execute_simulation_task") as execution:
+        assert worker.process_next_job() and worker.process_next_job()
+        assert worker.process_next_job() is False
+    assert [a.kwargs["job_id"] for a in execution.call_args_list] == [premier, second]
+
+
+def test_worker_refuse_un_type_inconnu(tasks_db, worker):
+    session, org, proj = tasks_db
+    job = create_job(session=session, org_id=org.id, project_id=proj.id, job_type="auto_workflow")
+    assert worker.process_next_job() is True
+    info = get_job_info(job.id)
+    assert info["status"] == "failed" and "auto_workflow" in info["error_message"]

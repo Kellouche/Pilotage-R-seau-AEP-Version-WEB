@@ -1,0 +1,16 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-23
+  Date de modification : 2026-12-23
+  Objet : Barre supérieure d'un projet en lecture seule : statut, et copie d'une démonstration
+          dans l'organisation (js/hp-demonstrations.js). Rien n'est affiché si le projet est modifiable.
+#}
+{% set lecture = lecture_seule(project_id) %}
+{% if lecture %}
+<span class="hp-status hp-status--info d-none d-md-inline-flex">{{ 'Démonstration' if lecture.motif == 'demonstration' else 'Lecture seule' }}</span>
+{% if lecture.peut_copier %}
+<button type="button" class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex" data-copier="{{ project_id }}">Copier dans mon organisation</button>
+{% endif %}
+<script src="{{ url_for('static', filename='js/hp-demonstrations.js') }}" defer></script>
+{% endif %}

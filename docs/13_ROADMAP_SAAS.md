@@ -589,12 +589,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
       uniquement).
 - [ ] S Rapport (`/report/<projet>`) : débordement horizontal en mobile.
-- [ ] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
+- [x] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
       `web_routes_workflow.py`) ne passent pas par `require_project_access` — contrôle par organisation
       (stealth 404, ADR 0002) à ajouter.
-- [ ] S Comparaison des 4 scénarios : pour un projet d'organisation, `/get_project_results` ne renvoie pas
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] S Comparaison des 4 scénarios : pour un projet d'organisation, `/get_project_results` ne renvoie pas
       `workflow_auto` (écrit dans `results_core.json`) ; le classement ne s'affiche jamais et l'atelier
       conclut à un dépassement de délai après 2 minutes.
+      Fait le 23/12/2026 : chaque calcul publie la copie de l'organisation avant d'annoncer sa fin.
 - [ ] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
       remplacer par un formulaire avec la refonte des résultats (phase 6 de la refonte UI).
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
@@ -606,7 +608,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Atelier de simulation (`/simulation/<projet>`) : sur un projet neuf (jamais simulé),
       `GET /get_project_results/<projet>` répond 404 et laisse une erreur console — à traiter
       avec la refonte de l'atelier (phase 5 de la refonte UI).
-- [ ] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
+- [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
       la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
 - [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
       seul) : dépendance d'ordre ou de fichiers `projects/` à isoler.
@@ -655,6 +657,108 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       accru » : le modèle ne simule pas de fuites). Clôture du 19/12/2026 : cartes des durées et des classes
       de vitesse interactives dans la galerie, heure de pointe lue dans le `.inp`, classes de vitesse sans
       classe vide, aucun seuil par défaut côté interface, `hp-analyse-cartes.js` détaché de `hp-analyse.js`.
+- [x] M Galerie des sorties à onglets (maquette validée du 19/12/2026) : rail des thèmes, une figure en grand
+      qui tient dans l'écran sans débordement (1280 × 720 à 1920 × 1080), panneau de lecture (chiffres clés
+      mesurés, légende lisible, navigation, exports PNG 300 DPI, style et CSV), courbes à la hauteur de la zone.
+- [x] S Galerie : chaque carte de chemins critiques reprend le scénario de son image (source seule ou
+      fonctionnement normal) et le panneau de lecture l'indique ; plus de mélange des deux scénarios (19/12/2026).
+- [ ] L Scénario de secours : choisir la ou les sources arrêtées et la période, puis verdict, chemins, tronçon
+      limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
+- [ ] M Session de vérification des calculs : unifier les deux analyses de chemins critiques (figures et CSV
+      par `core/profils_critiques.py` / rapport texte et page de résultats par
+      `core/hydraulic_path_analysis.py`, source et heure choisies différemment) ; examiner les pressions très
+      négatives du scénario source seule quand la source ne peut pas alimenter seule (ex. −2 162 m, wNode_7).
+- [x] M Galerie : profil de perte de charge interactif (19/12/2026) — un chemin à la fois choisi dans le panneau,
+      pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
+      séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.
+- [ ] S Galerie : étiquettes de nœuds qui se chevauchent sur la carte des chemins critiques.
+- [x] S Chemins critiques : avertissements EPANET conservés par scénario (`profils_bilan_epanet.json`) ; sous la
+      pression de vapeur, la galerie écrit « demande non satisfaite » au lieu d'une pression non physique (19/12/2026).
+- [ ] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25 —
+      à examiner (session de vérification des calculs).
+- [ ] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
+      de « wLink_* » — colonne `segment` à vérifier dans `core/profils_critiques.py` (session de vérification des calculs).
+- [ ] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,
+      `web_core/web_routes_auth.py`) ; à programmer : lien à durée limitée, page de nouveau mot de passe, lien
+      consigné dans le journal en local.
+- [ ] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
+      persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
+- [ ] M Données terrain : saisie sur le plan, import CSV ou Excel, gros consommateurs, calage explicite de la demande,
+      un seul modèle pour tout le calcul (ADR 0010) — reste le test du propriétaire.
+- [ ] S Résultats, chemins critiques : « Où l'eau perd sa charge » (les 8 conduites qui perdent le plus, liées au plan)
+      remplace la liste de tous les chemins — reste le test du propriétaire.
+- [ ] S Résultats : les derniers résultats valides s'affichent quel que soit l'état du dernier calcul, avec un avis
+      discret s'il n'a pas abouti — reste le test du propriétaire.
+- [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
+- [x] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
+      même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés
+      arrêtent tout le serveur (5 essais sur 6). Décision : chaque travail EPANET dans son propre processus — E1a imports,
+      copies et aperçus, E1b simulations, E1c figures et exports. Bloquant avant mise en ligne.
+      E1a faite (imports, copies, aperçus ; identifiant réservé entre processus serveur).
+      E1b-1 faite (simulation simple : processus à part, progression propre, attente d'une place, arrêt réel).
+      E1b-2 faite (comparaison des 4 scénarios et calcul détaillé : un seul processus, arrêt réel, anciens résultats
+      rendus après un arrêt ou un échec, état du calcul écrit d'un bloc).
+      E1c faite (23/12/2026 : figures à la demande dans leur propre processus, sur le modèle calculé ; le lot à 300 DPI
+      retrouve ses cartes et n'efface plus les figures en place ; chemins limités au projet, résolution bornée).
+- [x] H Résultats faux après une erreur d'EPANET (23/12/2026) : EPyT écrit ses fichiers de travail à côté du modèle, et
+      deux ouvertures simultanées du même fichier s'écrasaient (2 processus sur 3 arrêtés à l'essai) ; une erreur
+      d'EPANET n'était qu'un avertissement et la page affichait des pressions égales à moins l'altitude. Chaque
+      ouverture travaille sur une copie privée, et une erreur d'EPANET fait échouer le calcul avec sa cause.
+- [x] M Calcul d'un seul scénario (23/12/2026) : la page de résultats ne mêle plus l'ancienne comparaison ; un lien daté
+      y mène et en ramène.
+- [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
+      retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
+      annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
+- [x] H Calcul coupé par un arrêt du serveur (23/12/2026) : reconnu en 3 minutes au lieu de 30, projet et quota de calculs
+      simultanés libérés, relance possible. Vérifié en arrêtant le serveur en plein calcul.
+- [x] H Relevés terrain visibles dans les résultats (23/12/2026) : bandeau en tête de page, qui dit si les relevés ont
+      ajusté la demande, sinon pourquoi, avec chaque valeur relevée face à la valeur calculée.
+- [x] M Galerie, exports (23/12/2026) : image PNG de la figure affichée (cadrage, légende, échelle, nord, seuils et
+      calcul d'origine, 300 points par pouce) et CSV des seules valeurs tracées, sans bouton quand il n'y en a pas ;
+      styles d'export retirés de la galerie, car ils ne redessinaient rien.
+- [x] M Tests avec authentification active (S3, 23/12/2026) : un compte réel est connecté, plus aucun test ne désactive
+      la garde d'accès.
+- [x] H Résultat affiché en retard d'un calcul (23/12/2026) : les pages lisent la copie de l'organisation, que la
+      comparaison et le calcul détaillé ne mettaient jamais à jour, et que le calcul simple n'écrivait qu'après avoir
+      annoncé sa fin. Tout calcul publie avant de se dire terminé ; une copie impossible fait échouer le calcul.
+- [x] M Données terrain, ordre de grandeur (23/12/2026) : la fiche affiche la plage calculée par EPANET avant la saisie
+      (l/s et m³/h, m et bar), sans la recopier ; un calage impossible est chiffré et ne fait plus perdre les relevés.
+- [x] M Projets en lecture seule (23/12/2026) : démonstrations et rôle lecteur annoncés dans la barre supérieure,
+      l'atelier, les résultats, la note et la galerie ; commandes d'écriture masquées ; copie proposée ; démonstrations
+      ajoutées au choix du projet à simuler ; lire les unités n'écrit plus de fichier ; lien vers les offres réservé aux
+      limites de formule.
+- [x] H Réglages de l'atelier réellement appliqués au modèle EPANET (23/12/2026) : facteur de demande du scénario, durée
+      simulée (`[TIMES] Duration`), profil de demande (celui du modèle par défaut ; profils types ramenés à une moyenne
+      de 1 pour garder le volume journalier), pas et heure de départ des profils respectés. Cartes et profils tracés sur
+      le modèle calculé, conservé dans `modele_calcul.inp`. Mesuré sur le réseau d'essai : 47,47 m en Normal, 44,64 m
+      en Pointe, 49,30 m la nuit (47,47 m partout avant).
+- [x] M Atelier, « Choisir le scénario à simuler » : le scénario choisi est calculé (23/12/2026) ; un scénario absent de
+      la comparaison est refusé ; le classement garde le vrai scénario le plus défavorable.
+- [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
+      les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
+      abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
+- [x] M Modifier le débit (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Ajouter ou
+      retirer un débit à un nœud ou à tout le réseau, distinct des relevés.
+      Fait le 23/12/2026 : réglage de l'atelier, effet avant et après calculé par EPANET, rappel dans les résultats et
+      la note ([ADR 0011](adr/0011-modification-debit-epanet.md)).
+- [x] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
+      fonctions qui n'existent pas : à retirer ou à brancher sur `core/tasks/workflow_tasks.py`.
+      Fait le 23/12/2026 : retirées ; le worker ne se bloque plus quand plusieurs calculs attendent.
+- [x] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non
+      ordonné, donc sans critère hydraulique. À trier selon la gravité (session calculs).
+      Fait le 23/12/2026 : nœuds cités du plus défavorable au moins défavorable, départagés par leur nom, chacun une seule fois.
+- [x] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
+      Fait le 23/12/2026 : l'image reçoit les seuls modèles de démonstration et les calcule avec EPANET à la construction
+      (`scripts/preparer_demonstrations.py`) ; bases, journaux et comptes locaux exclus de l'image. Reste : `demo-model`
+      n'est pas suivi par Git, donc non livré par un hébergeur qui construit depuis le dépôt.
+- [x] H Compte super-administrateur créé en production avec un mot de passe écrit dans le dépôt : refusé (23/12/2026),
+      adresse et mot de passe à fournir par l'hébergeur (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+- [x] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
+      (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
+      Fait le 23/12/2026 : fichier absent, illisible ou vide d'exigences → les exigences livrées s'appliquent.
+- [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
+- [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
+      par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
       commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
@@ -670,26 +774,30 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (décision du 18/12/2026).
 - [ ] S Sorties : les figures ne sont pas vidées entre deux calculs (Test : cartes du 27/10 à côté d'un
       calcul du 17/12) — la galerie les regroupe en « calcul antérieur » ; nettoyage ou archivage à décider.
-- [ ] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
+- [x] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
       classe jamais (repli systématique sur le disque) — la galerie retire ce préfixe.
+      Fait le 23/12/2026 : préfixe retiré, même classement que la lecture du disque.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
       suppression différée, à confirmer par le propriétaire.
-- [ ] S Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
+- [ ] S (fichiers supprimés le 23/12/2026, avec l'accord du propriétaire ; restent les styles) Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
       `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
-- [ ] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
+- [x] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
       ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
-- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
       `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) et `/simulation_results/<id>`
       n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
       organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
       (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
-- [ ] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
       absents de la base : `require_project_access` (`core/auth_decorators.py`) laisse passer tout projet sans
       enregistrement en base, quelle que soit l'organisation de l'utilisateur connecté (galerie et note de
       SC2026-Base ouvertes), alors que la page de résultats (`_projet_atelier`) exige l'appartenance à
       l'organisation (404). Risque de fuite entre organisations (ADR 0002) : définir la règle des projets
       partagés et de démonstration (`PROJETS_PARTAGES`), l'appliquer à toutes les routes, et tester.
+      Fait le 23/12/2026 : règle unique `decision_acces_projet` (démonstrations, base, projets locaux d'une organisation autorisée).
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
 - [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
@@ -710,16 +818,22 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       vers le millimètre n'existe dans le code (aucun « 25,4 ») — les chemins critiques rangent 6 pouces sous
       `diameter_mm = 6.0` et les présentent « DN6, diamètre très faible » ; vérifier aussi pieds, psi et débits.
 - [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
-- [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
+- [x] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
-- [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
+      Fait le 23/12/2026 : la carte de l'atelier compte les conduites, comme la page de résultats.
+- [x] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
+      Fait le 23/12/2026 : la carte de l'atelier reprend les décomptes et extrêmes de la page de résultats, sur la durée simulée.
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
-- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
-- [ ] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
-      dessert le réseau : déficit livré en l/s au lieu de pressions non physiques. Change le calcul :
-      ADR et nouveau Golden Master à décider par le propriétaire.
+- [x] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
+      Fait le 23/12/2026 : voir la consigne de maintenance.
+- [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
+      dessert le réseau : ADR 0009, tâche 1 (calcul PDA source seule, seuil du projet comme Preq) — le
+      scénario de base reste en DDA, Golden Master inchangé.
+- [x] S Affichage du bilan en demande dépendante de la pression dans la galerie (profil et cartes
+      des scénarios source seule) : débit livré, déficit, jonctions non servies, nœuds sous la pression
+      minimale dits « non servi » ; ADR 0009, tâche 2 — validation navigateur par le propriétaire.
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---

@@ -84,7 +84,7 @@
         svg.textContent = '';
         var pts = (donnees || {}).points || [];
         if (!pts.length) { return null; }
-        var W = 720, H = 340, g = 62, d = 22, t = 34, b = 44;
+        var W = 720, H = Math.max(340, nombre(options.hauteur, 340)), g = 62, d = 22, t = 34, b = 44;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var km = donnees.longueur >= 1000, div = km ? 1000 : 1, unite = km ? 'km' : 'm';
         var xs = pts.map(function (p) { return p.x / div; });

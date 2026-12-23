@@ -31,11 +31,8 @@ UPLOADS_DIR = "uploads"
 
 
 @pytest.fixture
-def client():
-    """Client de test Flask."""
-    app.config['TESTING'] = True
-    with app.test_client() as c:
-        yield c
+def client(connecter):
+    return connecter(app)
 
 
 @pytest.fixture
@@ -231,12 +228,16 @@ class TestFindCriticalPaths:
 class TestIndexRoute:
     """Tests pour GET /."""
 
-    def test_index_status(self, client):
-        resp = client.get("/")
+    def test_index_status(self):
+        resp = app.test_client().get("/")
         assert resp.status_code == 200
 
-    def test_index_returns_html(self, client):
+    def test_index_membre_vers_ses_projets(self, client):
         resp = client.get("/")
+        assert resp.status_code == 302 and resp.headers["Location"].endswith("/projects")
+
+    def test_index_returns_html(self):
+        resp = app.test_client().get("/")
         assert b"html" in resp.data.lower() or len(resp.data) > 100
 
 
@@ -530,6 +531,7 @@ class TestApplyVariantRoute:
             "project_id": TEST_PROJECT_ID,
             "variant_key": "variant_1"
         })
+        print("REPONSE_APPLY_VARIANT", resp.status_code, resp.get_json())
         assert resp.status_code == 200
         data = resp.get_json()
         assert data.get("success") is True
@@ -695,11 +697,8 @@ class TestCriticalPathsDataRoute:
 
     def test_critical_paths_data_not_found(self, client):
         resp = client.get("/get_critical_paths_data/_inexistant_999")
-        # Projet inexistant => succès avec chemins vides (pas d'erreur)
-        assert resp.status_code == 200
-        data = resp.get_json()
-        assert data.get("success") is True
-        assert data.get("paths") == []
+        # Projet inexistant : même réponse que celui d'une autre organisation (ADR 0002)
+        assert resp.status_code == 404
 
 
 class TestCriticalPathsListRoute:

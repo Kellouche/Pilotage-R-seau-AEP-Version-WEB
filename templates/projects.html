@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-22
   Objet : Espace projets de l'organisation : bandeau de la version démo, barre d'outils (recherche,
-          filtre, tri, cartes ou tableau), accueil sans projet, fenêtres d'import (progression
-          mesurée), des unités et de suppression. Comportements : static/js/hp-projets.js et
-          static/js/hp-import.js (routes /upload, /get_units, /save_units, /delete_project).
+          filtre, tri, cartes ou tableau), accueil sans projet, section des démonstrations,
+          fenêtres d'import (progression mesurée), des unités et de suppression. Comportements :
+          static/js/hp-projets.js, static/js/hp-import.js et static/js/hp-demonstrations.js.
 #}
 {% extends "layouts/app.html" %}
 {% from "partials/_projet_statut.html" import statut_projet, cle_statut, date_projet, nombre %}
@@ -92,6 +92,7 @@
                  data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
             <div class="hp-projet__tete">
                 <h2 class="hp-projet__nom">
+                    {% if project.local %}<span class="hp-status hp-status--info hp-badge-projet">Projet local</span>{% endif %}
                     <a href="{{ url_for('simulation.simulation', project_id=project.id) }}">{{ project.name }}</a>
                     <span class="hp-projet__id">{{ project.id }}</span>
                 </h2>
@@ -138,7 +139,7 @@
                     {% for project in projects %}
                     <tr data-projet="{{ project.id }}" data-nom="{{ project.name }}"
                         data-statut="{{ cle_statut(project.status) }}" data-date="{{ project.date or '' }}">
-                        <td><a href="{{ url_for('simulation.simulation', project_id=project.id) }}" class="fw-medium">{{ project.name }}</a></td>
+                        <td>{% if project.local %}<span class="hp-status hp-status--info hp-badge-projet hp-badge-projet--ligne">Projet local</span>{% endif %}<a href="{{ url_for('simulation.simulation', project_id=project.id) }}" class="fw-medium">{{ project.name }}</a></td>
                         <td>{{ statut_projet(project.status) }}</td>
                         <td>{{ date_projet(project.date) }}</td>
                         <td class="hp-col-num">{{ nombre(project.nodes_count) }}</td>
@@ -188,10 +189,12 @@
     </section>
     {% endif %}
 
+    {% include "partials/_demonstrations.html" %}
     {% include "partials/_modales_projets.html" %}
 {% endblock %}
 
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/hp-import.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/hp-projets.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/hp-demonstrations.js') }}" defer></script>
 {% endblock %}

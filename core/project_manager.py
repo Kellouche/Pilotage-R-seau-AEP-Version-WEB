@@ -1,4 +1,4 @@
-﻿import json
+import json
 import shutil
 import unicodedata
 from datetime import datetime
@@ -143,7 +143,8 @@ def _units_reference_path(project_dir):
     return Path(project_dir) / "config" / "units_reference.json"
 
 
-def ensure_units_reference(project_dir, inp_path=None):
+def ensure_units_reference(project_dir, inp_path=None, ecrire=True):
+    """Unités du projet ; « ecrire=False » les lit ou les déduit sans créer le fichier."""
     project_dir = Path(project_dir)
     target = _units_reference_path(project_dir)
     if target.exists():
@@ -157,6 +158,8 @@ def ensure_units_reference(project_dir, inp_path=None):
         inp_files = sorted((project_dir / "data").glob("*.inp"))
         inp_path = inp_files[0] if inp_files else None
     payload = _infer_units_reference_from_inp(inp_path) if inp_path else _default_units_reference()
+    if not ecrire:
+        return payload
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return payload
@@ -235,13 +238,17 @@ def list_projects():
     return sorted([p for p in PROJECTS_ROOT.iterdir() if p.is_dir()], key=lambda p: p.name.lower())
 
 
-def create_project(project_name, inp_source):
+def create_project(project_name, inp_source, dossier_reserve=False):
     PROJECTS_ROOT.mkdir(parents=True, exist_ok=True)
     safe = _safe_project_name(project_name)
     project_dir = PROJECTS_ROOT / safe
     if project_dir.exists():
-        raise FileExistsError(f"Projet déjà existant: {project_dir.name}")
-    project_dir.mkdir(parents=True, exist_ok=False)
+        if dossier_reserve and project_dir.is_dir() and not any(project_dir.iterdir()):
+            pass
+        else:
+            raise FileExistsError(f"Projet déjà existant: {project_dir.name}")
+    else:
+        project_dir.mkdir(parents=True, exist_ok=False)
     for rel in [
         "data",
         "config",

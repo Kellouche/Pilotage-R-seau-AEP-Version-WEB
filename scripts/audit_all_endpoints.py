@@ -480,14 +480,13 @@ class EndpointAuditor:
         # =========================================================================
         sec = "7. Workflow Automatique & Chroniques"
         self.run_test(sec, "workflow.simulation_status", "GET", "/simulation_status/<project_id>", f"/simulation_status/{proj_id}", "eng_alpha", [200], notes="Polling progression")
-        self.run_test(sec, "workflow.get_daily_inputs", "GET", "/get_daily_inputs/<project_id>", f"/get_daily_inputs/{proj_id}", "eng_alpha", [200], notes="Chroniques journalières")
-        self.run_test(sec, "workflow.save_daily_inputs", "POST", "/save_daily_inputs/<project_id>", f"/save_daily_inputs/{proj_id}", "eng_alpha", [200], content_type="application/json", data={"daily_inputs": {}}, notes="Sauvegarde chroniques")
+        self.run_test(sec, "terrain.lire_donnees", "GET", "/donnees_terrain/<project_id>", f"/donnees_terrain/{proj_id}", "eng_alpha", [200], notes="Chroniques journalières")
+        self.run_test(sec, "terrain.enregistrer_donnees", "POST", "/donnees_terrain/<project_id>", f"/donnees_terrain/{proj_id}", "eng_alpha", [200], content_type="application/json", data={"mesures": []}, notes="Sauvegarde chroniques")
         self.run_test(sec, "workflow.get_business_bounds", "GET", "/get_business_bounds/<project_id>", f"/get_business_bounds/{proj_id}", "eng_alpha", [200], notes="Bornes métier débits")
         self.run_test(sec, "workflow.save_business_bounds", "POST", "/save_business_bounds/<project_id>", f"/save_business_bounds/{proj_id}", "eng_alpha", [200], content_type="application/json", data={"bounds": {"debit_min": 10, "debit_max": 200}}, notes="Sauvegarde bornes métier")
         self.run_test(sec, "workflow.get_document_simulation_defaults", "GET", "/get_document_simulation_defaults/<project_id>", f"/get_document_simulation_defaults/{proj_id}", "eng_alpha", [200], notes="Seuils extraits")
         self.run_test(sec, "workflow.stop_simulation", "POST", "/stop_simulation/<project_id>", f"/stop_simulation/{proj_id}", "eng_alpha", [200], notes="Arrêt simulation")
         self.run_test(sec, "workflow.extract_simulation_document", "POST", "/extract_simulation_document", "/extract_simulation_document", "eng_alpha", [200, 400], notes="Extraction document")
-        self.run_test(sec, "workflow.apply_extraction_to_daily_inputs", "POST", "/apply_extraction_to_daily_inputs", "/apply_extraction_to_daily_inputs", "eng_alpha", [200, 400], content_type="application/json", data={"project_id": proj_id}, notes="Injection chroniques")
         self.run_test(sec, "workflow.run_auto_workflow", "POST", "/run_auto_workflow", "/run_auto_workflow", "eng_alpha", [200, 302], content_type="application/json", data={"project_id": proj_id}, notes="Screening auto Phase 1")
         self.run_test(sec, "workflow.run_auto_workflow_continue", "POST", "/run_auto_workflow_continue", "/run_auto_workflow_continue", "eng_alpha", [200, 302, 400], content_type="application/json", data={"project_id": proj_id}, notes="Workflow auto Phase 2")
         self.run_test(sec, "workflow.run_simulation", "POST", "/run_simulation", "/run_simulation", "eng_alpha", [200, 302], content_type="application/json", data={"project_id": proj_id, "scenario": "normal"}, notes="Lancement simulation async")

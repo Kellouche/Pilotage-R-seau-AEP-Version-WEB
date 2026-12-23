@@ -26,6 +26,7 @@
 {% block content_class %}hp-content--flush{% endblock %}
 
 {% block topbar_actions %}
+{% include "partials/_lecture_seule.html" %}
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}"><i class="fas fa-chart-column" aria-hidden="true"></i>&nbsp;Résultats</a>
 <button type="button" class="btn btn-primary btn-sm d-none d-sm-inline-flex" data-note="imprimer"><i class="fas fa-print" aria-hidden="true"></i>&nbsp;Imprimer</button>
 {% endblock %}
@@ -141,5 +142,6 @@
 <script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-debit-bilan.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-note.js') }}"></script>
 {% endblock %}

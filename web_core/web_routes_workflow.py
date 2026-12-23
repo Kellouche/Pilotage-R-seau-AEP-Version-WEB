@@ -1,6 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 import json
+import logging
 import os
 import re
 import zipfile
@@ -10,10 +11,15 @@ from flask import Blueprint, jsonify, request
 
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import build_workflow_readiness_gate
+from core.etat_calcul import ecrire_etat, lire_etat
+from core.modification_debit import ModificationImpossible
 from core.project_manager import ensure_units_reference
+from core.tasks.workflow_tasks import lancer_en_arriere_plan
+from web_core.config_simulation import construire_config
+from web_core.etat_resultats import decrire_resultats
 from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
-from scripts.visualize_branches_critiques import create_map as create_critical_profiles_map
 
+logger = logging.getLogger(__name__)
 
 _ALLOWED_DOC_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".xls", ".json", ".txt", ".csv"}
 _DEFAULT_THRESHOLDS = {
@@ -430,140 +436,6 @@ def _apply_document_thresholds(payload: dict, project_path: Path, sim_config: di
     return sim_config, changed
 
 
-def _normalize_pump_mode(value: str) -> str:
-    text = str(value or "").strip().lower()
-    if text in {"speed", "vitesse variable", "variable speed", "vv"}:
-        return "speed"
-    if text in {"on/off", "onoff", "on-off", "on off"}:
-        return "onoff"
-    if text in {"on", "off"}:
-        return "onoff"
-    if text in {"onoff", "speed"}:
-        return text
-    return "onoff"
-
-
-def _normalize_time_step_seconds(value) -> float:
-    raw = _as_float(value, default=None)
-    if raw is None or raw <= 0:
-        return 0.0
-    # L'UI envoie des heures (0.25/0.5/1). Si la valeur est petite, convertir en secondes.
-    if raw <= 24:
-        return float(raw) * 3600.0
-    return float(raw)
-
-
-def _get_first(payload: dict, keys: list, default=None):
-    for key in keys:
-        if key in payload:
-            return payload.get(key)
-    return default
-
-
-def _normalize_datetime_text(value: str) -> str:
-    text = str(value or "").strip()
-    if not text:
-        return ""
-    # Accepter "YYYY-MM-DDTHH:MM" ou "YYYY-MM-DD HH:MM"
-    text = text.replace("T", " ")
-    if len(text) == 16:
-        return f"{text}:00"
-    return text
-
-
-def _read_daily_csv(path: Path, value_key: str) -> list:
-    if not path.exists():
-        return []
-    rows = []
-    try:
-        content = path.read_text(encoding="utf-8").strip().splitlines()
-    except Exception:
-        return []
-    if not content:
-        return []
-    headers = [h.strip() for h in content[0].split(";")]
-    for line in content[1:]:
-        parts = [p.strip() for p in line.split(";")]
-        if len(parts) < 3:
-            continue
-        row = dict(zip(headers, parts))
-        rows.append(
-            {
-                "date_heure": row.get("date_heure", ""),
-                "point_id": row.get("point_id", ""),
-                value_key: row.get(value_key, row.get("pression_bar") or row.get("debit_m3_h") or ""),
-                "source": row.get("source", ""),
-                "qualite": row.get("qualite", ""),
-            }
-        )
-    return rows
-
-
-def _write_daily_csv(path: Path, rows: list, value_key: str, default_point_id: str):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if value_key == "pression_bar":
-        header = "date_heure;point_id;pression_bar;source;qualite"
-    else:
-        header = "date_heure;point_id;debit_m3_h;source;qualite"
-    lines = [header]
-    for row in rows:
-        date_heure = _normalize_datetime_text(row.get("date_heure", ""))
-        if not date_heure:
-            continue
-        point_id = str(row.get("point_id") or default_point_id)
-        val = _as_float(row.get(value_key), default=None)
-        if val is None:
-            continue
-        source = str(row.get("source") or "manual_entry")
-        qualite = str(row.get("qualite") or "ok")
-        lines.append(f"{date_heure};{point_id};{val:.2f};{source};{qualite}")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _read_inp_units(project_path: Path) -> dict:
-    try:
-        payload = ensure_units_reference(project_path)
-        epanet = dict((payload or {}).get("epanet", {}) or {})
-        working = dict((payload or {}).get("working", {}) or {})
-        return {
-            "flow_epanet": str(epanet.get("flow", "CMH") or "CMH"),
-            "flow_ui": str(working.get("flow_input", "l/s") or "l/s"),
-            "flow_internal": str(working.get("flow_internal", "m3/h") or "m3/h"),
-            "pressure_epanet": str(epanet.get("pressure", "METERS") or "METERS"),
-            "pressure_ui": str(working.get("pressure_input", "m") or "m"),
-            "pressure_internal": str(working.get("pressure_internal", "m") or "m"),
-            "reference_source": str((payload or {}).get("reference_source", "default") or "default"),
-            "reference_inp": (payload or {}).get("reference_inp"),
-            "generated_at": (payload or {}).get("generated_at"),
-        }
-    except Exception:
-        return {
-            "flow_epanet": "CMH",
-            "flow_ui": "l/s",
-            "flow_internal": "m3/h",
-            "pressure_epanet": "METERS",
-            "pressure_ui": "m",
-            "pressure_internal": "m",
-            "reference_source": "default",
-            "reference_inp": None,
-            "generated_at": None,
-        }
-
-
-def _m3_h_to_l_s(value):
-    val = _as_float(value, default=None)
-    if val is None:
-        return None
-    return float(val) / 3.6
-
-
-def _l_s_to_m3_h(value):
-    val = _as_float(value, default=None)
-    if val is None:
-        return None
-    return float(val) * 3.6
-
-
 def _business_bounds_path(project_path: Path) -> Path:
     return project_path / "inputs" / "config" / "business_bounds.json"
 
@@ -619,35 +491,6 @@ def _register_routes_on(app):
                     raise FileNotFoundError(f"Aucun fichier .inp trouvé dans {data_dir_local}")
                 return str(inp_files[0])
 
-            def _build_sim_config(payload):
-                payload = dict(payload or {})
-                config_overrides = payload.get('config_overrides') or payload
-                return {
-                    'scenario': _get_first(config_overrides, ['scenario', 'scenario_name'], default='normal'),
-                    'mode_pompe': _normalize_pump_mode(_get_first(config_overrides, ['pumpMode', 'pump_mode', 'mode_pompe'])),
-                    'seuil': float(_get_first(config_overrides, ['pressureMin', 'pressure_min'], default=20)),
-                    'seuil_max': float(_get_first(config_overrides, ['pressureMax', 'pressure_max'], default=70)),
-                    'seuil_vitesse_min': float(_get_first(config_overrides, ['velocityMin', 'velocity_min'], default=0.3)),
-                    'seuil_vitesse_max': float(_get_first(config_overrides, ['velocityMax', 'velocity_max'], default=2)),
-                    'speed_start': float(_get_first(config_overrides, ['consigneStart', 'consigne_start', 'start_setpoint'], default=0.75)),
-                    'max_rounds': int(_get_first(config_overrides, ['maxRounds', 'max_rounds', 'max_iterations'], default=10)),
-                    'time_step_s': _normalize_time_step_seconds(_get_first(config_overrides, ['timeStep', 'time_step'], default=0.0)),
-                    'seuil_recurrence_pression': float(_get_first(config_overrides, ['seuilRecurrencePression', 'seuil_recurrence_pression'], default=30)),
-                    'seuil_recurrence_energie': float(_get_first(config_overrides, ['seuilRecurrenceEnergie', 'seuil_recurrence_energie'], default=30)),
-                    'seuil_recurrence_vitesse': float(_get_first(config_overrides, ['seuilRecurrenceVitesse', 'seuil_recurrence_vitesse'], default=30)),
-                    'seuil_listing_non_conformites': float(_get_first(config_overrides, ['seuilListingNonConformites', 'seuil_listing_non_conformites'], default=5)),
-                    'comparatif_scope': _get_first(config_overrides, ['comparatifScope', 'comparatif_scope'], default='all'),
-                    'skip_courbes': _as_bool(_get_first(config_overrides, ['skipCourbes', 'skip_courbes'], default=False), default=False),
-                    'skip_audit_hydraulique': _as_bool(_get_first(config_overrides, ['skipAuditHydraulique', 'skip_audit_hydraulique'], default=False), default=False),
-                    'console_compact': _as_bool(_get_first(config_overrides, ['consoleCompact', 'console_compact', 'compact_console'], default=True), default=True),
-                    'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
-                    'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
-                    'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
-                    'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
-                    'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
-                    'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
-                }
-
             data_dir = Path(project_path) / 'data'
             inp_candidates = sorted(data_dir.glob('*.inp')) if data_dir.exists() else []
             inp_for_gate = str(inp_candidates[0]) if inp_candidates else None
@@ -663,7 +506,7 @@ def _register_routes_on(app):
                 payload = dict(data or {})
             
             inp_path = _resolve_inp_path()
-            sim_config = _build_sim_config(payload)
+            sim_config = construire_config(payload)
             sim_config, doc_thresholds_applied = _apply_document_thresholds(payload, Path(project_path), sim_config)
 
             # Enregistrement du Job multi-tenant et contrôle des quotas de simultanéité
@@ -672,7 +515,7 @@ def _register_routes_on(app):
             try:
                 from sqlalchemy import select
                 from core.database import get_db_session
-                from core.jobs import create_job
+                from core.jobs import clore_jobs_abandonnes, create_job
                 from core.models import Project, Organization
                 from core.quotas import check_concurrent_simulations_quota
 
@@ -682,6 +525,7 @@ def _register_routes_on(app):
                     ).scalar_one_or_none()
 
                     if proj_db:
+                        clore_jobs_abandonnes(db_session, proj_db.id)   # la garde a déjà exclu un calcul en cours
                         org_obj = db_session.get(Organization, proj_db.org_id)
                         allowed_sim, err_sim = check_concurrent_simulations_quota(db_session, org_obj)
                         if not allowed_sim:
@@ -703,15 +547,14 @@ def _register_routes_on(app):
             if quota_error:
                 return jsonify({'error': quota_error, 'quota_exceeded': 'concurrent_simulations'}), 429
 
-            with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                json.dump({
-                    'job_id': job_id,
-                    'status': 'running',
-                    'progress': 0,
-                    'message': 'Initialisation...',
-                    'simulation_mode': simulation_mode,
-                    'readiness_gate': readiness_gate,
-                }, f, ensure_ascii=False, indent=2)
+            ecrire_etat(project_path, {
+                'job_id': job_id,
+                'status': 'running',
+                'progress': 0,
+                'message': 'Initialisation...',
+                'simulation_mode': simulation_mode,
+                'readiness_gate': readiness_gate,
+            })
 
             from core.tasks.simulation_tasks import execute_simulation_task
 
@@ -763,9 +606,11 @@ def _register_routes_on(app):
                 'simulation_mode': simulation_mode,
                 'readiness': readiness,
                 'readiness_gate': readiness_gate,
-                'document_thresholds_applied': _apply_document_thresholds(payload, Path(project_path), _build_sim_config(payload))[1],
+                'document_thresholds_applied': _apply_document_thresholds(payload, Path(project_path), construire_config(payload))[1],
             })
 
+        except ModificationImpossible as e:
+            return jsonify({'error': str(e)}), 400
         except Exception as e:
             return jsonify({'error': f'Erreur lors du démarrage: {str(e)}'}), 500
 
@@ -868,232 +713,6 @@ def _register_routes_on(app):
         except Exception as e:
             return jsonify({"success": False, "error": str(e)}), 500
 
-    @app.route('/apply_extraction_to_daily_inputs', methods=['POST'])
-    def apply_extraction_to_daily_inputs():
-        try:
-            data = request.get_json() or {}
-            project_id = str(data.get('project_id', '')).strip()
-            extraction_json = str(data.get('extraction_json', '')).strip()
-            if not project_id:
-                return jsonify({'success': False, 'error': 'project_id manquant'}), 400
-
-            project_path = Path('projects') / project_id
-            extract_dir = project_path / 'inputs' / 'extracted'
-            daily_dir = project_path / 'inputs' / 'daily'
-            daily_dir.mkdir(parents=True, exist_ok=True)
-
-            payload_path = None
-            if extraction_json:
-                candidate = Path(extraction_json)
-                if not candidate.is_absolute():
-                    candidate = (Path.cwd() / extraction_json)
-                try:
-                    candidate_resolved = candidate.resolve()
-                    extract_resolved = extract_dir.resolve()
-                    if str(candidate_resolved).startswith(str(extract_resolved)) and candidate_resolved.exists():
-                        payload_path = candidate_resolved
-                except Exception:
-                    payload_path = None
-            if payload_path is None:
-                latest = extract_dir / "document_insights_latest.json"
-                if latest.exists():
-                    payload_path = latest
-            if payload_path is None or not payload_path.exists():
-                return jsonify({'success': False, 'error': 'Aucune extraction disponible à appliquer'}), 400
-
-            payload = json.loads(payload_path.read_text(encoding='utf-8'))
-            insights = dict(payload.get('insights', {}) or {})
-            pressure_hits = list(insights.get('pressure_values_detected', []) or [])
-            flow_hits = list(insights.get('flow_values_detected', []) or [])
-            pressure_evidence = list(insights.get('pressure_evidence', []) or [])
-            flow_evidence = list(insights.get('flow_evidence', []) or [])
-            data_quality = dict(insights.get('data_quality', {}) or {})
-            datetime_hits = list(insights.get('datetime_detected', []) or [])
-
-            def _to_floats(values):
-                out = []
-                for raw in values:
-                    s = str(raw).strip().replace(',', '.')
-                    try:
-                        out.append(float(s))
-                    except Exception:
-                        continue
-                return out
-
-            pressure_vals = []
-            for item in pressure_evidence:
-                reliability = str(item.get('reliability', '')).strip().lower()
-                unit = str(item.get('unit', '')).strip().lower()
-                val = _as_float(item.get('value'), default=None)
-                if reliability not in {'high', 'medium'} or val is None or unit != 'bar':
-                    continue
-                if 0.1 <= val <= 16.0:
-                    pressure_vals.append(round(val, 2))
-            if not pressure_vals:
-                for val in _to_floats(pressure_hits):
-                    if val > 20 and val <= 120:
-                        val = val / 10.0
-                    if 0.1 <= val <= 16.0:
-                        pressure_vals.append(round(val, 2))
-            if len(pressure_vals) < 3:
-                pressure_vals = [3.20, 2.85, 2.40]
-            else:
-                pressure_vals = pressure_vals[:3]
-
-            flow_vals = []
-            for item in flow_evidence:
-                reliability = str(item.get('reliability', '')).strip().lower()
-                unit = str(item.get('unit', '')).strip().lower()
-                val = _as_float(item.get('value'), default=None)
-                if reliability != 'high' or val is None:
-                    continue
-                if unit == 'm3/j':
-                    val = val / 24.0
-                elif unit != 'm3/h':
-                    continue
-                if 1.0 <= val <= 1500.0:
-                    flow_vals.append(round(val, 2))
-            if not flow_vals:
-                for val in _to_floats(flow_hits):
-                    if val > 300:
-                        val = val / 24.0
-                    if 1.0 <= val <= 1500.0:
-                        flow_vals.append(round(val, 2))
-            if len(flow_vals) < 3:
-                flow_vals = [120.0, 145.0, 138.0]
-            else:
-                flow_vals = flow_vals[:3]
-
-            if datetime_hits:
-                date_prefix = str(datetime_hits[0]).replace('T', ' ').split(' ')[0]
-            else:
-                date_prefix = datetime.now().strftime('%Y-%m-%d')
-            timestamps = [f"{date_prefix} 00:00:00", f"{date_prefix} 06:00:00", f"{date_prefix} 18:00:00"]
-
-            row_quality = 'ok' if str(data_quality.get('decision_support', '')).strip().lower() == 'renforce_decisionnel' else 'document_indicatif'
-            pressure_lines = ["date_heure;point_id;pression_bar;source;qualite"]
-            for ts, val in zip(timestamps, pressure_vals):
-                pressure_lines.append(f"{ts};GD03PP;{val:.2f};document_extraction_auto;{row_quality}")
-            pressure_path = daily_dir / "pressure_timeseries.csv"
-            pressure_path.write_text("\n".join(pressure_lines) + "\n", encoding='utf-8')
-
-            inlet_lines = ["date_heure;point_id;debit_m3_h;source;qualite"]
-            for ts, val in zip(timestamps, flow_vals):
-                inlet_lines.append(f"{ts};RV800_OUTLET;{val:.2f};document_extraction_auto;{row_quality}")
-            inlet_path = daily_dir / "inlet_flow_timeseries.csv"
-            inlet_path.write_text("\n".join(inlet_lines) + "\n", encoding='utf-8')
-
-            return jsonify({
-                'success': True,
-                'message': 'Chroniques daily mises à jour depuis l’extraction documentaire',
-                'pressure_file': str(pressure_path),
-                'inlet_file': str(inlet_path),
-                'pressure_values_applied': pressure_vals,
-                'flow_values_applied': flow_vals,
-                'data_quality': data_quality,
-                'rows_quality': row_quality,
-            })
-        except Exception as e:
-            return jsonify({'success': False, 'error': f'Application extraction impossible: {str(e)}'}), 500
-
-    @app.route('/get_daily_inputs/<project_id>', methods=['GET'])
-    def get_daily_inputs(project_id):
-        try:
-            project_path = Path('projects') / str(project_id)
-            daily_dir = project_path / 'inputs' / 'daily'
-            bounds_payload = _load_business_bounds(project_path)
-            inlet_bounds = dict((bounds_payload.get("inlet_flow_bounds", {}) or {}).get("global", {}) or {})
-            units_payload = _read_inp_units(project_path)
-            pressure_path = daily_dir / "pressure_timeseries.csv"
-            inlet_path = daily_dir / "inlet_flow_timeseries.csv"
-            demand_path = daily_dir / "hourly_demand_pattern.csv"
-
-            pressure_rows = _read_daily_csv(pressure_path, "pression_bar")
-            inlet_rows = _read_daily_csv(inlet_path, "debit_m3_h")
-            inlet_rows_ui = []
-            for row in inlet_rows:
-                row_ui = dict(row)
-                row_ui["debit_ls"] = (
-                    f"{_m3_h_to_l_s(row.get('debit_m3_h')):.2f}"
-                    if _m3_h_to_l_s(row.get("debit_m3_h")) is not None
-                    else ""
-                )
-                inlet_rows_ui.append(row_ui)
-            demand_values = []
-            if demand_path.exists():
-                try:
-                    lines = demand_path.read_text(encoding="utf-8").strip().splitlines()
-                    if lines:
-                        for line in lines[1:]:
-                            parts = [p.strip() for p in line.split(";")]
-                            if len(parts) >= 2:
-                                demand_values.append(parts[1])
-                except Exception:
-                    demand_values = []
-
-            return jsonify({
-                "success": True,
-                "pressure_rows": pressure_rows,
-                "inlet_rows": inlet_rows_ui,
-                "hourly_demand_pattern": demand_values,
-                "bounds": {
-                    "pressure_m": {
-                        "min": 0.1,
-                        "max": 70.0,
-                    },
-                    "inlet_flow_ls": {
-                        "min": float(_m3_h_to_l_s(inlet_bounds.get("min_m3_h", 0.0) or 0.0) or 0.0),
-                        "max": float(_m3_h_to_l_s(inlet_bounds.get("max_m3_h", 1e6) or 1e6) or 0.0),
-                    },
-                },
-                "units": units_payload,
-            })
-        except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
-
-    @app.route('/save_daily_inputs/<project_id>', methods=['POST'])
-    def save_daily_inputs(project_id):
-        try:
-            body = request.get_json() or {}
-            project_path = Path('projects') / str(project_id)
-            daily_dir = project_path / 'inputs' / 'daily'
-            daily_dir.mkdir(parents=True, exist_ok=True)
-
-            pressure_rows = list(body.get("pressure_rows", []) or [])
-            inlet_rows = list(body.get("inlet_rows", []) or [])
-            demand_values = list(body.get("hourly_demand_pattern", []) or [])
-            inlet_rows_m3_h = []
-            for row in inlet_rows:
-                normalized = dict(row)
-                debit_ls = row.get("debit_ls", row.get("debit_m3_h"))
-                converted_m3_h = _l_s_to_m3_h(debit_ls)
-                normalized["debit_m3_h"] = "" if converted_m3_h is None else f"{converted_m3_h:.2f}"
-                inlet_rows_m3_h.append(normalized)
-
-            pressure_path = daily_dir / "pressure_timeseries.csv"
-            inlet_path = daily_dir / "inlet_flow_timeseries.csv"
-            _write_daily_csv(pressure_path, pressure_rows, "pression_bar", "GD03PP")
-            _write_daily_csv(inlet_path, inlet_rows_m3_h, "debit_m3_h", "RV800_OUTLET")
-
-            demand_path = daily_dir / "hourly_demand_pattern.csv"
-            if demand_values:
-                lines = ["hour;multiplier;source;qualite"]
-                for idx, raw in enumerate(demand_values[:24]):
-                    val = _as_float(raw, default=None)
-                    if val is None:
-                        continue
-                    lines.append(f"{idx:02d};{val:.3f};manual_entry;manuel")
-                demand_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-            return jsonify({
-                "success": True,
-                "pressure_file": str(pressure_path),
-                "inlet_file": str(inlet_path),
-                "demand_file": str(demand_path) if demand_values else None,
-            })
-        except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
-
     @app.route('/run_auto_workflow', methods=['POST'])
     def run_auto_workflow():
         """Phase 1: screening multi-scénarios (sans lancer la simulation détaillée)."""
@@ -1116,288 +735,32 @@ def _register_routes_on(app):
             readiness_gate = build_workflow_readiness_gate(readiness)
             simulation_mode = 'admissible_decisionnel' if readiness_gate.get('is_decisional') else 'indicatif_non_decisionnel'
 
-            import threading
-            from web_core.web_simulation_pipeline import run_web_simulation
-
-            def _build_sim_config(payload):
-                payload = dict(payload or {})
-                config_overrides = payload.get('config_overrides') or payload
-                return {
-                    'scenario': _get_first(config_overrides, ['scenario', 'scenario_name'], default='normal'),
-                    'mode_pompe': _normalize_pump_mode(_get_first(config_overrides, ['pumpMode', 'pump_mode', 'mode_pompe'])),
-                    'seuil': float(_get_first(config_overrides, ['pressureMin', 'pressure_min'], default=20)),
-                    'seuil_max': float(_get_first(config_overrides, ['pressureMax', 'pressure_max'], default=70)),
-                    'seuil_vitesse_min': float(_get_first(config_overrides, ['velocityMin', 'velocity_min'], default=0.3)),
-                    'seuil_vitesse_max': float(_get_first(config_overrides, ['velocityMax', 'velocity_max'], default=2)),
-                    'speed_start': float(_get_first(config_overrides, ['consigneStart', 'consigne_start', 'start_setpoint'], default=0.75)),
-                    'max_rounds': int(_get_first(config_overrides, ['maxRounds', 'max_rounds', 'max_iterations'], default=10)),
-                    'time_step_s': _normalize_time_step_seconds(_get_first(config_overrides, ['timeStep', 'time_step'], default=0.0)),
-                    'seuil_recurrence_pression': float(_get_first(config_overrides, ['seuilRecurrencePression', 'seuil_recurrence_pression'], default=30)),
-                    'seuil_recurrence_energie': float(_get_first(config_overrides, ['seuilRecurrenceEnergie', 'seuil_recurrence_energie'], default=30)),
-                    'seuil_recurrence_vitesse': float(_get_first(config_overrides, ['seuilRecurrenceVitesse', 'seuil_recurrence_vitesse'], default=30)),
-                    'seuil_listing_non_conformites': float(_get_first(config_overrides, ['seuilListingNonConformites', 'seuil_listing_non_conformites'], default=5)),
-                    'comparatif_scope': _get_first(config_overrides, ['comparatifScope', 'comparatif_scope'], default='all'),
-                    'skip_courbes': _as_bool(_get_first(config_overrides, ['skipCourbes', 'skip_courbes'], default=False), default=False),
-                    'skip_audit_hydraulique': _as_bool(_get_first(config_overrides, ['skipAuditHydraulique', 'skip_audit_hydraulique'], default=False), default=False),
-                    'console_compact': _as_bool(_get_first(config_overrides, ['consoleCompact', 'console_compact', 'compact_console'], default=True), default=True),
-                    'etat_start': int(_get_first(config_overrides, ['etatStart', 'etat_start', 'initial_state'], default=1)),
-                    'profile': _get_first(config_overrides, ['selectedProfile', 'profile', 'demand_profile', 'demandProfile'], default='DEFAUT'),
-                    'use_document_daily_inputs': _as_bool(_get_first(config_overrides, ['useDocumentDailyInputs', 'use_document_daily_inputs'], default=False), default=False),
-                    'genererGraphiquesHauteResolution': _as_bool(_get_first(config_overrides, ['genererGraphiquesHauteResolution', 'generer_graphiques_haute_resolution'], default=False), default=False),
-                    'skipPdfReports': _as_bool(_get_first(config_overrides, ['skipPdfReports', 'skip_pdf_reports'], default=False), default=False),
-                    'skipPressureProfiles': _as_bool(_get_first(config_overrides, ['skipPressureProfiles', 'skip_pressure_profiles'], default=False), default=False),
-                }
-
-            def _scenario_score(result_payload):
-                summary = (result_payload or {}).get('summary', {}) or {}
-                status = str(summary.get('overall_status', 'OK')).upper()
-                status_weight = {'CRITIQUE': 3, 'ALERTE': 2, 'OK': 1}.get(status, 1)
-                critical = float(summary.get('critical_issues', 0) or 0)
-                warnings = float(summary.get('warnings', 0) or 0)
-                non_conform = float(summary.get('nodes_non_conform', 0) or 0)
-                worst_pressure = float(summary.get('worst_pressure', 0) or 0)
-                return (status_weight * 1000.0) + (critical * 10.0) + (warnings * 2.0) + non_conform - worst_pressure
-
-            def _extract_non_conformity_rates(result_payload):
-                result_payload = result_payload or {}
-                summary = dict(result_payload.get('summary', {}) or {})
-                desktop = dict(result_payload.get('desktop_result', {}) or {})
-                kpis = dict(desktop.get('kpis', {}) or {})
-                service = dict(kpis.get('service', {}) or {})
-                vitesse = dict(kpis.get('vitesse_risque', {}) or {})
-
-                nodes_total = int(summary.get('nodes_total', 0) or 0)
-                nodes_non_conform = int(summary.get('nodes_non_conform', 0) or 0)
-                pressure_conformity_pct = service.get('pressure_conformity_pct')
-                if pressure_conformity_pct is None:
-                    pressure_non_conformity_pct = (100.0 * nodes_non_conform / max(1, nodes_total)) if nodes_total > 0 else 0.0
-                else:
-                    pressure_non_conformity_pct = max(0.0, 100.0 - float(pressure_conformity_pct or 0.0))
-
-                velocity_non_ok_nodes = int(vitesse.get('velocity_non_ok_nodes_count', summary.get('links_non_conform', 0)) or 0)
-                velocity_non_conformity_pct = (100.0 * velocity_non_ok_nodes / max(1, nodes_total)) if nodes_total > 0 else 0.0
-
-                return {
-                    'nodes_total': nodes_total,
-                    'pressure_non_conformity_pct': round(float(pressure_non_conformity_pct), 2),
-                    'velocity_non_conformity_pct': round(float(velocity_non_conformity_pct), 2),
-                    'velocity_non_ok_nodes': velocity_non_ok_nodes,
-                }
-
-            def _write_screening_traceability(screening_payload):
-                reports_dir = Path(project_path) / 'reports' / 'rapports'
-                reports_dir.mkdir(parents=True, exist_ok=True)
-                ts = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-                txt_path = reports_dir / f'workflow_auto_screening_{ts}.txt'
-                json_path = reports_dir / f'workflow_auto_screening_{ts}.json'
-
-                workflow = screening_payload.get('workflow_auto', {}) or {}
-                lines = [
-                    '=== WORKFLOW AUTO - SYNTHESE SCREENING 4 SCENARIOS ===',
-                    f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-                    f"Projet: {project_id}",
-                    f"Profil de demande: {workflow.get('selected_profile', 'DEFAUT')}",
-                    '',
-                    'Classement des scenarios (du plus defavorable au plus favorable):',
-                ]
-                ranked = list(workflow.get('screening_summary', []) or [])
-                ranked.sort(key=lambda x: float(x.get('score', 0) or 0), reverse=True)
-                for idx, item in enumerate(ranked, start=1):
-                    lines.append(
-                        f"{idx}. {item.get('scenario', 'N/A')} | score={item.get('score', 0):.2f} | "
-                        f"status={item.get('overall_status', 'N/A')} | critical_issues={item.get('critical_issues', 0)} | "
-                        f"warnings={item.get('warnings', 0)} | nodes_non_conform={item.get('nodes_non_conform', 0)} | "
-                        f"non_conformite_pression={float(item.get('pressure_non_conformity_pct', 0) or 0):.2f}% | "
-                        f"non_conformite_vitesse={float(item.get('velocity_non_conformity_pct', 0) or 0):.2f}%"
-                    )
-                lines.append('')
-                ex_aequo = list(workflow.get('worst_scenarios_ex_aequo', []) or [])
-                if ex_aequo:
-                    lines.append(f"Scenarios ex aequo (defavorables): {', '.join(ex_aequo)}")
-                lines.append(f"Scenario defavorable retenu: {workflow.get('worst_scenario', 'N/A')}")
-                lines.append('Simulation detaillee non lancee automatiquement (confirmation utilisateur requise).')
-
-                txt_path.write_text('\n'.join(lines), encoding='utf-8')
-                json_path.write_text(json.dumps(screening_payload, ensure_ascii=False, indent=2), encoding='utf-8')
-
-                return {
-                    'screening_report_txt': str(txt_path),
-                    'screening_report_json': str(json_path),
-                }
-
             payload = dict((data or {}).get('config') or {})
             if not payload:
                 payload = dict(data or {})
 
-            def run_auto_workflow_async():
-                try:
-                    inp_path = str(inp_candidates[0])
-                    base_config = _build_sim_config(payload)
-                    base_config, _ = _apply_document_thresholds(payload, Path(project_path), base_config)
-                    selected_profile = base_config.get('profile', 'DEFAUT')
+            base_config, _ = _apply_document_thresholds(payload, Path(project_path), construire_config(payload))
+            etat_commun = {'simulation_mode': simulation_mode, 'readiness_gate': readiness_gate}
 
-                    screening_scenarios = ['NORMAL', 'JOUR', 'NUIT', 'POINTE']
-                    screening_results = []
+            def etat_final(resultat):
+                workflow = resultat['workflow_auto']
+                ex_aequo = workflow['worst_scenarios_ex_aequo']
+                note = f" Ex aequo : {', '.join(ex_aequo)}." if len(ex_aequo) > 1 else ''
+                return {
+                    'status': 'awaiting_confirmation',
+                    'message': f"Comparaison terminée. Scénario le plus défavorable : {workflow['worst_scenario']}.{note}",
+                    'results': resultat,
+                }
 
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'running',
-                            'progress': 10,
-                            'message': f'Workflow auto: profil {selected_profile} sélectionné, démarrage du screening 4 scénarios...',
-                            'simulation_mode': simulation_mode,
-                            'readiness_gate': readiness_gate,
-                        }, f, ensure_ascii=False, indent=2)
-
-                    for idx, scenario_name in enumerate(screening_scenarios, start=1):
-                        progress = 10 + int((idx / len(screening_scenarios)) * 45)
-                        with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                            json.dump({
-                                'status': 'running',
-                                'progress': progress,
-                                'message': f'Screening sommaire: scénario {scenario_name} ({idx}/{len(screening_scenarios)})...',
-                                'simulation_mode': simulation_mode,
-                                'readiness_gate': readiness_gate,
-                            }, f, ensure_ascii=False, indent=2)
-
-                        screening_config = dict(base_config)
-                        screening_config.update({
-                            'max_rounds': int(base_config.get('max_rounds', 10) or 10),  # Utiliser le nombre de tours configuré
-                            'skip_courbes': False,  # Générer les courbes pour chaque scénario
-                            'skip_audit_hydraulique': False,  # Faire l'audit complet
-                            'console_compact': True,
-                        })
-
-                        result = run_web_simulation(
-                            project_id=project_id,
-                            inp_path=inp_path,
-                            scenario=scenario_name,
-                            config_overrides=screening_config,
-                        )
-
-                        summary = (result or {}).get('summary', {}) or {}
-                        non_conf = _extract_non_conformity_rates(result)
-                        screening_results.append({
-                            'scenario': scenario_name,
-                            'overall_status': summary.get('overall_status', 'N/A'),
-                            'critical_issues': summary.get('critical_issues', 0),
-                            'warnings': summary.get('warnings', 0),
-                            'nodes_non_conform': summary.get('nodes_non_conform', 0),
-                            'nodes_total': non_conf.get('nodes_total', 0),
-                            'pressure_non_conformity_pct': non_conf.get('pressure_non_conformity_pct', 0.0),
-                            'velocity_non_conformity_pct': non_conf.get('velocity_non_conformity_pct', 0.0),
-                            'worst_node': summary.get('worst_node', 'N/A'),
-                            'worst_pressure': summary.get('worst_pressure', 0),
-                            'score': _scenario_score(result),
-                        })
-
-                    if not screening_results:
-                        raise RuntimeError('Aucun résultat de screening généré.')
-
-                    ranked_summary = sorted(screening_results, key=lambda x: float(x.get('score', 0) or 0), reverse=True)
-                    top_score = float(ranked_summary[0].get('score', 0) or 0)
-                    tie_tolerance = 1e-9
-                    worst_scenarios_ex_aequo = [
-                        str(item.get('scenario', 'N/A')).upper()
-                        for item in ranked_summary
-                        if abs(float(item.get('score', 0) or 0) - top_score) <= tie_tolerance
-                    ]
-                    worst_scenario = str(worst_scenarios_ex_aequo[0] if worst_scenarios_ex_aequo else ranked_summary[0].get('scenario', 'NORMAL')).upper()
-
-                    worst = ranked_summary[0]
-                    for item in ranked_summary:
-                        if str(item.get('scenario', '')).upper() == worst_scenario:
-                            worst = item
-                            break
-
-                    screening_payload = {
-                        'project_info': {
-                            'name': project_id,
-                            'inp_path': inp_path,
-                            'mode': 'workflow_auto_screening',
-                            'timestamp': datetime.now().isoformat(),
-                        },
-                        'summary': {
-                            'overall_status': worst.get('overall_status', 'N/A'),
-                            'critical_issues': worst.get('critical_issues', 0),
-                            'warnings': worst.get('warnings', 0),
-                            'nodes_non_conform': worst.get('nodes_non_conform', 0),
-                            'nodes_total': worst.get('nodes_total', 0),
-                            'pressure_non_conformity_pct': worst.get('pressure_non_conformity_pct', 0.0),
-                            'velocity_non_conformity_pct': worst.get('velocity_non_conformity_pct', 0.0),
-                            'worst_node': worst.get('worst_node', 'N/A'),
-                            'worst_pressure': worst.get('worst_pressure', 0),
-                        },
-                        'workflow_auto': {
-                            'enabled': True,
-                            'phase': 'screening_completed',
-                            'selected_profile': selected_profile,
-                            'screening_scenarios': screening_scenarios,
-                            'screening_summary': ranked_summary,
-                            'worst_scenario': worst_scenario,
-                            'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
-                            'is_ex_aequo': len(worst_scenarios_ex_aequo) > 1,
-                            'requires_confirmation': True,
-                            'continuation_endpoint': '/run_auto_workflow_continue',
-                            'detailed_simulation_scenario': None,
-                        },
-                    }
-
-                    traces = _write_screening_traceability(screening_payload)
-                    screening_payload['workflow_auto']['traceability'] = traces
-
-                    pending_state = {
-                        'project_id': project_id,
-                        'inp_path': inp_path,
-                        'base_config': base_config,
-                        'selected_profile': selected_profile,
-                        'worst_scenario': worst_scenario,
-                        'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
-                        'screening_summary': ranked_summary,
-                        'simulation_mode': simulation_mode,
-                        'readiness_gate': readiness_gate,
-                        'traceability': traces,
-                        'created_at': datetime.now().isoformat(),
-                    }
-                    with open(f'{project_path}/workflow_auto_pending.json', 'w', encoding='utf-8') as f:
-                        json.dump(pending_state, f, ensure_ascii=False, indent=2)
-
-                    from core.results_manager import write_split_results
-                    write_split_results(Path(project_path), screening_payload, write_export=False)
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        ex_aequo_note = ''
-                        if len(worst_scenarios_ex_aequo) > 1:
-                            ex_aequo_note = f" Ex aequo: {', '.join(worst_scenarios_ex_aequo)}."
-                        json.dump({
-                            'status': 'awaiting_confirmation',
-                            'progress': 100,
-                            'message': f'Finalisation de l\'analyse et génération des rapports... Scénario défavorable retenu: {worst_scenario}.{ex_aequo_note}',
-                            'simulation_mode': simulation_mode,
-                            'readiness_gate': readiness_gate,
-                            'results': screening_payload,
-                        }, f, ensure_ascii=False, indent=2)
-
-                except Exception as e:
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'error',
-                            'progress': 0,
-                            'message': f'Erreur workflow auto: {str(e)}',
-                            'error': str(e),
-                        }, f, ensure_ascii=False, indent=2)
-
-            with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                json.dump({
-                    'status': 'running',
-                    'progress': 0,
-                    'message': 'Initialisation du workflow automatique (phase screening)...',
-                    'simulation_mode': simulation_mode,
-                    'readiness_gate': readiness_gate,
-                }, f, ensure_ascii=False, indent=2)
-
-            thread = threading.Thread(target=run_auto_workflow_async)
-            thread.daemon = True
-            thread.start()
+            lancer_en_arriere_plan(
+                tache='comparaison',
+                project_id=project_id,
+                arguments={'inp_path': str(inp_candidates[0]), 'base_config': base_config, **etat_commun},
+                message_initial='Initialisation de la comparaison des 4 scénarios...',
+                etat_final=etat_final,
+                etat_commun=etat_commun,
+                nb_calculs=4,
+            )
 
             return jsonify({
                 'success': True,
@@ -1409,12 +772,14 @@ def _register_routes_on(app):
                 'workflow': {
                     'phase': 'screening',
                     'scenarios': ['NORMAL', 'JOUR', 'NUIT', 'POINTE'],
-                    'selected_profile': data.get('selectedProfile') or data.get('profile') or 'DEFAUT',
+                    'selected_profile': base_config['profile'],
                     'requires_confirmation': True,
                     'continuation_endpoint': '/run_auto_workflow_continue',
                 },
             })
 
+        except ModificationImpossible as e:
+            return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {str(e)}'}), 500
 
@@ -1437,606 +802,23 @@ def _register_routes_on(app):
             with open(pending_file, 'r', encoding='utf-8') as f:
                 pending = json.load(f)
 
-            import threading
-            from web_core.web_simulation_pipeline import run_web_simulation
+            scenarios = [str(x.get('scenario', '')).upper() for x in pending.get('screening_summary') or []]
+            scenario_retenu = str(data.get('selected_scenario') or pending.get('worst_scenario') or 'NORMAL').upper()
+            if scenarios and scenario_retenu not in scenarios:
+                return jsonify({'success': False, 'error': f"Scénario absent de la comparaison : {scenario_retenu}."}), 400
 
-            def run_detailed_async():
-                try:
-                    inp_path = pending.get('inp_path')
-                    worst_scenario = str(pending.get('worst_scenario', 'NORMAL')).upper()
-                    base_config = dict(pending.get('base_config', {}) or {})
-                    screening_summary = list(pending.get('screening_summary', []) or [])
-                    selected_profile = pending.get('selected_profile', 'DEFAUT')
-                    traces = dict(pending.get('traceability', {}) or {})
-                    worst_scenarios_ex_aequo = [str(x).upper() for x in list(pending.get('worst_scenarios_ex_aequo', []) or [])]
-
-                    worst_before = {}
-                    for item in screening_summary:
-                        if str(item.get('scenario', '')).upper() == worst_scenario:
-                            worst_before = item
-                            break
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'running',
-                            'progress': 15,
-                            'message': f'Simulation détaillée confirmée. Lancement du scénario critique {worst_scenario}...',
-                        }, f, ensure_ascii=False, indent=2)
-
-                    detailed_results = run_web_simulation(
-                        project_id=project_id,
-                        inp_path=inp_path,
-                        scenario=worst_scenario,
-                        config_overrides=base_config,
-                    )
-
-                    workflow_payload = dict(detailed_results or {})
-                    final_summary = dict((workflow_payload.get('summary', {}) or {}))
-                    desktop = dict(workflow_payload.get('desktop_result', {}) or {})
-                    kpis = dict(desktop.get('kpis', {}) or {})
-                    service_kpi = dict(kpis.get('service', {}) or {})
-                    vitesse_kpi = dict(kpis.get('vitesse_risque', {}) or {})
-                    comparatif_futur = dict(kpis.get('comparatif_futur', {}) or {})
-                    pressure_diag = dict(desktop.get('pressure_diag', {}) or {})
-                    energy_diag = dict(desktop.get('energy_diag', {}) or {})
-                    agents_payload = dict(workflow_payload.get('agents', {}) or {})
-                    outputs = dict(workflow_payload.get('outputs', {}) or {})
-                    maps_payload = dict(outputs.get('maps', {}) or {})
-                    dialogue_entries = list(desktop.get('agent_dialogue', []) or [])
-                    technical_actions = list(desktop.get('agent_actions_technique', []) or [])
-                    operations_actions = list(desktop.get('agent_actions_exploitation', []) or [])
-                    future_variants = list(desktop.get('future_variants', []) or [])
-                    future_actions = list(comparatif_futur.get('future_actions', []) or [])
-
-                    def _safe_float(value, default=0.0):
-                        try:
-                            return float(value)
-                        except Exception:
-                            return float(default)
-
-                    def _to_web_path(raw_path):
-                        if not raw_path:
-                            return ''
-                        text = str(raw_path).strip().replace('\\', '/')
-                        if text.upper() in {'N/A', 'NONE'}:
-                            return ''
-                        if '/projects/' in text:
-                            idx = text.find('/projects/')
-                            text = text[idx:]
-                        if text.startswith('/'):
-                            return text
-                        return f"/{text}"
-
-                    def _web_path_exists(web_path):
-                        text = str(web_path or '').strip()
-                        if not text:
-                            return False
-                        local = Path(text.lstrip('/'))
-                        return local.exists()
-
-                    def _extract_rounds_count(dialogue):
-                        rounds = set()
-                        pattern = re.compile(r'(?:round|tour|iteration)\s*[:#\-]?\s*(\d+)', re.IGNORECASE)
-                        for entry in dialogue:
-                            if isinstance(entry, dict):
-                                for key in ('round', 'round_id', 'iteration', 'tour'):
-                                    if key in entry:
-                                        try:
-                                            rounds.add(int(entry.get(key)))
-                                        except Exception:
-                                            pass
-                                entry_text = json.dumps(entry, ensure_ascii=False)
-                            else:
-                                entry_text = str(entry)
-                            for match in pattern.finditer(entry_text):
-                                try:
-                                    rounds.add(int(match.group(1)))
-                                except Exception:
-                                    pass
-                        return len(rounds)
-
-                    def _extract_injected_organs(actions):
-                        add_markers = ('ajout', 'injection', 'installer', 'creation', 'création', 'renforcement')
-                        organ_keywords = {
-                            'vanne': 'Vanne',
-                            'clapet': 'Clapet',
-                            'prv': 'PRV',
-                            'pompe': 'Pompe',
-                            'regulation': 'Organe de régulation',
-                            'régulation': 'Organe de régulation',
-                            'purge': 'Organe de purge',
-                            'bypass': 'Bypass',
-                            'by-pass': 'Bypass',
-                            'diametre': 'Conduite (diamètre)',
-                            'diamètre': 'Conduite (diamètre)',
-                            'conduite': 'Conduite',
-                            'pipe': 'Conduite',
-                        }
-                        node_pattern = re.compile(r'\bBD\d+\b', re.IGNORECASE)
-
-                        extracted = []
-                        for action in actions:
-                            if isinstance(action, dict):
-                                text = ' | '.join(str(v) for v in action.values() if v is not None)
-                            else:
-                                text = str(action)
-                            text_lower = text.lower()
-                            if not any(marker in text_lower for marker in add_markers):
-                                continue
-
-                            organ_type = 'Organe hydraulique'
-                            for keyword, label in organ_keywords.items():
-                                if keyword in text_lower:
-                                    organ_type = label
-                                    break
-
-                            locations = sorted({m.upper() for m in node_pattern.findall(text)})
-                            location = ', '.join(locations) if locations else 'Localisation non précisée'
-                            extracted.append({
-                                'organ_type': organ_type,
-                                'location': location,
-                                'action': text.strip(),
-                            })
-
-                        unique = {}
-                        for item in extracted:
-                            key = f"{item['organ_type']}|{item['location']}|{item['action']}"
-                            unique[key] = item
-                        items = list(unique.values())
-
-                        by_type = {}
-                        for item in items:
-                            by_type[item['organ_type']] = int(by_type.get(item['organ_type'], 0)) + 1
-
-                        return {
-                            'total_count': len(items),
-                            'counts_by_type': by_type,
-                            'items': items,
-                        }
-
-                    def _extract_asset_tokens(text):
-                        pattern = re.compile(r'\b(?:BD\d+|PPBD\d+|wNode_\d+|[A-Za-z]{1,4}\d{2,})\b', re.IGNORECASE)
-                        return sorted({m.group(0).upper() for m in pattern.finditer(str(text or ''))})
-
-                    def _extract_priority_bd_nodes(text_items, limit=6):
-                        pattern = re.compile(r'\bBD\d+\b', re.IGNORECASE)
-                        scores = {}
-                        for text in list(text_items or []):
-                            for token in pattern.findall(str(text or '')):
-                                node = token.upper()
-                                scores[node] = int(scores.get(node, 0)) + 1
-                        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
-                        return [node for node, _ in ranked[:max(1, int(limit))]]
-
-                    def _build_agent_role_overview(
-                        pressure_pct_before,
-                        velocity_pct_before,
-                        pressure_nodes_non_conform,
-                        velocity_nodes_non_conform,
-                        total_nodes,
-                        pressure_diag_payload,
-                        energy_diag_payload,
-                        crossing_rows_payload,
-                        dialogue_payload,
-                        technical_actions_payload,
-                        operations_actions_payload,
-                    ):
-                        under_nodes = list((pressure_diag_payload or {}).get('persistent_under_nodes', []) or [])
-                        top_under_node = str(under_nodes[0][0]) if under_nodes else 'N/A'
-                        top_under_ratio = 100.0 * _safe_float(under_nodes[0][1], 0.0) if under_nodes else 0.0
-
-                        low_velocity_nodes = len(list((energy_diag_payload or {}).get('persistent_low_velocity_nodes', []) or []))
-                        high_velocity_nodes = int(vitesse_kpi.get('high_velocity_nodes_count', 0) or 0)
-                        if high_velocity_nodes <= 0:
-                            high_velocity_nodes = max(0, int(velocity_nodes_non_conform) - int(low_velocity_nodes))
-
-                        rows = [row for row in list(crossing_rows_payload or []) if isinstance(row, dict)]
-                        max_drop = 0.0
-                        length_for_max_drop_m = None
-                        anomaly_count = 0
-                        for row in rows:
-                            drop = _safe_float(row.get('segment_delta_p', row.get('max_drop', row.get('delta_h_total_m', 0.0))), 0.0)
-                            length_km = _safe_float(row.get('length_km', 0.0), 0.0)
-                            if drop > max_drop:
-                                max_drop = drop
-                                length_for_max_drop_m = int(round(length_km * 1000.0)) if length_km > 0 else None
-                            if length_km <= 0.0 and drop > 0.0:
-                                anomaly_count += 1
-                                continue
-                            if length_km > 0.0:
-                                slope_m_per_km = drop / length_km
-                                if slope_m_per_km > 120.0:
-                                    anomaly_count += 1
-
-                        critical_segments_count = len(rows)
-                        zone_candidates = _extract_priority_bd_nodes(
-                            list(dialogue_payload or []) + list(technical_actions_payload or []) + list(operations_actions_payload or []),
-                            limit=6,
-                        )
-
-                        confidence_score = 100
-                        # Données manquantes ou valeur à 0 - vérifier si c'est une donnée manquante ou un réseau parfait
-                        data_missing_penalty = 0
-                        if pressure_pct_before <= 0.0 and velocity_pct_before <= 0.0:
-                            # Si les deux sont à 0, soit les données sont manquantes, soit le réseau est parfait
-                            # On applique une petite pénalité pour données manquantes
-                            data_missing_penalty = 10
-                            confidence_score -= data_missing_penalty
-                        else:
-                            # Au moins une valeur est présente - appliquer les pénalités normales
-                            if pressure_pct_before >= 50.0:
-                                confidence_score -= 35
-                            elif pressure_pct_before >= 30.0:
-                                confidence_score -= 20
-                            elif pressure_pct_before > 0:
-                                confidence_score -= 5  # Pénalité légère pour petite non-conformité
-                            if velocity_pct_before >= 80.0:
-                                confidence_score -= 35
-                            elif velocity_pct_before >= 50.0:
-                                confidence_score -= 20
-                            elif velocity_pct_before > 0:
-                                confidence_score -= 5  # Pénalité légère pour petite non-conformité
-                        if anomaly_count > 0:
-                            confidence_score -= 15
-                        if critical_segments_count <= 0:
-                            confidence_score -= 10
-                        confidence_score = max(0, min(100, confidence_score))
-
-                        if confidence_score < 45:
-                            confidence_level = 'Low'
-                        elif confidence_score < 70:
-                            confidence_level = 'Medium'
-                        else:
-                            confidence_level = 'High'
-
-                        hydraulic_constat = (
-                            f"{critical_segments_count} segment(s) critique(s), chute max {max_drop:.2f} m"
-                            + (f" sur {length_for_max_drop_m} m" if length_for_max_drop_m else '')
-                            + '.'
-                        )
-                        if anomaly_count > 0:
-                            hydraulic_constat += f" {anomaly_count} incohérence(s) potentielle(s) de pente/données détectée(s)."
-
-                        return {
-                            'pressure': {
-                                'constat': (
-                                    f"{int(pressure_nodes_non_conform)} nœud(s) en non-conformité pression"
-                                    + (f", dont {top_under_node} en dépression ({top_under_ratio:.2f}% des pas)." if top_under_node != 'N/A' else '.')
-                                ),
-                                'directives': [
-                                    'Prioriser les zones à plus forte non-conformité pression.',
-                                    'Déclencher une alerte sanitaire en cas de dépression persistante.',
-                                    'Proposer un recalibrage automatique des coefficients de rugosité.',
-                                ],
-                            },
-                            'energy': {
-                                'constat': (
-                                    f"{int(velocity_nodes_non_conform)} nœud(s) avec vitesse non conforme (~{velocity_pct_before:.1f}% du réseau)."
-                                ),
-                                'directives': [
-                                    f"Identifier les zones de stagnation ({int(low_velocity_nodes)} nœud(s) à basse vitesse).",
-                                    f"Vérifier la surconsommation sur les points à haute vitesse ({int(high_velocity_nodes)} nœud(s)).",
-                                    "Générer des scénarios d'optimisation de pompage (pression + énergie).",
-                                ],
-                            },
-                            'hydraulic': {
-                                'constat': hydraulic_constat,
-                                'directives': [
-                                    'Cartographier les pertes de charge excessives sur les couloirs critiques.',
-                                    'Détecter les incohérences de pente et qualifier les anomalies de données.',
-                                    'Proposer une re-sectorisation et/ou adaptation des diamètres.',
-                                ],
-                            },
-                            'coordinator': {
-                                'constat': (
-                                    f"Non-conformité globalisée (~{pressure_pct_before:.1f}% pression, {velocity_pct_before:.1f}% vitesse)."
-                                ),
-                                'confidence': {
-                                    'score': confidence_score,
-                                    'level': confidence_level,
-                                },
-                                'priority_zones': zone_candidates,
-                                'directives': [
-                                    f"Fusionner les verdicts et publier un score de confiance multi-agents ({confidence_level}).",
-                                    'Déclencher un plan combiné: recalibrage pression + optimisation pompage + correction des données.',
-                                    'Prioriser les interventions sur les zones critiques détectées.',
-                                ],
-                            },
-                            'synthesis': [
-                                'Pression -> sécuriser les zones en dépression.',
-                                'Énergie -> optimiser pompage et vitesses.',
-                                'Hydraulique -> corriger pertes de charge et incohérences.',
-                                'Coordinateur -> consolider les verdicts et piloter le plan global.',
-                            ],
-                            'network': {
-                                'total_nodes': int(total_nodes),
-                            },
-                        }
-
-                    def _build_sectorization_impact(injected_items, future_actions_list, compare_future_payload, crossing_rows):
-                        pressure_current = _safe_float(((compare_future_payload.get('pressure', {}) or {}).get('current', {}) or {}).get('mean_rate', 0.0), 0.0)
-                        pressure_future = _safe_float(((compare_future_payload.get('pressure', {}) or {}).get('future', {}) or {}).get('mean_rate', pressure_current), pressure_current)
-                        velocity_current = _safe_float(((compare_future_payload.get('velocity', {}) or {}).get('current', {}) or {}).get('mean_rate', 0.0), 0.0)
-                        velocity_future = _safe_float(((compare_future_payload.get('velocity', {}) or {}).get('future', {}) or {}).get('mean_rate', velocity_current), velocity_current)
-
-                        reduction_ratio_pressure = 0.0
-                        if pressure_current > 1e-9:
-                            reduction_ratio_pressure = max(0.0, min(1.0, (pressure_current - pressure_future) / pressure_current))
-
-                        targeted_tokens = set()
-                        for item in injected_items:
-                            targeted_tokens.update(_extract_asset_tokens(item.get('location', '')))
-                            targeted_tokens.update(_extract_asset_tokens(item.get('action', '')))
-                        for action in future_actions_list:
-                            targeted_tokens.update(_extract_asset_tokens(action))
-
-                        impacts = []
-                        seen_segments = set()
-                        crossing_rows = list(crossing_rows or [])
-                        if targeted_tokens and crossing_rows:
-                            for row in crossing_rows:
-                                if not isinstance(row, dict):
-                                    continue
-                                segment_id = str(row.get('segment_id', 'N/A'))
-                                segment_tokens = set(_extract_asset_tokens(segment_id))
-                                segment_tokens.update(_extract_asset_tokens(row.get('representative_node', '')))
-                                for n in list(row.get('under_pressure_nodes', []) or []):
-                                    segment_tokens.update(_extract_asset_tokens(n))
-                                for n in list(row.get('over_pressure_nodes', []) or []):
-                                    segment_tokens.update(_extract_asset_tokens(n))
-                                if not (segment_tokens & targeted_tokens):
-                                    continue
-
-                                seg_key = segment_id.upper()
-                                if seg_key in seen_segments:
-                                    continue
-                                seen_segments.add(seg_key)
-
-                                delta_p_before = _safe_float(row.get('segment_delta_p', 0.0), 0.0)
-                                delta_p_after = max(0.0, delta_p_before * (1.0 - reduction_ratio_pressure))
-                                affected_before = int(row.get('affected_nodes_count', 0) or 0)
-                                affected_after = int(round(max(0.0, affected_before * (1.0 - reduction_ratio_pressure))))
-
-                                impacts.append({
-                                    'segment_id': segment_id,
-                                    'representative_node': row.get('representative_node', 'N/A'),
-                                    'targeted_assets': sorted(segment_tokens & targeted_tokens),
-                                    'affected_nodes_before': affected_before,
-                                    'affected_nodes_after': affected_after,
-                                    'affected_nodes_delta': affected_after - affected_before,
-                                    'segment_delta_p_before': round(delta_p_before, 3),
-                                    'segment_delta_p_after': round(delta_p_after, 3),
-                                    'segment_delta_p_gain': round(delta_p_before - delta_p_after, 3),
-                                    'pressure_non_conformity_pct_before': round(pressure_current, 2),
-                                    'pressure_non_conformity_pct_after': round(pressure_future, 2),
-                                    'pressure_non_conformity_pct_gain': round(pressure_current - pressure_future, 2),
-                                    'velocity_non_conformity_pct_before': round(velocity_current, 2),
-                                    'velocity_non_conformity_pct_after': round(velocity_future, 2),
-                                    'velocity_non_conformity_pct_gain': round(velocity_current - velocity_future, 2),
-                                    'estimation_basis': 'Projection locale calculée à partir du gain comparatif futur global et du croisement temporel-spatial.',
-                                })
-
-                        if not impacts and targeted_tokens:
-                            fallback_tokens = sorted(targeted_tokens)
-                            for token in fallback_tokens[:8]:
-                                impacts.append({
-                                    'segment_id': token,
-                                    'representative_node': token,
-                                    'targeted_assets': [token],
-                                    'affected_nodes_before': None,
-                                    'affected_nodes_after': None,
-                                    'affected_nodes_delta': None,
-                                    'segment_delta_p_before': None,
-                                    'segment_delta_p_after': None,
-                                    'segment_delta_p_gain': None,
-                                    'pressure_non_conformity_pct_before': round(pressure_current, 2),
-                                    'pressure_non_conformity_pct_after': round(pressure_future, 2),
-                                    'pressure_non_conformity_pct_gain': round(pressure_current - pressure_future, 2),
-                                    'velocity_non_conformity_pct_before': round(velocity_current, 2),
-                                    'velocity_non_conformity_pct_after': round(velocity_future, 2),
-                                    'velocity_non_conformity_pct_gain': round(velocity_current - velocity_future, 2),
-                                    'estimation_basis': 'Tronçon/actif ciblé identifié dans les actions, sans métrique crossing locale disponible.',
-                                })
-
-                        return {
-                            'targeted_assets': sorted(targeted_tokens),
-                            'items': impacts[:20],
-                            'is_estimated': True,
-                        }
-
-                    before_critical = float(worst_before.get('critical_issues', 0) or 0)
-                    after_critical = float(final_summary.get('critical_issues', 0) or 0)
-                    before_warnings = float(worst_before.get('warnings', 0) or 0)
-                    after_warnings = float(final_summary.get('warnings', 0) or 0)
-                    before_pressure_non_conformity = _safe_float(worst_before.get('pressure_non_conformity_pct', 0.0), 0.0)
-                    before_velocity_non_conformity = _safe_float(worst_before.get('velocity_non_conformity_pct', 0.0), 0.0)
-                    pressure_conformity_after = _safe_float(service_kpi.get('pressure_conformity_pct', 0.0), 0.0)
-                    after_pressure_non_conformity = max(0.0, 100.0 - pressure_conformity_after)
-                    nodes_total_after = int(final_summary.get('nodes_total', 0) or 0)
-                    velocity_nodes_after = int(vitesse_kpi.get('velocity_non_ok_nodes_count', final_summary.get('links_non_conform', 0)) or 0)
-                    after_velocity_non_conformity = (100.0 * velocity_nodes_after / max(1, nodes_total_after)) if nodes_total_after > 0 else 0.0
-
-                    pressure_cf_current = _safe_float(((comparatif_futur.get('pressure', {}) or {}).get('current', {}) or {}).get('mean_rate', before_pressure_non_conformity), before_pressure_non_conformity)
-                    pressure_cf_future = _safe_float(((comparatif_futur.get('pressure', {}) or {}).get('future', {}) or {}).get('mean_rate', after_pressure_non_conformity), after_pressure_non_conformity)
-                    velocity_cf_current = _safe_float(((comparatif_futur.get('velocity', {}) or {}).get('current', {}) or {}).get('mean_rate', before_velocity_non_conformity), before_velocity_non_conformity)
-                    velocity_cf_future = _safe_float(((comparatif_futur.get('velocity', {}) or {}).get('future', {}) or {}).get('mean_rate', after_velocity_non_conformity), after_velocity_non_conformity)
-
-                    dialogue_rounds_count = _extract_rounds_count(dialogue_entries)
-                    if dialogue_rounds_count <= 0 and len(dialogue_entries) > 0:
-                        dialogue_rounds_count = max(1, (len(dialogue_entries) + 1) // 2)
-                    injected_organs = _extract_injected_organs(future_actions + technical_actions)
-                    crossing_payload = dict((workflow_payload.get('analysis', {}) or {}).get('crossing', {}) or {})
-                    temporal_spatial = dict(crossing_payload.get('temporal_spatial_crossing', {}) or {})
-                    crossing_rows = list(temporal_spatial.get('crossing_results', []) or [])
-                    sectorization_impact = _build_sectorization_impact(
-                        injected_items=injected_organs.get('items', []),
-                        future_actions_list=future_actions,
-                        compare_future_payload=comparatif_futur,
-                        crossing_rows=crossing_rows,
-                    )
-                    role_overview = _build_agent_role_overview(
-                        pressure_pct_before=before_pressure_non_conformity,
-                        velocity_pct_before=before_velocity_non_conformity,
-                        pressure_nodes_non_conform=int(worst_before.get('nodes_non_conform', final_summary.get('nodes_non_conform', 0)) or 0),
-                        velocity_nodes_non_conform=int(worst_before.get('velocity_non_ok_nodes', worst_before.get('links_non_conform', final_summary.get('links_non_conform', 0))) or 0),
-                        total_nodes=int(worst_before.get('nodes_total', final_summary.get('nodes_total', 0)) or 0),
-                        pressure_diag_payload=pressure_diag,
-                        energy_diag_payload=energy_diag,
-                        crossing_rows_payload=crossing_rows,
-                        dialogue_payload=[json.dumps(entry, ensure_ascii=False) if isinstance(entry, dict) else str(entry) for entry in dialogue_entries],
-                        technical_actions_payload=technical_actions,
-                        operations_actions_payload=operations_actions,
-                    )
-                    map_current_web = _to_web_path(maps_payload.get('current'))
-                    map_future_web = _to_web_path(maps_payload.get('future'))
-                    map_branches_web = _to_web_path(maps_payload.get('branches'))
-                    cartes_dir = Path(project_path) / 'outputs' / 'cartes'
-                    ensemble_branch_map = cartes_dir / f'branches_critiques_{project_id}_ensemble.png'
-                    try:
-                        create_critical_profiles_map(
-                            project_path=Path(project_path),
-                            output_dir=cartes_dir,
-                            top_per_zone=5,
-                            scenario_name=str(worst_scenario or '').strip() or None,
-                        )
-                    except Exception:
-                        pass
-                    if ensemble_branch_map.exists():
-                        map_branches_ensemble_web = _to_web_path(ensemble_branch_map.as_posix())
-                    else:
-                        map_branches_ensemble_web = map_branches_web
-
-                    map_branches_sources_web = []
-                    for source_map in sorted(cartes_dir.glob(f'branches_critiques_{project_id}_source_*.png')):
-                        source_suffix = source_map.stem.replace(f'branches_critiques_{project_id}_source_', '')
-                        map_branches_sources_web.append(
-                            {
-                                'source': source_suffix,
-                                'label': f"Source {source_suffix.replace('_', ' ')}",
-                                'url': _to_web_path(source_map.as_posix()),
-                            }
-                        )
-
-                    if (not _web_path_exists(map_branches_ensemble_web)) and _web_path_exists(map_branches_web):
-                        map_branches_ensemble_web = map_branches_web
-
-                    selected_map_web = map_future_web or map_branches_ensemble_web or map_current_web
-
-                    workflow_payload['workflow_auto'] = {
-                        'enabled': True,
-                        'phase': 'detailed_completed',
-                        'selected_profile': selected_profile,
-                        'screening_scenarios': ['NORMAL', 'JOUR', 'NUIT', 'POINTE'],
-                        'screening_summary': screening_summary,
-                        'worst_scenario': worst_scenario,
-                        'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
-                        'is_ex_aequo': len(worst_scenarios_ex_aequo) > 1,
-                        'detailed_simulation_scenario': worst_scenario,
-                        'requires_confirmation': False,
-                        'traceability': traces,
-                        'agent_role_overview': role_overview,
-                        'agent_interventions': {
-                            'technical_actions_count': len(technical_actions),
-                            'operations_actions_count': len(operations_actions),
-                            'future_variants_count': len(future_variants),
-                            'pressure_agent': {
-                                'status': str((agents_payload.get('pressure', {}) or {}).get('status', 'N/A')),
-                                'recurrence_detected': bool(pressure_diag.get('recurrence')),
-                                'recurrence_ratio_pct': round(100.0 * _safe_float(pressure_diag.get('recurrence_ratio', 0.0), 0.0), 2),
-                                'persistent_under_nodes_count': len(list(pressure_diag.get('persistent_under_nodes', []) or [])),
-                                'analysis': str((agents_payload.get('pressure', {}) or {}).get('analysis', '')),
-                            },
-                            'energy_agent': {
-                                'status': str((agents_payload.get('energy', {}) or {}).get('status', 'N/A')),
-                                'recurrence_detected': bool(energy_diag.get('recurrence')),
-                                'oscillation_detected': bool(energy_diag.get('oscillation')),
-                                'persistent_low_velocity_nodes_count': len(list(energy_diag.get('persistent_low_velocity_nodes', []) or [])),
-                                'analysis': str((agents_payload.get('energy', {}) or {}).get('analysis', '')),
-                            },
-                            'hydraulic_agent': {
-                                'critical_segments_count': len(crossing_rows),
-                                'max_pressure_drop_m': round(max([_safe_float(row.get('segment_delta_p', row.get('max_drop', row.get('delta_h_total_m', 0.0))), 0.0) for row in crossing_rows if isinstance(row, dict)] + [0.0]), 3),
-                                'analysis': str((((desktop.get('crossing_analysis', {}) or {}).get('summary', '')) or '')),
-                            },
-                            'coordinator_agent': {
-                                'confidence_level': str((((role_overview.get('coordinator', {}) or {}).get('confidence', {}) or {}).get('level', 'N/A'))),
-                                'confidence_score': int((((role_overview.get('coordinator', {}) or {}).get('confidence', {}) or {}).get('score', 0) or 0)),
-                                'priority_zones': list(((role_overview.get('coordinator', {}) or {}).get('priority_zones', []) or [])),
-                            },
-                            'iterations': {
-                                'dialogue_turns_count': len(dialogue_entries),
-                                'dialogue_rounds_count': int(dialogue_rounds_count),
-                                'max_rounds_config': int((desktop.get('params_used', {}) or {}).get('max_rounds', 0) or 0),
-                                'future_variants_evaluated': len(future_variants),
-                                'optimization_iterations': int(comparatif_futur.get('optimization_iterations', 0) or 0),
-                            },
-                            'agent_assessment': list(comparatif_futur.get('agent_assessment', []) or []),
-                        },
-                        'gains_after_actions': {
-                            'reference_scenario': worst_scenario,
-                            'source_mode': 'comparatif_futur' if bool(comparatif_futur) else 'global_summary',
-                            'critical_issues_before': before_critical,
-                            'critical_issues_after': after_critical,
-                            'critical_issues_delta': after_critical - before_critical,
-                            'warnings_before': before_warnings,
-                            'warnings_after': after_warnings,
-                            'warnings_delta': after_warnings - before_warnings,
-                            'pressure_non_conformity_pct_before': round(pressure_cf_current, 2),
-                            'pressure_non_conformity_pct_after': round(pressure_cf_future, 2),
-                            'pressure_non_conformity_pct_gain': round(pressure_cf_current - pressure_cf_future, 2),
-                            'velocity_non_conformity_pct_before': round(velocity_cf_current, 2),
-                            'velocity_non_conformity_pct_after': round(velocity_cf_future, 2),
-                            'velocity_non_conformity_pct_gain': round(velocity_cf_current - velocity_cf_future, 2),
-                            'sectorization_impact': sectorization_impact,
-                        },
-                        'injected_organs': {
-                            'total_count': injected_organs.get('total_count', 0),
-                            'counts_by_type': injected_organs.get('counts_by_type', {}),
-                            'items': injected_organs.get('items', []),
-                        },
-                        'maps': {
-                            'current_map': map_current_web,
-                            'future_map': map_future_web,
-                            'critical_branches_map': map_branches_web,
-                            'critical_branches_map_ensemble': map_branches_ensemble_web,
-                            'critical_branches_source_maps': map_branches_sources_web,
-                            'selected_visual_map': selected_map_web,
-                        },
-                    }
-
-                    from core.results_manager import write_split_results
-                    write_split_results(Path(project_path), workflow_payload, write_export=False)
-
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'completed',
-                            'progress': 100,
-                            'message': f'Workflow automatique terminé après confirmation. Scénario critique traité: {worst_scenario}.',
-                            'results': workflow_payload,
-                        }, f, ensure_ascii=False, indent=2)
-
-                    if os.path.exists(pending_file):
-                        os.remove(pending_file)
-
-                except Exception as e:
-                    with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                        json.dump({
-                            'status': 'error',
-                            'progress': 0,
-                            'message': f'Erreur workflow auto (phase détaillée): {str(e)}',
-                            'error': str(e),
-                        }, f, ensure_ascii=False, indent=2)
-
-            with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
-                json.dump({
-                    'status': 'running',
-                    'progress': 0,
-                    'message': 'Initialisation de la simulation détaillée après confirmation...',
-                }, f, ensure_ascii=False, indent=2)
-
-            thread = threading.Thread(target=run_detailed_async)
-            thread.daemon = True
-            thread.start()
+            lancer_en_arriere_plan(
+                tache='calcul_detaille',
+                project_id=project_id,
+                arguments={'pending': pending, 'scenario': scenario_retenu},
+                message_initial='Initialisation de la simulation détaillée après confirmation...',
+                etat_final=lambda resultat: {
+                    'status': 'completed',
+                    'message': f'Calcul détaillé terminé. Scénario : {scenario_retenu}.',
+                    'results': resultat,
+                },
+                a_supprimer=pending_file,
+            )
 
             return jsonify({
                 'success': True,
@@ -2049,30 +831,37 @@ def _register_routes_on(app):
 
     @app.route('/simulation_status/<project_id>')
     def simulation_status(project_id):
-        """Obtenir le statut de la simulation en cours"""
-        try:
-            project_path = f'projects/{project_id}'
-            status_file = f'{project_path}/simulation_status.json'
+        """Statut de la simulation et présence de résultats lisibles, même si le dernier calcul a échoué."""
+        etat = _lire_etat_simulation(project_id)
+        return jsonify({**etat, **decrire_resultats(project_id, etat.get('status', ''))})
 
-            if os.path.exists(status_file):
-                try:
-                    with open(status_file, 'r', encoding='utf-8') as f:
-                        status = json.load(f)
-                    return jsonify(status)
-                except json.JSONDecodeError:
-                    return jsonify({
-                        'status': 'running',
+    def _lire_etat_simulation(project_id):
+        """État enregistré ; un « running » sans signe de vie (DELAI_INACTIVITE_S) est interrompu."""
+        try:
+            project_path = Path(f'projects/{project_id}')
+            status_file = project_path / 'simulation_status.json'
+
+            if status_file.exists():
+                status = lire_etat(project_path)
+                if not status:
+                    return {
+                        'status': 'interrupted',
                         'progress': 0,
-                        'message': 'Lecture du statut en cours...'
-                    })
-            return jsonify({'status': 'not_started'})
+                        'message': 'État du calcul illisible : relancez la simulation.'
+                    }
+                if str(status.get('status', '')).lower() == 'running' and not simulation_en_cours(project_path):
+                    status = dict(status)
+                    status['status'] = 'interrupted'
+                    status['message'] = "Calcul interrompu, sans doute par un arrêt ou un redémarrage du serveur. Relancez la simulation."
+                return status
+            return {'status': 'not_started'}
 
         except Exception as e:
-            return jsonify({
-                'status': 'running',
+            return {
+                'status': 'interrupted',
                 'progress': 0,
                 'message': f'Statut temporairement indisponible: {str(e)}'
-            })
+            }
 
     @app.route('/stop_simulation/<project_id>', methods=['POST'])
     def stop_simulation(project_id):
@@ -2111,9 +900,8 @@ def _register_routes_on(app):
 
         try:
             project_path.mkdir(parents=True, exist_ok=True)
-            with open(status_file, 'w', encoding='utf-8') as f:
-                json.dump(cur_data, f, ensure_ascii=False, indent=2)
-        except Exception as e:
+            ecrire_etat(project_path, cur_data)
+        except OSError as e:
             logger.warning("Échec écriture status_file pour annulation: %s", e)
 
         return jsonify({'success': True, 'message': reason, 'status': 'cancelled'})

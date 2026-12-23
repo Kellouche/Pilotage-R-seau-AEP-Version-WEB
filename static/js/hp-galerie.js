@@ -2,525 +2,417 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-19
- * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html). Lit /galerie/<projet>/figures
- *         (classement, titres, doublons et figures écartées décidés côté serveur :
- *         core/galerie_sorties.py) ; filtres par thème, recherche, documents, visionneuse plein
- *         écran (précédente, suivante, flèches, Échap) avec export haute définition et données CSV.
- *         Cartes des heures sous le seuil et des classes de vitesse sur la scène partagée, mêmes
- *         calculs que la page de résultats (HPResultatsDonnees.deriver).
+ * Date de modification : 2026-12-23
+ * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html), présentation à onglets :
+ *         rail des thèmes à gauche (classement, titres, doublons et figures écartées décidés côté
+ *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
+ *         à droite (chiffres clés mesurés, légende, navigation, exports). Cartes : js/hp-galerie-plans.js ;
+ *         courbes interactives redessinées à partir des résultats (HPResultatsDonnees.deriver) ;
+ *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
+ *         exports PNG et CSV de la figure affichée : js/hp-galerie-export.js ;
+ *         bilan de demande des scénarios source seule en PDA (ADR 0009) ;
+ *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
     'use strict';
     var racine = document.getElementById('galerie');
-    if (!racine || !window.HPAnalyse) { return; }
-    var A = window.HPAnalyse, fr = A.fr, esc = A.texte;
+    if (!racine || !window.HPAnalyse || !window.HPGaleriePlans || !window.HPGalerieExport) { return; }
+    var A = window.HPAnalyse, fr = A.fr, esc = A.texte, vc = A._outils.valeurCourte;
     var projet = racine.dataset.projet, P = encodeURIComponent(projet);
     var $ = function (id) { return document.getElementById(id); };
-    var taille = function (o) { return !o ? '' : (o >= 1048576 ? fr(o / 1048576, 1) + ' Mo' : fr(Math.max(1, o / 1024)) + ' ko'); };
     var nomFichier = function (c) { return String(c || '').split('/').pop(); };
-    var figures = [], themes = [], filtre = 'toutes', recherche = '', visibles = [];
-    var C = window.HPCarte, O = window.HPPlanOutils, PL = window.HPPlans;
-    var plansDonnees = null, derivees = null;
-
-    fetch('/galerie/' + P + '/figures', { headers: { Accept: 'application/json' } })
-        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
-        .then(initialiser)
-        .catch(function () { $('galResume').textContent = 'Les figures de ce projet ne peuvent pas être lues pour le moment.'; });
-
-    function initialiser(D) {
-        figures = D.figures || [];
-        themes = D.themes || [];
-        var doublons = D.doublons || [], ecartees = D.ecartees || [], docs = D.documents || [];
-        $('galResume').textContent = figures.length
-            ? fr(figures.length) + ' ' + (figures.length > 1 ? 'figures produites' : 'figure produite') + ' par le calcul'
-                + (doublons.length ? ' · ' + fr(doublons.length) + ' ' + (doublons.length > 1 ? 'doublons masqués' : 'doublon masqué') : '')
-                + (ecartees.length ? ' · ' + fr(ecartees.length) + ' ' + (ecartees.length > 1 ? 'figures écartées' : 'figure écartée') : '')
-            : 'Aucune figure pour ce projet : lancez une simulation depuis l\'atelier.';
-
-        if (figures.length) {
-            $('galFiltres').hidden = false;
-            $('galFiltres').innerHTML = '<button type="button" class="gal-puce" data-filtre="toutes" aria-pressed="true">Toutes <b>' + fr(figures.length) + '</b></button>'
-                + themes.map(function (t) {
-                    var n = figures.filter(function (f) { return f.theme === t.cle; }).length;
-                    return '<button type="button" class="gal-puce" data-filtre="' + esc(t.cle) + '" aria-pressed="false">' + esc(t.libelle) + ' <b>' + fr(n) + '</b></button>';
-                }).join('')
-                + '<label class="gal-recherche"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="galRecherche" placeholder="Rechercher (ex. wNode_7, chute)" aria-label="Rechercher une figure"></label>';
-            $('galFiltres').addEventListener('click', function (e) {
-                var b = e.target.closest('[data-filtre]'); if (!b) { return; }
-                filtre = b.dataset.filtre;
-                this.querySelectorAll('[data-filtre]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-                dessiner();
-            });
-            $('galRecherche').addEventListener('input', function () { recherche = this.value.trim(); dessiner(); });
-        }
-        dessiner();
-        chargerPlans();
-
-        if (docs.length) {
-            $('galDocsBloc').hidden = false;
-            $('galDocs').innerHTML = docs.map(function (d) {
-                var nom = nomFichier(d.chemin);
-                return '<a class="gal-doc" href="' + esc(d.url) + '" target="_blank" rel="noopener"><i class="fas fa-file-lines" aria-hidden="true"></i><span><strong>'
-                    + (/chemins_critiques/.test(nom) ? 'Analyse des chemins critiques' : esc(nom.replace(/\.[^.]+$/, '').replace(/_/g, ' ')))
-                    + '</strong><small>' + esc(nom) + (d.taille ? ' · ' + taille(d.taille) : '') + '</small></span></a>';
-            }).join('');
-            $('galDocsNb').textContent = fr(docs.length) + ' ' + (docs.length > 1 ? 'documents' : 'document');
-        }
-
-        var dim = figures[0] && figures[0].dimensions;
-        var note = (dim ? 'Figures en haute définition (' + fr(dim[0]) + ' × ' + fr(dim[1]) + ' px), affichées en vignettes. ' : '')
-            + doublons.map(function (d) { return nomFichier(d.chemin) + ' est identique à ' + nomFichier(d.identique_a) + '. '; }).join('')
-            + (figures.length ? 'Les textes à l\'intérieur des figures sont ceux produits par le calcul.' : '');
-        $('galNote').textContent = note;
-        $('galNote').hidden = !note;
-        if (ecartees.length) {
-            $('galEcartees').hidden = false;
-            $('galEcarteesTitre').textContent = fr(ecartees.length) + ' ' + (ecartees.length > 1 ? 'figures écartées' : 'figure écartée') + ' en attente de correction de leur méthode';
-            $('galEcarteesListe').innerHTML = ecartees.map(function (e) {
-                return '<li><strong>' + esc(e.titre) + '</strong> (' + esc(nomFichier(e.chemin)) + ') : ' + esc(e.raison) + '.</li>';
-            }).join('');
-        }
-        document.documentElement.dataset.galeriePrete = '1';
-    }
-
-    function dessiner() {
-        var q = recherche.toLowerCase();
-        visibles = [];
-        var carte = function (f, k) {
-            var titre = f.titre + (f.sous ? ', ' + f.sous : '');
-            var media = typePlan(f)
-                ? '<div class="gal-carte__plan" data-plan="' + k + '"></div>'
-                : (plansDonnees && plansDonnees.resultats && courbeConnue(f)
-                    ? '<svg class="gal-courbe" data-courbe="' + k + '" role="img" aria-label="' + esc(titre) + '"></svg>'
-                    : '<button type="button" class="gal-carte__ouvrir" data-ouvrir="' + k + '" aria-label="Agrandir : ' + esc(titre) + '"><img src="' + esc(f.vignette) + '" alt="" loading="lazy"></button>');
-            return '<article class="gal-carte' + (typePlan(f) ? ' gal-carte--plan' : ' gal-carte--courbe') + '">' + media
-                + '<div class="gal-carte__corps"><div class="gal-carte__texte"><p class="gal-carte__titre">' + esc(f.titre) + '</p><p class="gal-carte__sous">' + esc(f.sous) + (f.sous && f.taille ? ' · ' : '') + taille(f.taille) + '</p></div>'
-                + '<a class="gal-carte__dl" href="' + esc(f.url) + '" download title="Télécharger en haute définition" aria-label="Télécharger ' + esc(titre) + '"><i class="fas fa-download" aria-hidden="true"></i></a></div></article>';
-        };
-        $('galGroupes').innerHTML = themes.map(function (t) {
-            if (filtre !== 'toutes' && filtre !== t.cle) { return ''; }
-            var liste = figures.filter(function (f) { return f.theme === t.cle && (!q || (f.titre + ' ' + f.sous + ' ' + f.chemin).toLowerCase().indexOf(q) >= 0); });
-            if (!liste.length) { return ''; }
-            var plans = liste.filter(typePlan), courbes = liste.filter(function (f) { return !typePlan(f); });
-            return '<section class="gal-groupe" aria-label="' + esc(t.libelle) + '"><div class="gal-groupe__tete"><h2>' + esc(t.libelle) + '</h2><span>' + fr(liste.length) + ' ' + (liste.length > 1 ? 'figures' : 'figure') + '</span></div>'
-                + '<div class="gal-cartes">' + plans.map(function (f) { return carte(f, visibles.push(f) - 1); }).join('') + '</div>'
-                + (courbes.length ? '<div class="gal-courbes">' + courbes.map(function (f) { return carte(f, visibles.push(f) - 1); }).join('') + '</div>' : '')
-                + '</section>';
-        }).join('') || (figures.length ? '<p class="gal-vide">Aucune figure ne correspond à la recherche.</p>' : '');
-        observerPlans();
-        dessinerCourbes();
-    }
-
-    /* Figures dont on sait redessiner la lecture interactive à partir des résultats. */
-    function courbeConnue(f) {
-        var nom = nomFichier(f.chemin);
-        return /^(pressions_enveloppe|pression_noeud_defavorable|vitesses_enveloppe|vitesses_lineaire_classes|ligne_piezometrique)/.test(nom);
-    }
-
-    // ---------- Cartes en plan interactif ----------
-    var observateur = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entrees) {
-        entrees.forEach(function (e) {
-            if (e.isIntersecting && dessinerPlan(e.target)) { observateur.unobserve(e.target); }
-        });
-    }, { rootMargin: '200px' }) : null;
-
-    // Horizons de la page de résultats : mêmes clés, mêmes libellés.
     var HORIZONS = [['immediat_0_24h', 'I', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'C', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'S', 'Structurel', 'au-delà de 7 jours']];
+    var NS = 'http://www.w3.org/2000/svg';
 
-    function messageCourbe(svg, texte) {
-        svg.textContent = '';
-        svg.setAttribute('viewBox', '0 0 600 200');
-        var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        t.setAttribute('x', '300'); t.setAttribute('y', '100'); t.setAttribute('text-anchor', 'middle');
-        t.setAttribute('font-size', '13'); t.textContent = texte;
-        svg.appendChild(t);
-    }
+    var themes = [], ordre = [], courant = 0, dernierParTheme = {};
+    var plansDonnees = null, derivees = null;
+    var scene = $('galScene'), zone = $('galZone');
+    var Export = window.HPGalerieExport, tableau = null;   // valeurs tracées par la figure affichée
 
-    /* Aucun seuil par défaut : sans seuil dans params_used, pas de ligne de seuil et une note. */
-    function noterSeuil(svg) {
-        if (!svg.insertAdjacentElement) { return; }
-        var note = document.createElement('p');
-        note.className = 'gal-courbe__note';
-        note.textContent = 'seuil non défini dans le projet';
-        svg.insertAdjacentElement('afterend', note);
-    }
-
-    function legendePiezo(svg, donnees, seuilMin) {
-        if (!svg.insertAdjacentElement || !window.HPAnalysePiezo) { return; }
-        var ul = document.createElement('ul');
-        ul.className = 'hp-res-scene__legende gal-courbe__legende';
-        ul.innerHTML = window.HPAnalysePiezo.legende(donnees, { min: seuilMin }).map(function (it) {
-            return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
-        }).join('');
-        svg.insertAdjacentElement('afterend', ul);
-    }
-
-    /* Lecture interactive des courbes (HPAnalyse), calculs et chiffres de la page de résultats
-       (HPResultatsDonnees.deriver) : mêmes jonctions, mêmes conduites, même nœud défavorable. */
     function donnees() {
         if (!derivees && plansDonnees && plansDonnees.resultats && window.HPResultatsDonnees) {
             derivees = window.HPResultatsDonnees.deriver(plansDonnees.resultats, plansDonnees.reseau || {}, A, HORIZONS);
         }
         return derivees;
     }
+    var Profil = window.HPGalerieProfil;
+    var Plans = window.HPGaleriePlans.creer({ plans: function () { return plansDonnees; }, donnees: donnees });
 
-    function dessinerCourbes() {
-        var d = donnees();
-        if (!d) { return; }
-        var reseau = plansDonnees.reseau || {};
+    var lire = function (url) {
+        return fetch(url, { headers: { Accept: 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+    };
+    Promise.all([
+        lire('/galerie/' + P + '/figures'), lire('/network_data/' + P),
+        lire('/get_project_results/' + P), lire('/galerie/' + P + '/plans')
+    ]).then(function (r) {
+        if (!r[0]) { $('galResume').textContent = 'Les figures de ce projet ne peuvent pas être lues pour le moment.'; return; }
+        plansDonnees = { reseau: r[1], resultats: r[2], plans: r[3] };
+        initialiser(r[0]);
+    });
+
+    // ---------- Rail : en-tête, thèmes, figures, documents ----------
+    function initialiser(D) {
+        var figures = D.figures || [], doublons = D.doublons || [], ecartees = D.ecartees || [], docs = D.documents || [];
+        themes = (D.themes || []).filter(function (t) { return figures.some(function (f) { return f.theme === t.cle; }); });
+        ordre = [];
+        themes.forEach(function (t) { figures.forEach(function (f) { if (f.theme === t.cle) { ordre.push(f); } }); });
+        $('galResume').textContent = figures.length
+            ? fr(figures.length) + ' ' + (figures.length > 1 ? 'figures produites' : 'figure produite')
+                + (doublons.length ? ' · ' + fr(doublons.length) + ' ' + (doublons.length > 1 ? 'doublons masqués' : 'doublon masqué') : '')
+            : 'Aucune figure pour ce projet : lancez une simulation depuis l\'atelier.';
+        var pu = (plansDonnees.resultats || {}).params_used || {}, seuils = [];
+        if (isFinite(A.nombre(pu.seuil, NaN)) && isFinite(A.nombre(pu.seuil_max, NaN))) {
+            seuils.push('pression ' + vc(A.nombre(pu.seuil, NaN)) + ' à ' + vc(A.nombre(pu.seuil_max, NaN)) + ' m');
+        }
+        if (isFinite(A.nombre(pu.seuil_vitesse_min, NaN)) && isFinite(A.nombre(pu.seuil_vitesse_max, NaN))) {
+            seuils.push('vitesse ' + vc(A.nombre(pu.seuil_vitesse_min, NaN)) + ' à ' + vc(A.nombre(pu.seuil_vitesse_max, NaN)) + ' m/s');
+        }
+        $('galSeuils').textContent = seuils.length ? 'Seuils du projet : ' + seuils.join(' · ') : 'Seuils non définis dans le projet';
+        if (docs.length) {
+            $('galDocsBloc').hidden = false;
+            $('galDocs').innerHTML = docs.map(function (d) {
+                var nom = nomFichier(d.chemin);
+                return '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener">'
+                    + (/chemins_critiques/.test(nom) ? 'Analyse des chemins critiques' : esc(nom.replace(/\.[^.]+$/, '').replace(/_/g, ' '))) + '</a></li>';
+            }).join('');
+        }
+        if (ecartees.length) {
+            $('galEcartees').hidden = false;
+            $('galEcarteesTitre').textContent = fr(ecartees.length) + ' ' + (ecartees.length > 1 ? 'figures écartées' : 'figure écartée') + ' en attente de correction';
+            $('galEcarteesListe').innerHTML = ecartees.map(function (e) { return '<li><strong>' + esc(e.titre) + '</strong> : ' + esc(e.raison) + '.</li>'; }).join('');
+        }
+        if (!ordre.length) { $('galPanneau').hidden = true; zone.hidden = true; document.documentElement.dataset.galeriePrete = '1'; return; }
+        var demande = decodeURIComponent((location.hash.match(/^#figure=(.+)$/) || [])[1] || '');
+        var trouve = ordre.findIndex(function (f) { return f.chemin === demande; });
+        afficher(trouve >= 0 ? trouve : 0);
+        document.documentElement.dataset.galeriePrete = '1';
+    }
+
+    function figuresDuTheme(cle) { return ordre.filter(function (f) { return f.theme === cle; }); }
+    function libelleTheme(cle) { var t = themes.filter(function (x) { return x.cle === cle; })[0]; return t ? t.libelle : cle; }
+
+    function construireRail() {
+        var actif = ordre[courant].theme;
+        $('galThemes').innerHTML = themes.map(function (t) {
+            var items = figuresDuTheme(t.cle), ouvert = t.cle === actif;
+            return '<div class="gal-theme"><button type="button" class="hp-res-nav__entree gal-theme__onglet' + (ouvert ? ' is-actif' : '') + '" data-theme="' + esc(t.cle) + '" aria-expanded="' + ouvert + '">'
+                + '<span class="gal-theme__point" aria-hidden="true"></span><span>' + esc(t.libelle) + '</span><span class="hp-res-nav__chiffre">' + fr(items.length) + '</span></button>'
+                + (ouvert ? '<ul class="gal-rail__liste">' + items.map(function (f) {
+                    var k = ordre.indexOf(f), choisi = k === courant;
+                    return '<li><button type="button" class="gal-rail__figure' + (choisi ? ' is-active' : '') + '" data-index="' + k + '"' + (choisi ? ' aria-current="true"' : '') + '>'
+                        + '<span>' + esc(f.titre) + '</span><span class="gal-rail__figure-sous">' + esc(f.sous || '') + '</span></button></li>';
+                }).join('') + '</ul>' : '') + '</div>';
+        }).join('');
+        $('galSelect').innerHTML = ordre.map(function (f, k) {
+            return '<option value="' + k + '">' + esc(libelleTheme(f.theme) + ' · ' + f.titre + (f.sous ? ' — ' + f.sous : '')) + '</option>';
+        }).join('');
+        $('galSelect').value = String(courant);
+    }
+
+    $('galThemes').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) { return; }
+        if (b.dataset.index) { afficher(+b.dataset.index); return; }
+        var cle = b.dataset.theme;
+        if (!cle || ordre[courant].theme === cle) { return; }
+        afficher(dernierParTheme[cle] !== undefined ? dernierParTheme[cle] : ordre.findIndex(function (f) { return f.theme === cle; }));
+    });
+    $('galSelect').addEventListener('change', function () { afficher(+this.value); });
+    $('galPrec').addEventListener('click', function () { afficher(courant - 1); });
+    $('galSuiv').addEventListener('click', function () { afficher(courant + 1); });
+    document.addEventListener('keydown', function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || !ordre.length) { return; }
+        var tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'select' || tag === 'input' || tag === 'textarea') { return; }
+        var cibles = { ArrowRight: courant + 1, ArrowLeft: courant - 1, Home: 0, End: ordre.length - 1 };
+        if (e.key in cibles) { e.preventDefault(); afficher(cibles[e.key]); }
+    });
+
+    // ---------- Figure affichée et panneau de lecture ----------
+    function afficher(k) {
+        courant = Math.max(0, Math.min(ordre.length - 1, k));
+        var f = ordre[courant], items = figuresDuTheme(f.theme);
+        dernierParTheme[f.theme] = courant;
+        construireRail();
+        $('galTheme').textContent = libelleTheme(f.theme) + ' · ' + fr(items.indexOf(f) + 1) + ' sur ' + fr(items.length);
+        $('galTitre').textContent = f.titre;
+        $('galSous').textContent = f.sous || '';
+        $('galRang').textContent = fr(courant + 1) + ' sur ' + fr(ordre.length);
+        $('galPrec').disabled = courant === 0;
+        $('galSuiv').disabled = courant === ordre.length - 1;
+        $('galEtat').textContent = '';
+        history.replaceState(null, '', '#figure=' + encodeURIComponent(f.chemin));
+        construireFigure(f);
+        $('galCsv').hidden = !tableau;
+    }
+
+    function construireFigure(f) {
+        tableau = null;
+        scene.innerHTML = '';
+        scene.className = 'gal-scene';
+        zone.classList.remove('is-zoome');
+        $('galAide').hidden = true;
+        $('galLegende').innerHTML = '';
+        $('galListe').innerHTML = '';
+        $('galNotes').innerHTML = '';
+        $('galLegendeBloc').hidden = true;
+        $('galListeBloc').hidden = true;
+        $('galNotesBloc').hidden = true;
+        $('galScenario').hidden = true;
+        $('galLecture').hidden = true;
+        var cles = [], plans = (plansDonnees || {}).plans || {};
+        var profils = plans.profils_chute_pression, bilan = plans.bilan_epanet;
+        if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
+            scene.classList.add('gal-scene--carte');
+            cles = Plans.chiffres(f);
+            tableau = scene.querySelector('svg[data-role="plan"]') ? Plans.tableau(f) : null;
+            $('galScenario').textContent = Plans.scenario(f);
+            $('galScenario').hidden = !$('galScenario').textContent;
+            var legende = scene.querySelector('[data-role="legende"]');
+            if (legende && legende.children.length) {
+                // Les entrées sélectionnables (un chemin chacune) vont dans la liste ;
+                // la légende ne garde que la symbologie.
+                var chemins = Array.prototype.slice.call(legende.querySelectorAll('[data-legende-id]'));
+                if (chemins.length) {
+                    var ulListe = document.createElement('ul');
+                    ulListe.className = 'hp-res-scene__legende';
+                    chemins.forEach(function (li) { ulListe.appendChild(li); });
+                    $('galListe').appendChild(ulListe);
+                }
+                // Les remarques ne sont pas une légende : elles restent dans le panneau, sous les chiffres clés.
+                Array.prototype.slice.call(legende.querySelectorAll('li.hp-plan-note')).forEach(function (li) {
+                    $('galNotes').appendChild(li);
+                });
+                // La symbologie reste dans la scène : elle est superposée en bas de la carte
+                // (même principe que la légende de /simulation/model).
+            }
+        } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils, bilan).length) {
+            scene.classList.add('gal-scene--courbe');
+            var svgP = document.createElementNS(NS, 'svg');
+            svgP.setAttribute('class', 'gal-courbe');
+            svgP.setAttribute('role', 'img');
+            scene.appendChild(svgP);
+            var p = (donnees() || {}).p || {};
+            $('galScenario').textContent = Profil.scenario(f, bilan);
+            $('galScenario').hidden = false;
+            // Légende visible avant le tracé : la hauteur du repère est mesurée sur la scène restante.
+            $('galLegendeBloc').hidden = false;
+            Profil.afficher(f, {
+                svg: svgP, profils: profils, bilan: bilan, liste: $('galListe'), legende: $('galLegende'),
+                lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: function () { return hauteurCourbe(720); },
+                ajuster: function (fn) { ajuster(svgP, fn); },
+                surChemin: function (lesCles, phrase, chemin) {
+                    tableau = Export.profil(chemin);
+                    $('galCsv').hidden = !tableau;
+                    afficherChiffres(lesCles);
+                    $('galLecture').textContent = phrase;
+                    $('galLecture').hidden = !phrase;
+                }
+            });
+            $('galListeBloc').hidden = !$('galListe').children.length;
+            $('galLegendeBloc').hidden = !$('galLegende').children.length;
+            return;
+        } else if (plansDonnees.resultats && courbeConnue(f)) {
+            scene.classList.add('gal-scene--courbe');
+            var svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('class', 'gal-courbe');
+            svg.setAttribute('role', 'img');
+            scene.appendChild(svg);
+            cles = dessinerCourbe(f, svg);
+        } else {
+            scene.classList.add('gal-scene--image');
+            var img = document.createElement('img');
+            img.src = f.url;
+            img.alt = f.titre + (f.sous ? ', ' + f.sous : '');
+            scene.appendChild(img);
+            $('galAide').hidden = false;
+            $('galAide').textContent = 'Cliquer pour lire à pleine résolution';
+        }
+        afficherChiffres(cles);
+        $('galListeBloc').hidden = !$('galListe').children.length;
+        $('galLegendeBloc').hidden = !$('galLegende').children.length;
+        $('galNotesBloc').hidden = !$('galNotes').children.length;
+    }
+
+    function afficherChiffres(cles) {
+        $('galChiffres').innerHTML = cles.slice(0, 4).map(function (c) {
+            return '<li class="gal-cle"><span class="gal-cle__valeur">' + esc(c.valeur) + (c.unite ? '<span class="gal-cle__unite">' + esc(c.unite) + '</span>' : '')
+                + '</span><span class="gal-cle__libelle">' + esc(c.libelle) + '</span></li>';
+        }).join('');
+        $('galChiffresBloc').hidden = !cles.length;
+    }
+
+    /* Hauteur du repère au rapport de la zone (0,7 au plus) pour une largeur de repère donnée. */
+    function hauteurCourbe(largeur) {
+        var cadre = scene.getBoundingClientRect(), etroit = window.innerWidth < 1200;
+        var rapport = cadre.width > 0 && cadre.height > 0 ? Math.min(0.7, (cadre.height - 8) / Math.max(cadre.width, etroit ? 720 : 0)) : 0;
+        return Math.round(largeur * rapport);
+    }
+
+    scene.addEventListener('click', function () {
+        if (!scene.classList.contains('gal-scene--image')) { return; }
+        zone.classList.toggle('is-zoome');
+        $('galAide').textContent = zone.classList.contains('is-zoome') ? 'Cliquer pour revenir à la vue entière' : 'Cliquer pour lire à pleine résolution';
+    });
+
+    // ---------- Courbes interactives ----------
+    function courbeConnue(f) {
+        return /^(pressions_enveloppe|pression_noeud_defavorable|vitesses_enveloppe|vitesses_lineaire_classes|ligne_piezometrique)/.test(nomFichier(f.chemin));
+    }
+
+    function messageCourbe(svg, texte) {
+        svg.textContent = '';
+        svg.dataset.message = '1';   // rien n'est tracé : l'export donne l'image du calcul
+        svg.setAttribute('viewBox', '0 0 600 200');
+        var t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', '300'); t.setAttribute('y', '100'); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-size', '13'); t.textContent = texte;
+        svg.appendChild(t);
+    }
+
+    /* Aucun seuil par défaut : sans seuil dans params_used, pas de ligne de seuil et une remarque
+       dans le panneau, sous les chiffres clés (ce n'est pas un symbole de légende). */
+    function noterSeuil() {
+        var note = document.createElement('li');
+        note.className = 'hp-plan-note';
+        note.textContent = 'seuil non défini dans le projet';
+        $('galNotes').appendChild(note);
+    }
+
+    /* Repère redessiné au rapport de la zone (0,7 au plus), puis textes rendus à 14 px au moins. */
+    function ajuster(svg, dessiner) {
+        dessiner();
+        var vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number), rendu = svg.getBoundingClientRect();
+        if (vb.length !== 4 || !vb[2] || !vb[3] || !rendu.width) { return; }
+        var police = Math.max(11, 14 / Math.min(rendu.width / vb[2], rendu.height / vb[3]));
+        svg.querySelectorAll('text').forEach(function (t) {
+            if ((Number(t.getAttribute('font-size')) || 11) < police) { t.setAttribute('font-size', String(Math.round(police * 10) / 10)); }
+        });
+    }
+
+    function dessinerCourbe(f, svg) {
+        var d = donnees(), cles = [], mesures = [];
+        if (!d) { messageCourbe(svg, 'Résultats indisponibles'); return cles; }
+        var reseau = plansDonnees.reseau || {}, nom = nomFichier(f.chemin);
         var s = {
             min: A.nombre(d.p.seuil, NaN), max: A.nombre(d.p.seuil_max, NaN),
             vmin: A.nombre(d.p.seuil_vitesse_min, NaN), vmax: A.nombre(d.p.seuil_vitesse_max, NaN)
         };
-        var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
-        var serieLiens = d.liens.map(function (l) {
-            return d.seriesV[l.id].map(function (v) { return Math.abs(Number(v)); });
-        });
-        var elevations = {}, charges = {};
-        (reseau.nodes || []).forEach(function (n) {
-            var cote = A.nombre(n.elevation, NaN), charge = A.nombre(n.head, NaN);
-            elevations[String(n.id)] = isFinite(cote) ? cote : charge;
-            charges[String(n.id)] = isFinite(charge) ? charge : cote;
-        });
-        document.querySelectorAll('svg[data-courbe]').forEach(function (svg) {
-            var f = visibles[+svg.dataset.courbe] || {}, nom = nomFichier(f.chemin), mesures = [];
-            if (/^pressions_enveloppe/.test(nom)) {
-                A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm');
-                mesures.push(fr(d.noeuds.length) + ' jonctions · ' + fr(d.heures.length) + ' instants');
-                if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(svg); }
-            } else if (/^pression_noeud_defavorable/.test(nom)) {
-                if (d.pire) {
-                    A.courbe(svg, d.seriesP[d.pire.id], d.heures, s.min, s.max, 'm');
-                    mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
-                        + (isFinite(d.heurePire) ? ' · ' + fr(d.heurePire) + ' h' : ''));
-                } else {
-                    messageCourbe(svg, 'Aucune jonction avec série horaire de pression');
-                }
-                if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(svg); }
-            } else if (/^vitesses_enveloppe/.test(nom)) {
-                var pointe = ((plansDonnees.plans || {}).pointe || {}).heure;
-                A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s', { pointe: pointe });
-                mesures.push(fr(d.liens.length) + ' conduites · ' + fr(d.heures.length) + ' instants');
-                if (isFinite(s.vmin) && isFinite(s.vmax)) {
-                    mesures.push("sous le seuil d'autocurage : " + fr(d.sousV.length) + ' · au-dessus du seuil haut : ' + fr(d.surV.length));
-                }
-                if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(svg); }
-            } else if (/^vitesses_lineaire_classes/.test(nom)) {
-                A.repartition(svg, d.repartitionV, d.totalKm);
-                mesures.push(fr(d.totalKm, 1) + ' km · ' + fr(d.liens.length) + ' conduites');
-                if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(svg); }
-            } else if (/^ligne_piezometrique/.test(nom) && window.HPAnalysePiezo) {
-                var cle = window.HPAnalysePiezo.choisirChemin(d.chemins, elevations, charges, s.min);
-                var chemin = cle ? d.chemins[cle] : null;
-                var charge = chemin ? charges[String(chemin.source)] : NaN;
-                if (!chemin || !isFinite(charge)) {
-                    messageCourbe(svg, "Chemin critique ou charge du réservoir indisponible : ligne piézométrique non tracée");
-                } else {
-                    var trouveHeure = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/);
-                    var instant = trouveHeure ? A.nombre(trouveHeure[1], NaN) : NaN;
-                    var donnees = window.HPAnalysePiezo.points(chemin, elevations, charge, s.min);
-                    window.HPAnalysePiezo.profil(svg, donnees, {
-                        chargeSource: charge,
+        var haut = hauteurCourbe;
+        if (/^pressions_enveloppe/.test(nom)) {
+            var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
+            ajuster(svg, function () { A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm', { hauteur: haut(720) }); });
+            tableau = Export.enveloppe(serieNoeuds, d.heures, s.min, s.max, 'm');
+            mesures.push(fr(d.noeuds.length) + ' jonctions · ' + fr(d.heures.length) + ' instants');
+            cles.push({ valeur: fr(d.horsP.length), unite: '/ ' + fr(d.noeuds.length), libelle: 'Jonctions hors plage au moins une heure' });
+            cles.push({ valeur: fr(d.heures.length), unite: '', libelle: 'Instants simulés' });
+            if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(); }
+        } else if (/^pression_noeud_defavorable/.test(nom)) {
+            if (d.pire) {
+                ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, s.min, s.max, 'm', { hauteur: haut(600) }); });
+                tableau = Export.serie(d.heures, d.seriesP[d.pire.id], 'Pression de ' + d.pire.id + ' (m)');
+                mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
+                    + (isFinite(d.heurePire) ? ' · ' + fr(d.heurePire) + ' h' : ''));
+                cles.push({ valeur: fr(d.pire.min, 1), unite: 'm', libelle: 'Pression minimale (' + d.pire.id + ')' });
+                if (isFinite(d.heurePire)) { cles.push({ valeur: fr(d.heurePire), unite: 'h', libelle: 'Heure du minimum' }); }
+            } else {
+                messageCourbe(svg, 'Aucune jonction avec série horaire de pression');
+            }
+            if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(); }
+        } else if (/^vitesses_enveloppe/.test(nom)) {
+            var serieLiens = d.liens.map(function (l) { return d.seriesV[l.id].map(function (v) { return Math.abs(Number(v)); }); });
+            var pointe = ((plansDonnees.plans || {}).pointe || {}).heure;
+            ajuster(svg, function () { A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s', { pointe: pointe, hauteur: haut(720) }); });
+            tableau = Export.enveloppe(serieLiens, d.heures, s.vmin, s.vmax, 'm/s');
+            mesures.push(fr(d.liens.length) + ' conduites · ' + fr(d.heures.length) + ' instants');
+            if (isFinite(s.vmin) && isFinite(s.vmax)) {
+                mesures.push("sous le seuil d'autocurage : " + fr(d.sousV.length) + ' · au-dessus du seuil haut : ' + fr(d.surV.length));
+                cles.push({ valeur: fr(d.sousV.length), unite: '/ ' + fr(d.liens.length), libelle: "Conduites sous le seuil d'autocurage" });
+                cles.push({ valeur: fr(d.surV.length), unite: '', libelle: 'Conduites au-dessus du seuil haut' });
+            } else {
+                noterSeuil();
+            }
+            if (isFinite(A.nombre(pointe, NaN))) { cles.push({ valeur: vc(A.nombre(pointe, NaN)), unite: 'h', libelle: 'Heure de pointe de la demande' }); }
+        } else if (/^vitesses_lineaire_classes/.test(nom)) {
+            ajuster(svg, function () { A.repartition(svg, d.repartitionV, d.totalKm); });
+            tableau = Export.repartition(d.repartitionV, d.totalKm);
+            mesures.push(fr(d.totalKm, 1) + ' km · ' + fr(d.liens.length) + ' conduites');
+            cles.push({ valeur: fr(d.totalKm, 1), unite: 'km', libelle: 'Linéaire total' });
+            cles.push({ valeur: fr(d.liens.length), unite: '', libelle: 'Conduites' });
+            if (!isFinite(s.vmin) || !isFinite(s.vmax)) { noterSeuil(); }
+        } else if (/^ligne_piezometrique/.test(nom) && window.HPAnalysePiezo) {
+            var elevations = {}, charges = {};
+            (reseau.nodes || []).forEach(function (n) {
+                var cote = A.nombre(n.elevation, NaN), charge = A.nombre(n.head, NaN);
+                elevations[String(n.id)] = isFinite(cote) ? cote : charge;
+                charges[String(n.id)] = isFinite(charge) ? charge : cote;
+            });
+            var cle = window.HPAnalysePiezo.choisirChemin(d.chemins, elevations, charges, s.min);
+            var chemin = cle ? d.chemins[cle] : null, chargeSource = chemin ? charges[String(chemin.source)] : NaN;
+            if (!chemin || !isFinite(chargeSource)) {
+                messageCourbe(svg, 'Chemin critique ou charge du réservoir indisponible : ligne piézométrique non tracée');
+            } else {
+                var trouve = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/), instant = trouve ? A.nombre(trouve[1], NaN) : NaN;
+                var points = window.HPAnalysePiezo.points(chemin, elevations, chargeSource, s.min);
+                // Légende d'abord : la scène se réduit d'autant et le cadre du graphique est recalculé.
+                var ul = document.createElement('ul');
+                ul.className = 'hp-res-scene__legende';
+                ul.innerHTML = window.HPAnalysePiezo.legende(points, { min: s.min }).map(function (it) {
+                    return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
+                }).join('');
+                $('galLegende').appendChild(ul);
+                $('galLegendeBloc').hidden = false;
+                ajuster(svg, function () {
+                    window.HPAnalysePiezo.profil(svg, points, {
+                        hauteur: haut(720), chargeSource: chargeSource,
                         instant: isFinite(instant) ? fr(instant, instant % 1 ? 2 : 0) + ' h' : ''
                     });
-                    mesures.push(chemin.source + ' → ' + chemin.target + ' · charge du réservoir ' + fr(charge, 0) + ' m');
-                    legendePiezo(svg, donnees, s.min);
-                }
-                if (!isFinite(s.min)) { noterSeuil(svg); }
+                });
+                tableau = Export.piezometrie(points.points);
+                mesures.push(chemin.source + ' → ' + chemin.target + ' · charge du réservoir ' + fr(chargeSource, 0) + ' m');
+                cles.push({ valeur: chemin.source + ' → ' + chemin.target, unite: '', libelle: 'Chemin critique tracé' });
+                cles.push({ valeur: fr(chargeSource, 0), unite: 'm', libelle: 'Charge du réservoir' });
             }
-            if (!mesures.length) { return; }
-            var carte = svg.closest('.gal-carte'), corps = carte ? carte.querySelector('.gal-carte__texte') : null;
-            if (!corps || corps.querySelector('.gal-carte__mesure')) { return; }
-            var p = document.createElement('p');
-            p.className = 'gal-carte__mesure';
-            p.textContent = mesures.join(' · ');
-            corps.appendChild(p);
-        });
-    }
-
-    function typePlan(f) {
-        var nom = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '');
-        if (/^non_conformites/.test(nom)) { return 'non_conformites'; }
-        if (/^recommandations/.test(nom)) { return 'recommandations'; }
-        if (/^branches_critiques/.test(nom)) { return /_source_/.test(nom) ? 'branches_source' : 'branches'; }
-        if (/^carte_profils_chute_pression_/.test(nom)) { return 'profils'; }
-        if (/^carte_heures_sous_seuil/.test(nom)) { return 'durees'; }
-        if (/^vitesses_carte_classes/.test(nom)) { return 'vitesses'; }
-        return null;
-    }
-
-    function sourceDe(f) {
-        var nom = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '');
-        var m = nom.match(/_source_(\w+)$/) || nom.match(/^carte_profils_chute_pression_(\w+)/);
-        return m ? m[1] : null;
-    }
-
-    function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
-
-    function chargerPlans() {
-        if (!C || !O || !PL) { return; }
-        var lire = function (url) {
-            return fetch(url, { headers: { Accept: 'application/json' } })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .catch(function () { return null; });
-        };
-        Promise.all([
-            lire('/network_data/' + P),
-            lire('/get_project_results/' + P),
-            lire('/galerie/' + P + '/plans')
-        ]).then(function (r) {
-            plansDonnees = { reseau: r[0], resultats: r[1], plans: r[2] };
-            derivees = null;
-            // Les cartes déjà rendues sans données sont reconstruites, puis observées.
-            dessiner();
-        });
-    }
-
-    function observerPlans() {
-        document.querySelectorAll('[data-plan]').forEach(function (zone) {
-            if (zone.dataset.dessine) { return; }
-            if (observateur) { observateur.observe(zone); } else { dessinerPlan(zone); }
-        });
-    }
-
-    function cheminsCritiques() {
-        var r = (plansDonnees || {}).resultats || {};
-        return ((r.desktop_result || {}).critical_paths_analysis || (r.simulation || {}).critical_paths_analysis || {});
-    }
-
-    function seuilsProjet() {
-        var p = ((plansDonnees || {}).resultats || {}).params_used || {};
-        return { min: Number(p.seuil), max: Number(p.seuil_max) };
-    }
-
-    function couleurEtat(pression) {
-        var s = seuilsProjet();
-        if (!isFinite(pression)) { return jeton('--hp-carte-noeud'); }
-        if (isFinite(s.min) && pression < s.min) { return jeton('--hp-carte-crit'); }
-        if (isFinite(s.max) && pression > s.max) { return jeton('--hp-carte-warn'); }
-        return jeton('--hp-carte-ok');
-    }
-
-    function uniteProjet() {
-        var segments = [];
-        var chemins = cheminsCritiques();
-        Object.keys(chemins).forEach(function (k) {
-            (chemins[k].segments || []).forEach(function (sg) { segments.push(sg); });
-        });
-        return PL.unite(plansDonnees.reseau, segments);
-    }
-
-    function dessinerPlan(zone) {
-        var f = visibles[+zone.dataset.plan];
-        if (!f || !plansDonnees || !plansDonnees.reseau || !C) { return false; }
-        var scene = PL.scene('galPlanModele');
-        if (!scene) { return false; }
-        zone.dataset.dessine = '1';
-        zone.appendChild(scene);
-        var svg = scene.querySelector('[data-role="plan"]');
-        var modele = C.preparer(plansDonnees.reseau, plansDonnees.resultats || {});
-        var type = typePlan(f), source = sourceDe(f), items = [], segments = [];
-        var cadre = PL.cadre(plansDonnees.reseau), unite = uniteProjet();
-        if (!plansDonnees.resultats && type !== 'recommandations') {
-            PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : résultats indisponibles.");
-            scene.remove();
-            return true;
+            if (!isFinite(s.min)) { noterSeuil(); }
         }
+        var lecture = mesures.join(' · ');
+        svg.setAttribute('aria-label', lecture ? f.titre + ' : ' + lecture : f.titre);
+        return cles;
+    }
 
-        if (type === 'durees' || type === 'vitesses') {
-            var d = donnees();
-            var res = d ? (type === 'durees' ? carteDurees(svg, d) : carteVitesses(svg, d)) : null;
-            if (!res) {
-                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : séries ou seuils indisponibles.");
-                scene.remove();
-                return true;
-            }
-            PL.legende(scene, res.legende);
-            O.equiper(scene, svg, cadre, unite);
-            return true;
-        } else if (type === 'non_conformites') {
-            C.dessiner(svg, modele, { mode: 'pression', rayon: 3, epaisseur: 1.4 });
-            items = [
-                { libelle: 'Conforme', couleur: jeton('--hp-carte-ok') },
-                { libelle: 'Sous le seuil', couleur: jeton('--hp-carte-crit') },
-                { libelle: 'Au-delà du seuil', couleur: jeton('--hp-carte-warn') },
-                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
-            ];
-        } else if (type === 'recommandations') {
-            var futur = (plansDonnees.plans || {}).reseau_futur;
-            if (!futur) {
-                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul : réseau futur indisponible.");
-                scene.remove();
-                return true;
-            }
-            var modeleFutur = {
-                noeuds: (futur.nodes || []).map(function (n) {
-                    var c = (futur.coordinates || {})[n.id] || n;
-                    return { id: String(n.id), x: Number(c.x) || 0, y: Number(c.y) || 0, t: n.type, p: null };
-                }),
-                liens: (futur.links || []).map(function (l) { return { id: String(l.id), a: String(l.from), b: String(l.to), t: l.type, v: null }; }),
-                seuils: modele.seuils, avecResultats: false
-            };
-            C.dessiner(svg, modeleFutur, { mode: 'neutre', rayon: 3, epaisseur: 1.4 });
-            cadre = PL.cadre({ nodes: futur.nodes, coordinates: futur.coordinates });
-            items = [
-                { libelle: 'Réseau futur proposé', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
-                { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
-                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
-            ];
-            if (futur.variante && futur.variante.label) { items.push({ libelle: futur.variante.label, couleur: jeton('--hp-carte-ok'), forme: 'trait' }); }
-        } else {
-            C.dessiner(svg, modele, { mode: 'neutre', rayon: 2.4, epaisseur: 1.2 });
-            var series = [];
-            if (type === 'branches') {
-                var stats = ((plansDonnees.resultats || {}).simulation || {}).node_pressure_stats || {};
-                Object.keys(cheminsCritiques()).forEach(function (cible) {
-                    var noeuds = [];
-                    (cheminsCritiques()[cible].segments || []).forEach(function (sg, i) {
-                        if (!i) { noeuds.push(sg.node_from); }
-                        noeuds.push(sg.node_to);
-                        segments.push(sg);
-                    });
-                    var pression = stats[cible] ? Number(stats[cible].min) : NaN;
-                    series.push({
-                        id: cible, noeuds: noeuds, valeur: pression,
-                        etiquette: PL.etiquettePression(cible, pression),
-                        libelle: 'Vers ' + cible + ' · pression min ' + PL.fr(pression, 1) + ' m',
-                        couleur: couleurEtat(pression)
-                    });
-                });
-            } else {
-                var groupes = {};
-                ((plansDonnees.plans || {}).profils_chute_pression || []).forEach(function (pr) {
-                    if (source && pr.source !== source) { return; }
-                    if (!/^source_only:/.test(pr.scenario) && type === 'branches_source') { return; }
-                    (groupes[pr.cible] = groupes[pr.cible] || []).push.apply(groupes[pr.cible], pr.points);
-                });
-                Object.keys(groupes).forEach(function (cible) {
-                    var points = groupes[cible], pression = Number(points[points.length - 1].pression_m);
-                    series.push({
-                        id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
-                        etiquette: PL.etiquettePression(cible, pression),
-                        libelle: 'Vers ' + cible + ' · pression ' + PL.fr(pression, 1) + ' m',
-                        couleur: couleurEtat(pression)
-                    });
-                    points.forEach(function (pt, i) {
-                        if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
-                    });
-                });
-            }
-            if (!series.length) {
-                PL.message(zone, "Cette carte n'a pas été produite par le dernier calcul.");
-                scene.remove();
-                return true;
-            }
-            var legendes = C.superposer(svg, modele, series);
-            unite = PL.unite(plansDonnees.reseau, segments);
-            items = [
-                { libelle: 'Conduite', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
-                { libelle: 'Jonction', couleur: jeton('--hp-carte-noeud') },
-                { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
-            ].concat(legendes.map(function (l) { return { id: l.id, libelle: l.libelle, couleur: l.couleur, forme: 'trait' }; }));
-            PL.notesPression(series.map(function (serie) { return serie.valeur; })).forEach(function (note) {
-                items.push({ libelle: note, note: true });
-            });
+    // ---------- Exports ----------
+    function etat(texte) { $('galEtat').textContent = texte; }
+    function nomExport(f, extension) { return (projet + '_' + nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '')).replace(/[\\/:*?"<>|]+/g, '_') + extension; }
+    function mentions() {
+        var r = plansDonnees.resultats || {}, infos = r.project_info || {}, date = String(infos.timestamp || '').slice(0, 16).split('T');
+        var origine = 'Projet ' + projet + (infos.scenario ? ' · scénario ' + String(infos.scenario).toLowerCase() : '')
+            + (date.length === 2 ? ' · calcul du ' + date[0].split('-').reverse().join('/') + ' à ' + date[1] : '') + ' · HydroPilot, EPANET';
+        var notes = Array.prototype.map.call($('galNotes').children, function (li) { return li.textContent.trim(); });
+        return [$('galScenario').hidden ? '' : $('galScenario').textContent].concat(notes, $('galSeuils').textContent, origine);
+    }
+    $('galPng').addEventListener('click', function () {
+        var bouton = this, f = ordre[courant], plan = scene.querySelector('svg[data-role="plan"]'), svg = plan || scene.querySelector('svg.gal-courbe');
+        if (!svg || svg.dataset.message) {
+            // Figure montrée telle que le calcul l'a produite : son fichier d'origine.
+            var lien = document.createElement('a');
+            lien.href = f.url; lien.download = nomExport(f, '.png');
+            document.body.appendChild(lien); lien.click(); lien.remove();
+            return;
         }
-
-        PL.legende(scene, items);
-        O.equiper(scene, svg, cadre, unite);
-        PL.brancherLegende(scene, svg);
-        return true;
-    }
-
-    /* Heures sous le seuil minimal par jonction : mêmes durées que la note (figure 4). */
-    function carteDurees(svg, d) {
-        if (!isFinite(d.s.min) || !isFinite(d.s.max) || d.heures.length < 2) { return null; }
-        var durees = {};
-        d.noeuds.forEach(function (n) {
-            durees[n.id] = {
-                sous: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; }),
-                dessus: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v > d.s.max; }),
-                min: n.min, max: n.max
-            };
-        });
-        return A.carteDurees(svg, plansDonnees.reseau, durees, { min: d.s.min, max: d.s.max }, { total: d.totalH, unite: 'm' });
-    }
-
-    /* Classes de vitesse de pointe : mêmes conduites et mêmes classes que la page de résultats. */
-    function carteVitesses(svg, d) {
-        if (!d.classesV.length || !d.liens.length) { return null; }
-        return A.carteVitesses(svg, plansDonnees.reseau, d.liens.map(function (l) {
-            return { id: l.id, classe: l.classe, couleur: l.couleur, libelle: l.libelle, pointe: l.max, longueur: l.longueur, diametre: l.diametre };
-        }), { classes: d.classesV });
-    }
-
-    // ---------- Visionneuse ----------
-    var vis = $('galVis'), courant = 0;
-    function montrer(k) {
-        courant = (k + visibles.length) % visibles.length;
-        var f = visibles[courant];
-        $('galVisImg').src = f.url;
-        $('galVisImg').alt = f.titre + (f.sous ? ', ' + f.sous : '');
-        $('galVisTitre').textContent = f.titre;
-        $('galVisSous').textContent = f.sous;
-        $('galVisCompteur').textContent = fr(courant + 1) + ' / ' + fr(visibles.length);
-        $('galVisDl').href = f.url;
-        $('galVisPied').textContent = nomFichier(f.chemin) + (f.dimensions ? ' · ' + fr(f.dimensions[0]) + ' × ' + fr(f.dimensions[1]) + ' px' : '') + (f.taille ? ' · ' + taille(f.taille) : '');
-        $('galVisCsv').hidden = !/^courbes\/|pdc|pression|vitesse/i.test(f.chemin);
-        $('galVisEtat').textContent = '';
-    }
-    $('galGroupes').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-ouvrir]'); if (!b) { return; }
-        montrer(+b.dataset.ouvrir);
-        vis.showModal();
-    });
-    vis.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-vis]'); if (!b) { return; }
-        var action = b.dataset.vis;
-        if (action === 'fermer') { vis.close(); }
-        else if (action === 'prec' || action === 'suiv') { montrer(courant + (action === 'suiv' ? 1 : -1)); }
-        else if (action === 'exporter') { exporter(b); }
-        else if (action === 'csv') { exporterCsv(b); }
-    });
-    vis.addEventListener('keydown', function (e) {
-        if (e.target.tagName === 'SELECT') { return; }
-        if (e.key === 'ArrowRight') { montrer(courant + 1); }
-        if (e.key === 'ArrowLeft') { montrer(courant - 1); }
-    });
-
-    function poster(url, corps) {
-        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-    }
-    function etat(texte) { $('galVisEtat').textContent = texte; }
-    function exporter(bouton) {
-        var f = visibles[courant], style = $('galVisStyle');
         bouton.disabled = true;
-        etat('Génération de la figure (' + style.options[style.selectedIndex].text.toLowerCase() + ')…');
-        poster('/generate_high_res/' + P, { file_path: f.chemin, style: style.value })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (!d.success) { throw new Error(d.error || 'export impossible'); }
-                window.open(d.download_url, '_blank', 'noopener');
-                etat('Figure générée : elle s\'ouvre dans un nouvel onglet.');
-            })
+        etat('Préparation de l\'image…');
+        Export.png({
+            svg: svg, titre: f.titre, sous: f.sous || '', mentions: mentions(),
+            scene: plan ? plan.closest('.hp-res-scene') : null,
+            legendes: [plan ? scene.querySelector('[data-role="legende"]') : null, $('galLegende'), plan ? $('galListe') : null]
+        }).then(function (b) { Export.telecharger(b, nomExport(f, '.png')); etat('Image PNG téléchargée.'); })
             .catch(function (err) { etat('Export impossible : ' + (err.message || err) + '.'); })
             .then(function () { bouton.disabled = false; });
-    }
-    function exporterCsv(bouton) {
-        var f = visibles[courant];
-        bouton.disabled = true;
-        etat('Extraction des données…');
-        poster('/export_csv/' + P, { file_path: 'graphiques_300_dpi/' + nomFichier(f.chemin) })
-            .then(function (r) { if (!r.ok) { throw new Error('données indisponibles pour cette figure'); } return r.blob(); })
-            .then(function (b) {
-                var a = document.createElement('a');
-                a.href = URL.createObjectURL(b); a.download = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '.csv');
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-                etat('Données CSV téléchargées.');
-            })
-            .catch(function (err) { etat('Export CSV impossible : ' + (err.message || err) + '.'); })
-            .then(function () { bouton.disabled = false; });
-    }
+    });
+    $('galCsv').addEventListener('click', function () {
+        if (!tableau) { return; }
+        Export.telecharger(new Blob([Export.csv(tableau)], { type: 'text/csv;charset=utf-8' }), nomExport(ordre[courant], '.csv'));
+        etat('Données CSV téléchargées : ' + fr(tableau.lignes.length) + ' lignes.');
+    });
 }());

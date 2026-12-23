@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-23
 Objet : Analyse de croisement temporel-spatial pression/vitesse (heures critiques, profils de chute).
         Les figures illisibles sont supprimées ; l'analyse et ses CSV bruts réels sont conservés.
 """
@@ -829,8 +829,8 @@ def generate_operating_instructions(
             all_high_v.extend(h["high_velocity_nodes"])
         
         # Dédoublonner et trier
-        under_sorted = sorted(set((n[0], n[1]) for n in all_under), key=lambda x: x[1])
-        over_sorted = sorted(set((n[0], n[1]) for n in all_over), key=lambda x: x[1], reverse=True)
+        under_sorted = _noeuds_par_gravite(all_under)
+        over_sorted = _noeuds_par_gravite(all_over, surpression=True)
         
         # Générer les consignes
         pressure_instruction = _build_pressure_instruction(under_sorted, over_sorted, has_pump, pump_mode)
@@ -858,6 +858,20 @@ def generate_operating_instructions(
         "instructions": instructions,
         "summary": _build_summary(instructions, crossing_data),
     }
+
+
+def _noeuds_par_gravite(releves, surpression: bool = False) -> List[Any]:
+    """Un couple (nœud, pire pression) par nœud, du plus grave au moins grave.
+
+    À pression égale, l'identifiant départage : un même calcul cite toujours les mêmes nœuds.
+    """
+    pire: Dict[Any, float] = {}
+    retenir = max if surpression else min
+    for releve in releves:
+        noeud, pression = releve[0], releve[1]
+        pire[noeud] = retenir(pire.get(noeud, pression), pression)
+    signe = -1 if surpression else 1
+    return sorted(pire.items(), key=lambda couple: (signe * couple[1], str(couple[0])))
 
 
 def _group_hours_into_ranges(critical_hours: List[Dict[str, Any]], gap: float = 2.0) -> List[Dict[str, Any]]:
@@ -952,15 +966,16 @@ def _build_maintenance_instruction(under, over, low_v, high_v) -> str:
     """Construit les actions de maintenance."""
     actions = []
     
-    under_nodes = set(n[0] for n in under)
-    over_nodes = set(n[0] for n in over)
-    
+    # Listes reçues triées par gravité : les nœuds cités sont les plus défavorables de la plage.
+    under_nodes = [n[0] for n in under]
+    over_nodes = [n[0] for n in over]
+
     if under_nodes:
-        actions.append(f"Vérifier vannes/clapets sur secteur {', '.join(list(under_nodes)[:2])}")
-        actions.append("Recherche de futes sur zone en sous-pression")
+        actions.append(f"Vérifier vannes/clapets sur secteur {', '.join(under_nodes[:2])}")
+        actions.append("Recherche de fuites sur zone en sous-pression")
     
     if over_nodes:
-        actions.append(f"Contrôler réglage PRV sur {', '.join(list(over_nodes)[:2])}")
+        actions.append(f"Contrôler réglage PRV sur {', '.join(over_nodes[:2])}")
     
     if low_v:
         actions.append("Planifier rinçage sectoriel sur tronçons à faible vitesse")

@@ -144,7 +144,7 @@ def test_logged_in_navigation_and_features(web_client):
     assert resp_sim.status_code == 200
 
 
-def test_application_visualizer_and_admin_pages(web_client):
+def test_application_visualizer_and_admin_pages(web_client, monkeypatch):
     """Vérifie l'accès sans erreur 500 à tous les viewers et à la console admin SuperAdmin."""
     # Créer un compte SuperAdmin
     with get_db_session() as session:
@@ -160,7 +160,10 @@ def test_application_visualizer_and_admin_pages(web_client):
             email_verified=True,
         )
         user_admin.is_superadmin = True
+        slug_admin = str(org_admin.slug)
         session.commit()
+
+    monkeypatch.setitem(web_client.application.config, 'ORG_PROJETS_LOCAUX', slug_admin)
 
     # Connexion en superadmin
     web_client.post(

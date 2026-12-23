@@ -40,6 +40,9 @@ COPY --chown=appuser:appuser . .
 
 USER appuser
 
+# 5. Démonstrations calculées ici par EPANET : résultats et figures du même calcul, sans fichier volumineux dans Git
+RUN DATABASE_URL=sqlite:////tmp/construction.db python -m scripts.preparer_demonstrations && rm -f /tmp/construction.db
+
 EXPOSE 5000
 
 # Healthcheck HTTP vers l'endpoint dédié

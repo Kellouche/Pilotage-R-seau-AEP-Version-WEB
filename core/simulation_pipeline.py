@@ -2,9 +2,12 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-22
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
+        Profils critiques des scénarios source seule calculés en demande dépendante de la pression
+        (PDA) avec le seuil de pression du projet (ADR 0009). Les relevés ne modifient jamais le
+        modèle ici : le calage éventuel est déjà inscrit dans le .inp reçu (ADR 0010).
 """
 from datetime import datetime
 from pathlib import Path
@@ -196,44 +199,6 @@ def _compute_inlet_flow_context(project_dir, include_document_sources=False):
         }
     except Exception:
         return {"avg_m3_h": None, "used_count": 0, "valid_count": 0, "rejected_out_of_bounds": 0, "bounds": _load_inlet_flow_bounds(project_dir)}
-
-
-def _estimate_base_demand_m3_h(wn_probe):
-    try:
-        base_demands = wn_probe.getNodeBaseDemands()
-        if isinstance(base_demands, dict) and base_demands:
-            first_key = next(iter(base_demands.keys()))
-            vec = list(base_demands[first_key])
-        else:
-            vec = list(base_demands or [])
-        vals = []
-        for v in vec:
-            fv = _safe_float(v, default=None)
-            if fv is None:
-                continue
-            if abs(fv) > 1e-12:
-                vals.append(abs(fv))
-        if not vals:
-            return None
-        base_sum = sum(vals)
-        if base_sum <= 100:
-            return base_sum * 3.6
-        return base_sum
-    except Exception:
-        return None
-
-
-def _compute_hydraulic_demand_multiplier(wn_probe, project_dir, inlet_flow_context=None, include_document_sources=False):
-    measured_inlet_m3_h = (inlet_flow_context or {}).get("avg_m3_h")
-    if measured_inlet_m3_h is None:
-        measured_inlet_m3_h = (
-            _compute_inlet_flow_context(project_dir, include_document_sources=include_document_sources) or {}
-        ).get("avg_m3_h")
-    base_demand_m3_h = _estimate_base_demand_m3_h(wn_probe)
-    if measured_inlet_m3_h is None or base_demand_m3_h is None or base_demand_m3_h <= 1e-6:
-        return 1.0
-    raw = measured_inlet_m3_h / base_demand_m3_h
-    return max(0.10, min(3.00, float(raw)))
 
 
 def _inp_has_curves(inp_path):
@@ -490,12 +455,8 @@ def execute_simulation(args, progress_cb=None):
             include_document_sources=include_document_daily_inputs,
         )
         assets["inlet_flow_context"] = inlet_flow_context
-        inlet_demand_multiplier = _compute_hydraulic_demand_multiplier(
-            wn_probe,
-            getattr(args, "project", None),
-            inlet_flow_context=inlet_flow_context,
-            include_document_sources=include_document_daily_inputs,
-        )
+        # Coefficient déjà inscrit dans le modèle reçu ; un relevé ne modifie rien ici (ADR 0010).
+        inlet_demand_multiplier = float(getattr(args, "coefficient_calage", 1.0) or 1.0)
         assets["inlet_demand_multiplier"] = inlet_demand_multiplier
         pump_id, node_id, _, _, components = resolve_ids(wn_probe, args.pump_id, args.node_id)
         if args.list_elements:
@@ -524,7 +485,7 @@ def execute_simulation(args, progress_cb=None):
         seuil_vitesse_min=args.seuil_vitesse_min,
         seuil_vitesse_max=args.seuil_vitesse_max,
         time_step_s=args.time_step_s,
-        demand_multiplier=float((assets or {}).get("inlet_demand_multiplier", 1.0) or 1.0),
+        demand_multiplier=1.0,
     )
 
     if not args.no_console_output:
@@ -732,7 +693,8 @@ def execute_simulation(args, progress_cb=None):
     selected_variant_label = "Variante future"
     if simulate_future:
         if getattr(args, "project", None):
-            future_base = Path(str(args.project)) / "data"
+            future_base = Path(str(args.project)) / "outputs" / "reseaux_futurs"
+            future_base.mkdir(parents=True, exist_ok=True)
         else:
             future_base = Path(str(args.inp)).parent if args.inp else Path(".")
 
@@ -784,7 +746,8 @@ def execute_simulation(args, progress_cb=None):
             v_label = variant.get("label", f"Variante {i}")
             _progress(progress_cb, 52 + i * 2, f"Phase FUTURE - simulation {v_label}...")
             v_key = variant.get("key", f"v{i}")
-            v_inp_path = _future_variant_path(str(future_base / f"{Path(str(args.inp)).stem}_future.inp"), v_key, ".inp")
+            nom_modele = Path(str(getattr(args, "inp_origine", None) or args.inp)).stem
+            v_inp_path = _future_variant_path(str(future_base / f"{nom_modele}_future.inp"), v_key, ".inp")
             try:
                 future_build = build_future_inp(
                     inp_path=args.inp,
@@ -938,13 +901,14 @@ def execute_simulation(args, progress_cb=None):
     if not args.skip_courbes:
         _progress(progress_cb, 75, "Phase ACTUELLE - génération des profils critiques...")
         try:
-            inp_path_obj = Path(args.inp).resolve()
+            inp_path_obj = Path(getattr(args, "inp_origine", None) or args.inp).resolve()
             if inp_path_obj.parent.name.lower() == "data":
                 project_root = inp_path_obj.parent.parent
                 outputs_dir = project_root / "outputs"
                 if outputs_dir.exists():
                     if create_critical_profiles_map(
-                        project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name
+                        project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name,
+                        seuil_service=args.seuil, inp_path=args.inp
                     ):
                         critical_branches_map_path = str(
                             outputs_dir / "cartes" / f"branches_critiques_{project_root.name}.png"
@@ -1022,7 +986,8 @@ def execute_simulation(args, progress_cb=None):
             # Générer un rapport texte des chemins critiques
             if critical_paths_analysis:
                 paths_summary = format_critical_paths_summary(critical_paths_analysis)
-                paths_report_path = outputs_dir / "rapports" / "chemins_critiques_analyse.txt"
+                base_sorties = outputs_dir if outputs_dir is not None else (Path(args.project) / "outputs")
+                paths_report_path = base_sorties / "rapports" / "chemins_critiques_analyse.txt"
                 paths_report_path.parent.mkdir(parents=True, exist_ok=True)
                 with paths_report_path.open("w", encoding="utf-8") as f:
                     f.write("\n".join(paths_summary))
@@ -1039,7 +1004,9 @@ def execute_simulation(args, progress_cb=None):
         import traceback
         print(f"[ERROR] Erreur analyse chemins critiques: {e}")
         print(traceback.format_exc())
-        critical_paths_analysis = None
+        # Ne pas jeter une analyse déjà produite si l'erreur vient d'une étape suivante.
+        if 'critical_paths_analysis' not in locals():
+            critical_paths_analysis = None
     conference = enrich_conference_with_graphs(
         conference=conference,
         final_analysis=final_analysis,
@@ -1257,7 +1224,7 @@ def execute_simulation(args, progress_cb=None):
 
     _progress(progress_cb, 100, "Simulation terminée.")
     result = {
-        "network": Path(args.inp).name,
+        "network": Path(getattr(args, "inp_origine", None) or args.inp).name,
         "scenario_name": scenario_name,
         "verdict": final_analysis.get("verdict_global", final_analysis["verdict"]),
         "consigne": consigne_finale,

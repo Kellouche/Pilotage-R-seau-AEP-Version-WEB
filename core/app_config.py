@@ -50,6 +50,17 @@ class BaseConfig:
     
     # Sécurité web & Sessions Flask
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    # Toute route non publique exige un acteur authentifié (session ou clé d'API).
+    # Volontairement non réglable par variable d'environnement.
+    AUTH_REQUIRED = True
+    # Organisation autorisée à ouvrir les projets présents uniquement sur disque (vide = refus).
+    ORG_PROJETS_LOCAUX = os.environ.get("ORG_PROJETS_LOCAUX", "")
+    # Nombre maximal de processus EPANET simultanés par processus serveur (ex. 2 gunicorn = jusqu'à 4).
+    EPANET_PROCESSUS_MAX = int(os.environ.get("EPANET_PROCESSUS_MAX", 2))
+    # Simulations simultanées par processus serveur ; les suivantes attendent leur tour.
+    SIMULATIONS_PROCESSUS_MAX = int(os.environ.get("SIMULATIONS_PROCESSUS_MAX", 1))
+    # Durée maximale d'une simulation, hors attente.
+    DELAI_SIMULATION_S = int(os.environ.get("DELAI_SIMULATION_S", 3600))
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False
@@ -147,6 +158,10 @@ class ProdConfig(BaseConfig):
         if not cls.DATABASE_URL:
             if not cls.POSTGRES_PASSWORD or cls.POSTGRES_PASSWORD in ("mysecretpassword", "postgres", "password"):
                 errors.append("POSTGRES_PASSWORD est manquant ou utilise le mot de passe par défaut faible.")
+
+        # 3. Garde d'accès globale
+        if not cls.AUTH_REQUIRED:
+            errors.append("AUTH_REQUIRED doit rester vrai en production.")
                 
         if errors:
             msg = "Erreur fatale de configuration de Production (12-factor) :\n  - " + "\n  - ".join(errors)

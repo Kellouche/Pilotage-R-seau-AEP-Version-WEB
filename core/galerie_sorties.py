@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-19
 Objet : Galerie des sorties graphiques — classement des figures produites par le calcul.
         Titres français et thèmes dans l'ordre de lecture unique (pressions, vitesses, chemins
         critiques, interventions, annexes), doublons repérés par empreinte, figures écartées (méthode défectueuse,
@@ -72,6 +72,10 @@ ECARTEES = (
      "aucune décision d'exploitation ne s'en déduit"),
     (r"schema_reseau_initial", "Schéma initial du réseau",
      "remplacé par le plan interactif de la page de résultats"),
+    (r"pressure_time_series", "Pressions horaires des jonctions les plus basses",
+     "doublon de « Pressions horaires » et du nœud le plus défavorable ; 12 courbes indiscernables"),
+    (r"velocity_time_series", "Vitesses horaires des conduites les plus rapides",
+     "doublon de « Vitesses horaires » ; 12 courbes indiscernables"),
 )
 
 _RANG_THEME = {cle: i for i, (cle, _) in enumerate(THEMES)}

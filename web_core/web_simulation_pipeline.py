@@ -2,13 +2,14 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-23
 Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
         Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
 from datetime import datetime
 from pathlib import Path
 import json
+import logging
 import os
 import math
 
@@ -18,11 +19,15 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 from core.app_config import build_parser
+from core.calage_terrain import ModeleTerrain, bilan_releves
+from core.donnees_terrain import lire, types_elements
+from core.modification_debit import bilan_modification, lire_modification
 from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
-from core.epanet_interface import charger_reseau, lancer_simulation
+from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list
-from core.epanet_patterns import build_simulation_metadata
+from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, profil_type
+from core.modele_inp import conserver_modele_calcul, duree_du_modele
 from core.decision_intelligence import (
     build_curve_robustness_metrics,
     build_decision_confidence,
@@ -100,6 +105,25 @@ def _to_float(value, default):
         return float(value)
     except Exception:
         return float(default)
+
+
+def lire_pattern_horaire(project_path) -> list:
+    """24 multiplicateurs horaires du CSV du projet, ou liste vide s'ils sont absents ou invalides."""
+    fichier = Path(project_path) / 'inputs' / 'daily' / 'hourly_demand_pattern.csv'
+    if not fichier.exists():
+        return []
+    valeurs = []
+    try:
+        import csv
+        with fichier.open('r', encoding='utf-8-sig', newline='') as f:
+            for row in csv.DictReader(f, delimiter=';'):
+                try:
+                    valeurs.append(float(str(row.get('multiplier', '')).replace(',', '.')))
+                except ValueError:
+                    return []
+    except OSError:
+        return []
+    return valeurs if len(valeurs) == 24 and all(v > 0 for v in valeurs) else []
 
 
 def _to_int(value, default):
@@ -489,6 +513,9 @@ def _safe_epanet_snapshot(inp_path):
             }
         finally:
             wn.unload()
+    except ErreurCalculEpanet:
+        # Un verdict sans les séries qui le justifient serait trompeur : le calcul échoue franchement.
+        raise
     except Exception:
         return {
             "network": Path(inp_path).name,
@@ -601,42 +628,17 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
     }
 
 
-def _build_simulation_metadata(inp_path: str, scenario: str) -> dict:
-    """Construit les métadonnées de simulation pour les rapports."""
-    try:
-        # Valeurs par défaut
-        pattern_id = "BASE"
-        time_variation = "24h"
-        
-        # Mapper le scénario vers les IDs appropriés
-        scenario_upper = scenario.upper() if scenario else "BASE"
-        
-        from core.epanet_patterns import (
-            get_available_patterns,
-            get_available_scenarios,
-            get_time_variations,
-            get_default_time_variation,
-            build_simulation_metadata as _build_meta,
-        )
-        
-        # Vérifier si le scénario existe
-        scenarios = get_available_scenarios()
-        if scenario_upper in scenarios:
-            scenario_id = scenario_upper
-        else:
-            scenario_id = "BASE"
-        
-        # Construire les métadonnées complètes
-        return _build_meta(pattern_id, scenario_id, time_variation, inp_path)
-        
-    except Exception as e:
-        return {
-            "pattern": {"id": "BASE", "description": "Non disponible", "error": str(e)},
-            "scenario": {"id": scenario or "BASE", "description": "Non disponible"},
-            "time_variation": {"id": "24h", "label": "24 heures", "hours": 24},
-            "constraints": {"pressure_min": 20.0, "pressure_max": 70.0},
-            "warnings": ["Métadonnées non disponibles"],
-        }
+def _build_simulation_metadata(inp_path: str, scenario: str, profil=None, inp_simulation=None) -> dict:
+    """Scénario, profil et durée réellement appliqués au calcul."""
+    profil = profil or PROFIL_MODELE
+    meta = build_simulation_metadata(profil, str(scenario or "NORMAL").upper(), "24h", inp_path)
+    meta["pattern"]["label"] = {PROFIL_MODELE: "celui du modèle", "MESURE": "mesuré (données terrain)"}.get(profil, profil.lower())
+    if profil in (PROFIL_MODELE, "MESURE"):
+        meta["pattern"].update(description=meta["pattern"]["label"].capitalize(), category="modele", source="projet")
+    heures = duree_du_modele(inp_simulation or inp_path)
+    libelle = f"{heures:g} heures" if heures else "Régime permanent"
+    meta["time_variation"] = {"id": f"{heures:g}h", "label": libelle, "hours": heures}
+    return meta
 
 
 def _to_web_path(raw_path) -> str:
@@ -653,7 +655,7 @@ def _to_web_path(raw_path) -> str:
     return f"/{text}"
 
 
-def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None):
+def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None, inp_simulation=None, profil=None):
     now_iso = datetime.now().isoformat()
     config = dict(config_overrides or {}) if config_overrides else {}
     final_analysis = dict(desktop_result.get("final_analysis", {}) or {})
@@ -678,7 +680,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     if overall == "NON_OK":
         overall = "ALERTE"
     
-    sim_snapshot = _safe_epanet_snapshot(inp_path)
+    sim_snapshot = _safe_epanet_snapshot(inp_simulation or inp_path)
     curve_robustness = build_curve_robustness_metrics(sim_snapshot)
     # Toujours recalculer le score de confiance pour refléter l'état actuel des données
     decision_confidence = build_decision_confidence(
@@ -917,15 +919,19 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
     project_dir = Path("projects") / project_id
     cartes_dir = project_dir / "outputs" / "cartes"
     ensemble_png = cartes_dir / f"branches_critiques_{project_id}_ensemble.png"
-    try:
-        create_critical_profiles_map(
-            project_path=project_dir,
-            output_dir=cartes_dir,
-            top_per_zone=5,
-            scenario_name=str(scenario or "").strip() or None,
-        )
-    except Exception:
-        pass
+    # Déjà tracées par le calcul, avec le seuil de service (ADR 0009) : les refaire sans lui les fausserait.
+    if not _to_web_path(desktop_result.get("map_branches")):
+        try:
+            create_critical_profiles_map(
+                project_path=project_dir,
+                output_dir=cartes_dir,
+                top_per_zone=5,
+                scenario_name=str(scenario or "").strip() or None,
+                seuil_service=params_used.get("seuil"),
+                inp_path=inp_simulation or inp_path,
+            )
+        except Exception:
+            pass
 
     source_map_entries = []
     for source_png in sorted(cartes_dir.glob(f"branches_critiques_{project_id}_source_*.png")):
@@ -987,7 +993,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
             "inlet_flow_values_valid": inlet_flow_context.get("valid_count", 0),
             "inlet_flow_values_rejected": inlet_flow_context.get("rejected_out_of_bounds", 0),
         },
-        "simulation_metadata": _build_simulation_metadata(inp_path, scenario),
+        "simulation_metadata": _build_simulation_metadata(inp_path, scenario, profil, inp_simulation),
         "simulation": {
             "pressures": [p.get("pressure_avg", 0) for p in performance_nodes] if performance_nodes else [],
             "velocities": [v.get("avg_velocity", 0) for v in velocity_nodes] if velocity_nodes else [],
@@ -1124,7 +1130,52 @@ class WebSimulationPipeline:
         # Mise à jour progression: Exécution EPANET
         update_progress(35, "Exécution de la simulation EPANET...")
         
-        args = _build_args(self.project_id, self.inp_path, scenario, config_overrides)
+        modele_terrain, donnees = self._modele(scenario)
+        try:
+            self.bilan_releves = bilan_releves(self.inp_path, donnees)
+        except Exception as erreur:   # information d'accompagnement : ne doit pas faire échouer le calcul
+            logging.getLogger(__name__).warning("Bilan des relevés terrain impossible : %s", erreur)
+            self.bilan_releves = None
+        with modele_terrain as modele:
+            return self._calculer(modele, scenario, config_overrides)
+
+    def apercu_debit(self, scenario, config_overrides):
+        """Avant et après une modification de débit : deux calculs EPANET, rien n'est enregistré."""
+        self.config_overrides = config_overrides or {}
+        with self._modele(scenario)[0] as modele:
+            return self._bilan_debit(modele)
+
+    def _bilan_debit(self, modele):
+        if not modele.modification:
+            return None
+        defauts = {'seuil': 20, 'seuil_max': 70, 'seuil_vitesse_min': 0.3, 'seuil_vitesse_max': 2}
+        seuils = {c: _to_float(self.config_overrides.get(c), v) for c, v in defauts.items()}
+        return bilan_modification(modele.modification, modele.avant, modele.apres, seuils)
+
+    def _modele(self, scenario):
+        """(modèle EPANET effectif, données terrain) : un seul modèle pour tout le calcul (agents, séries,
+        chemins critiques, aperçu de débit), ADR 0010."""
+        try:
+            facteur = float(self.config_overrides['demand_factor'])
+        except (KeyError, TypeError, ValueError):
+            facteur = facteur_demande(scenario)
+        types = types_elements(self.inp_path) if Path(self.inp_path).exists() else {}
+        donnees = lire(self.project_path, types)
+        if not donnees['profil'] and self.config_overrides.get('use_hourly_pattern'):
+            donnees['profil'] = lire_pattern_horaire(self.project_path)
+        profil_mesure = bool(donnees['profil'])
+        if not profil_mesure:
+            donnees['profil'] = profil_type(self.config_overrides.get('profile'))
+        self.profil_applique = 'MESURE' if profil_mesure else (
+            str(self.config_overrides.get('profile')).upper() if donnees['profil'] else PROFIL_MODELE)
+        modification = lire_modification(self.config_overrides.get('modification_debit'))
+        return ModeleTerrain(self.inp_path, donnees, facteur, duree_h=self.config_overrides.get('duree_h'),
+                             modification=modification), donnees
+
+    def _calculer(self, modele, scenario, config_overrides):
+        """Tout le calcul et toutes ses sorties partent du même modèle EPANET effectif."""
+        inp_effectif = modele.chemin
+        args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
         if not getattr(args, "skip_db_write", False):
             try:
                 from core.database import get_db_engine
@@ -1143,21 +1194,25 @@ class WebSimulationPipeline:
             "use_document_daily_inputs",
             bool((dict(config_overrides or {})).get("use_document_daily_inputs", False)),
         )
-        
+        setattr(args, "coefficient_calage", modele.coefficient)
+        setattr(args, "inp_origine", str(self.inp_path))
+    
         def sim_progress_callback(progress_pct, message):
             """Callback pour la progression de la simulation EPANET."""
             # progress_pct est un pourcentage (0-100) venant de execute_simulation
             # On le map de 35-55% pour la phase EPANET
             progress = int(35 + (progress_pct / 100.0) * 20)  # 35-55%
             update_progress(progress, f"Simulation EPANET: {message}")
-        
+    
         desktop_result = execute_simulation(args, progress_cb=sim_progress_callback)
-        
+
         # Mise à jour progression: Post-traitement (étapes détaillées)
         update_progress(55, "Post-traitement: Préparation du payload...")
-
-        config_for_payload = dict(config_overrides or {}) if config_overrides else {}
-        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, config_for_payload)
+        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
+        if self.bilan_releves:
+            payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
+        if modele.modification:
+            payload["simulation_metadata"]["modification_debit"] = self._bilan_debit(modele)
 
         update_progress(56, "Post-traitement: Export données CSV...")
 
@@ -1170,7 +1225,7 @@ class WebSimulationPipeline:
         
         # Ajouter inp_path à config_overrides pour les graphiques chemins critiques
         config_with_inp = dict(config_overrides or {})
-        config_with_inp["inp_path"] = str(self.inp_path)
+        config_with_inp["inp_path"] = inp_effectif
         config_with_inp["params_used"] = dict(payload.get("params_used", {}) or {})
         
         # Ajouter critical_paths_analysis à sim_snapshot pour high_res_output
@@ -1251,7 +1306,7 @@ class WebSimulationPipeline:
                         map_path1 = output_dir_maps / f"carte_profils_chute_pression_{source_id}.png"
                         if _pression_min is not None and _pression_max is not None:
                             export_pressure_drop_map(
-                                inp_path=str(self.inp_path),
+                                inp_path=inp_effectif,
                                 source_node=source_id,
                                 target_nodes=terminals,
                                 output_path=str(map_path1),
@@ -1301,6 +1356,7 @@ class WebSimulationPipeline:
                 payload,
                 write_export=(export_csv or generate_png)
             )
+            conserver_modele_calcul(self.project_path, inp_effectif, self.inp_path)
         
         update_progress(100, "Simulation terminée avec succès!")
         

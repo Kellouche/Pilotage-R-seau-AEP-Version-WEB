@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-23
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -141,6 +141,16 @@
         if (texte) { $('simStatusText').textContent = texte; }
     }
 
+    /* Barre déterminée : pourcentage réel publié par le serveur. */
+    function progression(pct, texte) {
+        var barre = $('simProgressBar');
+        var v = Math.max(0, Math.min(100, Number(pct) || 0));
+        barre.classList.remove('progress-bar-striped', 'progress-bar-animated');
+        barre.style.width = v + '%';
+        barre.textContent = Math.round(v) + '%';
+        if (texte) { $('simStatusText').textContent = texte; }
+    }
+
     function confirmerArret() {
         return new Promise(function (resoudre) {
             var zone = $('confirmationArret');
@@ -222,6 +232,9 @@
             }
             if (!ok) { erreurs.push(regle); }
         });
+        // Modification de débit : champs et messages tenus par hp-debit.js.
+        var debit = window.HPDebit && window.HPDebit.erreur();
+        if (debit) { erreurs.push(debit); }
         ['repliCriteres', 'repliPompes', 'repliSeuils'].forEach(function (id) {
             $(id).classList.toggle('is-invalide', erreurs.some(function (r) { return r.repli === id; }));
         });
@@ -246,7 +259,7 @@
         };
         var nombreErreurs = { criteres: 0, pompes: 0, seuils: 0 };
         var correspondance = { repliCriteres: 'criteres', repliPompes: 'pompes', repliSeuils: 'seuils' };
-        erreurs.forEach(function (r) { nombreErreurs[correspondance[r.repli]] += 1; });
+        erreurs.forEach(function (r) { if (correspondance[r.repli]) { nombreErreurs[correspondance[r.repli]] += 1; } });
         Object.keys(resumes).forEach(function (cle) {
             var zone = document.querySelector('[data-resume="' + cle + '"]');
             if (!zone) { return; }
@@ -291,18 +304,20 @@
         inp_model: 'Modèle INP du réseau',
         pressure_timeseries_min_3_points: 'Série temporelle de pression avec au moins 3 points',
         inlet_flow_timeseries: 'Série temporelle de débit entrant',
-        hourly_demand_pattern: 'Profil horaire de demande'
+        hourly_demand_pattern: 'Profil horaire de demande',
+        releves_concordants: 'Accord entre relevés et calcul'
     };
     document.addEventListener('hp:preparation', function (e) {
         var portail = e.detail || {};
         var manquantes = (portail.missing_inputs || []).map(function (cle) { return LIBELLES[cle] || cle; });
         document.querySelectorAll('[data-exigences] li').forEach(function (li) {
-            var manque = manquantes.indexOf(li.dataset.libelle) !== -1;
+            // L'accord n'est évalué que si toutes les données sont présentes.
+            var manque = manquantes.indexOf(li.dataset.libelle) !== -1 || (manquantes.length > 0 && li.dataset.libelle === LIBELLES.releves_concordants);
             li.classList.toggle('is-manquant', manque);
             li.classList.toggle('is-present', !manque);
             li.querySelector('i').className = manque ? 'fas fa-triangle-exclamation' : 'fas fa-circle-check';
         });
-        $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.';
+        if ($('exigencesEtat')) { $('exigencesEtat').textContent = 'État relevé lors de la dernière simulation.'; }
         var pastille = $('pastilleDonnees');
         pastille.hidden = manquantes.length === 0;
         pastille.textContent = manquantes.length + ' manquante' + (manquantes.length > 1 ? 's' : '');
@@ -329,6 +344,12 @@
 
     async function autoriserLancement(nature) {
         if (verificationEnCours || window.isSimulationRunning) { return false; }
+        if (atelier.dataset.lecture) {
+            afficherMessage(atelier.dataset.lecture === 'demonstration'
+                ? 'Ce réseau de démonstration est en lecture seule. Copiez-le dans votre organisation pour lancer un calcul.'
+                : 'Vous consultez ce projet en lecture seule : le rôle ingénieur est nécessaire pour lancer un calcul.', { titre: 'Lecture seule' });
+            return false;
+        }
         var erreurs = controler();
         if (erreurs.length) {
             rafraichirBoutons();
@@ -445,6 +466,7 @@
         autoriserLancement: autoriserLancement,
         confirmerArret: confirmerArret,
         progressionIndeterminee: progressionIndeterminee,
+        progression: progression,
         erreurLancement: erreurLancement,
         afficherMessage: afficherMessage,
         demanderReglages: demanderReglages,

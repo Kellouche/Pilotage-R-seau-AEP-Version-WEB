@@ -7,6 +7,8 @@ results_export.json - Données d'export (séries temporelles pour CSV/PNG)
 
 import json
 import logging
+import os
+import time
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 from datetime import datetime
@@ -80,31 +82,46 @@ def write_split_results(
 ) -> Tuple[Optional[Path], Optional[Path]]:
     """
     Écrit les résultats split dans les fichiers appropriés.
-    
+
+    L'écriture passe par un fichier temporaire renommé atomiquement : un lecteur
+    concurrent ne voit jamais un JSON partiel.
+
     Args:
         project_path: Chemin du projet
         results: Résultats à écrire
         write_export: Écrire aussi results_export.json
-        
+
     Returns:
         Tuple (core_path, export_path)
     """
     core_path = project_path / RESULTS_CORE_FILE
     export_path = project_path / RESULTS_EXPORT_FILE if write_export else None
-    
+
     core_results, export_results = split_results(results)
-    
-    with core_path.open("w", encoding="utf-8") as f:
-        json.dump(core_results, f, ensure_ascii=False, indent=2)
+
+    def _ecrire_atomique(chemin: Path, contenu: Dict[str, Any]) -> None:
+        temporaire = chemin.with_name(chemin.name + '.tmp')
+        with temporaire.open("w", encoding="utf-8") as f:
+            json.dump(contenu, f, ensure_ascii=False, indent=2)
+        # Windows : le renommage peut échouer tant qu'un lecteur garde le fichier ouvert.
+        for tentative in range(5):
+            try:
+                os.replace(temporaire, chemin)
+                return
+            except PermissionError:
+                if tentative == 4:
+                    raise
+                time.sleep(0.2 * (tentative + 1))
+
+    _ecrire_atomique(core_path, core_results)
     logger.info(f"Écrit: {core_path}")
-    
+
     if write_export and export_path and export_results.get("simulation"):
-        with export_path.open("w", encoding="utf-8") as f:
-            json.dump(export_results, f, ensure_ascii=False, indent=2)
+        _ecrire_atomique(export_path, export_results)
         logger.info(f"Écrit: {export_path}")
     elif write_export and not export_results.get("simulation"):
         logger.warning("Aucune donnée d'export à écrire")
-    
+
     return core_path, export_path
 
 

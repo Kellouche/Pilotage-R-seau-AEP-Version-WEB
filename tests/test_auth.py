@@ -3,25 +3,27 @@ Tests unitaires et d'intégration pour Phase 1.3 : Authentification & Sécurité
 """
 
 import pytest
-from flask import Flask
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
-from flask_login import current_user
 
-from core.models import Base, User, Organization, Membership, ApiKey
 from core.auth import (
-    hash_password,
-    verify_password,
-    needs_rehash,
-    generate_api_key,
-    hash_api_key,
-    create_user_with_org,
-    authenticate_user,
     activate_user_account,
     authenticate_api_key,
+    authenticate_user,
+    create_user_with_org,
     delete_user_account,
-    delete_unverified_registration,
+    generate_api_key,
+    hash_api_key,
+    hash_password,
+    verify_password,
 )
+from core.mailer import (
+    empreinte_mot_de_passe,
+    generate_password_reset_token,
+    verify_activation_token,
+    verify_password_reset_token,
+)
+from core.models import ApiKey, Base, Membership, Organization, User
 from hydropilot import create_app
 
 
@@ -206,7 +208,7 @@ def test_http_register_and_login_flow(test_client):
     })
     assert reg_res.status_code == 302
     assert "/verify-notice" in reg_res.headers.get("Location", "")
-    from urllib.parse import urlparse, parse_qs
+    from urllib.parse import parse_qs, urlparse
     qs = parse_qs(urlparse(reg_res.headers["Location"]).query)
     dev_token = qs.get("dev_token", [None])[0]
     assert dev_token is not None
@@ -228,10 +230,9 @@ def test_http_register_and_login_flow(test_client):
     logout_res = client.get("/logout", follow_redirects=True)
     assert logout_res.status_code == 200
 
-    # 4. Requête non authentifiée sur /api/auth/me -> redirection login (302)
+    # 4. Requête non authentifiée sur /api/auth/me -> refus en JSON (401)
     unauth_res = client.get("/api/auth/me")
-    assert unauth_res.status_code == 302
-    assert "/login" in unauth_res.headers.get("Location", "")
+    assert unauth_res.status_code == 401
 
     # 5. Reconnexion via POST /login
     login_res = client.post("/login", data={
@@ -371,7 +372,7 @@ def test_email_verification_and_account_activation_flow(test_client):
     })
     assert reg_resp.status_code == 302
     assert "/verify-notice" in reg_resp.headers.get("Location", "")
-    from urllib.parse import urlparse, parse_qs
+    from urllib.parse import parse_qs, urlparse
     qs = parse_qs(urlparse(reg_resp.headers["Location"]).query)
     token = qs.get("dev_token", [None])[0]
     assert token is not None
@@ -550,5 +551,104 @@ def test_delete_account_route_from_profile(test_client):
     with session_factory() as s:
         assert s.get(User, user_id) is None
         assert s.get(Organization, org_id) is None
+
+
+# =========================================================================
+# Réinitialisation du mot de passe
+# =========================================================================
+
+def test_jeton_de_reinitialisation_signe_et_lie_au_mot_de_passe():
+    hash_initial = hash_password("AncienMotDePasse123")
+    token = generate_password_reset_token("u-1", "Compte@Exemple.dz", hash_initial)
+
+    charge, motif = verify_password_reset_token(token)
+    assert motif is None
+    assert charge["uid"] == "u-1" and charge["email"] == "compte@exemple.dz"
+    assert charge["pwd"] == empreinte_mot_de_passe(hash_initial)
+
+    # Sel distinct : un jeton de réinitialisation n'active jamais un compte.
+    email, raison = verify_activation_token(token)
+    assert email is None and raison == "invalid"
+
+    # Expiration.
+    charge_expiree, motif_expire = verify_password_reset_token(token, max_age=-1)
+    assert charge_expiree is None and motif_expire == "expired"
+
+
+def test_route_mot_de_passe_oublie_envoie_un_lien_au_compte_actif(test_client, monkeypatch):
+    client, session_factory = test_client
+    with session_factory() as session:
+        create_user_with_org(session=session, email="oubli@regie-eaux.dz", password="AncienMotDePasse123")
+
+    envois = []
+    monkeypatch.setattr(
+        "web_core.web_routes_auth.send_password_reset_email",
+        lambda email, nom, lien, *a: (envois.append((email, lien)) or (True, "sent")),
+    )
+
+    reponse = client.post("/forgot_password", data={"email": "oubli@regie-eaux.dz"})
+    assert reponse.status_code == 302
+    assert len(envois) == 1 and envois[0][0] == "oubli@regie-eaux.dz"
+    assert "/reset_password/" in envois[0][1]
+
+    # Rafale immédiate depuis la même session : rien de plus n'est envoyé.
+    client.post("/forgot_password", data={"email": "oubli@regie-eaux.dz"})
+    assert len(envois) == 1
+
+    # Adresse inconnue : même réponse neutre, aucun envoi.
+    with client.session_transaction() as sess:
+        sess.pop("reset_demande", None)
+    inconnu = client.post("/forgot_password", data={"email": "inconnu@regie-eaux.dz"})
+    assert inconnu.status_code == 302 and inconnu.headers["Location"].endswith("/login")
+    assert len(envois) == 1
+
+
+def test_route_mot_de_passe_oublie_compte_inactif_sans_envoi(test_client, monkeypatch):
+    client, session_factory = test_client
+    with session_factory() as session:
+        create_user_with_org(session=session, email="inactif@regie-eaux.dz", password="AncienMotDePasse123", is_active=False)
+
+    envois = []
+    monkeypatch.setattr(
+        "web_core.web_routes_auth.send_password_reset_email",
+        lambda email, nom, lien, *a: (envois.append(email) or (True, "sent")),
+    )
+    client.post("/forgot_password", data={"email": "inactif@regie-eaux.dz"})
+    assert envois == []
+
+
+def test_route_reinitialisation_change_le_mot_de_passe_et_invalide_le_lien(test_client):
+    client, session_factory = test_client
+    with session_factory() as session:
+        user, _, _ = create_user_with_org(session=session, email="reset@regie-eaux.dz", password="AncienMotDePasse123")
+        # Même contexte que la route : le jeton est signé avec la clé de l'application.
+        with client.application.app_context():
+            token = generate_password_reset_token(user.id, user.email, user.password_hash)
+
+    page = client.get("/reset_password/" + token)
+    assert page.status_code == 200
+    assert page.headers["Referrer-Policy"] == "no-referrer"
+    assert page.headers["Cache-Control"] == "no-store"
+
+    assert client.post("/reset_password/" + token, data={"password": "court", "password_confirm": "court"}).status_code == 400
+    identique = client.post("/reset_password/" + token, data={"password": "AncienMotDePasse123", "password_confirm": "AncienMotDePasse123"})
+    assert identique.status_code == 400
+
+    ok = client.post("/reset_password/" + token, data={"password": "NouveauMotDePasse456", "password_confirm": "NouveauMotDePasse456"})
+    assert ok.status_code == 302 and ok.headers["Location"].endswith("/login")
+
+    # Ancien mot de passe refusé, nouveau accepté.
+    assert client.post("/login", data={"email": "reset@regie-eaux.dz", "password": "AncienMotDePasse123"}).status_code == 401
+    assert client.post("/login", data={"email": "reset@regie-eaux.dz", "password": "NouveauMotDePasse456"}).status_code == 302
+
+    # Usage unique de fait : le mot de passe a changé, l'empreinte du jeton ne correspond plus.
+    rejeu = client.get("/reset_password/" + token)
+    assert rejeu.status_code == 302 and "/forgot_password" in rejeu.headers["Location"]
+
+
+def test_route_reinitialisation_jeton_invalide(test_client):
+    client, _ = test_client
+    reponse = client.get("/reset_password/jeton-invalide")
+    assert reponse.status_code == 302 and "/forgot_password" in reponse.headers["Location"]
 
 

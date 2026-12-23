@@ -2,10 +2,11 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-22
  * Objet : Espace projets : bandeau de la version démo, barre d'outils (recherche, filtre, tri,
- *         bascule cartes / tableau), cartes et tableau des projets, accueil sans projet,
- *         fenêtre d'import (dépôt, progression mesurée, erreurs). Tokens uniquement.
+ *         bascule cartes / tableau), cartes et tableau des projets, badges de démonstration et
+ *         de projet local, section des démonstrations, accueil sans projet, fenêtre d'import.
+ *         Tokens uniquement.
  */
 
 /* ---------- Bandeau de la version démo ---------- */
@@ -290,6 +291,41 @@
 
 .hp-progression .progress {
     height: 8px;
+}
+
+/* ---------- Démonstrations et badges ---------- */
+.hp-demos {
+    margin-top: var(--hp-space-8);
+}
+
+.hp-demos__tete {
+    margin-bottom: var(--hp-space-4);
+}
+
+.hp-demos__titre {
+    font-size: var(--hp-fs-lg);
+    font-weight: var(--hp-fw-semibold);
+    margin: 0 0 var(--hp-space-1);
+}
+
+.hp-demos__sous-titre {
+    margin: 0;
+    font-size: var(--hp-fs-base);
+    color: var(--hp-text-secondary);
+}
+
+.hp-badge-projet {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    margin-bottom: var(--hp-space-1);
+}
+
+.hp-badge-projet--ligne {
+    display: inline-flex;
+    margin-bottom: 0;
+    margin-right: var(--hp-space-2);
+    vertical-align: middle;
 }
 
 @media (prefers-reduced-motion: reduce) {

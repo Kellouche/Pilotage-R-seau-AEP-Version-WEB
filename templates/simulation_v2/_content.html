@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-22
   Objet : Atelier de simulation, identité « Poste de pilotage ». Deux vues d'une même page :
           - vue = 'atelier'   : colonne des réglages + plan du réseau sur fond encre, lancement
                                 verrouillé tant qu'un réglage est invalide ;
@@ -15,8 +15,9 @@
 #}
 {% set url_atelier = url_for('simulation.simulation', project_id=project_id) %}
 {% set url_resultats = url_for('simulation.simulation_resultats', project_id=project_id) %}
+{% set lecture = lecture_seule(project_id) %}
 {% set nom_projet = projet_infos.nom if projet_infos else project_id %}
-<div class="hp-atelier hp-poste" data-projet="{{ project_id }}" data-vue="{{ vue }}"
+<div class="hp-atelier hp-poste" data-projet="{{ project_id }}" data-vue="{{ vue }}"{% if lecture %} data-lecture="{{ lecture.motif }}"{% endif %}
      data-url-atelier="{{ url_atelier }}" data-url-resultats="{{ url_resultats }}">
 
     {# ================= En-tête (atelier ; la vue résultats a sa barre latérale) ================= #}
@@ -62,11 +63,21 @@
                 <button type="button" class="hp-ligne-repli" id="donnees-tab" data-bs-toggle="offcanvas" data-bs-target="#voletDonnees" aria-controls="voletDonnees">
                     <i class="fas fa-database hp-repli__icone" aria-hidden="true"></i>
                     <span class="hp-repli__titre">Données terrain</span>
-                    <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Mesures et extraction</span></span>
+                    <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Relevés et profil horaire</span></span>
                     <i class="fas fa-chevron-right hp-ligne-repli__fleche" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="hp-poste__lancer" id="barreLancement">
+            {% if lecture %}
+            <div class="hp-poste__lancer">
+                {% if lecture.motif == 'demonstration' %}
+                <p class="mb-0">Réseau de démonstration, en lecture seule.{% if lecture.peut_copier %} Copiez-le dans votre organisation pour changer les réglages et lancer vos calculs.{% endif %}</p>
+                {% if lecture.peut_copier %}<button type="button" class="btn btn-primary btn-lg" data-copier="{{ project_id }}">Copier dans mon organisation</button>{% endif %}
+                {% else %}
+                <p class="mb-0">Vous consultez ce projet en lecture seule. Le rôle ingénieur est nécessaire pour lancer un calcul.</p>
+                {% endif %}
+            </div>
+            {% endif %}
+            <div {% if lecture %}hidden{% else %}class="hp-poste__lancer"{% endif %} id="barreLancement">
                 <p class="hp-atelier__etat mb-0" id="etatLancement" data-etat="pret" aria-live="polite">
                     <i class="fas fa-circle-check" aria-hidden="true"></i>
                     <span id="etatLancementTexte">Réglages prêts.</span>
@@ -78,6 +89,15 @@
                     <i class="fas fa-layer-group" aria-hidden="true"></i> Comparer les 4 scénarios
                 </button>
                 <p class="visually-hidden" id="aideQuatreScenarios">Teste les scénarios normal, jour, nuit et pointe, puis recommande le plus défavorable.</p>
+                <div class="hp-atelier__reprise" id="simRepriseInfo" role="status" hidden>
+                    <p class="mb-2" id="simRepriseTexte"></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="suivreSimBtn">
+                            <i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i> Suivre la progression
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-hp-masquer="simRepriseInfo">Masquer</button>
+                    </div>
+                </div>
             </div>
         </aside>
 
@@ -88,7 +108,7 @@
                 <div class="hp-bascule" role="group" aria-label="Coloration du plan" id="basculePlan" hidden>
                     <button type="button" class="is-actif" data-mode="pression" aria-pressed="true">Pression</button>
                     <button type="button" data-mode="vitesse" aria-pressed="false">Vitesse</button>
-                    <button type="button" data-mode="neutre" aria-pressed="false">Neutre</button>
+                    <button type="button" data-mode="neutre" aria-pressed="false">Topologie</button>
                 </div>
             </div>
             <svg class="hp-scene__plan" id="planReseau" role="img" aria-labelledby="sceneTitre sceneSous"></svg>
@@ -113,20 +133,19 @@
                     <li data-libelle="Série temporelle de pression avec au moins 3 points"><i class="far fa-circle" aria-hidden="true"></i><span>Série de pression</span></li>
                     <li data-libelle="Série temporelle de débit entrant"><i class="far fa-circle" aria-hidden="true"></i><span>Débit entrant</span></li>
                     <li data-libelle="Profil horaire de demande"><i class="far fa-circle" aria-hidden="true"></i><span>Profil horaire</span></li>
+                    <li data-libelle="Accord entre relevés et calcul"><i class="far fa-circle" aria-hidden="true"></i><span>Accord avec le calcul</span></li>
                 </ul>
             </div>
         </section>
     </div>
 
-    <div class="offcanvas offcanvas-end hp-volet" tabindex="-1" id="voletDonnees" aria-labelledby="voletDonneesTitre">
-        <div class="offcanvas-header">
-            <h2 class="offcanvas-title h5" id="voletDonneesTitre">Données terrain</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
-        </div>
+    {% if vue != 'resultats' %}
+    <div class="offcanvas offcanvas-end hp-terrain" tabindex="-1" id="voletDonnees" aria-labelledby="voletDonneesTitre">
         <div class="offcanvas-body" id="etapeDonnees">
             {% include "simulation_v2/_donnees_pane.html" %}
         </div>
     </div>
+    {% endif %}
 </div>
 
 {% include "simulation_v2/_simulation_pane.html" %}

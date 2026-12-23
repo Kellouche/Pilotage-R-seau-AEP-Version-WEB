@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -143,7 +143,7 @@
     function courbe(svg, serie, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 10, b = 24;
+        var c = couleurs(), W = 600, H = Math.max(200, nombre(options.hauteur, 200)), g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         if (!serie || !serie.length || !heures || !heures.length) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
         var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
@@ -227,21 +227,27 @@
         return { permanent: true, heureCritique: NaN, horsCritique: hors, total: v.length, minCritique: v[0], medianeCritique: med, maxCritique: v[v.length - 1] };
     }
     /* options.pointe : heure de pointe de la demande (lue dans le .inp) annotée à la place de
-       l'heure la plus hors plage. */
+       l'heure la plus hors plage ; options.hauteur : hauteur du repère (230 au moins), pour qu'une
+       courbe affichée en grand occupe sa zone (courbe et profil acceptent la même option). */
+    /* Statistiques du réseau à chaque instant : ce que trace l'enveloppe, et ce qu'exporte la galerie. */
+    function pointsEnveloppe(series, heures, lo, hi) {
+        series = series.filter(function (sr) { return sr && sr.length >= heures.length; });
+        return series.length ? heures.map(function (h, i) {
+            var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
+            var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+            return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
+        }) : [];
+    }
     function enveloppe(svg, series, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = 720, H = 230, g = 44, d = 64, t = 26, b = 24;
+        var c = couleurs(), W = 720, H = Math.max(230, nombre(options.hauteur, 230)), g = 44, d = 64, t = 26, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var n = heures.length;
         series = series.filter(function (sr) { return sr && sr.length >= n; });
         if (!n || !series.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
         if (n === 1) { return permanentEnveloppe(svg, series, lo, hi, unite); }
-        var pts = heures.map(function (h, i) {
-            var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
-            var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-            return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
-        });
+        var pts = pointsEnveloppe(series, heures, lo, hi);
         var bornes = [lo, hi].filter(isFinite).concat(pts.map(function (p) { return p.min; }), pts.map(function (p) { return p.max; }));
         var bas = Math.min.apply(null, bornes), haut = Math.max.apply(null, bornes);
         var marge = (haut - bas) * 0.06; bas -= marge; haut += marge;
@@ -319,25 +325,32 @@
         }
     }
 
-    // ---------- Barres horizontales : perte de charge par chemin, couleur par goulot ----------
-    var COULEURS_GROUPES = ['--hp-series-8', '--hp-series-2', '--hp-series-7', '--hp-series-1', '--hp-series-3', '--hp-series-4'];
-    function barres(svg, lignes, groupes, unite) {
+    // ---------- Barres horizontales : conduites qui perdent le plus de charge, sélection au clic ou au clavier ----------
+    function barres(svg, lignes, unite, choisir) {
+        var c = couleurs(), W = 360, H = 30, g = 84, fin = 288;
+        var m = Math.max.apply(null, lignes.map(function (l) { return l.perte; }).concat([0])) || 1;
+        function selectionner(groupe) {
+            Array.prototype.forEach.call(svg.children, function (x) { x.setAttribute('aria-pressed', x === groupe ? 'true' : 'false'); });
+        }
         svg.textContent = '';
-        var c = couleurs(), W = 520, g = 70, d = 44, H = 34 + lignes.length * 18;
-        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        var m = Math.max.apply(null, lignes.map(function (l) { return l.valeur; }).concat([0])) || 1;
-        var couleur = function (grp) { return jeton(COULEURS_GROUPES[Math.max(0, groupes.indexOf(grp)) % COULEURS_GROUPES.length]); };
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Math.max(H, lignes.length * H));
+        svg.setAttribute('role', 'group');
         lignes.forEach(function (l, i) {
-            var y = 6 + i * 18, w = l.valeur / m * (W - g - d);
-            etiquette(svg, g - 6, y + 11, l.libelle, 'end');
-            bulle(el('rect', { x: g, y: y + 2, width: Math.max(1, w), height: 12, rx: 3, fill: couleur(l.groupe) }, svg), l.libelle + ' · ' + fr(l.valeur, 2) + ' ' + unite + ' · goulot ' + l.groupe);
-            etiquette(svg, g + w + 6, y + 12, fr(l.valeur, 1) + ' ' + unite, 'start', c.encre);
+            var y = i * H, w = Math.max(2, l.perte / m * (fin - g - 48));
+            var chemins = fr(l.chemins) + (l.chemins > 1 ? ' chemins' : ' chemin');
+            var description = l.id + ' : ' + fr(l.perte, 2) + ' ' + unite + ' perdus, ' + chemins + (l.goulot ? ', goulot' : '');
+            var ligne = el('g', { class: 'hp-res-barre', role: 'button', tabindex: 0, 'aria-pressed': 'false', 'aria-label': description + '. Montrer sur le plan' }, svg);
+            bulle(ligne, description);
+            el('rect', { class: 'hp-res-barre__fond', x: 1, y: y + 1, width: W - 2, height: H - 2, rx: 4 }, ligne);
+            etiquette(ligne, g - 6, y + 19, l.id.length > 12 ? l.id.slice(0, 11) + '…' : l.id, 'end', c.encre);
+            el('rect', { x: g, y: y + 9, width: w, height: 12, rx: 3, fill: l.goulot ? c.sous : c.trait }, ligne);
+            etiquette(ligne, g + w + 6, y + 19, fr(l.perte, 1) + ' ' + unite, 'start', c.encre);
+            etiquette(ligne, W - 6, y + 19, chemins, 'end');
+            var activer = function () { selectionner(ligne); choisir(l); };
+            ligne.addEventListener('click', activer);
+            ligne.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activer(); } });
         });
-        var x = g, yL = 14 + lignes.length * 18;
-        groupes.forEach(function (grp) {
-            el('rect', { x: x, y: yL, width: 10, height: 10, rx: 2, fill: couleur(grp) }, svg);
-            x += 24 + etiquette(svg, x + 14, yL + 9, 'goulot ' + grp).getComputedTextLength();
-        });
+        return { deselectionner: function () { selectionner(null); } };
     }
 
     // ---------- Jauge semi-circulaire (indice de confiance sur 100) ----------
@@ -438,6 +451,6 @@
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).
-        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs }
+        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs, pointsEnveloppe: pointsEnveloppe }
     };
 }());

@@ -2,12 +2,13 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-19
-  Objet : Galerie des sorties graphiques (/outputs/<projet>) — phase 6b : figures du calcul classées
-          dans l'ordre de lecture de l'exploitant (où, pourquoi, que faire), titres français,
-          vignettes, doublons masqués, figures écartées signalées, documents, visionneuse plein
-          écran (export haute définition par style, données CSV). Remplie par js/hp-galerie.js à
-          partir de /galerie/<projet>/figures ; styles : css/hp/galerie.css.
+  Date de modification : 2026-12-23
+  Objet : Galerie des sorties graphiques (/outputs/<projet>), présentation à onglets : rail des thèmes
+          (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) et de leurs figures, une
+          seule figure en grand, panneau de lecture (chiffres clés mesurés, légende, navigation,
+          image PNG et valeurs CSV de la figure affichée). Remplie par js/hp-galerie.js (cartes :
+          js/hp-galerie-plans.js) à partir de /galerie/<projet>/figures et /plans,
+          /network_data et /get_project_results ; styles : css/hp/galerie.css.
 #}
 {% from "partials/_plan_scene.html" import plan_scene %}
 {% extends "layouts/app.html" %}
@@ -16,8 +17,9 @@
 {% block title %}HydroPilot — Sorties graphiques {{ project_id }}{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/galerie.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/resultats.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/galerie.css') }}">
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Sorties graphiques</li>{% endblock %}
@@ -25,69 +27,84 @@
 {% block content_class %}hp-content--flush{% endblock %}
 
 {% block topbar_actions %}
+{% include "partials/_lecture_seule.html" %}
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}"><i class="fas fa-chart-column" aria-hidden="true"></i>&nbsp;Résultats</a>
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i>&nbsp;Note</a>
 {% endblock %}
 
 {% block content %}
 <div class="gal" id="galerie" data-projet="{{ project_id }}">
-    <header class="gal-tete">
-        <div>
-            <p class="gal-tete__surtitre">Sorties graphiques</p>
-            <h1>Figures du calcul — {{ project_id }}</h1>
-            <p id="galResume" role="status">Chargement des figures…</p>
+    <aside class="hp-res-nav gal-rail" aria-label="Thèmes et figures">
+        <div class="gal-rail__tete">
+            <p class="gal-rail__surtitre">Sorties graphiques</p>
+            <h1 class="gal-rail__projet">{{ project_id }}</h1>
+            <p class="gal-rail__resume" id="galResume" role="status">Chargement des figures…</p>
         </div>
-        <div class="gal-tete__actions">
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('outputs.download_maps', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Cartes (ZIP)</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('outputs.download_curves', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Courbes (ZIP)</a>
+        <p class="gal-rail__seuils" id="galSeuils"></p>
+        <nav class="gal-rail__themes" id="galThemes" aria-label="Thèmes"></nav>
+        <div class="gal-rail__choix">
+            <label class="gal-rail__choix-libelle" for="galSelect">Figure</label>
+            <select class="gal-rail__select" id="galSelect"></select>
         </div>
-    </header>
+        <div class="gal-rail__annexe" id="galDocsBloc" hidden>
+            <p class="gal-rail__annexe-titre">Documents</p>
+            <ul class="gal-rail__docs" id="galDocs"></ul>
+        </div>
+        <details class="gal-rail__annexe gal-rail__ecartees" id="galEcartees" hidden>
+            <summary id="galEcarteesTitre"></summary>
+            <ul id="galEcarteesListe"></ul>
+        </details>
+        <div class="gal-rail__zip">
+            <a href="{{ url_for('outputs.download_maps', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Cartes (ZIP)</a>
+            <a href="{{ url_for('outputs.download_curves', project_id=project_id) }}"><i class="fas fa-file-zipper" aria-hidden="true"></i> Courbes (ZIP)</a>
+        </div>
+    </aside>
 
-    <div class="gal-filtres" role="toolbar" aria-label="Filtrer les figures par thème" id="galFiltres" hidden></div>
-    <div id="galGroupes"></div>
-
-    <section class="gal-groupe" aria-labelledby="galDocsTitre" id="galDocsBloc" hidden>
-        <div class="gal-groupe__tete"><h2 id="galDocsTitre">Documents</h2><span id="galDocsNb"></span></div>
-        <div class="gal-docs" id="galDocs"></div>
+    <section class="gal-zone" id="galZone" aria-label="Figure affichée">
+        <div class="gal-scene" id="galScene" aria-live="polite"></div>
+        <div class="gal-figure-legende" id="galLegendeBloc" hidden>
+            <p class="gal-panneau__label">Légende</p>
+            <div class="gal-legende" id="galLegende"></div>
+        </div>
+        <p class="gal-zone__aide" id="galAide" hidden></p>
     </section>
-    <p class="gal-note" id="galNote" hidden></p>
-    <details class="gal-ecartees" id="galEcartees" hidden>
-        <summary id="galEcarteesTitre"></summary>
-        <ul id="galEcarteesListe"></ul>
-    </details>
+
+    <aside class="gal-panneau" id="galPanneau" aria-labelledby="galTitre">
+        <div class="gal-panneau__corps">
+            <p class="gal-panneau__theme" id="galTheme"></p>
+            <h2 class="gal-panneau__titre" id="galTitre"></h2>
+            <p class="gal-panneau__sous" id="galSous"></p>
+            <p class="gal-panneau__scenario" id="galScenario" hidden></p>
+            <p class="gal-panneau__lecture" id="galLecture" hidden></p>
+            <div class="gal-panneau__bloc" id="galChiffresBloc" hidden>
+                <p class="gal-panneau__label">Chiffres clés</p>
+                <ul class="gal-cles" id="galChiffres"></ul>
+            </div>
+            <div class="gal-panneau__bloc" id="galNotesBloc" hidden>
+                <p class="gal-panneau__label">Remarques</p>
+                <ul class="gal-notes" id="galNotes"></ul>
+            </div>
+            <div class="gal-panneau__bloc" id="galListeBloc" hidden>
+                <p class="gal-panneau__label">Chemins</p>
+                <div class="gal-liste" id="galListe"></div>
+            </div>
+        </div>
+        <div class="gal-panneau__pied">
+            <div class="gal-nav">
+                <button type="button" class="gal-btn gal-btn--icone" id="galPrec" title="Figure précédente (←)" aria-label="Figure précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                <span class="gal-nav__rang" id="galRang"></span>
+                <button type="button" class="gal-btn gal-btn--icone" id="galSuiv" title="Figure suivante (→)" aria-label="Figure suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="gal-actions">
+                <button type="button" class="gal-btn gal-btn--primaire" id="galPng" title="Télécharger la figure telle qu'elle est affichée (300 points par pouce)"><i class="fas fa-download" aria-hidden="true"></i> Image PNG</button>
+                <button type="button" class="gal-btn" id="galCsv" title="Télécharger les valeurs tracées" hidden><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</button>
+            </div>
+            <p class="gal-panneau__etat" id="galEtat" role="status"></p>
+        </div>
+    </aside>
 </div>
 
 <template id="galPlanModele">{{ plan_scene('', '', false, hud=false) }}</template>
-
-<dialog class="gal-vis" id="galVis" aria-labelledby="galVisTitre">
-    <header class="gal-vis__tete">
-        <div class="gal-vis__titre"><strong id="galVisTitre"></strong><span id="galVisSous"></span></div>
-        <span class="gal-vis__compteur" id="galVisCompteur"></span>
-        <a id="galVisDl" href="#" download title="Télécharger l'image en haute définition" aria-label="Télécharger l'image en haute définition"><i class="fas fa-download" aria-hidden="true"></i></a>
-        <button type="button" data-vis="fermer" title="Fermer (Échap)" aria-label="Fermer la visionneuse"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-    </header>
-    <div class="gal-vis__scene">
-        <button type="button" class="gal-vis__nav gal-vis__nav--prec" data-vis="prec" title="Précédente (←)" aria-label="Figure précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-        <img id="galVisImg" alt="">
-        <button type="button" class="gal-vis__nav gal-vis__nav--suiv" data-vis="suiv" title="Suivante (→)" aria-label="Figure suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-    </div>
-    <p class="gal-vis__pied" id="galVisPied"></p>
-    <div class="gal-vis__outils">
-        <label class="visually-hidden" for="galVisStyle">Style d'export</label>
-        <select id="galVisStyle">
-            <option value="standard" selected>HydroPilot standard</option>
-            <option value="article">Article scientifique</option>
-            <option value="these">Thèse ou manuscrit</option>
-            <option value="minimal">Minimal (dessin pur)</option>
-            <option value="publication">Héritage : publication</option>
-            <option value="dashboard">Héritage : tableau de bord</option>
-            <option value="rapport">Héritage : rapport technique</option>
-        </select>
-        <button type="button" class="gal-vis__outil" data-vis="exporter"><i class="fas fa-print" aria-hidden="true"></i> Exporter</button>
-        <button type="button" class="gal-vis__outil" data-vis="csv" id="galVisCsv"><i class="fas fa-file-csv" aria-hidden="true"></i> Données CSV</button>
-        <p class="gal-vis__etat" id="galVisEtat" role="status"></p>
-    </div>
-</dialog>
 {% endblock %}
 
 {% block extra_js %}
@@ -98,5 +115,8 @@
 <script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie-plans.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie-profil.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie-export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie.js') }}"></script>
 {% endblock %}

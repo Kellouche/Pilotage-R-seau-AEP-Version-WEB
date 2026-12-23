@@ -2,163 +2,125 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
-  Objet : Étape « Données terrain » de l'atelier : données requises pour le mode décisionnel,
-          saisie manuelle des mesures journalières et import d'un document, repliés par défaut.
-          Identifiants inchangés (lus par simulation_v2/_scripts.html).
+  Date de modification : 2026-12-23
+  Objet : Écran « Données terrain » de l'atelier : le plan est l'entrée principale (clic sur un
+          nœud, une conduite ou une source), la fiche de saisie s'ouvre à côté ; à droite, éléments
+          mesurés, calage de la demande, concordance avec EPANET et profil horaire.
+          Comportement : js/hp-terrain.js et js/hp-terrain-graphes.js ; styles : css/hp/terrain.css.
 #}
-<section class="hp-panel mb-3" aria-labelledby="exigencesTitre">
-    <div class="hp-panel__header">
-        <h2 class="hp-panel__title" id="exigencesTitre">Données requises pour le mode décisionnel</h2>
-        <p class="hp-panel__hint mb-0">Sans elles, la simulation reste possible mais ses résultats sont indicatifs.</p>
+<header class="hp-terrain__tete">
+    <div class="hp-terrain__titres">
+        <h2 class="hp-terrain__titre" id="voletDonneesTitre">Données terrain</h2>
+        <p class="hp-terrain__consigne">Cliquez un nœud, une conduite ou une source pour y saisir un relevé.</p>
     </div>
-    <div class="hp-panel__body">
-        <ul class="hp-exigences" id="listeExigences" data-exigences>
-            <li data-libelle="Modèle INP du réseau"><i class="far fa-circle" aria-hidden="true"></i><span>Modèle INP du réseau</span></li>
-            <li data-libelle="Série temporelle de pression avec au moins 3 points"><i class="far fa-circle" aria-hidden="true"></i><span>Série temporelle de pression avec au moins 3 points</span></li>
-            <li data-libelle="Série temporelle de débit entrant"><i class="far fa-circle" aria-hidden="true"></i><span>Série temporelle de débit entrant</span></li>
-            <li data-libelle="Profil horaire de demande"><i class="far fa-circle" aria-hidden="true"></i><span>Profil horaire de demande</span></li>
+    <form class="hp-terrain__recherche" id="terrainRecherche" role="search">
+        <label class="visually-hidden" for="terrainElement">Identifiant d'un élément du réseau</label>
+        <input type="text" class="form-control form-control-sm" id="terrainElement" list="terrainElements" placeholder="Identifiant…" autocomplete="off">
+        <datalist id="terrainElements"></datalist>
+        <button type="submit" class="hp-terrain__bouton">Ouvrir</button>
+    </form>
+    <label class="hp-terrain__bouton" for="terrainFichier"><i class="fas fa-file-import" aria-hidden="true"></i> Importer un fichier</label>
+    <input type="file" class="visually-hidden" id="terrainFichier" accept=".csv,.txt,.xlsx" aria-describedby="terrainFichierAide">
+    <p class="visually-hidden" id="terrainFichierAide">Fichier CSV ou Excel, une ligne par relevé : element, date_heure, valeur.</p>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+</header>
+<p class="visually-hidden" id="exigencesEtat"></p>
+
+<div class="hp-terrain__corps">
+    <section class="hp-terrain__scene hp-res-scene" id="terrainScene" aria-label="Plan de saisie">
+        <svg id="planTerrain" role="img" aria-label="Plan du réseau : éléments mesurés entourés"></svg>
+        <div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
+            <div class="hp-plan-barre__zoom">
+                <button type="button" data-zoom="moins" title="Zoom arrière" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                <output data-role="zoom" aria-label="Niveau de zoom">×1</output>
+                <button type="button" data-zoom="plus" title="Zoom avant (ou Ctrl + molette)" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                <button type="button" data-zoom="ajuster" title="Vue d'ensemble" aria-label="Revenir à la vue d'ensemble"><i class="fas fa-expand" aria-hidden="true"></i></button>
+            </div>
+            <div class="hp-plan-echelle" title="Échelle graphique"><span class="hp-plan-echelle__trait" data-role="echelle-trait"></span><output data-role="echelle"></output></div>
+            <output class="hp-plan-curseur" data-role="curseur" aria-label="Position du curseur">x — · y —</output>
+        </div>
+        <ul class="hp-res-scene__legende" aria-label="Légende du plan">
+            <li><i class="hp-res-pastille-carte" data-carte="ok" aria-hidden="true"></i>Nœud : pression (m)</li>
+            <li><i class="hp-res-pastille-carte" data-carte="lien" aria-hidden="true"></i>Conduite : débit (l/s)</li>
+            <li><i class="hp-res-pastille-carte" data-carte="reservoir" aria-hidden="true"></i>Source : débit entrant (l/s)</li>
+            <li><i class="hp-terrain__anneau" aria-hidden="true"></i>Élément mesuré</li>
         </ul>
-        <p class="form-text mb-0 mt-3" id="exigencesEtat">Leur présence est vérifiée à chaque simulation ; l'état s'affiche ici après le premier calcul.</p>
-        <div class="alert alert-warning mt-3 mb-0" id="readinessAlert" style="display: none;">
-            <strong class="d-block mb-1">Manquant lors de la dernière simulation</strong>
-            <ul class="mb-0" id="missingDataList"></ul>
-        </div>
+    </section>
+
+    <section class="hp-terrain__fiche" id="ficheTerrain" aria-labelledby="ficheTitre" hidden>
+        <header class="hp-terrain__fiche-tete">
+            <h3 id="ficheTitre" tabindex="-1"></h3>
+            <button type="button" class="btn-close" id="ficheFermer" aria-label="Fermer la fiche"></button>
+            <p id="ficheNature"></p>
+        </header>
+        <p class="hp-terrain__aide" id="ficheRepere" aria-live="polite" hidden></p>
+        <p class="hp-terrain__aide" id="ficheSensDebit" hidden>Saisissez le débit <strong>total</strong> mesuré à la source. Il ne s'ajoute pas au débit calculé : avec le calage, la demande du réseau est ajustée pour le retrouver.</p>
+        <table class="hp-terrain__releves">
+            <thead><tr><th scope="col">Date et heure</th><th scope="col">Mesuré</th><th scope="col">Calculé</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody id="ficheLignes"></tbody>
+        </table>
+        <button type="button" class="btn btn-link btn-sm" id="ficheAjouter"><i class="fas fa-plus" aria-hidden="true"></i> Ajouter une mesure</button>
+        <svg class="hp-terrain__courbe" id="ficheCourbe" role="img" hidden></svg>
+        <p class="hp-terrain__alerte" id="ficheAlerte" hidden></p>
+        <fieldset class="hp-terrain__conso" id="ficheConso" hidden>
+            <legend>
+                <span class="form-check"><input class="form-check-input" type="checkbox" id="consoActif"><label class="form-check-label" for="consoActif">Gros consommateur mesuré</label></span>
+            </legend>
+            <div class="hp-terrain__conso-champs" id="consoChamps" hidden>
+                <label for="consoDebit">Consommation moyenne (l/s)</label>
+                <input type="text" inputmode="decimal" class="form-control form-control-sm" id="consoDebit">
+                <label for="consoRepartition">Répartition sur la journée</label>
+                <select class="form-select form-select-sm" id="consoRepartition">
+                    <option value="constante">Constante</option>
+                    <option value="profil">Selon le profil du réseau</option>
+                </select>
+                <p class="form-text">Remplace la demande de ce nœud, sans s'y ajouter. Pour un nouvel abonné, saisissez la demande actuelle plus la nouvelle.</p>
+            </div>
+        </fieldset>
+    </section>
+
+    <aside class="hp-terrain__cote" aria-label="Synthèse des données terrain">
+        <section aria-labelledby="terrainListeTitre">
+            <h3 id="terrainListeTitre">Éléments mesurés</h3>
+            <p class="hp-terrain__vide" id="terrainVide">Aucun relevé. Le calcul utilise le modèle tel quel.</p>
+            <ul class="hp-terrain__liste" id="terrainListe"></ul>
+            <p class="hp-terrain__alerte" id="terrainIgnorees" hidden></p>
+        </section>
+        <section aria-labelledby="terrainConcordanceTitre" id="terrainConcordance" hidden>
+            <h3 id="terrainConcordanceTitre">Mesuré et calculé</h3>
+            <div id="terrainVerdicts"></div>
+            <p class="hp-terrain__aide">Le mode décisionnel exige des pressions et des débits dans les tolérances.</p>
+        </section>
+        <section aria-labelledby="terrainCalageTitre">
+            <h3 id="terrainCalageTitre">Calage de la demande</h3>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="terrainCaler" aria-describedby="terrainCalageEtat">
+                <label class="form-check-label" for="terrainCaler">Ajuster la demande au débit entrant mesuré</label>
+            </div>
+            <p class="hp-terrain__aide">La demande de tous les nœuds est multipliée par un même coefficient, pour que le réseau consomme au total le débit mesuré.</p>
+            <p class="hp-terrain__aide" id="terrainCalageEtat">Relevez le débit de chaque source, aux mêmes heures.</p>
+        </section>
+        <section aria-labelledby="terrainProfilTitre">
+            <h3 id="terrainProfilTitre">Profil horaire de la demande</h3>
+            <label class="visually-hidden" for="terrainProfil">Origine du profil horaire</label>
+            <select class="form-select form-select-sm" id="terrainProfil">
+                <option value="modele">Profil du modèle</option>
+                <option value="residentiel">Résidentiel type (indicatif)</option>
+                <option value="saisi">Profil saisi</option>
+            </select>
+            <div class="hp-terrain__barres" id="terrainBarres" role="group" aria-label="24 facteurs horaires"></div>
+            <div class="hp-terrain__heures" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>
+            <p class="hp-terrain__aide" id="terrainProfilEtat" aria-live="polite"></p>
+        </section>
+    </aside>
+</div>
+
+<footer class="hp-terrain__pied">
+    <p class="hp-terrain__etat" id="terrainEtat" role="status"></p>
+    {% set masque = 'hidden' if lecture_seule(project_id) else '' %}
+    {% if masque %}<p class="mb-0">Lecture seule : les relevés saisis ici ne sont pas enregistrés.</p>{% endif %}
+    <div {% if masque %}hidden{% else %}class="d-flex gap-2"{% endif %}>
+        <button type="button" class="btn btn-outline-secondary" id="terrainEnregistrer" {{ masque }}>Enregistrer</button>
+        <button type="button" class="btn btn-primary" id="terrainLancer" {{ masque }}>Enregistrer et lancer</button>
     </div>
-</section>
-
-<details class="hp-repli" id="manualDailySection">
-    <summary>
-        <i class="fas fa-pen hp-repli__icone" aria-hidden="true"></i>
-        <span class="hp-repli__titre">Saisir les mesures journalières</span>
-        <span class="hp-repli__resume">Pression et débit entrant, au moins 3 valeurs</span>
-    </summary>
-    <div class="hp-repli__corps">
-        <p class="hp-text-secondary small">Les valeurs saisies ne comptent pour le mode décisionnel que si elles sont valides et dans les bornes attendues.</p>
-        <div id="projectUnitsReference" class="alert alert-secondary small py-2">
-            Chargement du référentiel d'unités du projet…
-        </div>
-
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="useDailyInputs" checked>
-            <label class="form-check-label" for="useDailyInputs">Utiliser ces mesures lors de la simulation</label>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <h3 class="hp-section-title" id="pressureDailyTitle">Pression (m)</h3>
-                <div class="table-responsive">
-                    <table class="table table-sm" id="pressureDailyTable">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date et heure</th>
-                                <th scope="col">Point</th>
-                                <th scope="col" id="pressureDailyValueHeader">Pression (m)</th>
-                                <th scope="col"><span class="visually-hidden">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('pressureDailyTable')">
-                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter une ligne
-                </button>
-            </div>
-            <div class="col-lg-6">
-                <h3 class="hp-section-title" id="inletDailyTitle">Débit entrant (l/s)</h3>
-                <div class="table-responsive">
-                    <table class="table table-sm" id="inletDailyTable">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date et heure</th>
-                                <th scope="col">Point</th>
-                                <th scope="col" id="inletDailyValueHeader">Débit entrant (l/s)</th>
-                                <th scope="col"><span class="visually-hidden">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addDailyRow('inletDailyTable')">
-                    <i class="fas fa-plus me-1" aria-hidden="true"></i> Ajouter une ligne
-                </button>
-            </div>
-        </div>
-
-        <div class="mt-4">
-            <label for="hourlyDemandPattern" class="form-label">Profil horaire <span class="hp-text-tertiary">(facultatif, 24 valeurs séparées par des virgules)</span></label>
-            <textarea class="form-control" id="hourlyDemandPattern" rows="2" placeholder="Ex : 0.8, 0.75, 0.7, …"></textarea>
-        </div>
-
-        <div class="mt-3 d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary" id="loadDailyBtn" onclick="loadDailyInputs()">
-                <i class="fas fa-rotate me-1" aria-hidden="true"></i> Recharger les mesures enregistrées
-            </button>
-            <button type="button" class="btn btn-primary" id="saveDailyBtn" onclick="saveDailyInputs()">
-                <i class="fas fa-check me-1" aria-hidden="true"></i> Enregistrer et lancer la simulation
-            </button>
-        </div>
-
-        <div id="manualDailyStatus" class="alert alert-info mt-3 mb-0" style="display: none;"></div>
-    </div>
-</details>
-
-<details class="hp-repli" id="extractionSection">
-    <summary>
-        <i class="fas fa-file-import hp-repli__icone" aria-hidden="true"></i>
-        <span class="hp-repli__titre">Importer un document de mesures</span>
-        <span class="hp-repli__resume">Word, Excel, PDF, TXT, CSV ou JSON</span>
-    </summary>
-    <div class="hp-repli__corps">
-        <p class="hp-text-secondary small">Les mesures extraites du document complètent les données manquantes pour passer en mode décisionnel.</p>
-
-        <div id="missingDataInfo" class="alert alert-warning" style="display: none;">
-            <strong class="d-block mb-1">Données manquantes</strong>
-            <ul id="missingInputsList" class="mb-0"></ul>
-        </div>
-
-        <div class="mb-3">
-            <label for="documentFile" class="form-label">Document</label>
-            <input class="form-control" type="file" id="documentFile" accept=".docx,.xlsx,.xls,.pdf,.txt,.csv,.json" aria-describedby="documentAide">
-            <div class="form-text" id="documentAide">Formats acceptés : Word, Excel, PDF, TXT, CSV, JSON.</div>
-        </div>
-
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-primary" id="extractBtn" onclick="extractDocument()">
-                <i class="fas fa-magnifying-glass me-1" aria-hidden="true"></i> Extraire les données
-            </button>
-            <button type="button" class="btn btn-primary" id="applyExtractBtn" onclick="applyExtraction()" disabled>
-                <i class="fas fa-check me-1" aria-hidden="true"></i> Appliquer et lancer la simulation
-            </button>
-        </div>
-
-        <div id="extractionProgress" class="alert alert-info mt-3 mb-0" style="display: none;">
-            <div class="d-flex align-items-center">
-                <div class="spinner-border spinner-border-sm me-2" role="status"><span class="visually-hidden">Traitement</span></div>
-                <span id="progressMessage">Traitement en cours…</span>
-            </div>
-        </div>
-
-        <div id="extractionResults" class="mt-4" style="display: none;">
-            <h3 class="hp-section-title">Résultats de l'extraction</h3>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <strong class="small">Pressions détectées</strong>
-                    <div id="pressureValues" class="alert alert-light small"></div>
-                </div>
-                <div class="col-md-6">
-                    <strong class="small">Débits détectés</strong>
-                    <div id="flowValues" class="alert alert-light small"></div>
-                </div>
-            </div>
-            <strong class="small">Seuils recommandés</strong>
-            <div id="thresholds" class="alert alert-light small"></div>
-            <strong class="small">Qualité des données du document</strong>
-            <div id="documentQuality" class="alert alert-light small"></div>
-            <strong class="small">Entités détectées</strong>
-            <div id="documentEntities" class="alert alert-light small"></div>
-            <strong class="small">Traçabilité (pages et preuves)</strong>
-            <div id="documentEvidence" class="alert alert-light small"></div>
-        </div>
-    </div>
-</details>
+</footer>

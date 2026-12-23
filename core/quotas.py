@@ -9,11 +9,12 @@ Profils métier :
 3. Régies et exploitants (exploitation / entreprise) : Sur consultation, optimisation énergétique Sonelgaz, variantes d'aménagement, intelligence multi-agents.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional, Tuple
-from sqlalchemy import select, func
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from core.etat_calcul import DELAI_INACTIVITE_S
 from core.models import Organization, Project, Job
 
 
@@ -289,10 +290,12 @@ def check_concurrent_simulations_quota(session: Session, org: Optional[Organizat
     plan = get_plan_limits(org.billing_plan)
     max_concurrent = plan.get("max_concurrent_simulations", 1)
 
+    limite = datetime.now(timezone.utc) - timedelta(seconds=DELAI_INACTIVITE_S)
     active_jobs = session.execute(
         select(func.count(Job.id)).where(
             Job.org_id == org.id,
-            Job.status.in_(["queued", "running"]),
+            # Un calcul coupé par un arrêt du serveur reste « running » : sans signe de vie, il ne compte plus.
+            or_(Job.status == "queued", and_(Job.status == "running", Job.updated_at >= limite)),
         )
     ).scalar() or 0
 

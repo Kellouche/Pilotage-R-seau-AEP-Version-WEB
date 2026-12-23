@@ -1,39 +1,40 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-23
+Date de modification : 2026-12-23
+Objet : Arrêt d'une simulation par la route /stop_simulation, puis lecture de l'état annulé.
+"""
+
 import json
+import shutil
+import uuid
 from pathlib import Path
+
 import pytest
+
 from app import create_app
 
+
 @pytest.fixture
-def client():
-    app = create_app('testing')
-    with app.test_client() as client:
-        yield client
+def projet():
+    dossier = Path('projects') / f'_test_arret_{uuid.uuid4().hex[:8]}'
+    dossier.mkdir(parents=True)
+    yield dossier
+    shutil.rmtree(dossier, ignore_errors=True)
 
-def test_stop_simulation_endpoint(client):
-    project_id = "Test"
-    project_path = Path("projects") / project_id
-    project_path.mkdir(parents=True, exist_ok=True)
-    status_file = project_path / "simulation_status.json"
 
-    # Set up a fake running simulation
-    with open(status_file, "w", encoding="utf-8") as f:
-        json.dump({
-            "job_id": "test-job-123",
-            "status": "running",
-            "progress": 45,
-            "message": "Calcul en cours..."
-        }, f)
+def test_stop_simulation_endpoint(connecter, projet):
+    client = connecter(create_app('testing'))
+    (projet / 'simulation_status.json').write_text(json.dumps({
+        'job_id': 'test-job-123', 'status': 'running', 'progress': 45, 'message': 'Calcul en cours...',
+    }), encoding='utf-8')
 
-    # Call stop_simulation endpoint
-    resp = client.post(f"/stop_simulation/{project_id}", json={"reason": "Arrêt demandé par test"})
-    assert resp.status_code == 200
-    data = resp.get_json()
-    assert data["success"] is True
-    assert data["status"] == "cancelled"
+    reponse = client.post(f'/stop_simulation/{projet.name}', json={'reason': 'Arrêt demandé par test'})
+    assert reponse.status_code == 200
+    assert reponse.get_json()['success'] is True
+    assert reponse.get_json()['status'] == 'cancelled'
 
-    # Verify status file was updated
-    status_resp = client.get(f"/simulation_status/{project_id}")
-    status_data = status_resp.get_json()
-    assert status_data["status"] == "cancelled"
-    assert "Arrêt demandé par test" in status_data["message"]
-
+    etat = client.get(f'/simulation_status/{projet.name}').get_json()
+    assert etat['status'] == 'cancelled'
+    assert 'Arrêt demandé par test' in etat['message']

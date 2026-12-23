@@ -334,7 +334,7 @@ class TestPressureProfilesOrphans:
             inp_path = Path(tmpdir) / "test.inp"
             inp_path.write_text(
                 "[TITLE]\nTest\n[JUNCTIONS]\nJ1 50 0\nJ2 40 0\n"
-                "[RESERVOIRS]\nR1 100\n[PIPES]\nP1 R1 J1 1000 200 0.01 0\n"
+                "[RESERVOIRS]\nR1 100\n[PIPES]\nP1 R1 J1 1000 200 0.01 0\nP2 J1 J2 1000 200 0.01 0\n"
                 "[COORDINATES]\nR1 0 0\nJ1 100 0\nJ2 200 0\n[END]\n"
             )
             output_dir = Path(tmpdir) / "output"

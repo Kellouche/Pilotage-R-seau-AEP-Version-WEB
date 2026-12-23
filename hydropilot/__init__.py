@@ -141,14 +141,21 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         )
         if text_like and "charset=" not in lowered:
             response.headers["Content-Type"] = f"{content_type}; charset=utf-8"
+        # Une page gardée par le navigateur ressortirait au retour en arrière dans son ancienne version
+        # (et après une déconnexion) : elle est toujours redemandée au serveur.
+        if lowered.startswith("text/html") and "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     # Initialisation de la base de données et de l'authentification Flask-Login
     try:
-        init_db()
+        init_db(production=app.config.get("ENVIRONMENT") == "production")
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
     # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)
+    from core.acces_projet import lecture_seule
+    app.jinja_env.globals['lecture_seule'] = lecture_seule
+
     @app.context_processor
     def inject_tenant_context():
         from core.auth_decorators import resolve_actor
@@ -177,6 +184,8 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
             }
 
     login_manager.init_app(app)
+    from core.garde_acces import installer_garde
+    installer_garde(app)
 
     # Enregistrement des Blueprints modulaires
     for bp in ALL_BLUEPRINTS:

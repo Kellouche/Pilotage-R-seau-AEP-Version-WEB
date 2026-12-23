@@ -24,6 +24,13 @@ PROJECT_ID = "SC2026-Base"
 CSV_STEM = "pressure_time_series"
 
 
+@pytest.fixture(autouse=True)
+def _connexion(connecter, monkeypatch):
+    """Chaque client ouvert par ces vérifications est celui d'un compte connecté."""
+    client = connecter(app)
+    monkeypatch.setattr(app, "test_client", lambda *a, **k: client)
+
+
 def _fetch_csv_data():
     """Effectue la requête d'export CSV pour tests."""
     file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
@@ -48,9 +55,9 @@ def csv_data():
 
 
 def test_home_page():
-    """Vérifie que la page d'accueil se charge correctement."""
+    """Vérifie que la page d'accueil, une fois connecté, mène aux projets."""
     with app.test_client() as client:
-        resp = client.get("/")
+        resp = client.get("/", follow_redirects=True)
         assert resp.status_code == 200, f"Page d'accueil inaccessible: {resp.status_code}"
         html = resp.data.decode("utf-8", errors="replace")
         assert len(html) > 100, "Page d'accueil vide"

@@ -17,6 +17,17 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 - **Ingénieurs Hydrauliciens (`role = 'engineer'`)** : Import de modèles `.inp`, calculs hydrauliques, analyse des chemins critiques, comparaison de variantes, exports haute résolution.
 - **Observateurs / Décideurs (`role = 'viewer'`)** : Consultation des tableaux de bord, rapports d'audit et cartes en lecture seule.
 
+### Règle d’accès aux projets
+
+Toute route non publique exige un acteur authentifié (session ou clé d’API). Pour un `project_id` présent dans l’adresse, un paramètre, un formulaire ou un corps JSON, l’accès est ensuite décidé par `core/acces_projet.py` :
+
+- projet de l’organisation de l’acteur → accès propriétaire (les écritures demandent au moins le rôle `engineer`) ;
+- projet de démonstration (`SC2026-Base`, `demo-model`) → lecture seule pour toute organisation ;
+- projet uniquement présent sur disque → accessible seulement à l’organisation dont le slug vaut `ORG_PROJETS_LOCAUX` (vide par défaut : refus) ;
+- autre organisation ou projet inexistant → **404** identique, sans révéler l’existence du projet.
+
+Les routes à `job_id` suivent la même règle : job d’une autre organisation ou inconnu → 404.
+
 ---
 
 ## 1. Administration SaaS & Opérateur Plateforme (9 routes)
@@ -93,7 +104,8 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 |---------|----------|-------------|
 | POST | `/upload` | Téléversement sécurisé de fichier `.inp` EPANET et création de projet SaaS |
 | GET | `/projects` | Interface de consultation de la liste des projets de l'organisation (HTML) |
-| GET | `/projects_list` | Liste des projets de l'organisation au format JSON (filtre archivés/actifs) |
+| GET | `/projects_list` | Liste des projets de l'organisation et des démonstrations (clé `demonstrations`) au format JSON |
+| POST | `/projets/<project_id>/copier` | Copie du modèle d'une démonstration dans l'organisation active (201 ; `engineer` min ; 404 hors démo ; mêmes quotas que `/upload`) |
 | DELETE | `/delete_project/<project_id>` | Archivage / suppression sécurisée d'un projet et de ses artefacts |
 | GET | `/load_project/<project_id>` | Chargement des métadonnées et résultats d'un projet (JSON) |
 | GET | `/get_project_results/<project_id>` | Résultats consolidés du projet (JSON) |
@@ -111,8 +123,8 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
 | GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier, lue comme une décision : barre latérale (sommaire et tableau de bord), puis 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur), 2. Diagnostic (pressions, vitesses, chemins critiques : constat, plan et histogramme, tableau et courbe, actions liées ; export SVG des plans), 3. Leviers (actions par horizon avec retour terrain via `POST /project/<project_id>/feedback`, variantes, thèses des agents), 4. Fiabilité (données terrain, hypothèses et seuils). Filtré par organisation (404 sinon) |
 | POST | `/run_web_simulation` | Lancement de simulation web directe |
-| GET | `/get_simulation_profiles` | Profils de demande disponibles (patterns journaliers EPANET) |
-| GET | `/get_simulation_scenarios` | Scénarios prédéfinis (Normal, Pic de demande, Défense incendie) |
+| GET | `/get_simulation_profiles` | Profils de demande (`MODELE` par défaut, profils types de moyenne 1) et durée du modèle (`duree_modele_h`) |
+| GET | `/get_simulation_scenarios` | Scénarios traduits dans EPANET par un facteur de demande (Normal, Jour, Nuit, Pointe, saisons, 10 ans) |
 | GET | `/get_time_variations` | Options de durées temporelles de calcul (24h, 48h, 7 jours) |
 | POST | `/apply_variant` | Application d'une variante hydraulique (vannes, réhabilitation) |
 
@@ -124,15 +136,12 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone ; **409** (`deja_en_cours`) si un calcul récent est déjà marqué en cours pour le projet |
-| GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) |
+| GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) ; `resultats_disponibles` (résultats lisibles, quel que soit l'état du calcul) et `resultats_anterieurs` (dernier calcul non abouti) |
 | POST | `/stop_simulation/<project_id>` | Arrêt d'urgence de la simulation active du projet |
 | POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) ; **409** si un calcul est déjà en cours |
-| POST | `/run_auto_workflow_continue` | Simulation détaillée multi-agents après validation (Phase 2) ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow_continue` | Calcul détaillé du scénario choisi (`selected_scenario`, sinon le plus défavorable) ; **400** s'il n'est pas dans la comparaison ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
-| POST | `/apply_extraction_to_daily_inputs` | Injection des données extraites dans les chroniques journalières |
-| GET | `/get_daily_inputs/<project_id>` | Consultation des chroniques journalières de débit/pression |
-| POST | `/save_daily_inputs/<project_id>` | Sauvegarde des chroniques journalières éditées |
 | GET | `/get_business_bounds/<project_id>` | Bornes métier d'entrée de réseau (débits min/max) |
 | POST | `/save_business_bounds/<project_id>` | Sauvegarde des bornes métier d'entrée |
 
@@ -171,8 +180,8 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/get_export_styles` | Styles graphiques certifiés disponibles (DPI, palettes de couleurs) |
-| POST | `/generate_high_res/<project_id>` | Génération à la demande d'une planche graphique HD (300 DPI) |
-| POST | `/generate_all_high_res/<project_id>` | Génération en lot de toutes les planches graphiques du projet |
+| POST | `/generate_high_res/<project_id>` | Génération à la demande d'une figure dans un style choisi (72 à 600 DPI, processus à part) ; **404** hors du projet, **503** serveur occupé |
+| POST | `/generate_all_high_res/<project_id>` | Génération en lot des figures à 300 DPI du dernier calcul (processus à part) ; **409** pendant un calcul, **503** serveur occupé |
 | POST | `/export_csv/<project_id>` | Téléchargement des séries temporelles complètes au format CSV |
 
 ---
@@ -200,7 +209,19 @@ Cette documentation décrit l'ensemble des endpoints disponibles dans l'écosyst
 |---------|----------|-------------|
 | GET | `/galerie/<project_id>/figures` | Figures classées (thèmes, titres français, doublons, figures écartées, calcul antérieur) et documents |
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
-| GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
+| GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), bilan des avertissements EPANET par scénario (`bilan_epanet`, `{}` pour un calcul antérieur), réseau futur proposé (`.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
+
+### Données terrain
+
+*Module : `web_core/web_routes_terrain.py` (`bp_terrain`) — `require_project_access` (404 discret, ADR 0002) ; règles : ADR 0010*
+
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/donnees_terrain/<project_id>` | Relevés, gros consommateurs, profil horaire, calage et profil du modèle |
+| POST | `/donnees_terrain/<project_id>` | Enregistrement (refus complet si une ligne est fausse ; calage impossible : relevés gardés, calage non appliqué, raison dans `calage_refuse`) |
+| POST | `/donnees_terrain/<project_id>/apercu` | Relevés face au calcul EPANET et coefficient de calage, sans enregistrer ; `repere` (`element`, `grandeur`) ajoute la série calculée de l'élément ouvert |
+| POST | `/modification_debit/<project_id>/apercu` | Effet d'un débit ajouté ou retiré (`modification_debit` : `noeud` ou `null` pour tout le réseau, `debit_ls`), avec les réglages de l'atelier : deux calculs EPANET, sans enregistrer (ADR 0011) |
+| POST | `/donnees_terrain/<project_id>/importer` | Lecture d'un fichier CSV ou Excel de relevés, sans enregistrer |
 
 ---
 

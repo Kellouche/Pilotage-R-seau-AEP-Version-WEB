@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-17
+Date de modification : 2026-12-23
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -13,10 +13,15 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         d'audit de la page rapport.
 """
 
+import json
+import shutil
+from pathlib import Path
+
 import pytest
 
 from core.auth import create_user_with_org
 from core.database import get_db_session, init_db
+from core.decision_readiness import ACCORD_NON_VERIFIE, completer_criteres_anterieurs
 from core.models import Project
 from hydropilot import create_app
 
@@ -112,6 +117,7 @@ def test_vue_resultats_quatre_groupes_et_trois_themes(client):
     for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js", "hp-retour-terrain.js"]:
         assert script in page
     assert "resultats.css" in page
+    assert "hp-resultats-releves.js" in page and 'id="resReleves"' in page and '#donnees"' in page
     # Lien direct vers les sorties graphiques, à côté d'Atelier et Rapport.
     assert "Sorties graphiques" in page and "/outputs/reseau-a" in page
     assert "_synthese" not in page and 'id="analyse"' not in page
@@ -156,8 +162,19 @@ def test_formulaire_de_retour_terrain(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
     assert 'id="retourTerrain"' in page
-    for champ in ['id="retourObserve"', 'name="efficacite"', 'id="retourOperateur"', 'id="retourNotes"']:
+    for champ in ['id="retourObserve"', 'name="efficacite"', 'name="intervention"', 'id="retourOperateur"', 'id="retourNotes"',
+                  'id="retourContexte"', 'id="retourElementsBande"', 'id="retourPrevisionsBloc"', 'id="retourPrevisions"',
+                  'id="retourTriageBloc"', 'id="retourTriage"', 'id="retourTriageVide"',
+                  'id="retourMotifChamp"', 'id="retourMotif"', 'id="retourMesuresBloc"', 'id="retourFamille"',
+                  'id="retourPressionAvant"', 'id="retourPressionApres"', 'id="retourPrvAmont"',
+                  'id="retourPurgeDebit"', 'id="retourPurgeDuree"', 'id="retourPurgeVolume"',
+                  'id="retourChloreAvant"', 'id="retourTurbiditeApres"', 'id="retourDebitNuit"',
+                  'id="retourMethode"', 'id="retourPompeRefoulement"',
+                  'id="retourNiveau"', 'id="retourHeure"', 'id="retourInstrument"',
+                  'id="retourControles"', 'id="retourConstats"', 'id="retourComposer"', 'id="retourNonFait"']:
         assert champ in page
+    for famille in ['pression', 'purge', 'fuite', 'pompe', 'niveau']:
+        assert f'data-famille="{famille}"' in page
     for valeur in ["efficace", "partiellement_efficace", "inefficace", "non_renseigne"]:
         assert f'value="{valeur}"' in page
     assert "prompt(" not in page.split("function recordFeedback", 1)[1].split("function ", 1)[0]
@@ -167,3 +184,118 @@ def test_atelier_sans_vue_resultats(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a").get_data(as_text=True)
     assert 'id="resultats"' not in page and 'id="retourTerrain"' not in page
+
+
+def test_atelier_ne_relance_pas_le_suivi_sans_accord(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a").get_data(as_text=True)
+    # Un calcul déjà marqué en cours est seulement signalé : l'utilisateur peut le suivre ou le masquer.
+    assert 'id="simRepriseInfo"' in page and 'id="suivreSimBtn"' in page
+    assert 'data-hp-masquer="simRepriseInfo"' in page
+
+
+def test_ecran_donnees_terrain_sur_le_plan(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a").get_data(as_text=True)
+    for repere in ['id="planTerrain"', 'id="ficheTerrain"', 'id="terrainFichier"', 'id="terrainCaler"',
+                   'id="terrainBarres"', 'id="terrainEnregistrer"', 'id="terrainLancer"']:
+        assert repere in page
+    assert 'id="planTerrain"' not in client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
+
+
+def test_donnees_terrain_d_une_autre_organisation_404(client):
+    _connecter(client, "ingenieur.b@regie-eaux.test")
+    assert client.get("/donnees_terrain/reseau-a").status_code == 404
+    assert client.post("/donnees_terrain/reseau-a", json={}).status_code == 404
+
+
+def test_resultats_d_un_scenario(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    dossier = Path("projects") / "reseau-a" / "outputs" / "scenarios" / "TESTSCEN"
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / "results_core.json").write_text(
+        json.dumps({"summary": {"overall_status": "OK"}, "marqueur": "scenario-test"}), encoding="utf-8"
+    )
+    try:
+        ok = client.get("/get_project_results/reseau-a?scenario=TESTSCEN")
+        assert ok.status_code == 200 and ok.get_json()["marqueur"] == "scenario-test"
+        assert client.get("/get_project_results/reseau-a?scenario=INCONNU").status_code == 404
+        assert client.get("/get_project_results/reseau-a?scenario=..%2Fx").status_code == 400
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
+        try:
+            dossier.parent.rmdir()
+        except OSError:
+            pass
+
+
+def _projet_compare(tmp_path, monkeypatch, workflow):
+    """Projet comparé, puis dernier calcul portant « workflow » dans ses résultats."""
+    monkeypatch.chdir(tmp_path)
+    dossier = tmp_path / "projects" / "reseau-a"
+    comparaison = {"phase": "screening_completed", "worst_scenario": "POINTE", "screening_summary": [{"scenario": "POINTE"}],
+                   "comparaison": {"NORMAL": {}, "POINTE": {}}}
+    for sous, scenario, contenu in (("", "NORMAL", workflow or comparaison), ("outputs/scenarios/POINTE", "POINTE", {"enabled": False})):
+        (dossier / sous).mkdir(parents=True, exist_ok=True)
+        (dossier / sous / "results_core.json").write_text(json.dumps({
+            "summary": {}, "project_info": {"scenario": scenario, "timestamp": "2026-12-23T03:56:14"}, "workflow_auto": contenu,
+        }), encoding="utf-8")
+    (dossier / "outputs" / "workflow_auto.json").write_text(json.dumps(comparaison), encoding="utf-8")
+
+
+@pytest.mark.parametrize("workflow", [{"enabled": False}, {"phase": "detailed_completed", "worst_scenario": "POINTE"}])
+def test_calcul_seul_sans_ancienne_comparaison(client, tmp_path, monkeypatch, workflow):
+    """Un calcul lancé seul ne rend que son scénario ; l'ancienne comparaison est seulement signalée."""
+    _projet_compare(tmp_path, monkeypatch, workflow)
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    seul = client.get("/get_project_results/reseau-a").get_json()
+    assert seul["workflow_auto"] == workflow
+    assert seul["comparaison_enregistree"]["scenario"] == "POINTE"
+    # La comparaison reste consultable à part, avec un retour vers le dernier calcul.
+    vue = client.get("/get_project_results/reseau-a?scenario=POINTE").get_json()
+    assert vue["workflow_auto"]["phase"] == "screening_completed"
+    assert vue["dernier_calcul"] == {"scenario": "NORMAL", "date": "2026-12-23T03:56:14"}
+
+
+def test_comparaison_juste_terminee(client, tmp_path, monkeypatch):
+    _projet_compare(tmp_path, monkeypatch, None)
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    resultats = client.get("/get_project_results/reseau-a").get_json()
+    assert resultats["workflow_auto"]["phase"] == "screening_completed" and "comparaison_enregistree" not in resultats
+    assert "dernier_calcul" not in client.get("/get_project_results/reseau-a?scenario=POINTE").get_json()
+
+
+@pytest.mark.parametrize("route", ["/simulation/reseau-a", "/simulation/reseau-a/resultats"])
+def test_page_jamais_resservie_depuis_le_navigateur(client, route):
+    """Sans cette consigne, un retour en arrière réaffiche l'ancienne version de la page."""
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    assert client.get(route).headers["Cache-Control"] == "no-store"
+
+
+def _resultat(verifs, manque=()):
+    statut = "indicatif_uniquement" if manque else "admissible_exploitation"
+    return {
+        "workflow": {"readiness_gate": {"status": statut, "missing_inputs": list(manque), "can_run": not manque}},
+        "decision_intelligence": {"confidence": {"status_data": statut}},
+        "desktop_result": {
+            "decision_confidence": {"status_data": statut},
+            "decision_data_readiness": {"status": statut, "missing_inputs": list(manque), "checks": verifs},
+        },
+    }
+
+
+def test_resultat_anterieur_au_controle_de_l_accord():
+    vu = completer_criteres_anterieurs(_resultat({"inp_model": {"ok": True}}))
+    controle = vu["desktop_result"]["decision_data_readiness"]
+    assert controle["checks"]["releves_concordants"] == {"ok": False, "detail": ACCORD_NON_VERIFIE, "non_verifie": True}
+    assert controle["missing_inputs"] == vu["workflow"]["readiness_gate"]["missing_inputs"] == ["releves_concordants"]
+    assert vu["decision_intelligence"]["confidence"]["status_data"] == "indicatif_uniquement"
+    assert vu["desktop_result"]["decision_confidence"]["status_data"] == "indicatif_uniquement"
+
+
+@pytest.mark.parametrize("verifs, manque", [
+    ({"inp_model": {"ok": True}, "releves_concordants": {"ok": True}}, ()),
+    ({"inp_model": {"ok": True}, "inlet_flow_timeseries": {"ok": False}}, ("inlet_flow_timeseries",)),
+])
+def test_resultat_recent_ou_incomplet_inchange(verifs, manque):
+    assert completer_criteres_anterieurs(_resultat(dict(verifs), manque)) == _resultat(dict(verifs), manque)

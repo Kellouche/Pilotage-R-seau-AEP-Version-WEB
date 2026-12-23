@@ -97,6 +97,8 @@ services:
       - SMTP_PORT=1025
       - SMTP_USE_TLS=false
       - SMTP_FROM_EMAIL=contact@hydropilot.local
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

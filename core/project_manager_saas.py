@@ -73,6 +73,8 @@ class ProjectManagerSaaS:
         inp_source_path: Path,
         nodes_count: int = 0,
         pipes_count: int = 0,
+        profils: Optional[tuple[Dict[str, Any], Dict[str, Any]]] = None,
+        calculer_profils: bool = True,
     ) -> Dict[str, Any]:
         """
         Crée un nouveau projet avec ArtifactStore.
@@ -114,11 +116,17 @@ class ProjectManagerSaaS:
 
         # 5. Générer les profils réseau (network_profile.json, mapping.json)
         try:
-            network_profile, mapping = self._generate_network_profiles(inp_source_path)
-            profile_key = self._build_project_key(org_id, project_id, "config", "network_profile.json")
-            mapping_key = self._build_project_key(org_id, project_id, "config", "mapping.json")
-            self.storage.put_bytes(profile_key, json.dumps(network_profile, indent=2, ensure_ascii=False).encode("utf-8"))
-            self.storage.put_bytes(mapping_key, json.dumps(mapping, indent=2, ensure_ascii=False).encode("utf-8"))
+            if profils is not None:
+                network_profile, mapping = profils
+            elif calculer_profils:
+                network_profile, mapping = self._generate_network_profiles(inp_source_path)
+            else:
+                network_profile, mapping = None, None
+            if network_profile is not None and mapping is not None:
+                profile_key = self._build_project_key(org_id, project_id, "config", "network_profile.json")
+                mapping_key = self._build_project_key(org_id, project_id, "config", "mapping.json")
+                self.storage.put_bytes(profile_key, json.dumps(network_profile, indent=2, ensure_ascii=False).encode("utf-8"))
+                self.storage.put_bytes(mapping_key, json.dumps(mapping, indent=2, ensure_ascii=False).encode("utf-8"))
         except Exception as e:
             logger.warning(f"Erreur lors de la génération des profils réseau: {e}")
 

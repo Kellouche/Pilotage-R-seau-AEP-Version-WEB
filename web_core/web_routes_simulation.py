@@ -6,12 +6,13 @@ Routes Flask pour la simulation et les variantes (Blueprint).
 import os
 from pathlib import Path
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from core.auth_decorators import require_auth, resolve_actor
 from core.database import get_db_session
-from core.models import Project
+from core.models import Organization, Project
 from sqlalchemy import select
+from web_core.etat_resultats import fichier_local
 
 bp_simulation = Blueprint('simulation', __name__)
 
@@ -37,10 +38,9 @@ def simulation_select():
 
                 # Vérifier le filesystem pour compatibilité
                 if os.path.exists(project_path):
-                    results_file = os.path.join(project_path, 'results.json')
                     data_dir = os.path.join(project_path, 'data')
                     inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
-                    has_results = os.path.exists(results_file)
+                    has_results = fichier_local(Path(project_path)) is not None
                     inp_file = inp_files[0] if inp_files else None
 
                 projects.append({
@@ -50,29 +50,32 @@ def simulation_select():
                     'has_results': has_results,
                     'inp_file': inp_file
                 })
-    else:
+    elif not current_app.config.get('AUTH_REQUIRED', True):
         # Fallback pour développement local non partitionné
         projects_dir = 'projects'
         if os.path.exists(projects_dir):
             for name in os.listdir(projects_dir):
                 project_path = os.path.join(projects_dir, name)
                 if os.path.isdir(project_path):
-                    results_file = os.path.join(project_path, 'results.json')
                     data_dir = os.path.join(project_path, 'data')
                     inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
                     projects.append({
                         'name': name,
                         'id': name,
                         'date': os.path.getmtime(project_path) if os.path.exists(project_path) else 0,
-                        'has_results': os.path.exists(results_file),
+                        'has_results': fichier_local(Path(project_path)) is not None,
                         'inp_file': inp_files[0] if inp_files else None
                     })
 
     projects.sort(key=lambda x: x['date'], reverse=True)
-    return render_template('simulation_select.html', projects=projects)
-
-
-PROJETS_PARTAGES = ('Test', 'demo', 'sample')
+    from core.auth_decorators import has_sufficient_role
+    from core.demonstrations import lister_demonstrations
+    return render_template(
+        'simulation_select.html',
+        projects=projects,
+        demonstrations=lister_demonstrations(),
+        peut_copier=bool(org and has_sufficient_role(role or '', 'engineer')),
+    )
 
 
 def _projet_atelier(project_id):
@@ -98,9 +101,14 @@ def _projet_atelier(project_id):
                     'reservoirs': project.tanks_count,
                     'pompes': project.pumps_count,
                 }
-        # Projets de démonstration/tutoriel partagés (ex. 'Test')
-        return os.path.exists(f'projects/{project_id}') and project_id in PROJETS_PARTAGES, None
-    return os.path.exists(f'projects/{project_id}'), None
+        from core.acces_projet import decision_acces_projet
+        if decision_acces_projet(project_id, org) in ('proprietaire', 'demonstration'):
+            return True, None
+        return False, None
+    from flask import current_app
+    if not current_app.config.get('AUTH_REQUIRED', True):
+        return os.path.exists(f'projects/{project_id}'), None
+    return False, None
 
 
 def _rendre_atelier(project_id, vue):
@@ -244,32 +252,36 @@ def get_simulation_profiles():
     """Retourne les profils de simulation disponibles (patterns EPANET)."""
     try:
         project_id = request.args.get('project_id')
-        inp_path = None
+        from core.donnees_terrain import inp_du_projet, lire
+        from core.epanet_patterns import DEFAULT_PATTERNS, PROFIL_MODELE, profil_type
+        from core.modele_inp import duree_du_modele, profil_du_modele
 
-        if project_id:
-            inp_files = list(Path(f'projects/{project_id}/data').glob('*.inp'))
-            if inp_files:
-                inp_path = str(inp_files[0])
+        projet = Path('projects') / str(project_id or '')
+        inp = inp_du_projet(projet) if project_id else None
+        mesure = lire(projet, {})['profil'] if inp else None
 
-        from core.epanet_patterns import get_available_patterns
-
-        patterns = get_available_patterns(inp_path or '')
-
-        profiles = {}
-        for pattern_id, pattern_data in patterns.items():
-            profiles[pattern_id] = {
-                'id': pattern_id,
-                'label': pattern_id.capitalize(),
-                'description': pattern_data.get('description', ''),
-                'category': pattern_data.get('category', 'inconnu'),
-                'source': pattern_data.get('source', 'defaut'),
-                'multipliers': pattern_data.get('multipliers', [1.0] * 24),
+        # Comme dans EPANET, les profils du modèle s'appliquent par défaut ; un profil mesuré prime sur tout.
+        if mesure:
+            modele = ('Mesuré (données terrain)', 'Profil horaire relevé sur le réseau, appliqué à toutes les demandes', mesure)
+        else:
+            modele = ('Celui du modèle', 'Profils de demande enregistrés dans le fichier EPANET du projet',
+                      profil_du_modele(inp)['valeurs'] if inp else [1.0] * 24)
+        profiles = {PROFIL_MODELE: {'id': PROFIL_MODELE, 'label': modele[0], 'description': modele[1],
+                                    'category': 'modele', 'multipliers': modele[2]}}
+        for identifiant, profil in ({} if mesure else DEFAULT_PATTERNS).items():
+            profiles[identifiant] = {
+                'id': identifiant,
+                'label': identifiant.capitalize(),
+                'description': profil['description'] + ' (remplace les profils du modèle, volume journalier inchangé)',
+                'category': profil['category'],
+                'multipliers': profil_type(identifiant),
             }
 
         return jsonify({
             'success': True,
             'profiles': profiles,
-            'count': len(profiles)
+            'count': len(profiles),
+            'duree_modele_h': duree_du_modele(inp) if inp else None,
         })
 
     except Exception as e:
@@ -291,7 +303,7 @@ def get_simulation_scenarios():
         for scenario_id, scenario_data in scenarios.items():
             scenario_list[scenario_id] = {
                 'id': scenario_id,
-                'label': scenario_id.replace('_', ' ').title(),
+                'label': scenario_data.get('label') or scenario_id.replace('_', ' ').capitalize(),
                 'description': scenario_data.get('description', ''),
                 'category': scenario_data.get('category', 'inconnu'),
                 'demand_factor': scenario_data.get('demand_factor', 1.0),
@@ -362,6 +374,8 @@ def apply_variant():
         if 'variants' in results:
             results['variants']['selected'] = variant_key
             write_split_results(project_path, results, write_export=False)
+            from core.publication_resultats import publier_resultats
+            publier_resultats(project_id, project_path)
 
         return jsonify({
             'success': True,
