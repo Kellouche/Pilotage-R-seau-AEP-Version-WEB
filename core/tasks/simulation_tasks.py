@@ -16,6 +16,7 @@ from typing import Optional, Dict, Any
 
 from core.jobs import calcul_annule, update_job_progress
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
+from core.publication_resultats import publier_annexes, publier_resultats
 from core.results_manager import load_results
 
 logger = logging.getLogger("hydropilot.tasks")
@@ -55,7 +56,7 @@ def execute_simulation_task(
                 project_slug=project_id,
             )
 
-        results = executer_suivi(
+        executer_suivi(
             "simulation",
             {
                 "project_id": project_id,
@@ -69,28 +70,9 @@ def execute_simulation_task(
         if calcul_annule(job_id, project_id):
             raise CalculAnnule("Calcul arrêté à la demande.")
 
-        # Relecture sécurisée des résultats
-        # Essayer ArtifactStore si org_id disponible dans le job
-        try:
-            from core.jobs import get_job
-            job = get_job(job_id)
-            if job and job.org_id:
-                from core.results_manager_saas import get_results_manager_saas
-                results_manager = get_results_manager_saas()
-                try:
-                    results_core = results_manager.load_results(
-                        org_id=str(job.org_id),
-                        project_id=project_id,
-                        load_export=False,
-                    )
-                except Exception:
-                    # Fallback vers filesystem
-                    results_core = load_results(project_path, load_export=False)
-            else:
-                results_core = load_results(project_path, load_export=False)
-        except Exception:
-            # Fallback vers filesystem
-            results_core = load_results(project_path, load_export=False)
+        # Publiés avant l'annonce de la fin : la page ouvre alors ce calcul, jamais le précédent.
+        publier_resultats(project_id, project_path)
+        results_core = load_results(project_path, load_export=False)
 
         summary_kpis = {
             "execution_status": "success",
@@ -110,7 +92,9 @@ def execute_simulation_task(
             project_slug=project_id,
         )
 
-        # Enregistrement dans l'historique des simulations de la base multi-tenant et ArtifactStore
+        publier_annexes(project_id, project_path)
+
+        # Enregistrement dans l'historique des simulations de la base multi-tenant
         try:
             from sqlalchemy import select
             from core.database import get_db_session
@@ -120,52 +104,6 @@ def execute_simulation_task(
                     select(Project).where((Project.slug == project_id) | (Project.id == project_id))
                 ).scalar_one_or_none()
                 if proj and proj.org_id:
-                    # Bascule SaaS vers ArtifactStore
-                    from core.results_manager_saas import get_results_manager_saas
-                    from core.project_manager_saas import get_project_manager_saas
-
-                    res_mgr = get_results_manager_saas()
-                    prj_mgr = get_project_manager_saas()
-
-                    # 1. Enregistrement des résultats splités dans ArtifactStore
-                    if isinstance(results, dict) and results:
-                        try:
-                            res_mgr.write_split_results(
-                                org_id=str(proj.org_id),
-                                project_id=project_id,
-                                results=results,
-                                write_export=True,
-                            )
-                        except Exception as wre:
-                            logger.warning("Écriture split results dans ArtifactStore échouée : %s", wre)
-
-                    # 2. Synchronisation de tous les artefacts d'outputs vers ArtifactStore
-                    outputs_dir = project_path / "outputs"
-                    if outputs_dir.exists():
-                        try:
-                            prj_mgr.sync_local_directory_to_storage(
-                                org_id=str(proj.org_id),
-                                project_id=project_id,
-                                local_dir=outputs_dir,
-                                target_prefix="outputs",
-                            )
-                        except Exception as synce:
-                            logger.warning("Synchronisation outputs vers ArtifactStore échouée : %s", synce)
-
-                    # 3. Synchronisation du fichier de statut
-                    status_path = project_path / "simulation_status.json"
-                    if status_path.exists():
-                        try:
-                            prj_mgr.put_project_artifact(
-                                org_id=str(proj.org_id),
-                                project_id=project_id,
-                                artifact_path="simulation_status.json",
-                                data=status_path.read_bytes(),
-                                content_type="application/json",
-                            )
-                        except Exception as ste:
-                            logger.warning("Synchronisation simulation_status vers ArtifactStore échouée : %s", ste)
-
                     sim_record = Simulation(
                         project_id=proj.id,
                         scenario_name=scenario or "normal",

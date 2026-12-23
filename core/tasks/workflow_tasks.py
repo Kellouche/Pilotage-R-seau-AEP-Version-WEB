@@ -20,6 +20,7 @@ from core.app_config import BaseConfig
 from core.etat_calcul import ecrire_etat, lire_etat, remplacer_fichier
 from core.modele_inp import MODELE_CALCUL
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
+from core.publication_resultats import publier_annexes, publier_resultats
 from core.results_manager import RESULTS_CORE_FILE, RESULTS_EXPORT_FILE
 
 logger = logging.getLogger("hydropilot.tasks")
@@ -89,6 +90,7 @@ def executer_calcul(
             )
             if annule():
                 raise CalculAnnule("Calcul arrêté à la demande.")
+            publier_resultats(project_id, dossier)
             publier(progress=100, **etat_final(resultat))
         except CalculAnnule:
             logger.info("Calcul %s arrêté (projet=%s)", tache, project_id)
@@ -100,6 +102,7 @@ def executer_calcul(
             detail = (exc.message_erreur if isinstance(exc, ErreurTache) else str(exc))[:300]
             publier(status='error', progress=0, message=f'Erreur de calcul : {detail}', error=detail)
             return
+    publier_annexes(project_id, dossier)
     if a_supprimer:
         Path(a_supprimer).unlink(missing_ok=True)
 

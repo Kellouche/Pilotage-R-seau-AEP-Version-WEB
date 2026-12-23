@@ -2083,7 +2083,7 @@
                                 displayScreeningResults(results);
                                 document.getElementById('screeningResultsCard').style.display = 'block';
                             } else if (window.hpAtelier.afficherMessage) {
-                                window.hpAtelier.afficherMessage('Le serveur a terminé la comparaison, mais le classement n\'a pas pu être relu (écriture en cours). Ouvrez la page Résultats du projet pour le consulter.', { titre: 'Comparaison terminée' });
+                                window.hpAtelier.afficherMessage('Le serveur a terminé la comparaison, mais le classement n\'a pas pu être relu. Rechargez la page, puis ouvrez les résultats du projet.', { titre: 'Comparaison terminée' });
                             }
                             document.getElementById('autoWorkflowBtn').disabled = false;
                             document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';

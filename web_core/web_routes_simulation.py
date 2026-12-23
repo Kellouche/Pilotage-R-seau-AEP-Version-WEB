@@ -374,6 +374,8 @@ def apply_variant():
         if 'variants' in results:
             results['variants']['selected'] = variant_key
             write_split_results(project_path, results, write_export=False)
+            from core.publication_resultats import publier_resultats
+            publier_resultats(project_id, project_path)
 
         return jsonify({
             'success': True,
