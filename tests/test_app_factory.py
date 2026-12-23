@@ -2,7 +2,6 @@
 Tests unitaires pour l'Application Factory et les Blueprints (hydropilot/create_app).
 """
 
-import pytest
 from flask import Flask
 
 from hydropilot import create_app
@@ -30,26 +29,16 @@ def test_create_app_testing_config():
     assert app.config["DEBUG"] is False
 
 
-@pytest.fixture
-def app_non_verrouillee():
-    app = create_app("testing")
-    ancien = app.config.get("AUTH_REQUIRED", True)
-    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
-    try:
-        yield app
-    finally:
-        app.config["AUTH_REQUIRED"] = ancien
-
-
-def test_app_core_routes(app_non_verrouillee):
+def test_app_core_routes(connecter):
     """Vérifie la disponibilité des routes principales via le client de test."""
-    app = app_non_verrouillee
-    client = app.test_client()
+    app = create_app("testing")
 
-    # Route d'accueil (misc)
-    res_index = client.get("/")
+    # Route d'accueil (misc), vue par un visiteur
+    res_index = app.test_client().get("/")
     assert res_index.status_code == 200
     assert "utf-8" in res_index.headers.get("Content-Type", "").lower()
+
+    client = connecter(app)
 
     # Favicon (misc)
     res_fav = client.get("/favicon.ico")

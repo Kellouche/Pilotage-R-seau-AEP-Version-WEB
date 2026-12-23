@@ -40,8 +40,6 @@ def multi_tenant_app(monkeypatch, tmp_path):
     app = create_app("testing")
     app.config["TESTING"] = True
     app.config["WTF_CSRF_ENABLED"] = False
-    ancien_acces = app.config.get("AUTH_REQUIRED", True)
-    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
 
     # Enregistrer des routes de test décorées pour vérifier le cloisonnement
     @app.route("/test/secured_data")
@@ -150,11 +148,8 @@ def multi_tenant_app(monkeypatch, tmp_path):
             "api_key_b_token": full_key_b,
         }
 
-    try:
-        with app.test_client() as client:
-            yield client, context, session_factory
-    finally:
-        app.config["AUTH_REQUIRED"] = ancien_acces
+    with app.test_client() as client:
+        yield client, context, session_factory
 
 
 # =========================================================================

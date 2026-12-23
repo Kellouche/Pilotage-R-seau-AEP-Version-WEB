@@ -64,15 +64,8 @@ def projet_garde():
 
 
 @pytest.fixture
-def client():
-    ancien = app.config.get('AUTH_REQUIRED', True)
-    app.config['AUTH_REQUIRED'] = False  # transitoire : retiré en tâche S3
-    app.config['TESTING'] = True
-    try:
-        with app.test_client() as c:
-            yield c
-    finally:
-        app.config['AUTH_REQUIRED'] = ancien
+def client(connecter):
+    return connecter(app)
 
 
 class TestRoutesRefusentDoubleLancement:

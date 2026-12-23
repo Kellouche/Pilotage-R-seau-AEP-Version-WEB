@@ -34,18 +34,12 @@ RESSOURCES_LOCALES = [
 
 
 @pytest.fixture
-def app_test():
-    app = create_app("testing")
-    ancien = app.config.get("AUTH_REQUIRED", True)
-    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
-    try:
-        yield app
-    finally:
-        app.config["AUTH_REQUIRED"] = ancien
+def client(connecter):
+    return connecter(create_app("testing"))
 
 
-def test_design_accessible_en_test(app_test):
-    reponse = app_test.test_client().get("/design")
+def test_design_accessible_en_test(client):
+    reponse = client.get("/design")
     assert reponse.status_code == 200
     html = reponse.get_data(as_text=True)
     assert "Design system HydroPilot" in html
@@ -53,21 +47,21 @@ def test_design_accessible_en_test(app_test):
 
 
 @pytest.mark.parametrize("environnement", ["production", "staging"])
-def test_design_masque_hors_developpement(app_test, environnement):
-    app_test.config["ENVIRONMENT"] = environnement
-    assert app_test.test_client().get("/design").status_code == 404
+def test_design_masque_hors_developpement(client, environnement):
+    client.application.config["ENVIRONMENT"] = environnement
+    assert client.get("/design").status_code == 404
 
 
-def test_design_sans_cdn(app_test):
-    html = app_test.test_client().get("/design").get_data(as_text=True)
+def test_design_sans_cdn(client):
+    html = client.get("/design").get_data(as_text=True)
     assert "cdn.jsdelivr" not in html
     assert "cdnjs.cloudflare" not in html
     assert "fonts.googleapis" not in html
 
 
 @pytest.mark.parametrize("chemin", RESSOURCES_LOCALES)
-def test_ressources_locales_servies(app_test, chemin):
-    reponse = app_test.test_client().get(f"/static/{chemin}")
+def test_ressources_locales_servies(client, chemin):
+    reponse = client.get(f"/static/{chemin}")
     assert reponse.status_code == 200
     assert len(reponse.data) > 0
     reponse.close()

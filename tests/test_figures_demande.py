@@ -55,14 +55,8 @@ RESULTATS = {
 
 
 @pytest.fixture
-def client():
-    ancien = app.config.get('AUTH_REQUIRED', True)
-    app.config['AUTH_REQUIRED'] = False  # transitoire : retiré en tâche S3
-    app.config['TESTING'] = True
-    try:
-        yield app.test_client()
-    finally:
-        app.config['AUTH_REQUIRED'] = ancien
+def client(connecter):
+    return connecter(app)
 
 
 def _creer(racine=Path('projects')):
@@ -85,13 +79,16 @@ def projet():
 def test_lot_complet_deux_projets_en_meme_temps(client, projet):
     """Les cartes ont besoin d'EPANET : deux demandes simultanées ne doivent ni planter ni se mélanger."""
     autre = _creer()
+    session = client.get_cookie(app.config['SESSION_COOKIE_NAME']).value
     try:
         ancienne = projet / 'outputs' / 'graphiques_300_dpi' / 'pressure_time_series_publication.png'
         ancienne.parent.mkdir()
         ancienne.write_bytes(b'figure du client')
 
         def demander(dossier):
-            return app.test_client().post(f'/generate_all_high_res/{dossier.name}')
+            fil = app.test_client()
+            fil.set_cookie(app.config['SESSION_COOKIE_NAME'], session)
+            return fil.post(f'/generate_all_high_res/{dossier.name}')
 
         with ThreadPoolExecutor(2) as groupe:
             reponses = list(groupe.map(demander, (projet, autre)))

@@ -28,16 +28,13 @@ SCENARIOS = {'NORMAL', 'JOUR', 'NUIT', 'POINTE'}
 
 
 @pytest.fixture
-def client(monkeypatch, tmp_path):
-    monkeypatch.setenv('DATABASE_URL', f"sqlite:///{(tmp_path / 'essai.db').as_posix()}")
+def client(monkeypatch, tmp_path, connecter):
     app = create_app('testing')
-    monkeypatch.setitem(app.config, 'AUTH_REQUIRED', False)  # transitoire : retiré en tâche S3
-    monkeypatch.setitem(app.config, 'WTF_CSRF_ENABLED', False)
     monkeypatch.chdir(tmp_path)
     data = tmp_path / 'projects' / 'essai' / 'data'
     data.mkdir(parents=True)
     (data / 'essai.inp').write_text(INP.format(titre='essai', demande=9), encoding='utf-8')
-    return app.test_client()
+    return connecter(app)
 
 
 def _dossier():

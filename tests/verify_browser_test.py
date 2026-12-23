@@ -25,11 +25,10 @@ CSV_STEM = "pressure_time_series"
 
 
 @pytest.fixture(autouse=True)
-def _acces_transitoire():
-    ancien = app.config.get("AUTH_REQUIRED", True)
-    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
-    yield
-    app.config["AUTH_REQUIRED"] = ancien
+def _connexion(connecter, monkeypatch):
+    """Chaque client ouvert par ces vérifications est celui d'un compte connecté."""
+    client = connecter(app)
+    monkeypatch.setattr(app, "test_client", lambda *a, **k: client)
 
 
 def _fetch_csv_data():
@@ -56,9 +55,9 @@ def csv_data():
 
 
 def test_home_page():
-    """Vérifie que la page d'accueil se charge correctement."""
+    """Vérifie que la page d'accueil, une fois connecté, mène aux projets."""
     with app.test_client() as client:
-        resp = client.get("/")
+        resp = client.get("/", follow_redirects=True)
         assert resp.status_code == 200, f"Page d'accueil inaccessible: {resp.status_code}"
         html = resp.data.decode("utf-8", errors="replace")
         assert len(html) > 100, "Page d'accueil vide"

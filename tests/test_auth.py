@@ -60,14 +60,9 @@ def test_client(monkeypatch, tmp_path):
     app = create_app("testing")
     app.config["TESTING"] = True
     app.config["WTF_CSRF_ENABLED"] = False
-    ancien = app.config.get("AUTH_REQUIRED", True)
-    app.config["AUTH_REQUIRED"] = False  # transitoire : retiré en tâche S3
 
-    try:
-        with app.test_client() as client:
-            yield client, session_factory
-    finally:
-        app.config["AUTH_REQUIRED"] = ancien
+    with app.test_client() as client:
+        yield client, session_factory
 
 
 # =========================================================================
@@ -235,10 +230,9 @@ def test_http_register_and_login_flow(test_client):
     logout_res = client.get("/logout", follow_redirects=True)
     assert logout_res.status_code == 200
 
-    # 4. Requête non authentifiée sur /api/auth/me -> redirection login (302)
+    # 4. Requête non authentifiée sur /api/auth/me -> refus en JSON (401)
     unauth_res = client.get("/api/auth/me")
-    assert unauth_res.status_code == 302
-    assert "/login" in unauth_res.headers.get("Location", "")
+    assert unauth_res.status_code == 401
 
     # 5. Reconnexion via POST /login
     login_res = client.post("/login", data={
