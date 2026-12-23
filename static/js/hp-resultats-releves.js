@@ -27,7 +27,7 @@
         var c = b.calage || {};
         if (c.applique) {
             return { etat: 'ok', titre: 'Ce calcul tient compte de vos relevés',
-                texte: 'La demande du modèle est multipliée par ' + fr(c.coefficient, 2) + ' pour retrouver le débit entrant relevé.' };
+                texte: 'La demande du modèle est multipliée par ' + fr(c.coefficient, 2) + ' pour que le réseau consomme le débit total relevé aux sources.' };
         }
         if (c.possible) {
             return { etat: 'warn', titre: 'Vos relevés n\'ont pas modifié ce calcul',

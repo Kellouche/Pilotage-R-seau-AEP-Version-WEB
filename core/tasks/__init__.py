@@ -1,16 +1,12 @@
 """
-Package core.tasks : Tâches d'arrière-plan asynchrones (Simulations, Workflows, Analyses détaillées)
-pour HydroPilot SaaS. Conforme à la Roadmap SaaS Phase 2 (Simulations asynchrones & scalabilité).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-10-25
+Date de modification : 2026-12-23
+Objet : Tâches d'arrière-plan : simulation simple (simulation_tasks), comparaison des scénarios et
+        calcul détaillé (workflow_tasks).
 """
 
-from core.tasks.simulation_tasks import (
-    execute_simulation_task,
-    execute_auto_workflow_task,
-    execute_detailed_analysis_task,
-)
+from core.tasks.simulation_tasks import execute_simulation_task
 
-__all__ = [
-    "execute_simulation_task",
-    "execute_auto_workflow_task",
-    "execute_detailed_analysis_task",
-]
+__all__ = ["execute_simulation_task"]

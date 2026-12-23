@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-20
+ * Date de modification : 2026-12-23
  * Objet : Poste de pilotage de l'atelier (lecture seule, aucune logique de calcul) :
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
@@ -111,14 +111,13 @@
         return conf.status_data === 'indicatif_uniquement';
     }
 
-    /* Décomptes du serveur (mêmes définitions que l'analyse détaillée) ; repli : extrêmes du plan. */
-    function decomptes(r, compte) {
-        var s = r.summary || {};
-        var choisir = function (v, repli) { return isFinite(parseFloat(v)) ? parseFloat(v) : repli; };
+    /* Mêmes décomptes que la page de résultats : jonctions et conduites hors plage sur la durée simulée. */
+    function decomptes(r) {
+        var d = window.HPResultatsDonnees.deriver(r, reseau, window.HPAnalyse, [['', 'I', '', '']]);
         return {
-            sous: choisir(s.nodes_pressure_non_conform_total, compte.souspression),
-            sur: choisir(s.nodes_over_pressure, compte.surpression),
-            vitesse: choisir(s.links_non_conform, compte.vitesse)
+            min: d.pire ? d.pire.min : NaN, max: d.maxP,
+            sous: d.noeuds.filter(function (n) { return n.min < d.s.min; }).length, sur: d.surP,
+            vitesse: d.horsV.length, conduites: d.liens.length
         };
     }
 
@@ -161,7 +160,7 @@
         if (!reseau) { return; }
         var modele = window.HPCarte.preparer(reseau, resultats);
         var mode = modele.avecResultats ? modeAtelier : 'neutre';
-        var compte = window.HPCarte.dessiner($('planReseau'), modele, { mode: mode, rayon: 5, epaisseur: 2.2, marquer: true });
+        window.HPCarte.dessiner($('planReseau'), modele, { mode: mode, rayon: 5, epaisseur: 2.2, marquer: true });
         document.dispatchEvent(new CustomEvent('hp:plan'));
         $('sceneSous').textContent = modele.avecResultats
             ? (mode === 'vitesse' ? 'vitesses maximales du dernier calcul' : mode === 'pression' ? 'pressions extrêmes du dernier calcul' : 'topologie')
@@ -176,10 +175,10 @@
         $('dernierDate').textContent = dateFr((r.project_info || {}).timestamp);
         $('dernierVerdict').textContent = st.texte;
         $('dernierMode').textContent = modeIndicatif(r) ? 'mode indicatif' : 'mode décisionnel';
-        $('dernierPression').textContent = fr(s.pressure_min, 1) + ' / ' + fr(s.pressure_max, 1) + ' m';
-        var d = decomptes(r, compte);
+        var d = decomptes(r);
+        $('dernierPression').textContent = fr(d.min, 1) + ' / ' + fr(d.max, 1) + ' m';
         $('dernierSurpression').textContent = fr(d.sous) + ' / ' + fr(d.sur);
-        $('dernierVitesse').textContent = fr(d.vitesse) + ' / ' + fr(Object.keys((r.simulation || {}).link_velocity_stats || {}).length);
+        $('dernierVitesse').textContent = fr(d.vitesse) + ' / ' + fr(d.conduites);
         carte.hidden = false;
 
         var lien = $('lienResultats');

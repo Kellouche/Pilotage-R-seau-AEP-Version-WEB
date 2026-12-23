@@ -410,6 +410,7 @@
     /* Ordre de grandeur : ce qu'EPANET calcule pour l'élément ouvert. Jamais recopié dans la saisie. */
     function rendreRepere(x, c) {
         var s = c && c.series[active], u = NATURES[x.grandeur].unite, debit = x.grandeur !== 'pression';
+        $('ficheSensDebit').hidden = x.grandeur !== 'debit_entrant';
         $('ficheRepere').hidden = !s && !requete;
         if (!s) { $('ficheRepere').textContent = 'Ordre de grandeur : calcul EPANET en cours…'; return; }
         var v = debit && x.grandeur === 'debit' ? s.map(Math.abs) : s;

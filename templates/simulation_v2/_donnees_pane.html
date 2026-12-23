@@ -54,6 +54,7 @@
             <p id="ficheNature"></p>
         </header>
         <p class="hp-terrain__aide" id="ficheRepere" aria-live="polite" hidden></p>
+        <p class="hp-terrain__aide" id="ficheSensDebit" hidden>Saisissez le débit <strong>total</strong> mesuré à la source. Il ne s'ajoute pas au débit calculé : avec le calage, la demande du réseau est ajustée pour le retrouver.</p>
         <table class="hp-terrain__releves">
             <thead><tr><th scope="col">Date et heure</th><th scope="col">Mesuré</th><th scope="col">Calculé</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody id="ficheLignes"></tbody>
@@ -73,7 +74,7 @@
                     <option value="constante">Constante</option>
                     <option value="profil">Selon le profil du réseau</option>
                 </select>
-                <p class="form-text">Remplace la demande de ce nœud dans le calcul.</p>
+                <p class="form-text">Remplace la demande de ce nœud, sans s'y ajouter. Pour un nouvel abonné, saisissez la demande actuelle plus la nouvelle.</p>
             </div>
         </fieldset>
     </section>
@@ -96,6 +97,7 @@
                 <input class="form-check-input" type="checkbox" id="terrainCaler" aria-describedby="terrainCalageEtat">
                 <label class="form-check-label" for="terrainCaler">Ajuster la demande au débit entrant mesuré</label>
             </div>
+            <p class="hp-terrain__aide">La demande de tous les nœuds est multipliée par un même coefficient, pour que le réseau consomme au total le débit mesuré.</p>
             <p class="hp-terrain__aide" id="terrainCalageEtat">Relevez le débit de chaque source, aux mêmes heures.</p>
         </section>
         <section aria-labelledby="terrainProfilTitre">

@@ -735,8 +735,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
-- [ ] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
+- [ ] M Ajout de consommation (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Permettre
+      d'ajouter une demande (nouvel abonné, extension) à un nœud ou à tout le réseau, distincte des relevés.
+- [x] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
       fonctions qui n'existent pas : à retirer ou à brancher sur `core/tasks/workflow_tasks.py`.
+      Fait le 23/12/2026 : retirées ; le worker ne se bloque plus quand plusieurs calculs attendent.
 - [x] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non
       ordonné, donc sans critère hydraulique. À trier selon la gravité (session calculs).
       Fait le 23/12/2026 : nœuds cités du plus défavorable au moins défavorable, départagés par leur nom, chacun une seule fois.
@@ -806,10 +809,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       vers le millimètre n'existe dans le code (aucun « 25,4 ») — les chemins critiques rangent 6 pouces sous
       `diameter_mm = 6.0` et les présentent « DN6, diamètre très faible » ; vérifier aussi pieds, psi et débits.
 - [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
-- [ ] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
+- [x] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
-- [ ] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
+      Fait le 23/12/2026 : la carte de l'atelier compte les conduites, comme la page de résultats.
+- [x] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
+      Fait le 23/12/2026 : la carte de l'atelier reprend les décomptes et extrêmes de la page de résultats, sur la durée simulée.
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
 - [x] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).

@@ -3,13 +3,11 @@ Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
 Date de modification : 2026-12-23
-Objet : Exécution asynchrone découplée des simulations EPANET et des workflows d'optimisation
-        (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
+Objet : Exécution asynchrone découplée des simulations EPANET (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
         comparaison des scénarios et calcul détaillé : core/tasks/workflow_tasks.py.
 """
 
 import gc
-import json
 import logging
 from pathlib import Path
 from typing import Optional, Dict, Any
@@ -144,160 +142,6 @@ def execute_simulation_task(
             message=f"Erreur de simulation : {detail}",
             status="failed",
             error_message=detail,
-            project_slug=project_id,
-        )
-        raise
-    finally:
-        gc.collect()
-
-
-def execute_auto_workflow_task(
-    job_id: str,
-    project_id: str,
-    inp_path: str,
-    scenario: str = "normal",
-    config_overrides: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    """
-    Exécute le workflow automatisé de simulation, analyse et optimisation.
-    """
-    try:
-        update_job_progress(
-            job_id=job_id,
-            progress=5,
-            message="Démarrage du workflow automatisé...",
-            status="running",
-            project_slug=project_id,
-        )
-
-        from web_core.web_simulation_pipeline import set_progress_callback, run_auto_workflow
-
-        def progress_callback(progress: int, message: str):
-            # Vérifier si la simulation a été interrompue/annulée
-            try:
-                status_path = Path(f"projects/{project_id}/simulation_status.json")
-                if status_path.exists():
-                    with open(status_path, "r", encoding="utf-8") as sf:
-                        cur_status = json.load(sf)
-                        if cur_status.get("status") == "cancelled":
-                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
-            except RuntimeError:
-                raise
-            except Exception:
-                pass
-
-            update_job_progress(
-                job_id=job_id,
-                progress=progress,
-                message=message,
-                status="completed" if progress >= 100 else "running",
-                project_slug=project_id,
-            )
-
-        set_progress_callback(progress_callback)
-
-        res = run_auto_workflow(
-            project_id=project_id,
-            inp_path=inp_path,
-            scenario=scenario,
-            config_overrides=config_overrides or {},
-        )
-
-        update_job_progress(
-            job_id=job_id,
-            progress=100,
-            message="Workflow automatisé finalisé !",
-            status="completed",
-            result_payload=res if isinstance(res, dict) else {},
-            project_slug=project_id,
-        )
-        return res if isinstance(res, dict) else {}
-
-    except Exception as e:
-        logger.exception("Échec du workflow auto (job=%s) : %s", job_id, e)
-        update_job_progress(
-            job_id=job_id,
-            progress=0,
-            message=f"Erreur workflow auto : {str(e)}",
-            status="failed",
-            error_message=str(e),
-            project_slug=project_id,
-        )
-        raise
-    finally:
-        gc.collect()
-
-
-def execute_detailed_analysis_task(
-    job_id: str,
-    project_id: str,
-    inp_path: str,
-    scenario: str = "normal",
-    config_overrides: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    """
-    Exécute l'analyse hydraulique détaillée avec génération de profils et exports haute résolution.
-    """
-    try:
-        update_job_progress(
-            job_id=job_id,
-            progress=5,
-            message="Démarrage de l'analyse détaillée...",
-            status="running",
-            project_slug=project_id,
-        )
-
-        from web_core.web_simulation_pipeline import set_progress_callback, run_detailed_analysis
-
-        def progress_callback(progress: int, message: str):
-            # Vérifier si la simulation a été interrompue/annulée
-            try:
-                status_path = Path(f"projects/{project_id}/simulation_status.json")
-                if status_path.exists():
-                    with open(status_path, "r", encoding="utf-8") as sf:
-                        cur_status = json.load(sf)
-                        if cur_status.get("status") == "cancelled":
-                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
-            except RuntimeError:
-                raise
-            except Exception:
-                pass
-
-            update_job_progress(
-                job_id=job_id,
-                progress=progress,
-                message=message,
-                status="completed" if progress >= 100 else "running",
-                project_slug=project_id,
-            )
-
-        set_progress_callback(progress_callback)
-
-        res = run_detailed_analysis(
-            project_id=project_id,
-            inp_path=inp_path,
-            scenario=scenario,
-            config_overrides=config_overrides or {},
-        )
-
-        update_job_progress(
-            job_id=job_id,
-            progress=100,
-            message="Analyse détaillée terminée avec succès !",
-            status="completed",
-            result_payload=res if isinstance(res, dict) else {},
-            project_slug=project_id,
-        )
-        return res if isinstance(res, dict) else {}
-
-    except Exception as e:
-        logger.exception("Échec de l'analyse détaillée (job=%s) : %s", job_id, e)
-        update_job_progress(
-            job_id=job_id,
-            progress=0,
-            message=f"Erreur analyse détaillée : {str(e)}",
-            status="failed",
-            error_message=str(e),
             project_slug=project_id,
         )
         raise
