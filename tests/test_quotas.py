@@ -7,10 +7,12 @@ Conforme aux règles de limitation : Découverte (150 nœuds), Pro (1 500 nœuds
 import os
 import shutil
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import pytest
 
 from core.database import get_db_session, init_db
+from core.jobs import clore_jobs_abandonnes
 from core.models import Organization, User, Project, Job
 from core.auth import create_user_with_org
 from core.quotas import (
@@ -187,6 +189,13 @@ def test_concurrent_simulations_quota(quota_env):
         allowed, msg = check_concurrent_simulations_quota(session, org)
         assert allowed is False
         assert "Limite de calculs simultanés atteinte" in msg
+
+        # Serveur coupé en plein calcul : le travail reste « running » mais ne donne plus signe de vie.
+        job.updated_at = datetime.now(timezone.utc) - timedelta(minutes=10)
+        session.commit()
+        assert check_concurrent_simulations_quota(session, org)[0] is True
+        assert clore_jobs_abandonnes(session, "dummy") == 1
+        assert job.status == "failed" and "arrêt du serveur" in job.message
 
 
 def test_upload_rejection_when_exceeding_nodes_quota(quota_env):

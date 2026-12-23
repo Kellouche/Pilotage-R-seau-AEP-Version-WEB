@@ -30,14 +30,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.app_config import BaseConfig
+from core.etat_calcul import RAPPEL_SUIVI_S
 
 logger = logging.getLogger(__name__)
 
 ATTENTE_MAX_S = 60.0
 DELAI_DEFAUT_S = 90.0
 PAS_SUIVI_S = 0.5
-# Au-delà de 30 minutes sans écriture, l'état d'un calcul est déclaré interrompu : on le réécrit avant.
-RAPPEL_SUIVI_S = 60.0
 MESSAGE_ATTENTE = "En attente : un autre calcul est en cours."
 
 _verrou_sem = threading.Lock()

@@ -23,6 +23,11 @@ from app import app  # noqa: E402
 from web_core.garde_simulation import DELAI_INACTIVITE_S, simulation_en_cours  # noqa: E402
 
 
+def test_un_calcul_vivant_se_signale_bien_avant_le_delai():
+    from core import processus_epanet
+    assert processus_epanet.RAPPEL_SUIVI_S * 5 <= DELAI_INACTIVITE_S
+
+
 def _ecrire_etat(dossier, statut, age_s=0):
     dossier.mkdir(parents=True, exist_ok=True)
     fichier = dossier / 'simulation_status.json'
@@ -100,7 +105,7 @@ class TestRouteStatut:
         _ecrire_etat(dossier, 'running', age_s=DELAI_INACTIVITE_S + 60)
         corps = client.get(f'/simulation_status/{identifiant}').get_json()
         assert corps['status'] == 'interrupted'
-        assert '30 minutes' in corps['message']
+        assert 'interrompu' in corps['message'] and 'Relancez' in corps['message']
 
     def test_statut_illisible_ne_verrouille_pas(self, client, projet_garde):
         identifiant, dossier = projet_garde

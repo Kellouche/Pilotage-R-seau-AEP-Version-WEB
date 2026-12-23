@@ -55,6 +55,18 @@ def _lire_etat_disque(slug: Optional[str]) -> Dict[str, Any]:
     return lire_etat(f"projects/{slug}") if slug else {}
 
 
+def clore_jobs_abandonnes(session, project_id: str) -> int:
+    """Clôt les travaux restés « running » d'un projet dont aucun calcul ne tourne (serveur coupé)."""
+    travaux = session.execute(
+        select(Job).where(Job.project_id == project_id, Job.status == "running")
+    ).scalars().all()
+    for job in travaux:
+        job.status = "failed"
+        job.message = job.error_message = "Calcul interrompu par un arrêt du serveur"
+    session.commit()
+    return len(travaux)
+
+
 def _annule_sur_disque(job_id: str, slug: Optional[str]) -> bool:
     etat = _lire_etat_disque(slug)
     return etat.get("status") == "cancelled" and etat.get("job_id") == job_id
@@ -139,6 +151,7 @@ def update_job_progress(
         if result_payload:
             job.result_refs = result_payload
 
+        job.updated_at = now   # signe de vie, même sans avancée : lu par le quota de calculs simultanés
         session.commit()
 
         # Synchronisation du fichier simulation_status.json existant

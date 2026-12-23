@@ -15,6 +15,10 @@ from pathlib import Path
 from typing import Any
 
 FICHIER_ETAT = 'simulation_status.json'
+# Un calcul vivant réécrit son état toutes les RAPPEL_SUIVI_S secondes, même sans avancer. Sans signe de
+# vie pendant DELAI_INACTIVITE_S, il est tenu pour coupé (serveur redémarré) : il ne verrouille plus rien.
+RAPPEL_SUIVI_S = 20.0
+DELAI_INACTIVITE_S = 3 * 60
 
 
 def remplacer_fichier(temporaire: Path, cible: Path) -> None:

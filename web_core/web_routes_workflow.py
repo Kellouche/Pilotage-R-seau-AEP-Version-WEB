@@ -514,7 +514,7 @@ def _register_routes_on(app):
             try:
                 from sqlalchemy import select
                 from core.database import get_db_session
-                from core.jobs import create_job
+                from core.jobs import clore_jobs_abandonnes, create_job
                 from core.models import Project, Organization
                 from core.quotas import check_concurrent_simulations_quota
 
@@ -524,6 +524,7 @@ def _register_routes_on(app):
                     ).scalar_one_or_none()
 
                     if proj_db:
+                        clore_jobs_abandonnes(db_session, proj_db.id)   # la garde a déjà exclu un calcul en cours
                         org_obj = db_session.get(Organization, proj_db.org_id)
                         allowed_sim, err_sim = check_concurrent_simulations_quota(db_session, org_obj)
                         if not allowed_sim:
@@ -830,7 +831,7 @@ def _register_routes_on(app):
         return jsonify({**etat, **decrire_resultats(project_id, etat.get('status', ''))})
 
     def _lire_etat_simulation(project_id):
-        """État enregistré ; un « running » sans activité depuis 30 minutes est interrompu."""
+        """État enregistré ; un « running » sans signe de vie (DELAI_INACTIVITE_S) est interrompu."""
         try:
             project_path = Path(f'projects/{project_id}')
             status_file = project_path / 'simulation_status.json'
@@ -846,7 +847,7 @@ def _register_routes_on(app):
                 if str(status.get('status', '')).lower() == 'running' and not simulation_en_cours(project_path):
                     status = dict(status)
                     status['status'] = 'interrupted'
-                    status['message'] = "Calcul interrompu : aucune activité depuis 30 minutes. Relancez la simulation."
+                    status['message'] = "Calcul interrompu, sans doute par un arrêt ou un redémarrage du serveur. Relancez la simulation."
                 return status
             return {'status': 'not_started'}
 

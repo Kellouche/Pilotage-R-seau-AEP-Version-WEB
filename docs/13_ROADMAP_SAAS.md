@@ -709,6 +709,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
       retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
       annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
+- [x] H Calcul coupé par un arrêt du serveur (23/12/2026) : reconnu en 3 minutes au lieu de 30, projet et quota de calculs
+      simultanés libérés, relance possible. Vérifié en arrêtant le serveur en plein calcul.
 - [x] H Relevés terrain visibles dans les résultats (23/12/2026) : bandeau en tête de page, qui dit si les relevés ont
       ajusté la demande, sinon pourquoi, avec chaque valeur relevée face à la valeur calculée.
 - [x] M Galerie, exports (23/12/2026) : image PNG de la figure affichée (cadrage, légende, échelle, nord, seuils et
