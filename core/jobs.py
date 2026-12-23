@@ -1,6 +1,10 @@
 """
-Module core.jobs : Gestionnaire unifié des tâches asynchrones et cycle de vie des Jobs pour HydroPilot SaaS.
-Conforme à la Roadmap SaaS Phase 2.1 (ADR-0003 : File de Jobs & Suivi).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-10-25
+Date de modification : 2026-12-23
+Objet : Gestionnaire unifié des tâches asynchrones et cycle de vie des Jobs (ADR 0003).
+        Un travail annulé reste annulé : aucune progression tardive ne le remet « en cours ».
 """
 
 from datetime import datetime, timezone
@@ -47,6 +51,35 @@ def create_job(
     return job
 
 
+def _lire_etat_disque(slug: Optional[str]) -> Dict[str, Any]:
+    """État enregistré dans simulation_status.json, ou dictionnaire vide s'il est absent ou illisible."""
+    if not slug:
+        return {}
+    try:
+        etat = json.loads(Path(f"projects/{slug}/simulation_status.json").read_text(encoding="utf-8"))
+        return etat if isinstance(etat, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _annule_sur_disque(job_id: str, slug: Optional[str]) -> bool:
+    etat = _lire_etat_disque(slug)
+    return etat.get("status") == "cancelled" and etat.get("job_id") == job_id
+
+
+def calcul_annule(job_id: str, project_slug: Optional[str] = None) -> bool:
+    """L'arrêt de ce travail a été demandé (fichier d'état du projet ou base de données)."""
+    if _annule_sur_disque(job_id, project_slug):
+        return True
+    try:
+        with get_db_session() as session:
+            job = session.get(Job, job_id)
+            return bool(job and job.status == "cancelled")
+    except Exception as exc:
+        logger.warning("État du job %s illisible : %s", job_id, exc)
+        return False
+
+
 def update_job_progress(
     job_id: str,
     progress: Optional[int] = None,
@@ -61,12 +94,13 @@ def update_job_progress(
     pour assurer une rétro-compatibilité totale avec l'interface web existante.
     """
     now = _utc_now()
+    annule_sur_disque = _annule_sur_disque(job_id, project_slug)
     with get_db_session() as session:
         job = session.get(Job, job_id)
         if not job:
             logger.warning("Tentative de mise à jour d'un job introuvable : %s", job_id)
             slug = project_slug
-            if slug:
+            if slug and not annule_sur_disque:
                 project_path = Path(f"projects/{slug}")
                 if project_path.exists():
                     status_file = project_path / "simulation_status.json"
@@ -87,8 +121,20 @@ def update_job_progress(
                         logger.warning("Échec écriture simulation_status.json pour %s : %s", slug, e)
             return None
 
-        if status:
-            job.status = status
+        if job.status == "cancelled" or annule_sur_disque:
+            # L'annulation est définitive : on aligne seulement la base et le fichier d'état.
+            if job.status != "cancelled":
+                job.status = "cancelled"
+                job.message = job.error_message = _lire_etat_disque(project_slug).get("message") or "Annulé par l'utilisateur"
+                session.commit()
+            progress = message = error_message = result_payload = None
+            etat = _lire_etat_disque(project_slug)
+            # Rien à écrire si le fichier est déjà à jour ou décrit un calcul plus récent.
+            synchroniser = etat.get("job_id") == job.id and etat.get("status") != "cancelled"
+        else:
+            synchroniser = True
+            if status:
+                job.status = status
 
         if progress is not None:
             job.progress = max(0, min(100, int(progress)))
@@ -105,7 +151,7 @@ def update_job_progress(
         session.commit()
 
         # Synchronisation du fichier simulation_status.json existant
-        slug = project_slug or job.project_id
+        slug = (project_slug or job.project_id) if synchroniser else None
         if slug:
             project_path = Path(f"projects/{slug}")
             if project_path.exists():

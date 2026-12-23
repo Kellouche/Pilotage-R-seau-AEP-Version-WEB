@@ -1,7 +1,11 @@
 """
-Module core.tasks.simulation_tasks : Exécution asynchrone découplée des simulations EPANET
-et des workflows d'optimisation HydroPilot.
-Conforme à ADR-0003 et Phase 2.2 de la Roadmap SaaS.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Exécution asynchrone découplée des simulations EPANET et des workflows d'optimisation
+        (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
+        comparaison de scénarios et analyse détaillée restent à isoler (E1b-2).
 """
 
 import gc
@@ -10,7 +14,8 @@ import logging
 from pathlib import Path
 from typing import Optional, Dict, Any
 
-from core.jobs import update_job_progress
+from core.jobs import calcul_annule, update_job_progress
+from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
 from core.results_manager import load_results
 
 logger = logging.getLogger("hydropilot.tasks")
@@ -40,47 +45,29 @@ def execute_simulation_task(
             project_slug=project_id,
         )
 
-        from web_core.web_simulation_pipeline import set_progress_callback, run_web_simulation
-
-        def progress_callback(progress: int, message: str):
-            # Vérifier si la simulation a été interrompue/annulée
-            try:
-                status_path = Path(f"projects/{project_id}/simulation_status.json")
-                if status_path.exists():
-                    with open(status_path, "r", encoding="utf-8") as sf:
-                        cur_status = json.load(sf)
-                        if cur_status.get("status") == "cancelled":
-                            raise RuntimeError("Simulation arrêtée par l'utilisateur")
-            except RuntimeError:
-                raise
-            except Exception:
-                pass
-
+        def sur_progression(progress: int, message: str):
+            # Seule la relecture des résultats, plus bas, autorise 100 % et l'état « completed ».
             update_job_progress(
                 job_id=job_id,
-                progress=progress,
+                progress=max(5, min(99, int(progress))),
                 message=message,
-                status="completed" if progress >= 100 else "running",
+                status="running",
                 project_slug=project_id,
             )
 
-        set_progress_callback(progress_callback)
-
-        update_job_progress(
-            job_id=job_id,
-            progress=15,
-            message="Exécution du calcul hydraulique EPANET...",
-            status="running",
-            project_slug=project_id,
+        results = executer_suivi(
+            "simulation",
+            {
+                "project_id": project_id,
+                "inp_path": str(inp_path),
+                "scenario": scenario,
+                "config_overrides": config_overrides or {},
+            },
+            sur_progression=sur_progression,
+            annule=lambda: calcul_annule(job_id, project_id),
         )
-
-        # Lancement du moteur de simulation
-        results = run_web_simulation(
-            project_id=project_id,
-            inp_path=inp_path,
-            scenario=scenario,
-            config_overrides=config_overrides or {},
-        )
+        if calcul_annule(job_id, project_id):
+            raise CalculAnnule("Calcul arrêté à la demande.")
 
         # Relecture sécurisée des résultats
         # Essayer ArtifactStore si org_id disponible dans le job
@@ -205,17 +192,20 @@ def execute_simulation_task(
         logger.info("Simulation terminée pour job_id=%s (projet=%s)", job_id, project_id)
         return summary_kpis
 
+    except CalculAnnule:
+        logger.info("Simulation arrêtée par l'utilisateur (job=%s)", job_id)
+        # Aligne l'état du projet quand l'arrêt est passé par le travail seul ; « cancelled » reste acquis.
+        update_job_progress(job_id=job_id, status="cancelled", project_slug=project_id)
+        return {"execution_status": "cancelled", "message": "Simulation arrêtée par l'utilisateur"}
     except Exception as e:
-        if "Simulation arrêtée" in str(e):
-            logger.info("Simulation arrêtée par l'utilisateur (job=%s)", job_id)
-            return {"execution_status": "cancelled", "message": "Simulation arrêtée par l'utilisateur"}
         logger.exception("Échec lors de l'exécution de la simulation (job=%s) : %s", job_id, e)
+        detail = (e.message_erreur if isinstance(e, ErreurTache) else str(e))[:300]
         update_job_progress(
             job_id=job_id,
             progress=0,
-            message=f"Erreur de simulation : {str(e)}",
+            message=f"Erreur de simulation : {detail}",
             status="failed",
-            error_message=str(e),
+            error_message=detail,
             project_slug=project_id,
         )
         raise

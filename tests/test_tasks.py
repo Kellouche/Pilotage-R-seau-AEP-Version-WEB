@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from core.models import Base, Organization, Project, Job
 from core.jobs import create_job, get_job_info
+from core.processus_epanet import ErreurTache
 from core.tasks.simulation_tasks import (
     execute_simulation_task,
     execute_auto_workflow_task,
@@ -55,7 +56,7 @@ def test_execute_simulation_task_success(tasks_db):
         job_type="simulation",
     )
 
-    with patch("web_core.web_simulation_pipeline.run_web_simulation") as mock_run, \
+    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run, \
          patch("core.tasks.simulation_tasks.load_results") as mock_load:
         mock_run.return_value = {"status": "ok"}
         mock_load.return_value = {"kpis": {"pression_moyenne": 35.2}}
@@ -95,8 +96,8 @@ def test_execute_simulation_task_failure(tasks_db):
         job_type="simulation",
     )
 
-    with patch("web_core.web_simulation_pipeline.run_web_simulation") as mock_run:
-        mock_run.side_effect = RuntimeError("Erreur réseau hydraulique non connexe")
+    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run:
+        mock_run.side_effect = ErreurTache("RuntimeError", "Erreur réseau hydraulique non connexe")
 
         with pytest.raises(RuntimeError, match="Erreur réseau hydraulique"):
             execute_simulation_task(

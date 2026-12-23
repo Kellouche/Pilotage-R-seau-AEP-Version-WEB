@@ -57,6 +57,10 @@ class BaseConfig:
     ORG_PROJETS_LOCAUX = os.environ.get("ORG_PROJETS_LOCAUX", "")
     # Nombre maximal de processus EPANET simultanés par processus serveur (ex. 2 gunicorn = jusqu'à 4).
     EPANET_PROCESSUS_MAX = int(os.environ.get("EPANET_PROCESSUS_MAX", 2))
+    # Simulations simultanées par processus serveur ; les suivantes attendent leur tour.
+    SIMULATIONS_PROCESSUS_MAX = int(os.environ.get("SIMULATIONS_PROCESSUS_MAX", 1))
+    # Durée maximale d'une simulation, hors attente.
+    DELAI_SIMULATION_S = int(os.environ.get("DELAI_SIMULATION_S", 3600))
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
     JSON_AS_ASCII = False
