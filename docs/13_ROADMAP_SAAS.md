@@ -709,6 +709,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
       retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
       annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
+- [x] H Relevés terrain visibles dans les résultats (23/12/2026) : bandeau en tête de page, qui dit si les relevés ont
+      ajusté la demande, sinon pourquoi, avec chaque valeur relevée face à la valeur calculée.
 - [x] M Galerie, exports (23/12/2026) : image PNG de la figure affichée (cadrage, légende, échelle, nord, seuils et
       calcul d'origine, 300 points par pouce) et CSV des seules valeurs tracées, sans bouton quand il n'y en a pas ;
       styles d'export retirés de la galerie, car ils ne redessinaient rien.
@@ -765,7 +767,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Fait le 23/12/2026 : préfixe retiré, même classement que la lecture du disque.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
       suppression différée, à confirmer par le propriétaire.
-- [ ] S Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
+- [ ] S (fichiers supprimés le 23/12/2026, avec l'accord du propriétaire ; restent les styles) Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
       `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
 - [x] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`

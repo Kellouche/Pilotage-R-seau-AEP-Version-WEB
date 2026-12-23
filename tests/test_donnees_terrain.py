@@ -273,6 +273,20 @@ def test_calage_refuse_plutot_que_borne(inp, valeur, extrait):
         pass
 
 
+def test_bilan_dit_si_les_releves_ont_modifie_le_calcul(inp):
+    assert calage.bilan_releves(inp, _donnees(inp)) is None
+    # Relevé sans commune mesure avec le modèle : refus motivé, relevé et calcul côte à côte.
+    refuse = calage.bilan_releves(inp, _donnees(inp, mesures=[_mesure('R1', '00:00', 1)]))
+    assert refuse['calage']['possible'] is False and 'écart trop grand' in refuse['calage']['raison']
+    assert refuse['lignes'][0]['valeur'] == 1 and refuse['lignes'][0]['calcule'] == pytest.approx(15, rel=1e-3)
+    # Relevé plausible : utilisé seulement si le calage est demandé.
+    mesures = [_mesure('R1', '00:00', 12)]
+    assert calage.bilan_releves(inp, _donnees(inp, mesures=mesures))['calage']['applique'] is False
+    applique = calage.bilan_releves(inp, _donnees(inp, mesures=mesures, caler=True))
+    assert applique['calage']['applique'] is True
+    assert applique['lignes'][0]['calcule'] == pytest.approx(12, rel=1e-3)
+
+
 def test_verdict_selon_les_tolerances():
     couples = [(20, 20.5)] * 17 + [(20, 21.5)] * 3
     assert calage._verdict(couples, calage.TOLERANCES['pression'], False)['conforme'] is True

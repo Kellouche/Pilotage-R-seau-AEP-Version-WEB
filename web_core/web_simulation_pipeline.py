@@ -9,6 +9,7 @@ Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
 from datetime import datetime
 from pathlib import Path
 import json
+import logging
 import os
 import math
 
@@ -18,7 +19,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 from core.app_config import build_parser
-from core.calage_terrain import ModeleTerrain
+from core.calage_terrain import ModeleTerrain, bilan_releves
 from core.donnees_terrain import lire, types_elements
 from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
@@ -1143,6 +1144,11 @@ class WebSimulationPipeline:
         self.profil_applique = 'MESURE' if profil_mesure else (
             str(self.config_overrides.get('profile')).upper() if donnees['profil'] else PROFIL_MODELE)
         duree = self.config_overrides.get('duree_h')
+        try:
+            self.bilan_releves = bilan_releves(self.inp_path, donnees)
+        except Exception as erreur:   # information d'accompagnement : ne doit pas faire échouer le calcul
+            logging.getLogger(__name__).warning("Bilan des relevés terrain impossible : %s", erreur)
+            self.bilan_releves = None
         with ModeleTerrain(self.inp_path, donnees, facteur, duree_h=duree) as modele:
             return self._calculer(modele, scenario, config_overrides)
 
@@ -1183,6 +1189,8 @@ class WebSimulationPipeline:
         # Mise à jour progression: Post-traitement (étapes détaillées)
         update_progress(55, "Post-traitement: Préparation du payload...")
         payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
+        if self.bilan_releves:
+            payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
 
         update_progress(56, "Post-traitement: Export données CSV...")
 

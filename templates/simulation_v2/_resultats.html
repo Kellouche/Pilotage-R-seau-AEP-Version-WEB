@@ -12,7 +12,7 @@
           agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
           confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
           sur mobile). Plans à grille graduée x, y et barre d'outils (zoom, échelle, curseur). Rempli par hp-resultats.js à partir des résultats réellement produits par le
-          calcul ; aucune valeur saisie dans le gabarit. Remplace _synthese.html et _analyse.html.
+          calcul ; aucune valeur saisie dans le gabarit. Bandeau des relevés terrain : hp-resultats-releves.js.
 #}
 {% macro entree(cible, libelle) -%}
 <a class="hp-res-nav__entree" href="#{{ cible }}" data-cible="{{ cible }}"><span class="hp-res-pastille" data-etat="neutre" role="img" aria-label="Information"></span><span>{{ libelle }}</span><span class="hp-res-nav__chiffre"></span></a>
@@ -105,6 +105,8 @@
             {# ================= 1. Décision ================= #}
             <section class="hp-res-groupe" id="resDecision" aria-labelledby="resDecisionTitre">
                 <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">1</span><div><h2 id="resDecisionTitre">Décision</h2><p>Que faire maintenant, et avec quelle assurance</p></div></header>
+
+                <aside class="hp-res-releves" id="resReleves" data-url="{{ url_atelier }}#donnees" aria-labelledby="resRelevesTitre" hidden></aside>
 
                 <article class="hp-res-verdict" id="resVerdict" aria-labelledby="resVerdictMot">
                     <div class="hp-res-verdict__sceau" aria-hidden="true"><i class="fas fa-minus" id="resVerdictIcone"></i></div>
@@ -201,7 +203,7 @@
                     <section class="hp-res-bloc hp-res-bloc--accent" id="resAmeliorer" aria-labelledby="resAmeliorerTitre">
                         <h3 class="hp-res-bloc__titre" id="resAmeliorerTitre">Ce qui ferait monter la confiance</h3>
                         <ol class="hp-res-ameliorer" id="resAmeliorerListe"></ol>
-                        <a class="btn btn-primary btn-sm" href="{{ url_atelier }}"><i class="fas fa-file-arrow-up" aria-hidden="true"></i> Importer des données terrain</a>
+                        <a class="btn btn-primary btn-sm" href="{{ url_atelier }}#donnees"><i class="fas fa-file-arrow-up" aria-hidden="true"></i> Importer des données terrain</a>
                     </section>
                 </div>
             </section>

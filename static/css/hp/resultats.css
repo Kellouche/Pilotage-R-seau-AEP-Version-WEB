@@ -456,3 +456,11 @@
 .hp-res-piezo__choix { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; font-size: var(--hp-fs-sm); }
 .hp-res-piezo__choix select { max-width: 24rem; }
 .hp-res-piezo svg { width: 100%; height: auto; }
+
+/* ---------- Relevés terrain : ont-ils ajusté ce calcul ? (hp-resultats-releves.js) ---------- */
+.hp-res-releves { margin-bottom: var(--hp-space-5); padding: var(--hp-space-4) var(--hp-space-5); border-left: 4px solid var(--hp-warn-mark); border-radius: var(--hp-radius); background: var(--hp-bg-surface); font-size: var(--hp-fs-sm); }
+.hp-res-releves[data-etat="ok"] { border-left-color: var(--hp-ok-mark); }
+.hp-res-releves__titre { margin: 0 0 var(--hp-space-2); font-size: var(--hp-fs-base); font-weight: 600; }
+.hp-res-releves p, .hp-res-releves__liste { margin: 0 0 var(--hp-space-3); }
+.hp-res-releves__liste { padding-left: var(--hp-space-5); }
+.hp-res-releves__note { color: var(--hp-text-tertiary); }

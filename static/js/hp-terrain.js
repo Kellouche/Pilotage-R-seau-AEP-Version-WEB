@@ -528,6 +528,8 @@
     });
     window.addEventListener('beforeunload', function (ev) { if (modifie) { ev.preventDefault(); } });
     volet.addEventListener('shown.bs.offcanvas', function () { dessiner(); demanderApercu(); });
+    // Lien « Revoir mes relevés » de la page de résultats.
+    if (window.location.hash === '#donnees') { bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
     document.addEventListener('hp:plan', function () { if (charge) { marquerAtelier(); } });
     document.addEventListener('hp:reseau', function (ev) {
         reseau = ev.detail || { nodes: [], links: [] };

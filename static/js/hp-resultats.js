@@ -690,6 +690,7 @@
         rendreEntete(d);
         rendreScreening(d);
         rendreDecision(d);
+        window.HPResultatsReleves.rendre($('resReleves'), (d.r.simulation_metadata || {}).releves_terrain);
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);

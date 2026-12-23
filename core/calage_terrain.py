@@ -251,6 +251,24 @@ def apercu(inp_path, donnees) -> dict:
             'debit_entrant_calcule': sum(fourni) / len(fourni) if fourni else None, 'sources': sim['sources']}
 
 
+def bilan_releves(inp_path, donnees, maximum=6) -> dict | None:
+    """Ce que les relevés enregistrés ont changé dans un calcul, à garder avec ses résultats.
+
+    None sans relevé. « lignes » : les plus grands écarts relatifs, comparés au scénario normal.
+    """
+    if not donnees['mesures']:
+        return None
+    a = apercu(inp_path, donnees)
+    lignes = [li for li in a['lignes'] if li['calcule'] is not None]
+    lignes.sort(key=lambda li: -abs(li['ecart']) / max(abs(li['calcule']), 0.01))
+    return {
+        'nombre': len(a['lignes']),
+        'calage': a['calage'],
+        'groupes': a['groupes'],
+        'lignes': [{c: li[c] for c in ('element', 'grandeur', 'date_heure', 'valeur', 'calcule')} for li in lignes[:maximum]],
+    }
+
+
 def apercu_isole(inp_path, donnees) -> dict:
     """apercu() dans un processus à part, sans effet sur les calculs en cours."""
     from core.processus_epanet import executer
