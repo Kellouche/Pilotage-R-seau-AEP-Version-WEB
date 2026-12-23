@@ -403,7 +403,8 @@ def test_lecture_seule_demonstration(env):
         assert 'data-copier="SC2026-Base"' in html, page
     atelier = client.get('/simulation/SC2026-Base').get_data(as_text=True)
     assert _boutons_masques(atelier) and '<div hidden id="barreLancement">' in atelier
-    assert 'class="gal-style" hidden' in client.get('/outputs/SC2026-Base').get_data(as_text=True)
+    # Les exports de la galerie sont faits dans le navigateur : rien à masquer, rien n'est écrit.
+    assert 'id="galPng"' in client.get('/outputs/SC2026-Base').get_data(as_text=True)
     # Lire les unités ne crée aucun fichier dans la démonstration.
     assert client.get('/get_units/SC2026-Base').get_json()['success'] is True
     assert _empreinte(demo) == avant

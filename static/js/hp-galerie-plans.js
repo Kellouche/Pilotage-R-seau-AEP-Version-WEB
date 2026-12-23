@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Cartes en plan de la galerie des sorties (js/hp-galerie.js) : reconnaissance du type de
  *         carte d'après le nom du fichier, dessin sur la scène partagée (HPCarte, HPPlans,
  *         HPPlanOutils) et chiffres clés mesurés de chaque carte. Mêmes calculs que la page de
@@ -245,8 +245,51 @@
             return cles.slice(0, 4);
         }
 
+        /* Valeurs portées par la carte (export CSV) ; null quand elle n'en trace pas (interventions). */
+        function tableau(f) {
+            var type = typePlan(f), d = ctx.donnees(), P = plans(), nb = function (v) { return estNombre(v) ? Number(v) : null; };
+            if (!d || !P.reseau) { return null; }
+            var lieu = function (id) { var c = (P.reseau.coordinates || {})[id] || {}; return [nb(c.x), nb(c.y)]; };
+            var t = null;
+            if (type === 'non_conformites') {
+                t = {
+                    entetes: ['Jonction', 'x', 'y', 'Pression minimale (m)', 'Pression maximale (m)', 'État'],
+                    lignes: C.preparer(P.reseau, P.resultats || {}).noeuds.filter(function (n) { return n.p && n.t === 'junction'; }).map(function (n) {
+                        var etat = n.p.min < d.s.min ? 'sous le seuil' : (n.p.max > d.s.max ? 'au-delà du seuil' : 'conforme');
+                        return [n.id].concat(lieu(n.id), nb(n.p.min), nb(n.p.max), isFinite(d.s.min) || isFinite(d.s.max) ? etat : null);
+                    })
+                };
+            } else if (type === 'durees') {
+                t = {
+                    entetes: ['Jonction', 'x', 'y', 'Durée sous le seuil (h)', 'Durée au-dessus du seuil (h)', 'Pression minimale (m)', 'Pression maximale (m)'],
+                    lignes: d.noeuds.map(function (n) {
+                        return [String(n.id)].concat(lieu(n.id),
+                            A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; }),
+                            A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v > d.s.max; }), nb(n.min), nb(n.max));
+                    })
+                };
+            } else if (type === 'vitesses') {
+                t = {
+                    entetes: ['Conduite', 'Longueur (m)', 'Diamètre (mm)', 'Vitesse de pointe (m/s)', 'Classe'],
+                    lignes: d.liens.map(function (l) { return [String(l.id), nb(l.longueur), nb(l.diametre), nb(l.max), l.libelle]; })
+                };
+            } else if (type && type !== 'recommandations') {
+                var groupes = groupesProfils(f), pda = demandePDA(f);
+                var limite = pda && estNombre(pda.pmin) ? Number(pda.pmin) : NaN;
+                t = { entetes: ['Arrivée du chemin', 'Rang', 'Nœud', 'x', 'y', 'Distance depuis la source (km)', 'Pression (m)', 'État'], lignes: [] };
+                Object.keys(groupes).forEach(function (cible) {
+                    groupes[cible].forEach(function (pt, i) {
+                        // Non servi : la valeur d'EPANET n'est pas une pression réelle, elle n'est pas affichée non plus.
+                        var p = nb(pt.pression_m), nonServi = p !== null && (isFinite(limite) ? p <= limite : p < PL.SEUIL_PRESSION_VAPEUR_M);
+                        t.lignes.push([cible, i + 1, String(pt.noeud)].concat(lieu(pt.noeud), nb(pt.distance_km), nonServi ? null : p, nonServi ? 'non servi' : 'servi'));
+                    });
+                });
+            }
+            return t && t.lignes.length ? t : null;
+        }
+
         return {
-            typePlan: typePlan, dessiner: dessiner, chiffres: chiffres,
+            typePlan: typePlan, dessiner: dessiner, chiffres: chiffres, tableau: tableau,
             scenario: function (f) {
                 var type = typePlan(f), profil = window.HPGalerieProfil;
                 var cle = type === 'branches_source' ? 'source_only:' + sourceDe(f) : 'ensemble';

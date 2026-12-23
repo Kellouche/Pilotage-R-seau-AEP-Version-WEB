@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-22
+ * Date de modification : 2026-12-23
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -229,6 +229,15 @@
     /* options.pointe : heure de pointe de la demande (lue dans le .inp) annotée à la place de
        l'heure la plus hors plage ; options.hauteur : hauteur du repère (230 au moins), pour qu'une
        courbe affichée en grand occupe sa zone (courbe et profil acceptent la même option). */
+    /* Statistiques du réseau à chaque instant : ce que trace l'enveloppe, et ce qu'exporte la galerie. */
+    function pointsEnveloppe(series, heures, lo, hi) {
+        series = series.filter(function (sr) { return sr && sr.length >= heures.length; });
+        return series.length ? heures.map(function (h, i) {
+            var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
+            var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+            return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
+        }) : [];
+    }
     function enveloppe(svg, series, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
@@ -238,11 +247,7 @@
         series = series.filter(function (sr) { return sr && sr.length >= n; });
         if (!n || !series.length) { etiquette(svg, W / 2, H / 2, 'Séries horaires indisponibles', 'middle'); return null; }
         if (n === 1) { return permanentEnveloppe(svg, series, lo, hi, unite); }
-        var pts = heures.map(function (h, i) {
-            var v = series.map(function (sr) { return Number(sr[i]); }).filter(isFinite).sort(function (x, y) { return x - y; });
-            var m = v.length >> 1, med = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-            return { h: h, min: v[0], p10: centile(v, 0.10), med: med, p90: centile(v, 0.90), max: v[v.length - 1], hors: v.filter(function (x) { return x < lo || x > hi; }).length, total: v.length };
-        });
+        var pts = pointsEnveloppe(series, heures, lo, hi);
         var bornes = [lo, hi].filter(isFinite).concat(pts.map(function (p) { return p.min; }), pts.map(function (p) { return p.max; }));
         var bas = Math.min.apply(null, bornes), haut = Math.max.apply(null, bornes);
         var marge = (haut - bas) * 0.06; bas -= marge; haut += marge;
@@ -446,6 +451,6 @@
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).
-        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs }
+        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs, pointsEnveloppe: pointsEnveloppe }
     };
 }());

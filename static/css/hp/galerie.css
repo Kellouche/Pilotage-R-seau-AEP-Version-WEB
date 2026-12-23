@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html, js/hp-galerie.js),
  *         présentation à onglets : rail des thèmes (style de .hp-res-nav, css/hp/resultats.css),
  *         une figure en grand qui tient dans l'écran sans débordement, panneau de lecture de
@@ -122,11 +122,8 @@
 .gal-btn--icone { width: 36px; padding: 0; }
 .gal-btn:disabled { opacity: 0.4; cursor: default; }
 .gal-btn:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 2px; }
-.gal-btn[hidden],
-.gal-style[hidden] { display: none; }
+.gal-btn[hidden] { display: none; }
 .gal-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--hp-space-2); }
-.gal-style { display: flex; gap: var(--hp-space-2); }
-.gal-style__choix { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 var(--hp-space-2); border: 1px solid var(--hp-border-strong); border-radius: var(--hp-radius); background: var(--hp-bg-surface); color: var(--hp-text); font: inherit; font-size: var(--hp-fs-sm); }
 .gal-panneau__etat { margin: 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
 .gal-panneau__etat:empty { display: none; }
 

@@ -707,6 +707,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
       retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
       annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
+- [x] M Galerie, exports (23/12/2026) : image PNG de la figure affichée (cadrage, légende, échelle, nord, seuils et
+      calcul d'origine, 300 points par pouce) et CSV des seules valeurs tracées, sans bouton quand il n'y en a pas ;
+      styles d'export retirés de la galerie, car ils ne redessinaient rien.
+- [x] M Tests avec authentification active (S3, 23/12/2026) : un compte réel est connecté, plus aucun test ne désactive
+      la garde d'accès.
 - [x] H Résultat affiché en retard d'un calcul (23/12/2026) : les pages lisent la copie de l'organisation, que la
       comparaison et le calcul détaillé ne mettaient jamais à jour, et que le calcul simple n'écrivait qu'après avoir
       annoncé sa fin. Tout calcul publie avant de se dire terminé ; une copie impossible fait échouer le calcul.

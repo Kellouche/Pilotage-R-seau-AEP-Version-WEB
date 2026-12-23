@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Galerie des sorties — profil de perte de charge interactif, à la place des images
  *         profil_pdc_*. Un seul chemin à la fois (choisi dans le panneau de lecture), un seul axe :
  *         pression au nœud selon la distance depuis la source, seuils du projet, tronçon qui perd
@@ -309,7 +309,7 @@
         return phrase;
     }
 
-    /* opts : { svg, profils, bilan, liste, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture) } */
+    /* opts : { svg, profils, bilan, liste, legende, lo, hi, hauteur, ajuster(fn), surChemin(cles, lecture, chemin) } */
     function afficher(f, opts) {
         var cle = cleScenario(f), d = modeDemande(opts.bilan, cle);
         var pda = d && d.mode === 'PDA' ? d : null;
@@ -335,7 +335,7 @@
                 { valeur: m(ch.pente), unite: 'm/km', libelle: 'Perte de charge moyenne' },
                 { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
             ]).slice(0, 4);
-            opts.surChemin(cles, lecture(ch, opts.lo));
+            opts.surChemin(cles, lecture(ch, opts.lo), ch);
         }
         choisir(0);
         return true;

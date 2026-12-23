@@ -2,20 +2,21 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-23
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html), présentation à onglets :
  *         rail des thèmes à gauche (classement, titres, doublons et figures écartées décidés côté
  *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
  *         à droite (chiffres clés mesurés, légende, navigation, exports). Cartes : js/hp-galerie-plans.js ;
  *         courbes interactives redessinées à partir des résultats (HPResultatsDonnees.deriver) ;
  *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
+ *         exports PNG et CSV de la figure affichée : js/hp-galerie-export.js ;
  *         bilan de demande des scénarios source seule en PDA (ADR 0009) ;
  *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
     'use strict';
     var racine = document.getElementById('galerie');
-    if (!racine || !window.HPAnalyse || !window.HPGaleriePlans) { return; }
+    if (!racine || !window.HPAnalyse || !window.HPGaleriePlans || !window.HPGalerieExport) { return; }
     var A = window.HPAnalyse, fr = A.fr, esc = A.texte, vc = A._outils.valeurCourte;
     var projet = racine.dataset.projet, P = encodeURIComponent(projet);
     var $ = function (id) { return document.getElementById(id); };
@@ -26,6 +27,7 @@
     var themes = [], ordre = [], courant = 0, dernierParTheme = {};
     var plansDonnees = null, derivees = null;
     var scene = $('galScene'), zone = $('galZone');
+    var Export = window.HPGalerieExport, tableau = null;   // valeurs tracées par la figure affichée
 
     function donnees() {
         if (!derivees && plansDonnees && plansDonnees.resultats && window.HPResultatsDonnees) {
@@ -139,15 +141,14 @@
         $('galRang').textContent = fr(courant + 1) + ' sur ' + fr(ordre.length);
         $('galPrec').disabled = courant === 0;
         $('galSuiv').disabled = courant === ordre.length - 1;
-        $('galPng').href = f.url;
-        $('galPng').setAttribute('download', nomFichier(f.chemin));
-        $('galCsv').hidden = !/^courbes\/|pdc|pression|vitesse/i.test(f.chemin);
         $('galEtat').textContent = '';
         history.replaceState(null, '', '#figure=' + encodeURIComponent(f.chemin));
         construireFigure(f);
+        $('galCsv').hidden = !tableau;
     }
 
     function construireFigure(f) {
+        tableau = null;
         scene.innerHTML = '';
         scene.className = 'gal-scene';
         zone.classList.remove('is-zoome');
@@ -165,6 +166,7 @@
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
             scene.classList.add('gal-scene--carte');
             cles = Plans.chiffres(f);
+            tableau = scene.querySelector('svg[data-role="plan"]') ? Plans.tableau(f) : null;
             $('galScenario').textContent = Plans.scenario(f);
             $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
@@ -200,7 +202,9 @@
                 svg: svgP, profils: profils, bilan: bilan, liste: $('galListe'), legende: $('galLegende'),
                 lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: function () { return hauteurCourbe(720); },
                 ajuster: function (fn) { ajuster(svgP, fn); },
-                surChemin: function (lesCles, phrase) {
+                surChemin: function (lesCles, phrase, chemin) {
+                    tableau = Export.profil(chemin);
+                    $('galCsv').hidden = !tableau;
                     afficherChiffres(lesCles);
                     $('galLecture').textContent = phrase;
                     $('galLecture').hidden = !phrase;
@@ -259,6 +263,7 @@
 
     function messageCourbe(svg, texte) {
         svg.textContent = '';
+        svg.dataset.message = '1';   // rien n'est tracé : l'export donne l'image du calcul
         svg.setAttribute('viewBox', '0 0 600 200');
         var t = document.createElementNS(NS, 'text');
         t.setAttribute('x', '300'); t.setAttribute('y', '100'); t.setAttribute('text-anchor', 'middle');
@@ -298,6 +303,7 @@
         if (/^pressions_enveloppe/.test(nom)) {
             var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
             ajuster(svg, function () { A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm', { hauteur: haut(720) }); });
+            tableau = Export.enveloppe(serieNoeuds, d.heures, s.min, s.max, 'm');
             mesures.push(fr(d.noeuds.length) + ' jonctions · ' + fr(d.heures.length) + ' instants');
             cles.push({ valeur: fr(d.horsP.length), unite: '/ ' + fr(d.noeuds.length), libelle: 'Jonctions hors plage au moins une heure' });
             cles.push({ valeur: fr(d.heures.length), unite: '', libelle: 'Instants simulés' });
@@ -305,6 +311,7 @@
         } else if (/^pression_noeud_defavorable/.test(nom)) {
             if (d.pire) {
                 ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, s.min, s.max, 'm', { hauteur: haut(600) }); });
+                tableau = Export.serie(d.heures, d.seriesP[d.pire.id], 'Pression de ' + d.pire.id + ' (m)');
                 mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
                     + (isFinite(d.heurePire) ? ' · ' + fr(d.heurePire) + ' h' : ''));
                 cles.push({ valeur: fr(d.pire.min, 1), unite: 'm', libelle: 'Pression minimale (' + d.pire.id + ')' });
@@ -317,6 +324,7 @@
             var serieLiens = d.liens.map(function (l) { return d.seriesV[l.id].map(function (v) { return Math.abs(Number(v)); }); });
             var pointe = ((plansDonnees.plans || {}).pointe || {}).heure;
             ajuster(svg, function () { A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s', { pointe: pointe, hauteur: haut(720) }); });
+            tableau = Export.enveloppe(serieLiens, d.heures, s.vmin, s.vmax, 'm/s');
             mesures.push(fr(d.liens.length) + ' conduites · ' + fr(d.heures.length) + ' instants');
             if (isFinite(s.vmin) && isFinite(s.vmax)) {
                 mesures.push("sous le seuil d'autocurage : " + fr(d.sousV.length) + ' · au-dessus du seuil haut : ' + fr(d.surV.length));
@@ -328,6 +336,7 @@
             if (isFinite(A.nombre(pointe, NaN))) { cles.push({ valeur: vc(A.nombre(pointe, NaN)), unite: 'h', libelle: 'Heure de pointe de la demande' }); }
         } else if (/^vitesses_lineaire_classes/.test(nom)) {
             ajuster(svg, function () { A.repartition(svg, d.repartitionV, d.totalKm); });
+            tableau = Export.repartition(d.repartitionV, d.totalKm);
             mesures.push(fr(d.totalKm, 1) + ' km · ' + fr(d.liens.length) + ' conduites');
             cles.push({ valeur: fr(d.totalKm, 1), unite: 'km', libelle: 'Linéaire total' });
             cles.push({ valeur: fr(d.liens.length), unite: '', libelle: 'Conduites' });
@@ -360,6 +369,7 @@
                         instant: isFinite(instant) ? fr(instant, instant % 1 ? 2 : 0) + ' h' : ''
                     });
                 });
+                tableau = Export.piezometrie(points.points);
                 mesures.push(chemin.source + ' → ' + chemin.target + ' · charge du réservoir ' + fr(chargeSource, 0) + ' m');
                 cles.push({ valeur: chemin.source + ' → ' + chemin.target, unite: '', libelle: 'Chemin critique tracé' });
                 cles.push({ valeur: fr(chargeSource, 0), unite: 'm', libelle: 'Charge du réservoir' });
@@ -372,38 +382,37 @@
     }
 
     // ---------- Exports ----------
-    function poster(url, corps) {
-        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-    }
     function etat(texte) { $('galEtat').textContent = texte; }
-    $('galExporter').addEventListener('click', function () {
-        var bouton = this, f = ordre[courant], style = $('galStyle');
+    function nomExport(f, extension) { return (projet + '_' + nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '')).replace(/[\\/:*?"<>|]+/g, '_') + extension; }
+    function mentions() {
+        var r = plansDonnees.resultats || {}, infos = r.project_info || {}, date = String(infos.timestamp || '').slice(0, 16).split('T');
+        var origine = 'Projet ' + projet + (infos.scenario ? ' · scénario ' + String(infos.scenario).toLowerCase() : '')
+            + (date.length === 2 ? ' · calcul du ' + date[0].split('-').reverse().join('/') + ' à ' + date[1] : '') + ' · HydroPilot, EPANET';
+        var notes = Array.prototype.map.call($('galNotes').children, function (li) { return li.textContent.trim(); });
+        return [$('galScenario').hidden ? '' : $('galScenario').textContent].concat(notes, $('galSeuils').textContent, origine);
+    }
+    $('galPng').addEventListener('click', function () {
+        var bouton = this, f = ordre[courant], plan = scene.querySelector('svg[data-role="plan"]'), svg = plan || scene.querySelector('svg.gal-courbe');
+        if (!svg || svg.dataset.message) {
+            // Figure montrée telle que le calcul l'a produite : son fichier d'origine.
+            var lien = document.createElement('a');
+            lien.href = f.url; lien.download = nomExport(f, '.png');
+            document.body.appendChild(lien); lien.click(); lien.remove();
+            return;
+        }
         bouton.disabled = true;
-        etat('Génération de la figure (' + style.options[style.selectedIndex].text.toLowerCase() + ')…');
-        poster('/generate_high_res/' + P, { file_path: f.chemin, style: style.value })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (!d.success) { throw new Error(d.error || 'export impossible'); }
-                window.open(d.download_url, '_blank', 'noopener');
-                etat('Figure générée : elle s\'ouvre dans un nouvel onglet.');
-            })
+        etat('Préparation de l\'image…');
+        Export.png({
+            svg: svg, titre: f.titre, sous: f.sous || '', mentions: mentions(),
+            scene: plan ? plan.closest('.hp-res-scene') : null,
+            legendes: [plan ? scene.querySelector('[data-role="legende"]') : null, $('galLegende'), plan ? $('galListe') : null]
+        }).then(function (b) { Export.telecharger(b, nomExport(f, '.png')); etat('Image PNG téléchargée.'); })
             .catch(function (err) { etat('Export impossible : ' + (err.message || err) + '.'); })
             .then(function () { bouton.disabled = false; });
     });
     $('galCsv').addEventListener('click', function () {
-        var bouton = this, f = ordre[courant];
-        bouton.disabled = true;
-        etat('Extraction des données…');
-        poster('/export_csv/' + P, { file_path: 'graphiques_300_dpi/' + nomFichier(f.chemin) })
-            .then(function (r) { if (!r.ok) { throw new Error('données indisponibles pour cette figure'); } return r.blob(); })
-            .then(function (b) {
-                var a = document.createElement('a');
-                a.href = URL.createObjectURL(b); a.download = nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '.csv');
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-                etat('Données CSV téléchargées.');
-            })
-            .catch(function (err) { etat('Export CSV impossible : ' + (err.message || err) + '.'); })
-            .then(function () { bouton.disabled = false; });
+        if (!tableau) { return; }
+        Export.telecharger(new Blob([Export.csv(tableau)], { type: 'text/csv;charset=utf-8' }), nomExport(ordre[courant], '.csv'));
+        etat('Données CSV téléchargées : ' + fr(tableau.lignes.length) + ' lignes.');
     });
 }());

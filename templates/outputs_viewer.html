@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-19
+  Date de modification : 2026-12-23
   Objet : Galerie des sorties graphiques (/outputs/<projet>), présentation à onglets : rail des thèmes
           (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) et de leurs figures, une
           seule figure en grand, panneau de lecture (chiffres clés mesurés, légende, navigation,
-          exports haute définition, style et CSV). Remplie par js/hp-galerie.js (cartes :
+          image PNG et valeurs CSV de la figure affichée). Remplie par js/hp-galerie.js (cartes :
           js/hp-galerie-plans.js) à partir de /galerie/<projet>/figures et /plans,
           /network_data et /get_project_results ; styles : css/hp/galerie.css.
 #}
@@ -96,21 +96,8 @@
                 <button type="button" class="gal-btn gal-btn--icone" id="galSuiv" title="Figure suivante (→)" aria-label="Figure suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             </div>
             <div class="gal-actions">
-                <a class="gal-btn gal-btn--primaire" id="galPng" href="#" download title="Télécharger la figure en haute définition"><i class="fas fa-download" aria-hidden="true"></i> PNG 300 DPI</a>
-                <button type="button" class="gal-btn" id="galCsv" title="Télécharger les données de la figure"><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</button>
-            </div>
-            <div class="gal-style"{% if lecture_seule(project_id) %} hidden{% endif %}>
-                <label class="visually-hidden" for="galStyle">Style d'export</label>
-                <select class="gal-style__choix" id="galStyle">
-                    <option value="standard" selected>HydroPilot standard</option>
-                    <option value="article">Article scientifique</option>
-                    <option value="these">Thèse ou manuscrit</option>
-                    <option value="minimal">Minimal (dessin pur)</option>
-                    <option value="publication">Héritage : publication</option>
-                    <option value="dashboard">Héritage : tableau de bord</option>
-                    <option value="rapport">Héritage : rapport technique</option>
-                </select>
-                <button type="button" class="gal-btn" id="galExporter" title="Générer la figure dans le style choisi"><i class="fas fa-print" aria-hidden="true"></i> Exporter</button>
+                <button type="button" class="gal-btn gal-btn--primaire" id="galPng" title="Télécharger la figure telle qu'elle est affichée (300 points par pouce)"><i class="fas fa-download" aria-hidden="true"></i> Image PNG</button>
+                <button type="button" class="gal-btn" id="galCsv" title="Télécharger les valeurs tracées" hidden><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</button>
             </div>
             <p class="gal-panneau__etat" id="galEtat" role="status"></p>
         </div>
@@ -130,5 +117,6 @@
 <script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-profil.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie-export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie.js') }}"></script>
 {% endblock %}
