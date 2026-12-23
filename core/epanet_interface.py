@@ -1,48 +1,63 @@
-﻿import os
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Ouverture d'un réseau EPANET et calcul hydraulique. Chaque ouverture travaille sur une copie
+        privée du modèle, et une erreur d'EPANET arrête le calcul au lieu de produire un résultat faux.
+"""
+
+import os
+import re
+import shutil
 import tempfile
+import time
 import warnings
 from pathlib import Path
 
 from epyt.epanet import epanet
 
-
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
 
 
-def _sanitize_inp_for_epanet(fichier_inp: str):
-    """Strip custom unsupported sections before EPANET loading."""
-    raw = Path(fichier_inp).read_text(encoding="utf-8", errors="ignore")
-    lines = raw.splitlines(keepends=True)
+ESSAIS_CALCUL = 3
+# Erreurs qui invalident le calcul : exécution (101 à 110), réseau incomplet ou mal relié (223 à 233)
+# et fichiers (301 à 309) ; manuel EPANET 2.2, annexe B.
+_ERREUR_CALCUL = re.compile(r'\berror (10[1-9]|110|22[3-7]|233|30[1-9])\b', re.IGNORECASE)
 
-    out = []
-    skipping = False
-    removed_sections = []
 
-    for line in lines:
+class ErreurCalculEpanet(RuntimeError):
+    """EPANET n'a pas pu mener le calcul hydraulique à son terme."""
+
+
+def _sans_sections_ignorees(fichier_inp: str):
+    """(texte, sections retirées) : sections propres à HydroPilot qu'EPANET refuse."""
+    out, removed_sections, skipping = [], [], False
+    for line in Path(fichier_inp).read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True):
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
-            upper = stripped.upper()
-            if upper in UNSUPPORTED_SECTIONS:
-                skipping = True
-                removed_sections.append(upper)
-                continue
+            skipping = stripped.upper() in UNSUPPORTED_SECTIONS
             if skipping:
-                skipping = False
+                removed_sections.append(stripped.upper())
+        if not skipping:
+            out.append(line)
+    return "".join(out), removed_sections
 
-        if skipping:
-            continue
-        out.append(line)
 
-    if not removed_sections:
-        return fichier_inp, []
+def _copie_privee(fichier_inp: str):
+    """(copie, dossier, sections retirées).
 
-    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".inp", delete=False, encoding="utf-8")
-    try:
-        tmp.write("".join(out))
-    finally:
-        tmp.close()
-
-    return tmp.name, removed_sections
+    EPyT écrit ses fichiers de travail (<nom>_temp.inp, .txt, .bin) à côté du modèle ouvert : deux
+    ouvertures simultanées du même fichier s'écrasent, et ces restes passeraient pour des modèles du projet.
+    """
+    dossier = tempfile.mkdtemp(prefix="hp_reseau_")
+    copie = Path(dossier) / Path(fichier_inp).name
+    texte, removed_sections = _sans_sections_ignorees(fichier_inp)
+    if removed_sections:
+        copie.write_text(texte, encoding="utf-8")
+    else:
+        shutil.copyfile(fichier_inp, copie)
+    return str(copie), dossier, removed_sections
 
 
 def charger_reseau(fichier_inp: str):
@@ -52,12 +67,25 @@ def charger_reseau(fichier_inp: str):
     if os.path.getsize(fichier_inp) == 0:
         raise ValueError(f"Fichier .inp vide: {fichier_inp}")
 
-    inp_for_epanet, removed_sections = _sanitize_inp_for_epanet(fichier_inp)
+    inp_for_epanet, dossier, removed_sections = _copie_privee(fichier_inp)
 
     # Evite le spam console EPyT (bannière load/unload) et valide le chargement réel.
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        wn = epanet(inp_for_epanet, display_msg=False)
+        try:
+            wn = epanet(inp_for_epanet, display_msg=False)
+        except BaseException:
+            shutil.rmtree(dossier, ignore_errors=True)
+            raise
+        fermer = wn.unload
+
+        def fermer_et_nettoyer():
+            try:
+                fermer()
+            finally:
+                shutil.rmtree(dossier, ignore_errors=True)
+
+        wn.unload = fermer_et_nettoyer
         load_errors = []
         for w in caught:
             msg = str(w.message).strip()
@@ -90,11 +118,32 @@ def charger_reseau(fichier_inp: str):
     return wn
 
 
+def calculer_series(wn, grandeurs):
+    """(séries, avertissements) du calcul hydraulique ; ErreurCalculEpanet s'il n'aboutit pas.
+
+    EPyT signale une erreur d'EPANET par un simple avertissement et rend quand même des valeurs
+    sans signification (pression = -altitude). Une erreur de fichier peut être passagère : on réessaie.
+    """
+    erreurs = []
+    for essai in range(ESSAIS_CALCUL):
+        if essai:
+            time.sleep(0.3 * essai)
+        with warnings.catch_warnings(record=True) as captures:
+            warnings.simplefilter("always")
+            series = wn.getComputedHydraulicTimeSeries(grandeurs)
+        messages = [str(w.message).strip() for w in captures if str(w.message).strip()]
+        # La première erreur est la cause ; les suivantes (103…) en découlent.
+        erreurs = list(dict.fromkeys(m for m in messages if _ERREUR_CALCUL.search(m)))
+        if not erreurs:
+            return series, messages
+        if not any(re.search(r'error 30', m, re.IGNORECASE) for m in erreurs):
+            break
+    raise ErreurCalculEpanet(f"EPANET n'a pas pu calculer le réseau : {erreurs[0]}")
+
+
 def lancer_simulation(wn):
     """Lance une simulation hydraulique et retourne les résultats instantanés + temporels."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        data = wn.getComputedHydraulicTimeSeries(["Pressure", "Flow", "Velocity"])
+    data, warning_messages = calculer_series(wn, ["Pressure", "Flow", "Velocity"])
 
     node_ids = wn.getNodeNameID()
     link_ids = wn.getLinkNameID()
@@ -129,7 +178,6 @@ def lancer_simulation(wn):
         for idx, link_id in enumerate(link_ids)
     }
 
-    warning_messages = [str(w.message).strip() for w in caught if str(w.message).strip()]
     return {
         "time": {"seconds": time_seconds, "hours": time_hours},
         "node": {"pressure": node_pressure, "pressure_ts": node_pressure_ts},
@@ -141,6 +189,3 @@ def lancer_simulation(wn):
         },
         "warnings": warning_messages,
     }
-
-
-

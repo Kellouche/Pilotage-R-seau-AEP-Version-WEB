@@ -698,6 +698,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       rendus après un arrêt ou un échec, état du calcul écrit d'un bloc).
       E1c faite (23/12/2026 : figures à la demande dans leur propre processus, sur le modèle calculé ; le lot à 300 DPI
       retrouve ses cartes et n'efface plus les figures en place ; chemins limités au projet, résolution bornée).
+- [x] H Résultats faux après une erreur d'EPANET (23/12/2026) : EPyT écrit ses fichiers de travail à côté du modèle, et
+      deux ouvertures simultanées du même fichier s'écrasaient (2 processus sur 3 arrêtés à l'essai) ; une erreur
+      d'EPANET n'était qu'un avertissement et la page affichait des pressions égales à moins l'altitude. Chaque
+      ouverture travaille sur une copie privée, et une erreur d'EPANET fait échouer le calcul avec sa cause.
+- [x] M Calcul d'un seul scénario (23/12/2026) : la page de résultats ne mêle plus l'ancienne comparaison ; un lien daté
+      y mène et en ramène.
 - [x] M Projets en lecture seule (23/12/2026) : démonstrations et rôle lecteur annoncés dans la barre supérieure,
       l'atelier, les résultats, la note et la galerie ; commandes d'écriture masquées ; copie proposée ; démonstrations
       ajoutées au choix du projet à simuler ; lire les unités n'écrit plus de fichier ; lien vers les offres réservé aux

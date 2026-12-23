@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
         Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
@@ -22,7 +22,7 @@ from core.calage_terrain import ModeleTerrain
 from core.donnees_terrain import lire, types_elements
 from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
-from core.epanet_interface import charger_reseau, lancer_simulation
+from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list
 from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, profil_type
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
@@ -511,6 +511,9 @@ def _safe_epanet_snapshot(inp_path):
             }
         finally:
             wn.unload()
+    except ErreurCalculEpanet:
+        # Un verdict sans les séries qui le justifient serait trompeur : le calcul échoue franchement.
+        raise
     except Exception:
         return {
             "network": Path(inp_path).name,

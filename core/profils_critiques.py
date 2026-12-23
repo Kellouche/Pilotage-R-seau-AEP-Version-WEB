@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-23
 Objet : Préparation des profils critiques à partir du modèle EPANET (lecture des tronçons,
         simulation source seule ou ensemble, choix des profils les plus défavorables et export CSV).
         Extrait de scripts/visualize_branches_critiques.py sans changement de comportement.
@@ -17,11 +17,10 @@ from __future__ import annotations
 import csv
 import json
 import math
-import warnings
 from collections import Counter
 from pathlib import Path
 
-from core.epanet_interface import charger_reseau, lancer_simulation
+from core.epanet_interface import calculer_series, charger_reseau, lancer_simulation
 from core.network_inventory import demand_junction_ids
 from core.performance_curves import (
     _assign_nodes_to_sources,
@@ -185,11 +184,7 @@ def _bilan_demande(wn, results: dict, demande_pression: dict | None) -> dict:
     else:
         pmin = preq = pexp = None
 
-    with warnings.catch_warnings(record=True):
-        warnings.simplefilter("always")
-        data = wn.getComputedHydraulicTimeSeries(
-            ["DemandRequested", "DemandDelivered", "DemandDeficit"]
-        )
+    data, _ = calculer_series(wn, ["DemandRequested", "DemandDelivered", "DemandDeficit"])
 
     node_ids = [str(x) for x in wn.getNodeNameID()]
     junctions = {str(x) for x in wn.getNodeJunctionNameID()}

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Calage sur les données terrain (ADR 0010). Prépare l'unique modèle .inp du calcul (profil
         horaire, gros consommateurs, coefficient de calage, facteur de scénario) et compare les
         relevés au calcul EPANET avec les statistiques du rapport de calage d'EPANET. Par défaut,
@@ -50,13 +50,13 @@ class CalageImpossible(ValueError):
 
 def simuler(inp_path) -> dict:
     """Un calcul EPANET : pressions (m), débits (l/s) et débit fourni par chaque source (l/s)."""
-    from core.epanet_interface import charger_reseau
+    from core.epanet_interface import calculer_series, charger_reseau
     unite, _, _, modele = options_inp(sections_inp(inp_path))
     par_ls = UNITES_PAR_LS.get(unite, 1.0)
     pression_m, longueur_m = (0.70307, 0.3048) if unite in UNITES_US else (1.0, 1.0)
     wn = charger_reseau(str(inp_path))
     try:
-        r = wn.getComputedHydraulicTimeSeries(['Pressure', 'Flow', 'Demand', 'Head'])
+        r, _ = calculer_series(wn, ['Pressure', 'Flow', 'Demand', 'Head'])
         noeuds, liens = list(wn.getNodeNameID()), list(wn.getLinkNameID())
         reservoirs, cuves = list(wn.getNodeReservoirNameID() or []), list(wn.getNodeTankNameID() or [])
         cotes = [float(v) * longueur_m for v in wn.getNodeElevations()]
