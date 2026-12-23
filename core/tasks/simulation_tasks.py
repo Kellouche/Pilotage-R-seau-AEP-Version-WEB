@@ -5,7 +5,7 @@ Date de création : 2026-03-27
 Date de modification : 2026-12-23
 Objet : Exécution asynchrone découplée des simulations EPANET et des workflows d'optimisation
         (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
-        comparaison de scénarios et analyse détaillée restent à isoler (E1b-2).
+        comparaison des scénarios et calcul détaillé : core/tasks/workflow_tasks.py.
 """
 
 import gc

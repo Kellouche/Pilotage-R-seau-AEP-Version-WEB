@@ -2051,9 +2051,10 @@
             simulationPolling = setInterval(async () => {
                 attempts++;
                 try {
-                    // Avancement réel publié par le serveur (10 à 55 % pendant le screening).
+                    // Avancement réel publié par le serveur ; la limite de suivi ne court que sans nouvelles de lui.
                     const etatResp = await fetch(`/simulation_status/${projectId}`);
                     const etat = etatResp.ok ? await etatResp.json() : {};
+                    if (etat.status === 'running') { attempts = 0; }
                     if (etat.status === 'running' && isFinite(Number(etat.progress))) {
                         if (window.hpAtelier.progression) {
                             window.hpAtelier.progression(
@@ -2063,14 +2064,14 @@
                         }
                     }
 
-                    const response = await fetch(`/get_project_results/${projectId}`);
-                    const results = await response.json();
-                    const workflowAuto = results.workflow_auto || {};
-
+                    // Les résultats ne sont lus qu'une fois la fin annoncée : avant, ils n'existent pas encore
+                    // ou contiennent le classement d'une comparaison précédente.
                     const termineServeur = etat.status === 'awaiting_confirmation' || etat.status === 'completed';
+                    const results = termineServeur ? await (await fetch(`/get_project_results/${projectId}`)).json() : {};
+                    const workflowAuto = results.workflow_auto || {};
                     const termineAvecClassement = workflowAuto.phase === 'screening_completed' && workflowAuto.screening_summary;
 
-                    if (termineAvecClassement || termineServeur) {
+                    if (termineServeur) {
                         clearInterval(simulationPolling);
                         simulationPolling = null;
                         if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }
@@ -2089,7 +2090,7 @@
                             document.getElementById('autoWorkflowBtn').disabled = false;
                             document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
                         }, 1000);
-                    } else if (etat.status === 'cancelled' || etat.status === 'error' || etat.status === 'failed') {
+                    } else if (etat.status === 'cancelled' || etat.status === 'interrupted' || etat.status === 'error' || etat.status === 'failed') {
                         clearInterval(simulationPolling);
                         simulationPolling = null;
                         if (simulationTimerInterval) { clearInterval(simulationTimerInterval); simulationTimerInterval = null; }

@@ -8,7 +8,6 @@ Objet : Gestionnaire unifié des tâches asynchrones et cycle de vie des Jobs (A
 """
 
 from datetime import datetime, timezone
-import json
 import logging
 from pathlib import Path
 from typing import Optional, List, Dict, Any
@@ -16,6 +15,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.orm import Session
 
 from core.database import get_db_session
+from core.etat_calcul import ecrire_etat, lire_etat
 from core.models import Job, Project, Organization
 
 logger = logging.getLogger("hydropilot.jobs")
@@ -52,14 +52,7 @@ def create_job(
 
 
 def _lire_etat_disque(slug: Optional[str]) -> Dict[str, Any]:
-    """État enregistré dans simulation_status.json, ou dictionnaire vide s'il est absent ou illisible."""
-    if not slug:
-        return {}
-    try:
-        etat = json.loads(Path(f"projects/{slug}/simulation_status.json").read_text(encoding="utf-8"))
-        return etat if isinstance(etat, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return lire_etat(f"projects/{slug}") if slug else {}
 
 
 def _annule_sur_disque(job_id: str, slug: Optional[str]) -> bool:
@@ -103,7 +96,6 @@ def update_job_progress(
             if slug and not annule_sur_disque:
                 project_path = Path(f"projects/{slug}")
                 if project_path.exists():
-                    status_file = project_path / "simulation_status.json"
                     try:
                         status_dict = {
                             "job_id": job_id,
@@ -115,8 +107,7 @@ def update_job_progress(
                         }
                         if result_payload:
                             status_dict["result"] = result_payload
-                        with open(status_file, "w", encoding="utf-8") as f:
-                            json.dump(status_dict, f, ensure_ascii=False, indent=2)
+                        ecrire_etat(project_path, status_dict)
                     except Exception as e:
                         logger.warning("Échec écriture simulation_status.json pour %s : %s", slug, e)
             return None
@@ -155,7 +146,6 @@ def update_job_progress(
         if slug:
             project_path = Path(f"projects/{slug}")
             if project_path.exists():
-                status_file = project_path / "simulation_status.json"
                 try:
                     status_dict = {
                         "job_id": job.id,
@@ -167,8 +157,7 @@ def update_job_progress(
                     }
                     if job.result_refs:
                         status_dict["result"] = job.result_refs
-                    with open(status_file, "w", encoding="utf-8") as f:
-                        json.dump(status_dict, f, ensure_ascii=False, indent=2)
+                    ecrire_etat(project_path, status_dict)
                 except Exception as e:
                     logger.warning("Échec écriture simulation_status.json pour %s : %s", slug, e)
 
@@ -246,17 +235,15 @@ def cancel_job(job_id: str, reason: str = "Annulé par l'utilisateur") -> bool:
         if job.project_id:
             project_path = Path(f"projects/{job.project_id}")
             if project_path.exists():
-                status_file = project_path / "simulation_status.json"
                 try:
-                    with open(status_file, "w", encoding="utf-8") as f:
-                        json.dump({
-                            "job_id": job.id,
-                            "status": "cancelled",
-                            "progress": job.progress,
-                            "message": reason,
-                            "error": reason,
-                            "updated_at": _utc_now().isoformat(),
-                        }, f, ensure_ascii=False, indent=2)
+                    ecrire_etat(project_path, {
+                        "job_id": job.id,
+                        "status": "cancelled",
+                        "progress": job.progress,
+                        "message": reason,
+                        "error": reason,
+                        "updated_at": _utc_now().isoformat(),
+                    })
                 except Exception:
                     pass
         return True

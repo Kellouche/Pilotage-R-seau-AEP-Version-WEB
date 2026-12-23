@@ -155,6 +155,16 @@ def _tache_simulation(arguments: dict[str, Any], sur_progression: Callable[[int,
     )
 
 
+def _tache_comparaison(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
+    from core.comparaison_scenarios import comparer
+    return comparer(arguments, sur_progression)
+
+
+def _tache_calcul_detaille(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
+    from core.calcul_detaille import calculer
+    return calculer(arguments, sur_progression)
+
+
 # Liste fermée des tâches accessibles en fonctionnement normal.
 TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
@@ -165,6 +175,8 @@ TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
 # Tâches longues, réservées à executer_suivi : elles reçoivent en plus la fonction de progression.
 TACHES_SUIVIES: dict[str, Callable[[dict[str, Any], Callable[[int, str], None]], Any]] = {
     'simulation': _tache_simulation,
+    'comparaison': _tache_comparaison,
+    'calcul_detaille': _tache_calcul_detaille,
 }
 
 
