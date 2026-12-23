@@ -52,6 +52,9 @@
     });
 
     function remplir(R, RESEAU, GALERIE) {
+        var noteUnites = !RESEAU.unites_us ? '' : ((R.simulation || {}).unites_converties
+            ? ' Modèle en unités américaines, converti en unités métriques.'
+            : ' Calcul ancien en unités américaines (pieds, psi), non converti : relancez le calcul.');
         var sim = R.simulation || {}, p = R.params_used || {}, dr = R.desktop_result || {}, di = R.decision_intelligence || {}, sum = R.summary || {};
         var s = { min: num(p.seuil, NaN), max: num(p.seuil_max, NaN), vmin: num(p.seuil_vitesse_min, NaN), vmax: num(p.seuil_vitesse_max, NaN) };
         var heures = (sim.time_hours || []).map(Number), totalH = heures.length ? heures[heures.length - 1] - heures[0] : 0;
@@ -214,14 +217,14 @@
         legende(f2, env ? (env.permanent
             ? 'Régime permanent (un seul instant simulé) : ' + fr(env.total) + ' jonctions, minimum ' + fr(env.minCritique, 1) + ' m, médiane ' + fr(env.medianeCritique, 1) + ' m, maximum ' + fr(env.maxCritique, 1) + ' m ; ' + fr(env.horsCritique) + ' hors plage.'
             : 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
-        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + (RESEAU.unites_us ? ' Unités du modèle : US (pieds, psi) - valeurs non converties.' : ''));
+        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + noteUnites);
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
             var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
             legende(f3, m3 ? (m3.permanent
                 ? 'Régime permanent : ' + fr(m3.min, 1) + ' m pour ' + esc(pire.id) + ' (un seul instant simulé).'
                 : 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.') : 'Série horaire indisponible.');
-            f3.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + (RESEAU.unites_us ? ' Unités du modèle : US (pieds, psi) - valeurs non converties.' : ''));
+            f3.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + noteUnites);
         }
         if (noeuds.length && heures.length > 1) {
             var f4 = figure('note-figure--large', '', true);

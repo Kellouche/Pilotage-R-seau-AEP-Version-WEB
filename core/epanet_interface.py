@@ -5,6 +5,7 @@ Date de création : 2026-03-27
 Date de modification : 2026-12-23
 Objet : Ouverture d'un réseau EPANET et calcul hydraulique. Chaque ouverture travaille sur une copie
         privée du modèle, et une erreur d'EPANET arrête le calcul au lieu de produire un résultat faux.
+        Le réseau ouvert est toujours en unités métriques : m, mm, m/s, kW (ADR 0012).
 """
 
 import os
@@ -17,6 +18,8 @@ from pathlib import Path
 
 from epyt.epanet import epanet
 
+from core.inp_parser import UNITES_US
+
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
 
 
@@ -24,6 +27,10 @@ ESSAIS_CALCUL = 3
 # Erreurs qui invalident le calcul : exécution (101 à 110), réseau incomplet ou mal relié (223 à 233)
 # et fichiers (301 à 309) ; manuel EPANET 2.2, annexe B.
 _ERREUR_CALCUL = re.compile(r'\berror (10[1-9]|110|22[3-7]|233|30[1-9])\b', re.IGNORECASE)
+
+KW_PAR_CH = 0.7457   # valeur utilisée par EPANET
+# Codes du toolkit EPANET 2.3
+_PUISSANCE_POMPE, _POMPE_A_PUISSANCE, _UNITE_PRESSION, _METRES = 18, 0, 25, 2
 
 
 class ErreurCalculEpanet(RuntimeError):
@@ -58,6 +65,26 @@ def _copie_privee(fichier_inp: str):
     else:
         shutil.copyfile(fichier_inp, copie)
     return str(copie), dossier, removed_sections
+
+
+def _en_unites_metriques(wn) -> None:
+    """Passe le réseau ouvert en unités métriques et rétablit la puissance des pompes (ADR 0012).
+
+    EPANET 2.3 garde la puissance en chevaux mais la relit comme des kW dans un modèle métrique : une pompe
+    de 10 kW en fournit 13,4. Un modèle déjà métrique en est atteint aussi.
+    """
+    api = wn.api
+    pompes = {}
+    nombre_liens = int(api.ENgetcount(wn.ToolkitConstants.EN_LINKCOUNT))
+    for i in range(1, nombre_liens + 1):
+        if api.ENgetlinktype(i) == wn.ToolkitConstants.EN_PUMP and api.ENgetpumptype(i) == _POMPE_A_PUISSANCE:
+            pompes[i] = float(api.ENgetlinkvalue(i, _PUISSANCE_POMPE))
+    if wn.getFlowUnits() in UNITES_US:
+        api.ENsetflowunits(wn.ToolkitConstants.EN_CMH)
+    if int(api.ENgetoption(_UNITE_PRESSION)) != _METRES:
+        api.ENsetoption(_UNITE_PRESSION, _METRES)
+    for i, chevaux in pompes.items():
+        api.ENsetlinkvalue(i, _PUISSANCE_POMPE, chevaux * KW_PAR_CH)
 
 
 def charger_reseau(fichier_inp: str):
@@ -115,6 +142,11 @@ def charger_reseau(fichier_inp: str):
             extra += f" Sections ignorées: {', '.join(removed_sections)}."
         raise ValueError(f"Échec de chargement EPANET pour '{fichier_inp}'.{extra}")
 
+    try:
+        _en_unites_metriques(wn)
+    except BaseException:
+        wn.unload()
+        raise
     return wn
 
 

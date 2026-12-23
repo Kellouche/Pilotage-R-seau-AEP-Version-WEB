@@ -30,7 +30,7 @@ def find_inp_file(project_id):
 
 
 def parse_inp_file(inp_path):
-    """Parse un fichier INP EPANET et retourne les éléments du réseau.
+    """Parse un fichier INP EPANET et retourne les éléments du réseau, en unités métriques (m, mm).
 
     Args:
         inp_path: Chemin vers le fichier INP.
@@ -44,6 +44,7 @@ def parse_inp_file(inp_path):
     nodes = []
     links = []
     coordinates = {}
+    longueur, diametre = (0.3048, 25.4) if unites_modele(inp_path)[1] else (1.0, 1.0)   # pieds, pouces
 
     with open(inp_path, 'r', encoding='utf-8') as f:
         section = None
@@ -60,7 +61,7 @@ def parse_inp_file(inp_path):
                 parts = line.split()
                 if len(parts) >= 2:
                     node_id = parts[0]
-                    elevation = float(parts[1])
+                    elevation = float(parts[1]) * longueur
                     nodes.append({
                         'id': node_id,
                         'elevation': elevation,
@@ -73,7 +74,7 @@ def parse_inp_file(inp_path):
                 parts = line.split()
                 if len(parts) >= 2:
                     node_id = parts[0]
-                    head = float(parts[1])
+                    head = float(parts[1]) * longueur
                     nodes.append({
                         'id': node_id,
                         'head': head,
@@ -95,8 +96,8 @@ def parse_inp_file(inp_path):
                         'type': 'pipe'
                     }
                     try:
-                        lien['length'] = float(parts[3])
-                        lien['diameter'] = float(parts[4])
+                        lien['length'] = float(parts[3]) * longueur
+                        lien['diameter'] = float(parts[4]) * diametre
                     except (IndexError, ValueError):
                         pass
                     links.append(lien)
@@ -248,7 +249,7 @@ UNITES_US = {"CFS", "GPM", "MGD", "IMGD", "AFD"}
 def unites_modele(inp_path):
     """Unité de débit lue dans [OPTIONS] et indicateur d'unités américaines (pieds, psi).
 
-    Ne convertit rien : renvoie (unité telle qu'écrite, est_us).
+    Renvoie (unité telle qu'écrite, est_us). Sans unité écrite, EPANET prend le GPM.
     """
     unite = ""
     try:
@@ -268,4 +269,5 @@ def unites_modele(inp_path):
                         break
     except OSError:
         return "", False
+    unite = unite or 'GPM'
     return unite, unite in UNITES_US

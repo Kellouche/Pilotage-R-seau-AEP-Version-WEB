@@ -29,7 +29,6 @@ from core.donnees_terrain import (
 )
 from core.modele_inp import (
     UNITES_PAR_LS,
-    UNITES_US,
     duree_du_modele,
     inp_avec_consommateurs,
     inp_avec_duree,
@@ -52,15 +51,14 @@ class CalageImpossible(ValueError):
 def simuler(inp_path) -> dict:
     """Un calcul EPANET : pressions (m), débits (l/s) et débit fourni par chaque source (l/s)."""
     from core.epanet_interface import calculer_series, charger_reseau
-    unite, _, _, modele = options_inp(sections_inp(inp_path))
-    par_ls = UNITES_PAR_LS.get(unite, 1.0)
-    pression_m, longueur_m = (0.70307, 0.3048) if unite in UNITES_US else (1.0, 1.0)
-    wn = charger_reseau(str(inp_path))
+    modele = options_inp(sections_inp(inp_path))[3]
+    wn = charger_reseau(str(inp_path))   # toujours en unités métriques
     try:
+        par_ls = UNITES_PAR_LS[wn.getFlowUnits()]
         r, _ = calculer_series(wn, ['Pressure', 'Flow', 'Demand', 'Head', 'Velocity'])
         noeuds, liens = list(wn.getNodeNameID()), list(wn.getLinkNameID())
         reservoirs, cuves = list(wn.getNodeReservoirNameID() or []), list(wn.getNodeTankNameID() or [])
-        cotes = [float(v) * longueur_m for v in wn.getNodeElevations()]
+        cotes = [float(v) for v in wn.getNodeElevations()]
         depart = float(wn.getTimeStartTime() or 0) / 3600.0
         a_pompes = int(wn.getLinkPumpCount() or 0) > 0
         conduites = set(wn.getLinkPipeNameID() or [])
@@ -71,13 +69,13 @@ def simuler(inp_path) -> dict:
     return {
         'heures': [float(t) / 3600.0 for t in r.Time],
         'depart': depart,
-        'pression': {n: [float(v) * pression_m for v in r.Pressure[:, i]] for i, n in enumerate(noeuds)},
+        'pression': {n: [float(v) for v in r.Pressure[:, i]] for i, n in enumerate(noeuds)},
         'debit': {n: [float(v) / par_ls for v in r.Flow[:, i]] for i, n in enumerate(liens)},
-        'vitesse': {n: [float(v) * longueur_m for v in r.Velocity[:, i]] for i, n in enumerate(liens) if n in conduites},
+        'vitesse': {n: [float(v) for v in r.Velocity[:, i]] for i, n in enumerate(liens) if n in conduites},
         'demande': {n: [float(v) / par_ls for v in r.Demand[:, i]] for i, n in enumerate(noeuds) if n not in sources},
         'fourni': {n: [-float(v) / par_ls for v in r.Demand[:, rang[n]]] for n in sources},
         'charge_max': None if a_pompes or not sources else max(
-            float(v) * longueur_m for n in sources for v in r.Head[:, rang[n]]),
+            float(v) for n in sources for v in r.Head[:, rang[n]]),
         'cotes': dict(zip(noeuds, cotes, strict=True)),
         'sources': sources,
         'modele_demande': modele,

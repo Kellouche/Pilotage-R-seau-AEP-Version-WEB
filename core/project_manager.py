@@ -8,6 +8,7 @@ from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.epanet_interface import charger_reseau
 from core.app_config import load_config_json
 from core.decision_readiness import evaluate_data_readiness
+from core.inp_parser import UNITES_US
 from core.network_map import export_non_conformity_map
 
 
@@ -111,9 +112,9 @@ def _infer_units_reference_from_inp(inp_path):
         elif flow_unit in {"LPS", "L/S"}:
             payload["working"]["flow_input"] = "l/s"
             payload["working"]["flow_internal"] = "l/s"
-        elif flow_unit in {"GPM"}:
-            payload["working"]["flow_input"] = "gpm"
-            payload["working"]["flow_internal"] = "gpm"
+        elif flow_unit in UNITES_US:
+            payload["working"]["flow_input"] = "l/s"   # le réseau est converti à l'ouverture (ADR 0012)
+            payload["working"]["flow_internal"] = "m3/h"
         elif flow_unit in {"MLD"}:
             payload["working"]["flow_input"] = "mld"
             payload["working"]["flow_internal"] = "mld"
@@ -128,8 +129,8 @@ def _infer_units_reference_from_inp(inp_path):
             payload["working"]["pressure_input"] = "m"
             payload["working"]["pressure_internal"] = "m"
         elif pressure_unit == "PSI":
-            payload["working"]["pressure_input"] = "psi"
-            payload["working"]["pressure_internal"] = "psi"
+            payload["working"]["pressure_input"] = "m"
+            payload["working"]["pressure_internal"] = "m"
         else:
             payload["working"]["pressure_input"] = pressure_unit.lower()
             payload["working"]["pressure_internal"] = pressure_unit.lower()

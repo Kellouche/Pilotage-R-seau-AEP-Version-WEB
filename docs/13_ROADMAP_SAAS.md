@@ -814,9 +814,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 > Session dédiée, après l'ergonomie et le design : le propriétaire doute de plusieurs résultats. Toute
 > correction qui change un résultat figé passe par un ADR et une décision explicite sur le Golden Master.
 
-- [ ] M Unités américaines : pour un modèle en GPM (ky9), les diamètres sont en pouces mais aucune conversion
+- [x] M Unités américaines : pour un modèle en GPM (ky9), les diamètres sont en pouces mais aucune conversion
       vers le millimètre n'existe dans le code (aucun « 25,4 ») — les chemins critiques rangent 6 pouces sous
       `diameter_mm = 6.0` et les présentent « DN6, diamètre très faible » ; vérifier aussi pieds, psi et débits.
+      Fait le 23/12/2026 : tout réseau est ouvert en unités métriques, hydraulique inchangée
+      ([ADR 0012](adr/0012-unites-metriques-ouverture-epanet.md)).
+- [x] H Pompes définies par leur puissance (`POWER`) : EPANET 2.3 fournit 13,4 kW pour 10 kW déclarés dans un modèle
+      métrique, et l'écart augmentait à chaque variante enregistrée. Corrigé à l'ouverture du réseau (23/12/2026, ADR 0012).
 - [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
 - [x] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.

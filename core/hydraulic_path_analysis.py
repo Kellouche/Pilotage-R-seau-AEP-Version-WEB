@@ -424,9 +424,9 @@ def _identify_bottleneck_reason(
     reasons = []
     
     if diameter_mm > 0 and diameter_mm < 100:
-        reasons.append(f"Diamètre très faible (DN{int(diameter_mm)})")
+        reasons.append(f"Diamètre très faible (DN{round(diameter_mm)})")
     elif diameter_mm > 0 and diameter_mm < 150:
-        reasons.append(f"Diamètre insuffisant (DN{int(diameter_mm)})")
+        reasons.append(f"Diamètre insuffisant (DN{round(diameter_mm)})")
     
     if length_m > 0:
         loss_per_km = head_loss_m / (length_m / 1000)
@@ -487,7 +487,7 @@ def _generate_recommendations(
         recommended_dn = min(standard_dns, key=lambda x: abs(x - recommended_diameter))
         
         recommendations.append(
-            f"Remplacer la conduite {bottleneck_pipe} (DN{int(current_diameter_mm)}) "
+            f"Remplacer la conduite {bottleneck_pipe} (DN{round(current_diameter_mm)}) "
             f"par DN{recommended_dn} sur {length_m:.0f}m"
         )
     

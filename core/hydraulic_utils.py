@@ -42,8 +42,8 @@ def _calculate_bottleneck_score(diameter_mm: float, length_m: float, head_loss_m
 def _identify_bottleneck_reason(diameter_mm: float, length_m: float, head_loss_m: float, roughness: float, velocity: float = 0.0, velocity_status: str = "normal") -> str:
     """Détermine la cause technique identifiée d'un goulot d'étranglement."""
     reasons = []
-    if 0 < diameter_mm < 100: reasons.append(f"Diamètre très faible (DN{int(diameter_mm)})")
-    elif 100 <= diameter_mm < 150: reasons.append(f"Diamètre insuffisant (DN{int(diameter_mm)})")
+    if 0 < diameter_mm < 100: reasons.append(f"Diamètre très faible (DN{round(diameter_mm)})")
+    elif 100 <= diameter_mm < 150: reasons.append(f"Diamètre insuffisant (DN{round(diameter_mm)})")
     if length_m > 0:
         lpk = head_loss_m / (length_m / 1000)
         if lpk > 10: reasons.append(f"Perte de charge excessive ({lpk:.1f} m/km)")
@@ -63,7 +63,7 @@ def _generate_recommendations(bottleneck_pipe, bottleneck_reason, segments, pipe
     d_mm, l_m = props.get('diameter_mm', 0), props.get('length_m', 0)
     if 0 < d_mm < 200:
         target_dn = min([100, 125, 150, 200, 250, 300, 400, 500, 600], key=lambda x: abs(x - int(d_mm * 1.5)))
-        recs.append(f"Remplacer {bottleneck_pipe} (DN{int(d_mm)}) par DN{target_dn} sur {l_m:.0f}m")
+        recs.append(f"Remplacer {bottleneck_pipe} (DN{round(d_mm)}) par DN{target_dn} sur {l_m:.0f}m")
     if props.get('roughness', 0) > 110: recs.append(f"Nettoyer/réhabiliter {bottleneck_pipe} (C={props['roughness']:.0f})")
     if l_m > 1500: recs.append(f"Étudier un by-pass pour {bottleneck_pipe} ({l_m/1000:.2f} km)")
     seg = next((s for s in segments if s['pipe_id'] == bottleneck_pipe), None)

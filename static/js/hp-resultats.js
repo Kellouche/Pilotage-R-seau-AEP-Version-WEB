@@ -155,8 +155,12 @@
         return true;
     }
     function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
-    /* Unité du modèle : avertissement factuel, jamais de conversion silencieuse. */
-    function noteUnites(d) { return d && d.unitesUs ? ' Unités du modèle : US (pieds, psi) — valeurs non converties.' : ''; }
+    /* Unité du modèle : conversion toujours annoncée ; un calcul antérieur à la conversion est à relancer. */
+    function noteUnites(d) {
+        if (!d || !d.unitesUs) { return ''; }
+        return d.unitesConverties ? ' Modèle en unités américaines, converti en unités métriques.'
+            : ' Calcul ancien en unités américaines (pieds, psi), non converti : relancez le calcul.';
+    }
     function dureeTexte(v) { return isFinite(v) ? fr(v) + ' h' : 'régime permanent'; }
     function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg, options) {
         var dec = unite === 'm' ? 1 : 2;

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-23
 Objet : Graphiques haute résolution (matrice de suivi, classeur Excel, export 300 DPI).
         L'habillage et la signature en pied passent par core.plot_layout.habiller_figure.
 """
@@ -209,7 +209,7 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
         from core.inp_parser import unites_modele
         _, unites_us = unites_modele(inp_path)
         if unites_us:
-            note_unites = "Unités du modèle : US (pieds, psi) — valeurs non converties"
+            note_unites = "Modèle en unités américaines, converti en unités métriques"
     output_dir = Path(base_output_dir) / "graphiques_300_dpi"
     _clean_directory(output_dir)
     

@@ -509,7 +509,7 @@ def _safe_epanet_snapshot(inp_path):
                 "source_node_ids": list(as_list(wn.getNodeReservoirNameID()))
                 + list(as_list(wn.getNodeTankNameID())),
                 "node_avg_velocity": node_avg_velocity,
-                "unites_modele": unite_modele, "unites_us": unites_us,
+                "unites_modele": unite_modele, "unites_us": unites_us, "unites_converties": unites_us,
             }
         finally:
             wn.unload()
