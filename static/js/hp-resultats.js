@@ -60,8 +60,10 @@
         return '';
     }
 
+    var lectureSeule = Boolean((document.querySelector('.hp-poste') || { dataset: {} }).dataset.lecture);
     function boutonRetour(code) {
-        return '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span><button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
+        var etat = '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span>';
+        return lectureSeule ? etat : etat + '<button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
     }
 
     // ---------- 1. Décision ----------

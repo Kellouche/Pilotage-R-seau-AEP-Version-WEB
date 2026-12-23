@@ -122,7 +122,8 @@
 .gal-btn--icone { width: 36px; padding: 0; }
 .gal-btn:disabled { opacity: 0.4; cursor: default; }
 .gal-btn:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 2px; }
-.gal-btn[hidden] { display: none; }
+.gal-btn[hidden],
+.gal-style[hidden] { display: none; }
 .gal-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--hp-space-2); }
 .gal-style { display: flex; gap: var(--hp-space-2); }
 .gal-style__choix { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 var(--hp-space-2); border: 1px solid var(--hp-border-strong); border-radius: var(--hp-radius); background: var(--hp-bg-surface); color: var(--hp-text); font: inherit; font-size: var(--hp-fs-sm); }

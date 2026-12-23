@@ -149,6 +149,9 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
     # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)
+    from core.acces_projet import lecture_seule
+    app.jinja_env.globals['lecture_seule'] = lecture_seule
+
     @app.context_processor
     def inject_tenant_context():
         from core.auth_decorators import resolve_actor

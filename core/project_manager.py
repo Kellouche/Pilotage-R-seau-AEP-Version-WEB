@@ -143,7 +143,8 @@ def _units_reference_path(project_dir):
     return Path(project_dir) / "config" / "units_reference.json"
 
 
-def ensure_units_reference(project_dir, inp_path=None):
+def ensure_units_reference(project_dir, inp_path=None, ecrire=True):
+    """Unités du projet ; « ecrire=False » les lit ou les déduit sans créer le fichier."""
     project_dir = Path(project_dir)
     target = _units_reference_path(project_dir)
     if target.exists():
@@ -157,6 +158,8 @@ def ensure_units_reference(project_dir, inp_path=None):
         inp_files = sorted((project_dir / "data").glob("*.inp"))
         inp_path = inp_files[0] if inp_files else None
     payload = _infer_units_reference_from_inp(inp_path) if inp_path else _default_units_reference()
+    if not ecrire:
+        return payload
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return payload

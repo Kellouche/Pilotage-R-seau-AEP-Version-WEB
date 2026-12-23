@@ -10,8 +10,9 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 
 from core.auth_decorators import require_auth, resolve_actor
 from core.database import get_db_session
-from core.models import Project
+from core.models import Organization, Project
 from sqlalchemy import select
+from web_core.etat_resultats import fichier_local
 
 bp_simulation = Blueprint('simulation', __name__)
 
@@ -37,10 +38,9 @@ def simulation_select():
 
                 # Vérifier le filesystem pour compatibilité
                 if os.path.exists(project_path):
-                    results_file = os.path.join(project_path, 'results.json')
                     data_dir = os.path.join(project_path, 'data')
                     inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
-                    has_results = os.path.exists(results_file)
+                    has_results = fichier_local(Path(project_path)) is not None
                     inp_file = inp_files[0] if inp_files else None
 
                 projects.append({
@@ -57,19 +57,25 @@ def simulation_select():
             for name in os.listdir(projects_dir):
                 project_path = os.path.join(projects_dir, name)
                 if os.path.isdir(project_path):
-                    results_file = os.path.join(project_path, 'results.json')
                     data_dir = os.path.join(project_path, 'data')
                     inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')] if os.path.exists(data_dir) else []
                     projects.append({
                         'name': name,
                         'id': name,
                         'date': os.path.getmtime(project_path) if os.path.exists(project_path) else 0,
-                        'has_results': os.path.exists(results_file),
+                        'has_results': fichier_local(Path(project_path)) is not None,
                         'inp_file': inp_files[0] if inp_files else None
                     })
 
     projects.sort(key=lambda x: x['date'], reverse=True)
-    return render_template('simulation_select.html', projects=projects)
+    from core.auth_decorators import has_sufficient_role
+    from core.demonstrations import lister_demonstrations
+    return render_template(
+        'simulation_select.html',
+        projects=projects,
+        demonstrations=lister_demonstrations(),
+        peut_copier=bool(org and has_sufficient_role(role or '', 'engineer')),
+    )
 
 
 def _projet_atelier(project_id):

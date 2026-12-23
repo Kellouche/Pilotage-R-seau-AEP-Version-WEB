@@ -7,6 +7,7 @@
           Cartes sans attribut data-projet (exclues de la recherche, du tri et du compteur)
           et sans action Supprimer ni Simulation. Bouton Copier masqué pour viewer ou sans org.
 #}
+{% from "partials/_projet_statut.html" import statut_projet, date_projet, nombre %}
 {% if demonstrations %}
 <section class="hp-demos" aria-labelledby="titreDemonstrations">
     <header class="hp-demos__tete">

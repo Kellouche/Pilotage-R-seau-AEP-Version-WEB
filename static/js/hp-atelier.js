@@ -341,6 +341,12 @@
 
     async function autoriserLancement(nature) {
         if (verificationEnCours || window.isSimulationRunning) { return false; }
+        if (atelier.dataset.lecture) {
+            afficherMessage(atelier.dataset.lecture === 'demonstration'
+                ? 'Ce réseau de démonstration est en lecture seule. Copiez-le dans votre organisation pour lancer un calcul.'
+                : 'Vous consultez ce projet en lecture seule : le rôle ingénieur est nécessaire pour lancer un calcul.', { titre: 'Lecture seule' });
+            return false;
+        }
         var erreurs = controler();
         if (erreurs.length) {
             rafraichirBoutons();

@@ -379,3 +379,77 @@ def test_upload_folder_vide_apres_import_refus_et_copie(env):
     rep_copie = client.post('/projets/SC2026-Base/copier')
     assert rep_copie.status_code == 201
     assert list(uploads.iterdir()) == []
+
+
+# ---------- S2c : atelier, résultats et galerie en lecture seule ----------
+PAGES = ('/simulation/{}', '/simulation/{}/resultats', '/report/{}', '/outputs/{}')
+
+
+def _boutons_masques(html):
+    return 'data-lecture=' in html and 'id="terrainEnregistrer" hidden' in html
+
+
+def test_lecture_seule_demonstration(env):
+    """Chaque page annonce la démonstration et propose la copie ; les commandes d'écriture sont masquées."""
+    app, session_factory, tmp_path = env
+    _utilisateur(session_factory, "a@regie.test", "Régie A")
+    demo = _creer_demo(tmp_path)
+    client = app.test_client()
+    _connecter(client, "a@regie.test")
+    avant = _empreinte(demo)
+    for page in PAGES:
+        html = client.get(page.format('SC2026-Base')).get_data(as_text=True)
+        assert 'Démonstration</span>' in html, page
+        assert 'data-copier="SC2026-Base"' in html, page
+    atelier = client.get('/simulation/SC2026-Base').get_data(as_text=True)
+    assert _boutons_masques(atelier) and '<div hidden id="barreLancement">' in atelier
+    assert 'class="gal-style" hidden' in client.get('/outputs/SC2026-Base').get_data(as_text=True)
+    # Lire les unités ne crée aucun fichier dans la démonstration.
+    assert client.get('/get_units/SC2026-Base').get_json()['success'] is True
+    assert _empreinte(demo) == avant
+
+
+def test_lecture_seule_selon_le_role(env):
+    """Projet de l'organisation : modifiable pour le propriétaire, lecture seule pour un lecteur."""
+    app, session_factory, tmp_path = env
+    _uid, org_id, _slug = _utilisateur(session_factory, "a@regie.test", "Régie A")
+    _membre(session_factory, org_id, "lecteur@regie.test", "viewer")
+    with session_factory() as session:
+        session.add(Project(id='reseau-a', slug='reseau-a', name='Réseau A', org_id=org_id, source_inp_key='reseau.inp'))
+        session.commit()
+    dossier = tmp_path / 'projects' / 'reseau-a' / 'data'
+    dossier.mkdir(parents=True)
+    (dossier / 'reseau.inp').write_text(MINI_INP, encoding='utf-8')
+
+    client = app.test_client()
+    _connecter(client, "a@regie.test")
+    html = client.get('/simulation/reseau-a').get_data(as_text=True)
+    assert 'data-lecture=' not in html and '<div class="hp-poste__lancer" id="barreLancement">' in html
+
+    client = app.test_client()
+    _connecter(client, "lecteur@regie.test")
+    html = client.get('/simulation/reseau-a').get_data(as_text=True)
+    assert _boutons_masques(html) and 'data-lecture="lecteur"' in html and 'data-copier' not in html
+
+
+def test_choix_du_projet_propose_les_demonstrations(env):
+    app, session_factory, tmp_path = env
+    _utilisateur(session_factory, "a@regie.test", "Régie A")
+    _creer_demo(tmp_path)
+    client = app.test_client()
+    _connecter(client, "a@regie.test")
+    html = client.get('/simulation').get_data(as_text=True)
+    assert 'Réseaux de démonstration' in html and 'data-copier="SC2026-Base"' in html
+
+
+def test_enregistrer_les_unites_sans_fichier_prealable(env):
+    app, session_factory, tmp_path = env
+    _uid, org_id, _slug = _utilisateur(session_factory, "a@regie.test", "Régie A")
+    with session_factory() as session:
+        session.add(Project(id='reseau-a', slug='reseau-a', name='Réseau A', org_id=org_id, source_inp_key='reseau.inp'))
+        session.commit()
+    (tmp_path / 'projects' / 'reseau-a' / 'data').mkdir(parents=True)
+    client = app.test_client()
+    _connecter(client, "a@regie.test")
+    assert client.post('/save_units/reseau-a', json={'working': {'pression': 'bar'}}).status_code == 200
+    assert client.get('/get_units/reseau-a').get_json()['units']['working'] == {'pression': 'bar'}

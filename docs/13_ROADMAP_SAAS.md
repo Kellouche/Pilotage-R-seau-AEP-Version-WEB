@@ -606,7 +606,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Atelier de simulation (`/simulation/<projet>`) : sur un projet neuf (jamais simulé),
       `GET /get_project_results/<projet>` répond 404 et laisse une erreur console — à traiter
       avec la refonte de l'atelier (phase 5 de la refonte UI).
-- [ ] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
+- [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
       la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
 - [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
       seul) : dépendance d'ordre ou de fichiers `projects/` à isoler.
@@ -698,6 +698,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       rendus après un arrêt ou un échec, état du calcul écrit d'un bloc).
       E1c faite (23/12/2026 : figures à la demande dans leur propre processus, sur le modèle calculé ; le lot à 300 DPI
       retrouve ses cartes et n'efface plus les figures en place ; chemins limités au projet, résolution bornée).
+- [x] M Projets en lecture seule (23/12/2026) : démonstrations et rôle lecteur annoncés dans la barre supérieure,
+      l'atelier, les résultats, la note et la galerie ; commandes d'écriture masquées ; copie proposée ; démonstrations
+      ajoutées au choix du projet à simuler ; lire les unités n'écrit plus de fichier ; lien vers les offres réservé aux
+      limites de formule.
 - [x] H Réglages de l'atelier réellement appliqués au modèle EPANET (23/12/2026) : facteur de demande du scénario, durée
       simulée (`[TIMES] Duration`), profil de demande (celui du modèle par défaut ; profils types ramenés à une moyenne
       de 1 pour garder le volume journalier), pas et heure de départ des profils respectés. Cartes et profils tracés sur
@@ -715,7 +719,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
 - [ ] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
-- [ ] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
+- [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil

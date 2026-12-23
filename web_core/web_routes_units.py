@@ -20,7 +20,7 @@ def get_units(project_id):
         project_path = Path(f'projects/{project_id}')
         if not project_path.exists():
             return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
-        payload = ensure_units_reference(project_path)
+        payload = ensure_units_reference(project_path, ecrire=False)
         return jsonify({'success': True, 'units': payload})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -35,10 +35,8 @@ def save_units(project_id):
             return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
         data = request.get_json()
         units_file = project_path / 'config' / 'units_reference.json'
-        if not units_file.exists():
-            return jsonify({'success': False, 'error': 'Fichier unités non trouvé'}), 404
-        with open(units_file, 'r', encoding='utf-8') as f:
-            payload = json.load(f)
+        from core.project_manager import ensure_units_reference
+        payload = ensure_units_reference(project_path)
         if 'epanet' in data:
             payload['epanet'] = data['epanet']
         if 'working' in data:

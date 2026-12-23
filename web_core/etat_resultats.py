@@ -21,7 +21,7 @@ FICHIERS_RESULTATS = (RESULTS_CORE_FILE, 'results.json')
 ETATS_SANS_ABOUTISSEMENT = {'error', 'failed', 'cancelled', 'interrupted'}
 
 
-def _fichier_local(dossier: Path):
+def fichier_local(dossier: Path):
     return next((dossier / nom for nom in FICHIERS_RESULTATS if (dossier / nom).exists()), None)
 
 
@@ -42,7 +42,7 @@ def decrire_resultats(project_id: str, statut: str) -> dict:
     « resultats_anterieurs » : ils précèdent un dernier calcul qui n'a pas abouti.
     """
     dossier = Path('projects') / project_id
-    local = _fichier_local(dossier)
+    local = fichier_local(dossier)
     try:
         disponibles = bool(local) or _presents_dans_le_stockage(project_id)
     except Exception as exc:

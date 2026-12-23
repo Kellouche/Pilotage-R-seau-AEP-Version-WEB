@@ -114,6 +114,10 @@
 
 <footer class="hp-terrain__pied">
     <p class="hp-terrain__etat" id="terrainEtat" role="status"></p>
-    <button type="button" class="btn btn-outline-secondary" id="terrainEnregistrer">Enregistrer</button>
-    <button type="button" class="btn btn-primary" id="terrainLancer">Enregistrer et lancer</button>
+    {% set masque = 'hidden' if lecture_seule(project_id) else '' %}
+    {% if masque %}<p class="mb-0">Lecture seule : les relevés saisis ici ne sont pas enregistrés.</p>{% endif %}
+    <div {% if masque %}hidden{% else %}class="d-flex gap-2"{% endif %}>
+        <button type="button" class="btn btn-outline-secondary" id="terrainEnregistrer" {{ masque }}>Enregistrer</button>
+        <button type="button" class="btn btn-primary" id="terrainLancer" {{ masque }}>Enregistrer et lancer</button>
+    </div>
 </footer>

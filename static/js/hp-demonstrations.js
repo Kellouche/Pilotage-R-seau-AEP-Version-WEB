@@ -12,7 +12,8 @@
 
     function annoncerErreur(message) {
         var zone = document.getElementById('annonces');
-        if (!zone) { return; }
+        // Atelier : window.alert ouvre sa boîte de message ; ailleurs, message du navigateur.
+        if (!zone) { window.alert(message); return; }
         var alerte = document.createElement('div');
         alerte.className = 'alert alert-danger alert-dismissible fade show';
         alerte.setAttribute('role', 'alert');

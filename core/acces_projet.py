@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Décision d'accès à un projet, partagée par la garde d'accès et l'atelier.
         Rend 'proprietaire', 'demonstration' ou None (refus) pour (project_id, org).
         Aucun passe-droit pour les super-administrateurs. Fournit aussi la résolution
@@ -141,3 +141,27 @@ def resoudre_identifiant_import(project_id: str, org, racine_projets: str = 'pro
         if _etat_identifiant(candidat, org, racine_projets) is None:
             return candidat
     raise IdentifiantDejaUtilise(project_id)
+
+
+def lecture_seule(project_id) -> dict | None:
+    """{'motif', 'peut_copier'} si l'utilisateur courant ne peut que lire ce projet, sinon None.
+
+    Sert à l'affichage ; les écritures sont refusées par core.garde_acces, avec les mêmes règles.
+    """
+    from flask import current_app, g
+
+    memoire = g.setdefault('_lecture_seule', {})
+    if project_id not in memoire:
+        memoire[project_id] = _motif_lecture(project_id, current_app.config.get('AUTH_REQUIRED', True))
+    return memoire[project_id]
+
+
+def _motif_lecture(project_id, connexion_exigee) -> dict | None:
+    from core.auth_decorators import has_sufficient_role, resolve_actor
+    if not connexion_exigee:
+        return None
+    _acteur, org, role = resolve_actor()
+    peut_ecrire = has_sufficient_role(role or '', 'engineer')
+    if decision_acces_projet(project_id, org) == 'demonstration':
+        return {'motif': 'demonstration', 'peut_copier': bool(org and peut_ecrire)}
+    return None if peut_ecrire else {'motif': 'lecteur', 'peut_copier': False}

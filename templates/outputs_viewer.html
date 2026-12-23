@@ -27,6 +27,7 @@
 {% block content_class %}hp-content--flush{% endblock %}
 
 {% block topbar_actions %}
+{% include "partials/_lecture_seule.html" %}
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation_resultats', project_id=project_id) }}"><i class="fas fa-chart-column" aria-hidden="true"></i>&nbsp;Résultats</a>
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('report.report', project_id=project_id) }}"><i class="fas fa-file-lines" aria-hidden="true"></i>&nbsp;Note</a>
 {% endblock %}
@@ -98,7 +99,7 @@
                 <a class="gal-btn gal-btn--primaire" id="galPng" href="#" download title="Télécharger la figure en haute définition"><i class="fas fa-download" aria-hidden="true"></i> PNG 300 DPI</a>
                 <button type="button" class="gal-btn" id="galCsv" title="Télécharger les données de la figure"><i class="fas fa-file-csv" aria-hidden="true"></i> CSV</button>
             </div>
-            <div class="gal-style">
+            <div class="gal-style"{% if lecture_seule(project_id) %} hidden{% endif %}>
                 <label class="visually-hidden" for="galStyle">Style d'export</label>
                 <select class="gal-style__choix" id="galStyle">
                     <option value="standard" selected>HydroPilot standard</option>
