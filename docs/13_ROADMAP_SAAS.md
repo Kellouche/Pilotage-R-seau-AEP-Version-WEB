@@ -747,7 +747,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non
       ordonné, donc sans critère hydraulique. À trier selon la gravité (session calculs).
       Fait le 23/12/2026 : nœuds cités du plus défavorable au moins défavorable, départagés par leur nom, chacun une seule fois.
-- [ ] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
+- [x] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
+      Fait le 23/12/2026 : l'image reçoit les seuls modèles de démonstration et les calcule avec EPANET à la construction
+      (`scripts/preparer_demonstrations.py`) ; bases, journaux et comptes locaux exclus de l'image. Reste : `demo-model`
+      n'est pas suivi par Git, donc non livré par un hébergeur qui construit depuis le dépôt.
+- [x] H Compte super-administrateur créé en production avec un mot de passe écrit dans le dépôt : refusé (23/12/2026),
+      adresse et mot de passe à fournir par l'hébergeur (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 - [x] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
       Fait le 23/12/2026 : fichier absent, illisible ou vide d'exigences → les exigences livrées s'appliquent.

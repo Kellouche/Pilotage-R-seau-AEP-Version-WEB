@@ -1,25 +1,55 @@
 .git/
+.github/
 .gitignore
 .dockerignore
-__pycache__/
-*.py[cod]
-*$py.class
-*.log
+.agents/
+.kilo/
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+**/*.log
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.env
 .venv/
 env/
 venv/
 .uv_cache/
 .uv_python/
 .playwright-mcp/
-projects/
+
+# Secrets, bases et comptes locaux : jamais dans une image
+.env
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+config/comptes_test_local.json
+
+# Données clients et fichiers de travail
 uploads/
+outputs/
+logs/
+scratch/
+Exemples inp/
 tests/golden_master/
 temp/
 tmp/
-*.zip
-*.tar.gz
+**/*.zip
+**/*.tar.gz
 
+# Projets : seuls les modèles de démonstration entrent dans l'image. Leurs résultats sont
+# calculés à la construction (scripts/preparer_demonstrations.py).
+projects/*
+!projects/SC2026-Base
+projects/SC2026-Base/*
+!projects/SC2026-Base/config
+!projects/SC2026-Base/data
+projects/SC2026-Base/data/*
+!projects/SC2026-Base/data/SC2026-Base.inp
+!projects/demo-model
+projects/demo-model/*
+!projects/demo-model/config
+!projects/demo-model/data
+projects/demo-model/data/*
+!projects/demo-model/data/Test_1.inp
