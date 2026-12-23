@@ -9,11 +9,30 @@ Objet : Contrôle des données terrain exigées pour le mode décisionnel, et mi
 
 import csv
 import json
+import logging
 from pathlib import Path
 
 from core.calage_terrain import concordance
 
 DEFAULT_RULES_PATH = Path("config") / "rules_minimum_decision.json"
+logger = logging.getLogger(__name__)
+
+# Exigences appliquées quand le fichier de règles manque, est illisible ou n'exige rien : les mêmes que
+# celles livrées. Un fichier perdu ne doit jamais suffire à déclarer un résultat « décisionnel ».
+REGLES_DE_REPLI = {
+    "decision_status_rule": {
+        "required_inputs": [
+            "inp_model",
+            "pressure_timeseries_min_3_points",
+            "inlet_flow_timeseries",
+            "hourly_demand_pattern",
+        ],
+        "concordance_requise": True,
+        "if_all_present": "admissible_exploitation",
+        "else": "indicatif_uniquement",
+    },
+    "minimum_calibration_window_h": 24,
+}
 VALID_QUALITY_FLAGS = {"ok", "valide", "validé", "admis", "approved"}
 
 INPUT_REQUIREMENTS = {
@@ -47,12 +66,15 @@ INPUT_REQUIREMENTS = {
 
 def _load_rules(rules_path=None):
     p = Path(rules_path) if rules_path else DEFAULT_RULES_PATH
-    if not p.exists():
-        return {}
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+        regles = json.loads(p.read_text(encoding="utf-8"))
+        if regles["decision_status_rule"]["required_inputs"]:
+            return regles
+        motif = "aucune donnée exigée"
+    except (OSError, ValueError, KeyError, TypeError) as erreur:
+        motif = f"{type(erreur).__name__}: {erreur}"
+    logger.warning("Règles de décision inutilisables (%s) : exigences de repli appliquées. %s", p, motif)
+    return REGLES_DE_REPLI
 
 
 def _count_csv_rows(csv_path):

@@ -589,12 +589,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
       uniquement).
 - [ ] S Rapport (`/report/<projet>`) : débordement horizontal en mobile.
-- [ ] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
+- [x] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
       `web_routes_workflow.py`) ne passent pas par `require_project_access` — contrôle par organisation
       (stealth 404, ADR 0002) à ajouter.
-- [ ] S Comparaison des 4 scénarios : pour un projet d'organisation, `/get_project_results` ne renvoie pas
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] S Comparaison des 4 scénarios : pour un projet d'organisation, `/get_project_results` ne renvoie pas
       `workflow_auto` (écrit dans `results_core.json`) ; le classement ne s'affiche jamais et l'atelier
       conclut à un dépassement de délai après 2 minutes.
+      Fait le 23/12/2026 : chaque calcul publie la copie de l'organisation avant d'annoncer sa fin.
 - [ ] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
       remplacer par un formulaire avec la refonte des résultats (phase 6 de la refonte UI).
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
@@ -733,11 +735,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
 - [ ] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
       fonctions qui n'existent pas : à retirer ou à brancher sur `core/tasks/workflow_tasks.py`.
-- [ ] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non
+- [x] M Consigne de maintenance (« Vérifier vannes/clapets sur secteur … ») : les nœuds cités sortent d'un ensemble non
       ordonné, donc sans critère hydraulique. À trier selon la gravité (session calculs).
+      Fait le 23/12/2026 : nœuds cités du plus défavorable au moins défavorable, départagés par leur nom, chacun une seule fois.
 - [ ] H Démonstrations absentes de l'image Docker : `.dockerignore` exclut `projects/`. Bloquant avant mise en ligne.
-- [ ] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
+- [x] M Mode décisionnel accordé si `config/rules_minimum_decision.json` manque ou est illisible
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
+      Fait le 23/12/2026 : fichier absent, illisible ou vide d'exigences → les exigences livrées s'appliquent.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
@@ -756,26 +760,30 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (décision du 18/12/2026).
 - [ ] S Sorties : les figures ne sont pas vidées entre deux calculs (Test : cartes du 27/10 à côté d'un
       calcul du 17/12) — la galerie les regroupe en « calcul antérieur » ; nettoyage ou archivage à décider.
-- [ ] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
+- [x] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
       classe jamais (repli systématique sur le disque) — la galerie retire ce préfixe.
+      Fait le 23/12/2026 : préfixe retiré, même classement que la lecture du disque.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
       suppression différée, à confirmer par le propriétaire.
 - [ ] S Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
       `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
-- [ ] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
+- [x] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
       ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
-- [ ] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] M Sécurité multi-tenant : les routes du rapport (`/report/<id>`, `/project/<id>/decision_audit_export`,
       `/report_text/<id>`, `/report/<id>/rapports/<fichier>`, `/report_files/<id>`) et `/simulation_results/<id>`
       n'ont ni `require_project_access` ni filtrage par `org_id`, et aucun contrôle global ne les couvre : un autre
       organisme connaissant l'identifiant lirait rapport, journal d'audit et résultats de simulation — protéger
       (404 discret, ADR 0002) et tester, avec `/project/<id>/feedback`.
-- [ ] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
+      Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
+- [x] M **Priorité sécurité** (décision du 18/12/2026) — accès incohérent aux projets présents sur disque mais
       absents de la base : `require_project_access` (`core/auth_decorators.py`) laisse passer tout projet sans
       enregistrement en base, quelle que soit l'organisation de l'utilisateur connecté (galerie et note de
       SC2026-Base ouvertes), alors que la page de résultats (`_projet_atelier`) exige l'appartenance à
       l'organisation (404). Risque de fuite entre organisations (ADR 0002) : définir la règle des projets
       partagés et de démonstration (`PROJETS_PARTAGES`), l'appliquer à toutes les routes, et tester.
+      Fait le 23/12/2026 : règle unique `decision_acces_projet` (démonstrations, base, projets locaux d'une organisation autorisée).
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
 - [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
@@ -802,7 +810,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
 - [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
-- [ ] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
+- [x] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
+      Fait le 23/12/2026 : voir la consigne de maintenance.
 - [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule
       dessert le réseau : ADR 0009, tâche 1 (calcul PDA source seule, seuil du projet comme Preq) — le
       scénario de base reste en DDA, Golden Master inchangé.

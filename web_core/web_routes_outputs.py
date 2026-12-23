@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Routes Flask pour la gestion des outputs (cartes, courbes, rapports) (Blueprint).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Routes Flask pour la gestion des outputs (cartes, courbes, rapports) (Blueprint).
 """
 
 import io
@@ -219,7 +223,7 @@ def serve_outputs(project_id, filename):
                     download_name=Path(filename).name,
                 )
 
-        outputs_path = f'projects/{project_id}/outputs'
+        outputs_path = os.path.abspath(f'projects/{project_id}/outputs')
         if not os.path.exists(outputs_path):
             return "Dossier outputs non trouvé", 404
 
@@ -245,21 +249,21 @@ def get_outputs_list(project_id):
                     prefix="outputs/",
                 )
                 for key in artifact_keys:
-                    # Déterminer la catégorie
-                    parts = key.split('/')
-                    if len(parts) >= 2:
-                        folder = parts[0]  # cartes, courbes, rapports, logs
-                        filename = parts[-1]
-
-                        if folder in result:
-                            result[folder].append({
-                                'name': Path(filename).stem.replace('_', ' ').title(),
-                                'path': key,
-                                'category': folder,
-                                'type': 'image' if filename.endswith(('.png', '.jpg', '.jpeg', '.svg')) else 'document',
-                                'url': f'/outputs/{project_id}/{key}',
-                                'size': 0,  # Taille non disponible depuis ArtifactStore sans get
-                            })
+                    # Les clés portent le préfixe « outputs/ » ; même classement que la lecture du disque.
+                    chemin = key.removeprefix('outputs/')
+                    dossier, filename = chemin.split('/')[0], chemin.split('/')[-1]
+                    document = dossier in ('rapports', 'logs')
+                    if not document and not filename.lower().endswith('.png'):
+                        continue
+                    categorie = dossier if dossier in result else 'courbes'
+                    result[categorie].append({
+                        'name': Path(filename).stem.replace('_', ' ').title(),
+                        'path': chemin,
+                        'category': categorie,
+                        'type': 'document' if document else 'image',
+                        'url': f'/outputs/{project_id}/{chemin}',
+                        'size': 0,  # Taille non disponible depuis ArtifactStore sans get
+                    })
             except Exception as e:
                 logger.warning(f"Listing ArtifactStore échoué (fallback filesystem): {e}")
 
