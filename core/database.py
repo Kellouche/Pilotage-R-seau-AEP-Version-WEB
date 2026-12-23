@@ -20,6 +20,8 @@ from core.models import Base
 
 logger = logging.getLogger("hydropilot.database")
 
+MOT_DE_PASSE_DEV = "Admin2026!"
+
 _engine: Optional[Engine] = None
 _session_factory: Optional[sessionmaker] = None
 _current_db_url: Optional[str] = None
@@ -108,7 +110,19 @@ def get_db_session(engine: Optional[Engine] = None) -> Generator[Session, None, 
         session.close()
 
 
-def init_db(engine: Optional[Engine] = None) -> None:
+def _identifiants_superadmin(production: bool) -> Optional[tuple[str, str]]:
+    """(adresse, mot de passe) du premier super-administrateur, ou None si la production ne les fournit pas."""
+    email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    mot_de_passe = os.environ.get("ADMIN_PASSWORD", "")
+    if production:
+        # Le mot de passe de développement est lisible dans le dépôt : il ne protège rien.
+        if not email or not mot_de_passe or mot_de_passe == MOT_DE_PASSE_DEV:
+            return None
+        return email, mot_de_passe
+    return email or "kellouche@test-hydropilot.com", mot_de_passe or MOT_DE_PASSE_DEV
+
+
+def init_db(engine: Optional[Engine] = None, production: bool = False) -> None:
     """Crée toutes les tables définies dans Base si elles n'existent pas encore et applique les ajouts de colonnes."""
     eng = engine or get_db_engine()
     Base.metadata.create_all(bind=eng)
@@ -138,8 +152,7 @@ def init_db(engine: Optional[Engine] = None) -> None:
         from core.auth import hash_password
         from core.models import User
         from sqlalchemy import select
-        admin_email = os.environ.get("ADMIN_EMAIL", "kellouche@test-hydropilot.com").strip().lower()
-        admin_password = os.environ.get("ADMIN_PASSWORD", "Admin2026!")
+        identifiants = _identifiants_superadmin(production)
         admin_name = os.environ.get("ADMIN_NAME", "Dr Kellouche").strip()
 
         with Session(bind=eng) as session:
@@ -147,7 +160,13 @@ def init_db(engine: Optional[Engine] = None) -> None:
                 select(User).where(User.is_superadmin.is_(True))
             ).scalars().first()
 
-            if not superadmin_exists:
+            if not superadmin_exists and identifiants is None:
+                logger.error(
+                    "Aucun super-administrateur créé : définir ADMIN_EMAIL et un ADMIN_PASSWORD "
+                    "propre à cette installation, puis redémarrer."
+                )
+            elif not superadmin_exists:
+                admin_email, admin_password = identifiants
                 existing_user = session.execute(
                     select(User).where(User.email == admin_email)
                 ).scalar_one_or_none()

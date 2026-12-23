@@ -149,7 +149,7 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
 
     # Initialisation de la base de données et de l'authentification Flask-Login
     try:
-        init_db()
+        init_db(production=app.config.get("ENVIRONMENT") == "production")
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
     # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)
