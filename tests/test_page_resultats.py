@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-22
+Date de modification : 2026-12-23
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -225,3 +225,39 @@ def test_resultats_d_un_scenario(client):
             dossier.parent.rmdir()
         except OSError:
             pass
+
+
+def _projet_compare(tmp_path, monkeypatch, workflow):
+    """Projet comparé, puis dernier calcul portant « workflow » dans ses résultats."""
+    monkeypatch.chdir(tmp_path)
+    dossier = tmp_path / "projects" / "reseau-a"
+    comparaison = {"phase": "screening_completed", "worst_scenario": "POINTE", "screening_summary": [{"scenario": "POINTE"}],
+                   "comparaison": {"NORMAL": {}, "POINTE": {}}}
+    for sous, scenario, contenu in (("", "NORMAL", workflow or comparaison), ("outputs/scenarios/POINTE", "POINTE", {"enabled": False})):
+        (dossier / sous).mkdir(parents=True, exist_ok=True)
+        (dossier / sous / "results_core.json").write_text(json.dumps({
+            "summary": {}, "project_info": {"scenario": scenario, "timestamp": "2026-12-23T03:56:14"}, "workflow_auto": contenu,
+        }), encoding="utf-8")
+    (dossier / "outputs" / "workflow_auto.json").write_text(json.dumps(comparaison), encoding="utf-8")
+
+
+@pytest.mark.parametrize("workflow", [{"enabled": False}, {"phase": "detailed_completed", "worst_scenario": "POINTE"}])
+def test_calcul_seul_sans_ancienne_comparaison(client, tmp_path, monkeypatch, workflow):
+    """Un calcul lancé seul ne rend que son scénario ; l'ancienne comparaison est seulement signalée."""
+    _projet_compare(tmp_path, monkeypatch, workflow)
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    seul = client.get("/get_project_results/reseau-a").get_json()
+    assert seul["workflow_auto"] == workflow
+    assert seul["comparaison_enregistree"]["scenario"] == "POINTE"
+    # La comparaison reste consultable à part, avec un retour vers le dernier calcul.
+    vue = client.get("/get_project_results/reseau-a?scenario=POINTE").get_json()
+    assert vue["workflow_auto"]["phase"] == "screening_completed"
+    assert vue["dernier_calcul"] == {"scenario": "NORMAL", "date": "2026-12-23T03:56:14"}
+
+
+def test_comparaison_juste_terminee(client, tmp_path, monkeypatch):
+    _projet_compare(tmp_path, monkeypatch, None)
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    resultats = client.get("/get_project_results/reseau-a").get_json()
+    assert resultats["workflow_auto"]["phase"] == "screening_completed" and "comparaison_enregistree" not in resultats
+    assert "dernier_calcul" not in client.get("/get_project_results/reseau-a?scenario=POINTE").get_json()

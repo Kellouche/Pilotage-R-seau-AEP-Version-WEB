@@ -3,7 +3,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-22
+  Date de modification : 2026-12-23
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -67,6 +67,7 @@
             <p class="hp-res-nav__surtitre">Résultats du calcul</p>
             <p class="hp-res-nav__projet">{{ nom_projet }}</p>
             <p class="hp-res-nav__meta" id="resMeta"></p>
+            <a class="hp-res-nav__autre" data-role="autre-resultat" hidden></a>
             <p class="hp-res-nav__mode" id="resMode" hidden><i class="fas fa-flask" aria-hidden="true"></i> Mode indicatif</p>
         </div>
         <nav class="hp-res-nav__sommaire" aria-label="Sections des résultats">
@@ -89,6 +90,7 @@
     <div class="hp-res-corps">
         <div class="hp-res-mobile">
             <p class="hp-res-mobile__meta" id="resMetaMobile"></p>
+            <a class="hp-res-mobile__autre" data-role="autre-resultat" hidden></a>
             <div class="hp-res-mobile__actions d-sm-none">
                 <a class="btn btn-outline-secondary btn-sm" href="{{ url_atelier }}" title="Retour à l'atelier de simulation"><i class="fas fa-sliders" aria-hidden="true"></i> Atelier</a>
                 <a class="btn btn-outline-secondary btn-sm" href="/outputs/{{ project_id }}" title="Sorties graphiques du calcul"><i class="fas fa-images" aria-hidden="true"></i> Sorties graphiques</a>

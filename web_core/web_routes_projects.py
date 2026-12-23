@@ -359,15 +359,22 @@ def _workflow_auto_du_projet(project_path: Path):
     return None
 
 
-def _completer_workflow_auto(results: dict, project_id: str) -> dict:
-    """Rétablit la comparaison si une simulation ultérieure a écrasé les métadonnées racines."""
-    if (results.get('workflow_auto') or {}).get('phase'):
+def _est_comparaison(results: dict) -> bool:
+    return (results.get('workflow_auto') or {}).get('phase') == 'screening_completed'
+
+
+def _signaler_comparaison(results: dict, project_id: str) -> dict:
+    """Résultat d'un calcul seul : une comparaison plus ancienne est signalée, jamais mêlée à lui."""
+    projet = Path('projects') / project_id
+    if _est_comparaison(results):
         return results
-    workflow = _workflow_auto_du_projet(Path('projects') / project_id)
-    if workflow:
-        workflow = dict(workflow)
-        workflow['_restitue'] = True
-        results['workflow_auto'] = workflow
+    stable = projet / 'outputs' / 'workflow_auto.json'
+    pire = str((_workflow_auto_du_projet(projet) or {}).get('worst_scenario') or '') if stable.exists() else ''
+    if pire and (projet / 'outputs' / 'scenarios' / pire).is_dir():
+        results['comparaison_enregistree'] = {
+            'scenario': pire,
+            'date': datetime.fromtimestamp(stable.stat().st_mtime).isoformat(timespec='seconds'),
+        }
     return results
 
 
@@ -389,9 +396,12 @@ def get_project_results(project_id):
         # La comparaison et ses métadonnées décrivent l'ensemble des scénarios, pas la série choisie.
         try:
             racine = load_results(Path('projects') / project_id, load_export=False)
-            workflow = racine.get('workflow_auto')
-            if not (workflow or {}).get('phase'):
+            if _est_comparaison(racine):
+                workflow = racine['workflow_auto']
+            else:
                 workflow = _workflow_auto_du_projet(Path('projects') / project_id)
+                infos = racine.get('project_info') or {}
+                results['dernier_calcul'] = {'scenario': infos.get('scenario'), 'date': infos.get('timestamp')}
             if workflow:
                 results['workflow_auto'] = workflow
             if racine.get('params_used') and not results.get('params_used'):
@@ -411,7 +421,7 @@ def get_project_results(project_id):
                     project_id=project_id,
                     load_export=True,
                 )
-                return jsonify(_completer_workflow_auto(results, project_id))
+                return jsonify(_signaler_comparaison(results, project_id))
             except ResultsNotFoundError:
                 # Fallback vers filesystem local
                 pass
@@ -423,7 +433,7 @@ def get_project_results(project_id):
         except ResultsNotFoundError:
             return jsonify({'error': 'Résultats non trouvés'}), 404
 
-        return jsonify(_completer_workflow_auto(results, project_id))
+        return jsonify(_signaler_comparaison(results, project_id))
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500

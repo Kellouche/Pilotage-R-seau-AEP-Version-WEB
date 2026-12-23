@@ -494,10 +494,24 @@
     }
 
     // ---------- En-tête (barre latérale et mobile) ----------
+    function dateHeure(ts) { return ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16); }
+
     function rendreEntete(d) {
         var info = d.r.project_info || {}, ts = String(info.timestamp || '');
         var morceaux = [];
-        if (ts.length >= 16) { morceaux.push(ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16)); }
+        if (ts.length >= 16) { morceaux.push(dateHeure(ts)); }
+        // Comparaison plus ancienne : un simple lien, pour ne pas la mêler au calcul affiché.
+        var autre = d.r.comparaison_enregistree, dernier = d.r.dernier_calcul;
+        racine.querySelectorAll('[data-role="autre-resultat"]').forEach(function (lien) {
+            lien.hidden = !autre && !dernier;
+            if (autre) {
+                lien.href = '?scenario=' + encodeURIComponent(autre.scenario);
+                lien.textContent = 'Voir la comparaison du ' + dateHeure(autre.date);
+            } else if (dernier) {
+                lien.href = window.location.pathname;
+                lien.textContent = 'Revenir au dernier calcul' + (dernier.date ? ' (' + dateHeure(String(dernier.date)) + ')' : '');
+            }
+        });
         if (d.p.scenario_name || info.scenario) { morceaux.push(A.scenario(d.p.scenario_name || info.scenario)); }
         if (d.totalH) { morceaux.push(fr(d.totalH) + ' h'); }
         var indicatif = (d.di.confidence || {}).status_data === 'indicatif_uniquement';
@@ -570,6 +584,7 @@
         var workflow = (d.r || {}).workflow_auto || {};
         var comparaison = workflow.comparaison || {}, noms = Object.keys(comparaison);
         bloc.hidden = !noms.length;
+        racine.querySelector('.hp-res-nav__entree[data-cible="resComparaison"]').hidden = !noms.length;
         if (!noms.length) { return; }
         var classement = {};
         (workflow.screening_summary || []).forEach(function (x) { classement[x.scenario] = x; });
@@ -612,7 +627,8 @@
         var dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
         var choisi = new URLSearchParams(window.location.search).get('scenario');
         if (choisi && dispo.indexOf(choisi) >= 0) { return choisi; }
-        return w._restitue ? '' : (w.worst_scenario || '');
+        // Un calcul seul n'affiche que son propre scénario (en-tête), sans pastille de comparaison.
+        return w.phase === 'screening_completed' ? (w.worst_scenario || '') : '';
     }
 
     function etiqueterScenario(nom) {
