@@ -688,14 +688,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Résultats : les derniers résultats valides s'affichent quel que soit l'état du dernier calcul, avec un avis
       discret s'il n'a pas abouti — reste le test du propriétaire.
 - [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
-- [ ] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
+- [x] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
       même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés
       arrêtent tout le serveur (5 essais sur 6). Décision : chaque travail EPANET dans son propre processus — E1a imports,
       copies et aperçus, E1b simulations, E1c figures et exports. Bloquant avant mise en ligne.
       E1a faite (imports, copies, aperçus ; identifiant réservé entre processus serveur).
       E1b-1 faite (simulation simple : processus à part, progression propre, attente d'une place, arrêt réel).
       E1b-2 faite (comparaison des 4 scénarios et calcul détaillé : un seul processus, arrêt réel, anciens résultats
-      rendus après un arrêt ou un échec, état du calcul écrit d'un bloc). Reste E1c.
+      rendus après un arrêt ou un échec, état du calcul écrit d'un bloc).
+      E1c faite (23/12/2026 : figures à la demande dans leur propre processus, sur le modèle calculé ; le lot à 300 DPI
+      retrouve ses cartes et n'efface plus les figures en place ; chemins limités au projet, résolution bornée).
 - [x] H Réglages de l'atelier réellement appliqués au modèle EPANET (23/12/2026) : facteur de demande du scénario, durée
       simulée (`[TIMES] Duration`), profil de demande (celui du modèle par défaut ; profils types ramenés à une moyenne
       de 1 pour garder le volume journalier), pas et heure de départ des profils respectés. Cartes et profils tracés sur

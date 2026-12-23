@@ -18,6 +18,7 @@ import mimetypes
 from sqlalchemy import select
 from core.database import get_db_session
 from core.models import Project
+from web_core.web_routes_export import executer_figures
 
 logger = logging.getLogger(__name__)
 
@@ -318,41 +319,19 @@ def get_outputs_list(project_id):
 
 @bp_outputs.route('/generate_pressure_loss_profiles/<project_id>')
 def generate_pressure_loss_profiles(project_id):
-    """Génère les profils de pertes de charge (PDC) pour un projet."""
-    try:
-        from core.pressure_loss_profiles import generate_all_pressure_loss_profiles
-
-        project_path = Path(f'projects/{project_id}')
-        if not project_path.exists():
-            return jsonify({'error': 'Projet non trouvé'}), 404
-
-        output_dir = project_path / 'outputs' / 'courbes' / 'pression_vitesse'
-        generated = generate_all_pressure_loss_profiles(
-            project_path,
-            output_dir=output_dir,
-            max_profiles=5,
-            show_pressure=True,
-            show_segments=True,
-        )
-
-        files_info = []
-        for f in generated:
-            rel_path = f.relative_to(project_path / 'outputs')
-            files_info.append({
-                'name': f.stem.replace('_', ' ').title(),
-                'path': str(rel_path).replace('\\', '/'),
-                'url': f'/outputs/{project_id}/{str(rel_path).replace(chr(92), "/")}',
-                'size': f.stat().st_size,
-            })
-
-        return jsonify({
-            'success': True,
-            'count': len(generated),
-            'files': files_info,
-        })
-
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    """Trace les profils de perte de charge du dernier calcul, dans un processus à part."""
+    if not (Path('projects') / project_id).exists():
+        return jsonify({'error': 'Projet non trouvé'}), 404
+    lot, refus = executer_figures('profils_perte_de_charge', {'project_id': project_id})
+    if refus:
+        return refus
+    fichiers = [{
+        'name': f['nom'].replace('_', ' ').title(),
+        'path': f['chemin'],
+        'url': f"/outputs/{project_id}/{f['chemin']}",
+        'size': f['taille'],
+    } for f in lot['fichiers']]
+    return jsonify({'success': True, 'count': len(fichiers), 'files': fichiers})
 
 
 @bp_outputs.route('/get_pressure_loss_data/<project_id>')

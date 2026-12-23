@@ -1,24 +1,47 @@
-#!/usr/bin/env python3
 """
-Routes Flask pour l'export (styles, high-res, CSV) (Blueprint).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-31
+Date de modification : 2026-12-23
+Objet : Routes d'export : styles, figures en haute résolution et données CSV. Les figures sont
+        tracées dans un processus à part (core.figures_demande).
 """
 
 import copy
 import json
-import os
+import logging
 from pathlib import Path
 
-from flask import Blueprint, jsonify, request, Response
-
-from core.results_manager import load_results, ResultsNotFoundError, RESULTS_CORE_FILE
-from core.auth_decorators import resolve_actor
-from core.results_manager_saas import get_results_manager_saas
-from core.project_manager_saas import get_project_manager_saas
-from core.database import get_db_session
-from core.models import Project
+from flask import Blueprint, Response, jsonify, request
 from sqlalchemy import select
 
+from core.auth_decorators import resolve_actor
+from core.database import get_db_session
+from core.figures_demande import DPI_MAX, DPI_MIN
+from core.galerie_sorties import chemin_sur
+from core.models import Project
+from core.processus_epanet import ErreurTache, ProcessusInterrompu, ServeurOccupe, executer
+from core.results_manager import RESULTS_CORE_FILE, load_results
+from core.results_manager_saas import get_results_manager_saas
+from web_core.garde_simulation import simulation_en_cours
+
+logger = logging.getLogger(__name__)
+
 bp_export = Blueprint('export', __name__)
+
+DELAI_FIGURES_S = 180
+MESSAGE_CALCUL_EN_COURS = "Un calcul est en cours sur ce projet. Réessayez quand il sera terminé."
+
+
+def executer_figures(tache, arguments):
+    """(résultat, None), ou (None, réponse d'erreur) si les figures n'ont pas pu être tracées."""
+    try:
+        return executer(tache, arguments, delai_s=DELAI_FIGURES_S), None
+    except ServeurOccupe as exc:
+        return None, (jsonify({'success': False, 'error': str(exc)}), 503)
+    except (ProcessusInterrompu, ErreurTache):
+        logger.exception("Figures non générées (tâche %s)", tache)
+        return None, (jsonify({'success': False, 'error': "Les figures n'ont pas pu être générées."}), 500)
 
 
 @bp_export.route('/get_export_styles')
@@ -62,6 +85,8 @@ def generate_high_res_single(project_id):
 
         if not file_path:
             return jsonify({'success': False, 'error': 'Chemin de fichier requis'}), 400
+        if not chemin_sur(str(file_path)):
+            return jsonify({'success': False, 'error': 'Fichier source non trouvé'}), 404
 
         try:
             from core.export_apply import load_style
@@ -77,17 +102,22 @@ def generate_high_res_single(project_id):
                 else:
                     style[key] = value
 
-        effective_dpi = style["image_quality"]["dpi"]
+        try:
+            effective_dpi = int(style["image_quality"]["dpi"])
+        except (TypeError, ValueError):
+            effective_dpi = 0
+        if not DPI_MIN <= effective_dpi <= DPI_MAX:
+            return jsonify({'success': False, 'error': f'Résolution attendue : {DPI_MIN} à {DPI_MAX} DPI.'}), 400
+        style["image_quality"]["dpi"] = effective_dpi
         output_suffix = f"_{style_name}"
 
         project_path = f'projects/{project_id}'
         outputs_dir = Path(project_path) / 'outputs'
         styled_dir = outputs_dir / 'graphiques_300_dpi'
-        styled_dir.mkdir(parents=True, exist_ok=True)
-
         source_file = outputs_dir / file_path
-        if not source_file.exists():
+        if not source_file.is_file():
             return jsonify({'success': False, 'error': 'Fichier source non trouvé'}), 404
+        styled_dir.mkdir(parents=True, exist_ok=True)
 
         stem = source_file.stem
         if stem.endswith(output_suffix):
@@ -98,9 +128,11 @@ def generate_high_res_single(project_id):
 
         regenerated = False
         if style_overrides:
-            regenerated = _regenerate_figure_with_style(
-                project_path, stem, source_file, dest_file, style, style_name
-            )
+            retour, refus = executer_figures('figure_avec_style', {
+                'project_id': project_id, 'nom': stem, 'cible': str(dest_file), 'style': style})
+            if refus:
+                return refus
+            regenerated = retour['regeneree']
 
         if not regenerated:
             try:
@@ -342,197 +374,24 @@ def export_csv_data(project_id):
 
 @bp_export.route('/generate_all_high_res/<project_id>', methods=['POST'])
 def generate_all_high_res(project_id):
-    """Génère tous les graphiques haute résolution à la demande."""
-    try:
-        from core.high_res_output import generate_high_res_outputs
-        from pathlib import Path
-
-        project_path = f'projects/{project_id}'
-        results_path = Path(project_path)
-
-        try:
-            results = load_results(results_path, load_export=True)
-        except ResultsNotFoundError:
-            return jsonify({'success': False, 'error': 'Results not found'}), 404
-
-        sim_snapshot = results.get('simulation', {})
-
-        result = generate_high_res_outputs(
-            project_id=project_id,
-            sim_snapshot=sim_snapshot,
-            base_output_dir=f'{project_path}/outputs',
-            config_overrides={
-                'genererGraphiquesHauteResolution': True,
-                'params_used': dict(results.get('params_used') or {}),
-            }
-        )
-
-        return jsonify({
-            'success': True,
-            'message': f'{result.get("files_count", 0)} graphiques générés en 300 DPI',
-            'files_count': result.get('files_count', 0),
-            'output_dir': result.get('output_dir', '')
-        })
-
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    """Retrace toutes les figures à 300 DPI depuis le dernier calcul enregistré."""
+    projet = Path('projects') / project_id
+    if not any((projet / nom).exists() for nom in (RESULTS_CORE_FILE, 'results.json')):
+        return jsonify({'success': False, 'error': 'Résultats non trouvés'}), 404
+    if simulation_en_cours(projet):
+        return jsonify({'success': False, 'error': MESSAGE_CALCUL_EN_COURS}), 409
+    lot, refus = executer_figures('figures_300_dpi', {'project_id': project_id})
+    if refus:
+        return refus
+    return jsonify({
+        'success': True,
+        'message': f"{lot['nombre']} figures générées à 300 DPI",
+        'files_count': lot['nombre'],
+        'output_dir': lot['dossier'],
+    })
 
 
 def register_export_routes(app):
     """Enregistre le blueprint d'export (compatibilité descendante)."""
     if 'export' not in app.blueprints:
         app.register_blueprint(bp_export)
-
-
-def _regenerate_figure_with_style(project_path, stem, source_file, dest_file, style, style_name):
-    """Régénère une figure matplotlib avec le style appliqué.
-
-    Les séries montrent les éléments les plus défavorables et les seuils sont ceux du
-    calcul enregistré (params_used) : aucune valeur par défaut n'est inventée.
-    """
-    import matplotlib
-    matplotlib.use('Agg')
-
-    results_path = Path(project_path)
-    results_file = results_path / RESULTS_CORE_FILE
-    if not results_file.exists():
-        results_file = results_path / 'results.json'
-        if not results_file.exists():
-            return False
-
-    try:
-        results = load_results(results_path, load_export=True)
-    except Exception:
-        return False
-
-    sim = results.get('simulation', {})
-    if not sim:
-        return False
-
-    from core.high_res_output import _generate_high_res_curve
-    from core.plot_layout import formater_nombre
-    from core.series_horaires import (
-        selectionner_conduites_defavorables,
-        selectionner_noeuds_defavorables,
-        seuils_projet,
-    )
-
-    seuils = seuils_projet(results.get('params_used') or {})
-    time_hours = sim.get('time_hours', [])
-    node_pressure_ts = sim.get('node_pressure_ts', {})
-    link_velocity_ts = sim.get('link_velocity_ts', {})
-
-    if 'pressure_time_series' in stem and node_pressure_ts:
-        selected = selectionner_noeuds_defavorables(node_pressure_ts)
-        y_data = [[float(v) for v in node_pressure_ts[n]] for n in selected]
-        x_len = max((len(s) for s in y_data), default=len(time_hours))
-        x_data = list(time_hours[:x_len]) if time_hours and len(time_hours) >= x_len else list(range(x_len))
-        lignes = []
-        if seuils.get('pression_min') is not None:
-            lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
-                           "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
-        if seuils.get('pression_max') is not None:
-            lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
-                           "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
-        _generate_high_res_curve(
-            output_dir=dest_file.parent, filename=dest_file.stem,
-            title="Pressions horaires aux jonctions les plus défavorables", x_data=x_data, y_data=y_data,
-            labels=selected, x_label="Temps (h)", y_label="Pression (m)",
-            horizontal_lines=lignes or None, style=style,
-        )
-        return True
-
-    elif 'velocity_time_series' in stem and link_velocity_ts:
-        selected = selectionner_conduites_defavorables(link_velocity_ts)
-        y_data = [[abs(float(v)) for v in link_velocity_ts[l]] for l in selected]
-        x_len = max((len(s) for s in y_data), default=len(time_hours))
-        x_data = list(time_hours[:x_len]) if time_hours and len(time_hours) >= x_len else list(range(x_len))
-        lignes = []
-        if seuils.get('vitesse_min') is not None:
-            lignes.append({"value": seuils['vitesse_min'], "color": "#d97706", "style": "--",
-                           "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
-        if seuils.get('vitesse_max') is not None:
-            lignes.append({"value": seuils['vitesse_max'], "color": "#dc2626", "style": "--",
-                           "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
-        _generate_high_res_curve(
-            output_dir=dest_file.parent, filename=dest_file.stem,
-            title="Vitesses horaires dans les conduites les plus défavorables", x_data=x_data, y_data=y_data,
-            labels=selected, x_label="Temps (h)", y_label="Vitesse (m/s)",
-            horizontal_lines=lignes or None, style=style,
-        )
-        return True
-
-    elif 'comparatif_pressions' in stem:
-        node_ids = sim.get('pressure_node_ids', [])
-        pressures = sim.get('pressures', [])
-        if node_ids and pressures:
-            sorted_p = sorted(zip(node_ids, pressures), key=lambda x: x[1])
-            nodes = [n for n, _ in sorted_p[:15]]
-            vals = [p for _, p in sorted_p[:15]]
-            lignes = []
-            if seuils.get('pression_min') is not None:
-                lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
-                               "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
-            if seuils.get('pression_max') is not None:
-                lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
-                               "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
-            _generate_high_res_curve(
-                output_dir=dest_file.parent, filename=dest_file.stem,
-                title="Pressions comparées des jonctions les plus défavorables", x_data=list(range(len(nodes))),
-                y_data=[vals], labels=["Pression (m)"],
-                x_label="Jonction", y_label="Pression (m)",
-                horizontal_lines=lignes or None,
-            )
-            return True
-
-    elif 'comparatif_vitesses' in stem:
-        link_ids = sim.get('velocity_link_ids', [])
-        velocities = sim.get('velocities', [])
-        if link_ids and velocities:
-            sorted_v = sorted(zip(link_ids, velocities), key=lambda x: x[1], reverse=True)
-            links = [l for l, _ in sorted_v[:15]]
-            vals = [v for _, v in sorted_v[:15]]
-            lignes = []
-            if seuils.get('vitesse_min') is not None:
-                lignes.append({"value": seuils['vitesse_min'], "color": "#d97706", "style": "--",
-                               "label": f"Seuil bas ({formater_nombre(seuils['vitesse_min'], 2)} m/s)"})
-            if seuils.get('vitesse_max') is not None:
-                lignes.append({"value": seuils['vitesse_max'], "color": "#dc2626", "style": "--",
-                               "label": f"Seuil haut ({formater_nombre(seuils['vitesse_max'], 2)} m/s)"})
-            _generate_high_res_curve(
-                output_dir=dest_file.parent, filename=dest_file.stem,
-                title="Vitesses comparées des conduites les plus défavorables", x_data=list(range(len(links))),
-                y_data=[vals], labels=["Vitesse (m/s)"],
-                x_label="Conduite", y_label="Vitesse (m/s)",
-                horizontal_lines=lignes or None,
-            )
-            return True
-
-    elif 'statistiques_pression' in stem:
-        node_pressure_stats = sim.get('node_pressure_stats', {})
-        if node_pressure_stats:
-            stats_x, stats_min, stats_max, stats_avg = [], [], [], []
-            for nid, st in sorted(node_pressure_stats.items(), key=lambda item: item[1].get('min', 0))[:15]:
-                stats_x.append(nid)
-                stats_min.append(st.get('min', 0))
-                stats_max.append(st.get('max', 0))
-                stats_avg.append(st.get('avg', 0))
-            if stats_x:
-                lignes = []
-                if seuils.get('pression_min') is not None:
-                    lignes.append({"value": seuils['pression_min'], "color": "#d62728", "style": "--",
-                                   "label": f"Seuil minimal ({formater_nombre(seuils['pression_min'])} m)"})
-                if seuils.get('pression_max') is not None:
-                    lignes.append({"value": seuils['pression_max'], "color": "#2ca02c", "style": "--",
-                                   "label": f"Seuil maximal ({formater_nombre(seuils['pression_max'])} m)"})
-                _generate_high_res_curve(
-                    output_dir=dest_file.parent, filename=dest_file.stem,
-                    title="Statistiques de pression par nœud", x_data=list(range(len(stats_x))),
-                    y_data=[stats_avg, stats_min, stats_max],
-                    labels=["Moyenne", "Minimale", "Maximale"],
-                    x_label="Jonction", y_label="Pression (m)",
-                    horizontal_lines=lignes or None,
-                )
-                return True
-
-    return False

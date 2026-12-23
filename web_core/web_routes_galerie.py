@@ -30,6 +30,7 @@ from flask import Blueprint, Response, abort, g, jsonify
 from core.auth_decorators import require_project_access
 from core.galerie_sorties import chemin_sur, classer, empreinte_et_dimensions, empreinte_memorisee, est_image, vignette
 from core.inp_parser import parse_inp_file
+from core.modele_inp import modele_du_calcul
 from core.project_manager_saas import get_project_manager_saas
 
 logger = logging.getLogger(__name__)
@@ -288,6 +289,8 @@ def _pointe(project_id: str, resultats: dict) -> dict | None:
     inp = _resoudre_inp_projet(project_id, chemin)
     if inp is None:
         return None
+    # Même modèle que les résultats : scénario et profil de demande changent la pointe.
+    inp = modele_du_calcul(Path('projects') / project_id) or inp
     from core.figures_vitesses import pointe_demande
     try:
         heure, debit = pointe_demande(inp)

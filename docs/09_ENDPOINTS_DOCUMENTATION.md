@@ -180,8 +180,8 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/get_export_styles` | Styles graphiques certifiés disponibles (DPI, palettes de couleurs) |
-| POST | `/generate_high_res/<project_id>` | Génération à la demande d'une planche graphique HD (300 DPI) |
-| POST | `/generate_all_high_res/<project_id>` | Génération en lot de toutes les planches graphiques du projet |
+| POST | `/generate_high_res/<project_id>` | Génération à la demande d'une figure dans un style choisi (72 à 600 DPI, processus à part) ; **404** hors du projet, **503** serveur occupé |
+| POST | `/generate_all_high_res/<project_id>` | Génération en lot des figures à 300 DPI du dernier calcul (processus à part) ; **409** pendant un calcul, **503** serveur occupé |
 | POST | `/export_csv/<project_id>` | Téléchargement des séries temporelles complètes au format CSV |
 
 ---

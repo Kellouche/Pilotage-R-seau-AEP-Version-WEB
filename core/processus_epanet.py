@@ -8,7 +8,7 @@ Objet : Exécution isolée des tâches EPANET / matplotlib dans un sous-processu
         réseau ouvert par processus : deux chargements simultanés provoquent un plantage
         natif (0xC0000005 / 0xC0000409). Les arguments passent en JSON sur stdin, le
         résultat passe par un fichier JSON temporaire supprimé dans finally.
-        ``executer`` : travaux courts (imports, aperçus). ``executer_suivi`` : simulations,
+        ``executer`` : travaux courts (imports, aperçus, figures). ``executer_suivi`` : simulations,
         avec progression, attente d'une place, arrêt réel et dossier temporaire propre.
 """
 
@@ -165,10 +165,20 @@ def _tache_calcul_detaille(arguments: dict[str, Any], sur_progression: Callable[
     return calculer(arguments, sur_progression)
 
 
+def _tache_figure(nom: str) -> Callable[[dict[str, Any]], Any]:
+    def executer_figure(arguments: dict[str, Any]) -> Any:
+        from core import figures_demande
+        return getattr(figures_demande, nom)(arguments)
+    return executer_figure
+
+
 # Liste fermée des tâches accessibles en fonctionnement normal.
 TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
     'preparer_projet': _tache_preparer_projet,
+    'figure_avec_style': _tache_figure('figure_avec_style'),
+    'figures_300_dpi': _tache_figure('figures_300_dpi'),
+    'profils_perte_de_charge': _tache_figure('profils_perte_de_charge'),
 }
 
 
