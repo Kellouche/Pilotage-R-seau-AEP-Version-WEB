@@ -21,6 +21,7 @@ from core.project_manager_saas import get_project_manager_saas
 from core.results_manager_saas import get_results_manager_saas
 from core.acces_projet import PROJETS_DEMONSTRATION, decision_acces_projet
 from core.creation_projet import ErreurCreationProjet, creer_projet_depuis_inp
+from core.decision_readiness import completer_criteres_anterieurs
 from core.demonstrations import (
     _lire_resume_resultats,
     compter_composants_modele,
@@ -408,7 +409,7 @@ def get_project_results(project_id):
                 results['params_used'] = racine['params_used']
         except ResultsNotFoundError:
             pass
-        return jsonify(results)
+        return jsonify(completer_criteres_anterieurs(results))
     try:
         actor, org, role = resolve_actor()
 
@@ -421,7 +422,7 @@ def get_project_results(project_id):
                     project_id=project_id,
                     load_export=True,
                 )
-                return jsonify(_signaler_comparaison(results, project_id))
+                return jsonify(_signaler_comparaison(completer_criteres_anterieurs(results), project_id))
             except ResultsNotFoundError:
                 # Fallback vers filesystem local
                 pass
@@ -433,7 +434,7 @@ def get_project_results(project_id):
         except ResultsNotFoundError:
             return jsonify({'error': 'Résultats non trouvés'}), 404
 
-        return jsonify(_signaler_comparaison(results, project_id))
+        return jsonify(_signaler_comparaison(completer_criteres_anterieurs(results), project_id))
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500

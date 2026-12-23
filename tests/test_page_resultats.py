@@ -21,6 +21,7 @@ import pytest
 
 from core.auth import create_user_with_org
 from core.database import get_db_session, init_db
+from core.decision_readiness import ACCORD_NON_VERIFIE, completer_criteres_anterieurs
 from core.models import Project
 from hydropilot import create_app
 
@@ -261,3 +262,39 @@ def test_comparaison_juste_terminee(client, tmp_path, monkeypatch):
     resultats = client.get("/get_project_results/reseau-a").get_json()
     assert resultats["workflow_auto"]["phase"] == "screening_completed" and "comparaison_enregistree" not in resultats
     assert "dernier_calcul" not in client.get("/get_project_results/reseau-a?scenario=POINTE").get_json()
+
+
+@pytest.mark.parametrize("route", ["/simulation/reseau-a", "/simulation/reseau-a/resultats"])
+def test_page_jamais_resservie_depuis_le_navigateur(client, route):
+    """Sans cette consigne, un retour en arrière réaffiche l'ancienne version de la page."""
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    assert client.get(route).headers["Cache-Control"] == "no-store"
+
+
+def _resultat(verifs, manque=()):
+    statut = "indicatif_uniquement" if manque else "admissible_exploitation"
+    return {
+        "workflow": {"readiness_gate": {"status": statut, "missing_inputs": list(manque), "can_run": not manque}},
+        "decision_intelligence": {"confidence": {"status_data": statut}},
+        "desktop_result": {
+            "decision_confidence": {"status_data": statut},
+            "decision_data_readiness": {"status": statut, "missing_inputs": list(manque), "checks": verifs},
+        },
+    }
+
+
+def test_resultat_anterieur_au_controle_de_l_accord():
+    vu = completer_criteres_anterieurs(_resultat({"inp_model": {"ok": True}}))
+    controle = vu["desktop_result"]["decision_data_readiness"]
+    assert controle["checks"]["releves_concordants"] == {"ok": False, "detail": ACCORD_NON_VERIFIE, "non_verifie": True}
+    assert controle["missing_inputs"] == vu["workflow"]["readiness_gate"]["missing_inputs"] == ["releves_concordants"]
+    assert vu["decision_intelligence"]["confidence"]["status_data"] == "indicatif_uniquement"
+    assert vu["desktop_result"]["decision_confidence"]["status_data"] == "indicatif_uniquement"
+
+
+@pytest.mark.parametrize("verifs, manque", [
+    ({"inp_model": {"ok": True}, "releves_concordants": {"ok": True}}, ()),
+    ({"inp_model": {"ok": True}, "inlet_flow_timeseries": {"ok": False}}, ("inlet_flow_timeseries",)),
+])
+def test_resultat_recent_ou_incomplet_inchange(verifs, manque):
+    assert completer_criteres_anterieurs(_resultat(dict(verifs), manque)) == _resultat(dict(verifs), manque)

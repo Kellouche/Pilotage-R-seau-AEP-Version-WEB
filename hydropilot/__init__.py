@@ -141,6 +141,10 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         )
         if text_like and "charset=" not in lowered:
             response.headers["Content-Type"] = f"{content_type}; charset=utf-8"
+        # Une page gardée par le navigateur ressortirait au retour en arrière dans son ancienne version
+        # (et après une déconnexion) : elle est toujours redemandée au serveur.
+        if lowered.startswith("text/html") and "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     # Initialisation de la base de données et de l'authentification Flask-Login

@@ -704,6 +704,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       ouverture travaille sur une copie privée, et une erreur d'EPANET fait échouer le calcul avec sa cause.
 - [x] M Calcul d'un seul scénario (23/12/2026) : la page de résultats ne mêle plus l'ancienne comparaison ; un lien daté
       y mène et en ramène.
+- [x] M Pages et critères toujours à jour (23/12/2026) : les pages HTML ne sont plus gardées par le navigateur (un
+      retour en arrière réaffichait l'ancien écran « Données terrain ») ; un résultat calculé avant l'ADR 0010 est
+      annoncé « accord non vérifié », en mode indicatif, au lieu de « décisionnel » sur quatre critères.
 - [x] M Projets en lecture seule (23/12/2026) : démonstrations et rôle lecteur annoncés dans la barre supérieure,
       l'atelier, les résultats, la note et la galerie ; commandes d'écriture masquées ; copie proposée ; démonstrations
       ajoutées au choix du projet à simuler ; lire les unités n'écrit plus de fichier ; lien vers les offres réservé aux

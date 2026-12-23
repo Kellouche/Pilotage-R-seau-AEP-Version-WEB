@@ -458,7 +458,7 @@
         var cles = Object.keys(verifs), manque = rd.missing_inputs || [];
         $('resDonneesListe').innerHTML = cles.map(function (k) {
             var ok = !!verifs[k].ok;
-            return '<li><i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '" aria-hidden="true"></i><span>' + esc(DONNEES[k] || k) + '</span><small>' + (ok ? 'présente' : 'manquante' + (verifs[k].detail ? ' · ' + esc(verifs[k].detail) : '')) + '</small></li>';
+            return '<li><i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '" aria-hidden="true"></i><span>' + esc(DONNEES[k] || k) + '</span><small>' + (ok ? 'présente' : verifs[k].non_verifie ? esc(verifs[k].detail) : 'manquante' + (verifs[k].detail ? ' · ' + esc(verifs[k].detail) : '')) + '</small></li>';
         }).join('') || '<li class="hp-res-vide">Contrôle des données non disponible.</li>';
         nav('resDonnees', manque.length ? 'warn' : (cles.length ? 'ok' : 'neutre'), cles.length ? fr(cles.length - manque.length) + '<small> / ' + fr(cles.length) + '</small>' : '');
 
@@ -480,6 +480,9 @@
 
         var conf = d.di.confidence || {}, cr = d.di.curve_robustness || {};
         var etapes = manque.map(function (k) {
+            if (k === 'releves_concordants' && (verifs[k] || {}).non_verifie) {
+                return '<li>Relancer ce calcul<small>il date d\'avant le contrôle de l\'accord entre relevés et calcul</small></li>';
+            }
             if (k === 'releves_concordants') {
                 return '<li>Vérifier les relevés ou le modèle : ils ne concordent pas<small>tolérances CWMAG, détail dans « Données terrain »</small></li>';
             }

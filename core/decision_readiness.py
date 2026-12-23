@@ -1,9 +1,17 @@
-﻿import csv
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-23
+Objet : Contrôle des données terrain exigées pour le mode décisionnel, et mise à niveau à la lecture
+        des résultats calculés avant l'ajout du critère d'accord entre relevés et calcul (ADR 0010).
+"""
+
+import csv
 import json
 from pathlib import Path
 
 from core.calage_terrain import concordance
-
 
 DEFAULT_RULES_PATH = Path("config") / "rules_minimum_decision.json"
 VALID_QUALITY_FLAGS = {"ok", "valide", "validé", "admis", "approved"}
@@ -242,6 +250,36 @@ def evaluate_data_readiness(project_dir=None, inp_path=None, rules_path=None):
         "notes": notes,
     }
 
+
+
+ACCORD_NON_VERIFIE = "non vérifié : calcul antérieur à ce contrôle, à relancer"
+
+
+def completer_criteres_anterieurs(resultats):
+    """Résultat calculé avant l'ADR 0010 : l'accord entre relevés et calcul y est dit non vérifié.
+
+    Sans cela, il s'afficherait « décisionnel » sur quatre critères à côté d'un calcul récent qui en
+    compte cinq. Rien n'est recalculé ni réécrit : seul ce qui est rendu à l'écran est complété.
+    """
+    rapport = resultats.get("desktop_result") or {}
+    controle = rapport.get("decision_data_readiness") or {}
+    verifs = controle.get("checks") or {}
+    exige = (_load_rules().get("decision_status_rule") or {}).get("concordance_requise")
+    if not exige or not verifs or "releves_concordants" in verifs or controle.get("missing_inputs"):
+        return resultats
+    verifs["releves_concordants"] = {"ok": False, "detail": ACCORD_NON_VERIFIE, "non_verifie": True}
+    controle["required_inputs"] = [*(controle.get("required_inputs") or []), "releves_concordants"]
+    controle["missing_inputs"] = ["releves_concordants"]
+    controle["status"] = "indicatif_uniquement"
+    portail = (resultats.get("workflow") or {}).get("readiness_gate")
+    if portail:
+        portail.update(status="indicatif_uniquement", missing_inputs=["releves_concordants"], can_run=False)
+    for porteur in (rapport, resultats, resultats.get("decision_intelligence") or {}):
+        for cle in ("decision_confidence", "confidence"):
+            confiance = porteur.get(cle)
+            if isinstance(confiance, dict) and "status_data" in confiance:
+                confiance["status_data"] = "indicatif_uniquement"
+    return resultats
 
 
 def missing_inputs_user_lines(readiness):
