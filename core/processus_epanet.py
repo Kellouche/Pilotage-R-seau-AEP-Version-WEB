@@ -107,6 +107,17 @@ def _tache_apercu_terrain(arguments: dict[str, Any]) -> dict[str, Any]:
     return apercu(arguments['inp'], arguments['donnees'])
 
 
+def _tache_apercu_debit(arguments: dict[str, Any]) -> dict[str, Any]:
+    from core.modification_debit import ModificationImpossible
+    from web_core.web_simulation_pipeline import WebSimulationPipeline
+    config = arguments['config']
+    calcul = WebSimulationPipeline(arguments['project_id'], arguments['inp'])
+    try:
+        return {'bilan': calcul.apercu_debit(config.get('scenario') or 'normal', config)}
+    except ModificationImpossible as exc:
+        return {'refus': str(exc)}
+
+
 def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
     """Prépare un projet (profils réseau + dossier disque et carte initiale) dans un seul processus."""
     inp_source = Path(arguments['inp_source'])
@@ -174,6 +185,7 @@ def _tache_figure(nom: str) -> Callable[[dict[str, Any]], Any]:
 # Liste fermée des tâches accessibles en fonctionnement normal.
 TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
+    'apercu_debit': _tache_apercu_debit,
     'preparer_projet': _tache_preparer_projet,
     'figure_avec_style': _tache_figure('figure_avec_style'),
     'figures_300_dpi': _tache_figure('figures_300_dpi'),

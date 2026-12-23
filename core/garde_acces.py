@@ -38,6 +38,7 @@ ENDPOINTS_POST_LECTURE = frozenset({
     'export.export_csv_data',  # exporte un CSV à partir des résultats existants, sans écrire
     'projects.copier_demonstration',  # lit le modèle d'une démonstration sans la modifier
     'terrain.apercu_donnees',  # compare des relevés au calcul, sans rien enregistrer
+    'terrain.apercu_modification_debit',  # avant et après un débit ajouté, sans rien enregistrer
     'terrain.importer_donnees',  # lit le fichier envoyé et rend les relevés, sans les enregistrer
 })
 

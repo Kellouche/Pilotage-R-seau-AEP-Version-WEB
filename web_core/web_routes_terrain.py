@@ -5,6 +5,7 @@ Date de création : 2026-12-22
 Date de modification : 2026-12-23
 Objet : Données terrain d'un projet : lecture, aperçu de la comparaison avec EPANET (rien n'est
         enregistré), enregistrement et lecture d'un fichier de relevés. Règles : ADR 0010.
+        Aperçu d'une modification de débit (ADR 0011).
         Cloisonnement multi-tenant : require_project_access (projet d'une autre organisation → 404).
 """
 
@@ -14,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify, request
 
 from core.auth_decorators import require_project_access
-from core.calage_terrain import apercu_isole
+from core.calage_terrain import DELAI_APERCU_S, apercu_isole
 from core.donnees_terrain import (
     DonneesInvalides,
     enregistrer,
@@ -25,7 +26,9 @@ from core.donnees_terrain import (
     valider,
 )
 from core.modele_inp import profil_du_modele
-from core.processus_epanet import ServeurOccupe
+from core.modification_debit import ModificationImpossible
+from core.processus_epanet import ServeurOccupe, executer
+from web_core.config_simulation import construire_config
 
 logger = logging.getLogger(__name__)
 bp_terrain = Blueprint('terrain', __name__)
@@ -119,6 +122,29 @@ def apercu_donnees(project_id):
         return _serveur_occupe()
     except Exception:
         return _calcul_impossible(project_id)
+
+
+@bp_terrain.route('/modification_debit/<project_id>/apercu', methods=['POST'])
+@require_project_access(min_role='viewer')
+def apercu_modification_debit(project_id):
+    """Avant et après un débit ajouté ou retiré, avec les réglages de l'atelier : deux calculs EPANET."""
+    _, inp = _projet(project_id)
+    if inp is None:
+        return _introuvable(project_id)
+    try:
+        config = construire_config(request.get_json(silent=True))
+        if not config['modification_debit']:
+            raise ModificationImpossible('Saisissez le débit à ajouter ou à retirer, en l/s.')
+        recu = executer('apercu_debit', {'project_id': project_id, 'inp': str(inp), 'config': config}, delai_s=DELAI_APERCU_S)
+    except ModificationImpossible as exc:
+        return jsonify({'success': False, 'error': str(exc)}), 400
+    except ServeurOccupe:
+        return _serveur_occupe()
+    except Exception:
+        return _calcul_impossible(project_id)
+    if recu.get('refus'):   # réponse normale : la saisie est lisible, mais EPANET montre qu'elle est impossible
+        return jsonify({'success': False, 'refus': recu['refus']})
+    return jsonify({'success': True, **recu['bilan']})
 
 
 @bp_terrain.route('/donnees_terrain/<project_id>/importer', methods=['POST'])

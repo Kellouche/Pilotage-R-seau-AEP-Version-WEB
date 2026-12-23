@@ -117,6 +117,8 @@
         if (pire && horsP.length) { phrases.push(fr(horsP.length) + ' jonctions sur ' + fr(noeuds.length) + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au moins une heure, dont ' + fr(sousToujours) + ' restent sous ' + fr(s.min) + ' m toute la période ; pression minimale ' + fr(pire.min, 1) + ' m (' + esc(pire.id) + ' à ' + heure(heurePire) + ').'); }
         else if (noeuds.length) { phrases.push('Les ' + fr(noeuds.length) + ' jonctions restent dans la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m sur toute la période.'); }
         if (sousV.length || surV.length) { phrases.push(fr(sousV.length) + ' conduites ne dépassent jamais ' + fr(s.vmin, 1) + ' m/s (stagnation) et ' + fr(surV.length) + ' dépassent ' + fr(s.vmax, 1) + ' m/s au moins une heure.'); }
+        var debit = (R.simulation_metadata || {}).modification_debit;
+        if (debit) { phrases.push('Débit modifié pour ce calcul : ' + esc(window.HPDebitBilan.resume(debit)) + '.'); }
         if (indicatif) { phrases.push('Conclusion indicative : ' + fr(manque.length) + ' ' + pluriel(manque.length, 'donnée terrain manque', 'données terrain manquent') + '.'); }
         $('noteConclusion').dataset.etat = st[0];
         $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
@@ -291,6 +293,7 @@
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(heures.length) + ' instants' : null],
             ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
             ['Profil de demande', meta.pattern && meta.pattern.label ? meta.pattern.label : (p.profile ? String(p.profile).toLowerCase() : null)],
+            ['Débit modifié', meta.modification_debit ? window.HPDebitBilan.resume(meta.modification_debit) : null],
             ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? meta.time_variation.label : null],
             ['Alimentation', pc.mode || null]
         ].filter(function (x) { return x[1]; }).map(function (x) { return '<li><span>' + x[0] + '</span><span>' + esc(x[1]) + '</span></li>'; }).join('');

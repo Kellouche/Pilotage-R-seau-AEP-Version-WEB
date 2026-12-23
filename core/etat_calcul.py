@@ -36,14 +36,14 @@ def remplacer_fichier(temporaire: Path, cible: Path) -> None:
 
 def lire_etat(dossier: str | Path) -> dict[str, Any]:
     """État enregistré, ou dictionnaire vide s'il est absent ou illisible."""
-    for _ in range(5):
+    for tentative in range(10):   # même patience que remplacer_fichier : une machine chargée garde le verrou
         try:
             etat = json.loads((Path(dossier) / FICHIER_ETAT).read_text(encoding='utf-8'))
             return etat if isinstance(etat, dict) else {}
         except FileNotFoundError:
             return {}
         except (OSError, ValueError):
-            time.sleep(0.03)  # Windows : fichier en cours de remplacement
+            time.sleep(0.02 * (tentative + 1))  # Windows : fichier en cours de remplacement
     return {}
 
 

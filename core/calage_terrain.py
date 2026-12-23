@@ -37,6 +37,7 @@ from core.modele_inp import (
     inp_avec_pattern_horaire,
     options_inp,
 )
+from core.modification_debit import inp_avec_modification
 
 COEFFICIENT_MIN, COEFFICIENT_MAX = 0.1, 3.0
 DELAI_APERCU_S = 90
@@ -56,12 +57,13 @@ def simuler(inp_path) -> dict:
     pression_m, longueur_m = (0.70307, 0.3048) if unite in UNITES_US else (1.0, 1.0)
     wn = charger_reseau(str(inp_path))
     try:
-        r, _ = calculer_series(wn, ['Pressure', 'Flow', 'Demand', 'Head'])
+        r, _ = calculer_series(wn, ['Pressure', 'Flow', 'Demand', 'Head', 'Velocity'])
         noeuds, liens = list(wn.getNodeNameID()), list(wn.getLinkNameID())
         reservoirs, cuves = list(wn.getNodeReservoirNameID() or []), list(wn.getNodeTankNameID() or [])
         cotes = [float(v) * longueur_m for v in wn.getNodeElevations()]
         depart = float(wn.getTimeStartTime() or 0) / 3600.0
         a_pompes = int(wn.getLinkPumpCount() or 0) > 0
+        conduites = set(wn.getLinkPipeNameID() or [])
     finally:
         wn.unload()
     rang = {n: i for i, n in enumerate(noeuds)}
@@ -71,6 +73,7 @@ def simuler(inp_path) -> dict:
         'depart': depart,
         'pression': {n: [float(v) * pression_m for v in r.Pressure[:, i]] for i, n in enumerate(noeuds)},
         'debit': {n: [float(v) / par_ls for v in r.Flow[:, i]] for i, n in enumerate(liens)},
+        'vitesse': {n: [float(v) * longueur_m for v in r.Velocity[:, i]] for i, n in enumerate(liens) if n in conduites},
         'demande': {n: [float(v) / par_ls for v in r.Demand[:, i]] for i, n in enumerate(noeuds) if n not in sources},
         'fourni': {n: [-float(v) / par_ls for v in r.Demand[:, rang[n]]] for n in sources},
         'charge_max': None if a_pompes or not sources else max(
@@ -188,8 +191,9 @@ def comparer(mesures, sim) -> dict:
 class ModeleTerrain:
     """Modèle .inp effectif du calcul ; à utiliser avec « with » (fichiers temporaires supprimés)."""
 
-    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None):
-        self.duree_h = duree_h
+    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None, modification=None):
+        self.duree_h, self.modification = duree_h, modification
+        self.avant = self.apres = None   # calculs EPANET sans et avec la modification de débit (ADR 0011)
         self.source, self.donnees, self.facteur = str(inp_path), donnees, float(facteur_scenario)
         self.chemin, self.coefficient, self.reference, self._temporaires = self.source, 1.0, None, []
 
@@ -216,6 +220,11 @@ class ModeleTerrain:
             self._appliquer(self.coefficient * self.facteur)
             if self.duree_h and abs(self.duree_h - duree_du_modele(self.source)) > 1e-9:
                 self._etape(inp_avec_duree, self.duree_h)
+            if self.modification:
+                self.avant = simuler(self.chemin)
+                fixes = {c['noeud'] for c in self.donnees['consommateurs']}
+                self._etape(inp_avec_modification, self.modification, self.avant, fixes)
+                self.apres = simuler(self.chemin)
         except BaseException:
             self.__exit__()
             raise

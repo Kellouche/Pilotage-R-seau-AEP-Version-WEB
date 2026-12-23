@@ -2,9 +2,9 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-23
   Objet : Colonne des réglages de l'atelier (poste de pilotage) : scénario, profil, durée et
-          plages admissibles en vue ; pompes, seuils et options repliés avec un résumé.
+          plages admissibles en vue ; modification de débit dans _debit.html ; pompes, seuils et options repliés avec un résumé.
           Identifiants des champs inchangés (lus par simulation_v2/_scripts.html) ;
           contrôles de cohérence et verrouillage du lancement : hp-atelier.js.
 #}
@@ -78,6 +78,8 @@
     </select>
     <div class="hp-champ__aide" id="dureeAide">Durée totale : <span id="durationDisplay">24 heures</span></div>
 </div>
+
+{% include "simulation_v2/_debit.html" %}
 
 <div class="hp-poste__sep" id="repliCriteres">
     <div class="hp-champ">

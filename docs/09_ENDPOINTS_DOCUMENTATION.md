@@ -220,6 +220,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/donnees_terrain/<project_id>` | Relevés, gros consommateurs, profil horaire, calage et profil du modèle |
 | POST | `/donnees_terrain/<project_id>` | Enregistrement (refus complet si une ligne est fausse ; calage impossible : relevés gardés, calage non appliqué, raison dans `calage_refuse`) |
 | POST | `/donnees_terrain/<project_id>/apercu` | Relevés face au calcul EPANET et coefficient de calage, sans enregistrer ; `repere` (`element`, `grandeur`) ajoute la série calculée de l'élément ouvert |
+| POST | `/modification_debit/<project_id>/apercu` | Effet d'un débit ajouté ou retiré (`modification_debit` : `noeud` ou `null` pour tout le réseau, `debit_ls`), avec les réglages de l'atelier : deux calculs EPANET, sans enregistrer (ADR 0011) |
 | POST | `/donnees_terrain/<project_id>/importer` | Lecture d'un fichier CSV ou Excel de relevés, sans enregistrer |
 
 ---

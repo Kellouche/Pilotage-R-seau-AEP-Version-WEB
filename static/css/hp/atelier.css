@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-23
  * Objet : Atelier de simulation : sections repliables avec résumé, liste des données terrain,
  *         état du lancement, voile plein écran pendant le calcul (le reste de la page est rendu
  *         inerte par static/js/hp-atelier.js). Disposition du poste de pilotage : poste.css.
@@ -243,3 +243,17 @@ body.hp-atelier-verrouille {
         animation: none;
     }
 }
+
+/* ---------- Modifier le débit (hp-debit.js, hp-debit-bilan.js) ---------- */
+.hp-scene__plan.is-choix { cursor: crosshair; }
+.hp-debit__effet > p { margin: 0 0 var(--hp-space-4); font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.hp-debit__tableau { width: 100%; margin-bottom: var(--hp-space-4); font-size: var(--hp-fs-xs); font-variant-numeric: tabular-nums; }
+.hp-debit__tableau caption { padding: 0 0 var(--hp-space-2); caption-side: top; color: var(--hp-text-tertiary); font-size: var(--hp-fs-xs); }
+.hp-debit__tableau th, .hp-debit__tableau td { padding: 0.3125rem 0.25rem; border-bottom: 1px solid var(--hp-border-subtle); vertical-align: top; }
+.hp-debit__tableau tbody th { padding-left: 0; font-weight: var(--hp-fw-regular); color: var(--hp-text-secondary); }
+.hp-debit__tableau td, .hp-debit__tableau thead th { text-align: right; }
+.hp-debit__tableau .is-change td:last-child { font-weight: var(--hp-fw-semibold); }
+.hp-res-releves .hp-debit__tableau { max-width: 40rem; font-size: var(--hp-fs-sm); }
+.hp-res-releves[data-etat="info"] { border-left-color: var(--hp-info-mark); }
+.hp-res-releves summary { color: var(--hp-text-secondary); cursor: pointer; }
+.hp-res-releves details[open] > summary { margin-bottom: var(--hp-space-3); }

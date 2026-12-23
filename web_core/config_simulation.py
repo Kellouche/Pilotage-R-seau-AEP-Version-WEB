@@ -9,6 +9,8 @@ Objet : Traduction des réglages de l'atelier en configuration de calcul, commun
 
 import math
 
+from core.modification_debit import lire_modification
+
 DUREE_MAX_H = 168
 
 
@@ -75,6 +77,7 @@ def construire_config(payload) -> dict:
         'speed_start': nombre(['consigneStart', 'consigne_start', 'start_setpoint'], 0.75),
         'max_rounds': int(_premier(reglages, ['maxRounds', 'max_rounds', 'max_iterations'], 10)),
         'time_step_s': _pas_de_temps_s(_premier(reglages, ['timeStep', 'time_step'], 0.0)),
+        'modification_debit': lire_modification(reglages.get('modification_debit')),
         'duree_h': _duree_h(_premier(reglages, ['duration', 'duree_h'])),
         'seuil_recurrence_pression': nombre(['seuilRecurrencePression', 'seuil_recurrence_pression'], 30),
         'seuil_recurrence_energie': nombre(['seuilRecurrenceEnergie', 'seuil_recurrence_energie'], 30),

@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt
 from core.app_config import build_parser
 from core.calage_terrain import ModeleTerrain, bilan_releves
 from core.donnees_terrain import lire, types_elements
+from core.modification_debit import bilan_modification, lire_modification
 from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
 from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
@@ -1129,7 +1130,31 @@ class WebSimulationPipeline:
         # Mise à jour progression: Exécution EPANET
         update_progress(35, "Exécution de la simulation EPANET...")
         
-        # Un seul modèle pour tout le calcul (agents, séries, chemins critiques) : ADR 0010.
+        modele_terrain, donnees = self._modele(scenario)
+        try:
+            self.bilan_releves = bilan_releves(self.inp_path, donnees)
+        except Exception as erreur:   # information d'accompagnement : ne doit pas faire échouer le calcul
+            logging.getLogger(__name__).warning("Bilan des relevés terrain impossible : %s", erreur)
+            self.bilan_releves = None
+        with modele_terrain as modele:
+            return self._calculer(modele, scenario, config_overrides)
+
+    def apercu_debit(self, scenario, config_overrides):
+        """Avant et après une modification de débit : deux calculs EPANET, rien n'est enregistré."""
+        self.config_overrides = config_overrides or {}
+        with self._modele(scenario)[0] as modele:
+            return self._bilan_debit(modele)
+
+    def _bilan_debit(self, modele):
+        if not modele.modification:
+            return None
+        defauts = {'seuil': 20, 'seuil_max': 70, 'seuil_vitesse_min': 0.3, 'seuil_vitesse_max': 2}
+        seuils = {c: _to_float(self.config_overrides.get(c), v) for c, v in defauts.items()}
+        return bilan_modification(modele.modification, modele.avant, modele.apres, seuils)
+
+    def _modele(self, scenario):
+        """(modèle EPANET effectif, données terrain) : un seul modèle pour tout le calcul (agents, séries,
+        chemins critiques, aperçu de débit), ADR 0010."""
         try:
             facteur = float(self.config_overrides['demand_factor'])
         except (KeyError, TypeError, ValueError):
@@ -1143,14 +1168,9 @@ class WebSimulationPipeline:
             donnees['profil'] = profil_type(self.config_overrides.get('profile'))
         self.profil_applique = 'MESURE' if profil_mesure else (
             str(self.config_overrides.get('profile')).upper() if donnees['profil'] else PROFIL_MODELE)
-        duree = self.config_overrides.get('duree_h')
-        try:
-            self.bilan_releves = bilan_releves(self.inp_path, donnees)
-        except Exception as erreur:   # information d'accompagnement : ne doit pas faire échouer le calcul
-            logging.getLogger(__name__).warning("Bilan des relevés terrain impossible : %s", erreur)
-            self.bilan_releves = None
-        with ModeleTerrain(self.inp_path, donnees, facteur, duree_h=duree) as modele:
-            return self._calculer(modele, scenario, config_overrides)
+        modification = lire_modification(self.config_overrides.get('modification_debit'))
+        return ModeleTerrain(self.inp_path, donnees, facteur, duree_h=self.config_overrides.get('duree_h'),
+                             modification=modification), donnees
 
     def _calculer(self, modele, scenario, config_overrides):
         """Tout le calcul et toutes ses sorties partent du même modèle EPANET effectif."""
@@ -1191,6 +1211,8 @@ class WebSimulationPipeline:
         payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
         if self.bilan_releves:
             payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
+        if modele.modification:
+            payload["simulation_metadata"]["modification_debit"] = self._bilan_debit(modele)
 
         update_progress(56, "Post-traitement: Export données CSV...")
 

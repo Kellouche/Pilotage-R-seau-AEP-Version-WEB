@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-22
+ * Date de modification : 2026-12-23
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -232,6 +232,9 @@
             }
             if (!ok) { erreurs.push(regle); }
         });
+        // Modification de débit : champs et messages tenus par hp-debit.js.
+        var debit = window.HPDebit && window.HPDebit.erreur();
+        if (debit) { erreurs.push(debit); }
         ['repliCriteres', 'repliPompes', 'repliSeuils'].forEach(function (id) {
             $(id).classList.toggle('is-invalide', erreurs.some(function (r) { return r.repli === id; }));
         });
@@ -256,7 +259,7 @@
         };
         var nombreErreurs = { criteres: 0, pompes: 0, seuils: 0 };
         var correspondance = { repliCriteres: 'criteres', repliPompes: 'pompes', repliSeuils: 'seuils' };
-        erreurs.forEach(function (r) { nombreErreurs[correspondance[r.repli]] += 1; });
+        erreurs.forEach(function (r) { if (correspondance[r.repli]) { nombreErreurs[correspondance[r.repli]] += 1; } });
         Object.keys(resumes).forEach(function (cle) {
             var zone = document.querySelector('[data-resume="' + cle + '"]');
             if (!zone) { return; }

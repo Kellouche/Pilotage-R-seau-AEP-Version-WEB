@@ -150,8 +150,8 @@ def inp_avec_pattern_horaire(inp_path, valeurs) -> str:
     return _temporaire(sortie)
 
 
-def inp_avec_facteur_demande(inp_path, facteur) -> str:
-    """Copie temporaire de l'INP où les demandes des jonctions sont multipliées par facteur.
+def inp_avec_facteur_demande(inp_path, facteur, sauf=()) -> str:
+    """Copie temporaire de l'INP où les demandes des jonctions sont multipliées par facteur, sauf celles de « sauf ».
 
     Le fichier temporaire est à supprimer par l'appelant.
     """
@@ -170,6 +170,9 @@ def inp_avec_facteur_demande(inp_path, facteur) -> str:
         corps = ligne.split(';', 1)[0].rstrip()
         commentaire = ligne[len(corps):]
         parts = corps.split()
+        if parts and parts[0] in sauf and section in ('[JUNCTIONS]', '[DEMANDS]'):
+            sortie.append(ligne)
+            continue
         if section == '[JUNCTIONS]' and len(parts) >= 3:
             try:
                 parts[2] = f'{float(parts[2]) * facteur:.6g}'

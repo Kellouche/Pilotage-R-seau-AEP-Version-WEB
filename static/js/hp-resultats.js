@@ -472,6 +472,7 @@
             ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(d.heures.length) + ' instants' : null],
             ['Scénario', p.scenario_name ? esc(A.scenario(p.scenario_name)) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
             ['Profil de demande', meta.pattern && meta.pattern.label ? esc(meta.pattern.label) : (p.profile ? esc(String(p.profile).toLowerCase()) : null)],
+            ['Débit modifié', meta.modification_debit ? esc(window.HPDebitBilan.resume(meta.modification_debit)) : null],
             ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? esc(meta.time_variation.label) : null],
             ['Alimentation', pc.mode ? esc(pc.mode) : null]
         ].filter(function (x) { return x[1]; });
@@ -690,6 +691,7 @@
         rendreEntete(d);
         rendreScreening(d);
         rendreDecision(d);
+        window.HPDebitBilan.rendre($('resDebit'), (d.r.simulation_metadata || {}).modification_debit);
         window.HPResultatsReleves.rendre($('resReleves'), (d.r.simulation_metadata || {}).releves_terrain);
         themePressions(d, modele);
         themeVitesses(d, modele);

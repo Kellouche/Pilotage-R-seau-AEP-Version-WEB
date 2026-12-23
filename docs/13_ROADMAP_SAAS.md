@@ -737,8 +737,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
-- [ ] M Ajout de consommation (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Permettre
-      d'ajouter une demande (nouvel abonné, extension) à un nœud ou à tout le réseau, distincte des relevés.
+- [x] M Modifier le débit (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Ajouter ou
+      retirer un débit à un nœud ou à tout le réseau, distinct des relevés.
+      Fait le 23/12/2026 : réglage de l'atelier, effet avant et après calculé par EPANET, rappel dans les résultats et
+      la note ([ADR 0011](adr/0011-modification-debit-epanet.md)).
 - [x] L `execute_auto_workflow_task` et `execute_detailed_analysis_task` (`core/tasks/simulation_tasks.py`) appellent des
       fonctions qui n'existent pas : à retirer ou à brancher sur `core/tasks/workflow_tasks.py`.
       Fait le 23/12/2026 : retirées ; le worker ne se bloque plus quand plusieurs calculs attendent.

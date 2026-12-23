@@ -12,6 +12,7 @@ from flask import Blueprint, jsonify, request
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import build_workflow_readiness_gate
 from core.etat_calcul import ecrire_etat, lire_etat
+from core.modification_debit import ModificationImpossible
 from core.project_manager import ensure_units_reference
 from core.tasks.workflow_tasks import lancer_en_arriere_plan
 from web_core.config_simulation import construire_config
@@ -608,6 +609,8 @@ def _register_routes_on(app):
                 'document_thresholds_applied': _apply_document_thresholds(payload, Path(project_path), construire_config(payload))[1],
             })
 
+        except ModificationImpossible as e:
+            return jsonify({'error': str(e)}), 400
         except Exception as e:
             return jsonify({'error': f'Erreur lors du démarrage: {str(e)}'}), 500
 
@@ -775,6 +778,8 @@ def _register_routes_on(app):
                 },
             })
 
+        except ModificationImpossible as e:
+            return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {str(e)}'}), 500
 
