@@ -302,7 +302,7 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
                 markerfacecolor="#2f6fa6",
                 markeredgecolor="#1e2430",
                 linestyle="None",
-                label="Réservoir",
+                label="Bâche",
             )
         )
     if geometry.get("tanks"):
@@ -315,7 +315,7 @@ def _default_legend(cmap, norm, geometry, junction_color=None):
                 markerfacecolor="#8f97a8",
                 markeredgecolor="#1e2430",
                 linestyle="None",
-                label="Bâche",
+                label="Réservoir",
             )
         )
     return handles

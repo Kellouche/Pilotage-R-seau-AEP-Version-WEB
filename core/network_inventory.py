@@ -14,12 +14,12 @@ EPANET_STANDARD_COMPONENTS = {
             "epanet_section": "[JUNCTIONS]",
         },
         "reservoirs": {
-            "label": "Réservoirs",
+            "label": "Bâches",
             "description": "Points d'alimentation à niveau constant",
             "epanet_section": "[RESERVOIRS]",
         },
         "tanks": {
-            "label": "Bâches/Châteaux d'eau",
+            "label": "Réservoirs/Châteaux d'eau",
             "description": "Réservoirs avec variation de niveau",
             "epanet_section": "[TANKS]",
         },
@@ -281,8 +281,8 @@ def list_elements_lines(components):
         "Nœuds EPANET détectés :",
         f"  - Tous       : {', '.join(components['nodes']['all']) or 'Aucun'}",
         f"  - Jonctions  : {', '.join(components['nodes']['junctions']) or 'Aucun'}",
-        f"  - Réservoirs : {', '.join(components['nodes']['reservoirs']) or 'Aucun'}",
-        f"  - Bâches     : {', '.join(components['nodes']['tanks']) or 'Aucun'}",
+        f"  - Bâches     : {', '.join(components['nodes']['reservoirs']) or 'Aucun'}",
+        f"  - Réservoirs : {', '.join(components['nodes']['tanks']) or 'Aucun'}",
     ]
 
 

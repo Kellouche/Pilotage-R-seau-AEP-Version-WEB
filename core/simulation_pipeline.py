@@ -550,6 +550,7 @@ def execute_simulation(args, progress_cb=None):
                 pump_mode=args.mode_pompe,
                 run_simulation=True,  # Extraire les données temporelles depuis EPANET
                 delta_p_threshold=3.0,  # Seuil réduit pour détecter plus de segments
+                inp_path=args.inp,
             )
             print(f"[DEBUG] run_critical_crossing_analysis terminé en {time.time()-t_crossing_start:.1f}s")
             

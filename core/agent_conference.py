@@ -57,7 +57,7 @@ def _inventory_brief(components, asset_info):
     pump_count = int((asset_info or {}).get("pump_count", 0) or 0)
     return (
         "Lecture inventaire reseau: "
-        f"noeuds={node_all} (jonctions={j_count}, reservoirs={r_count}, baches={t_count}), "
+        f"noeuds={node_all} (jonctions={j_count}, baches={r_count}, reservoirs={t_count}), "
         f"liens={l_count} (conduites={p_count}, vannes={v_count}, pompes={pump_count})."
     )
 
@@ -190,7 +190,7 @@ def _build_agent_theses(
         "agent": "Agent Hydraulicien",
         "constat": (
             f"Croisement temporel-spatial: {critical_segments} segment(s) critique(s), "
-            f"{critical_hours} heure(s) sensible(s), chute max {max_drop:.2f} m."
+            f"{critical_hours} instant(s) sensible(s), chute max {max_drop:.2f} m."
         ),
         "preuves": [
             "Analyse des branches critiques issue du croisement temporel-spatial.",

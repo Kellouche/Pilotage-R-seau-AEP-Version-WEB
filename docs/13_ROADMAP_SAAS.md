@@ -685,9 +685,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Golden Master : la suite relisait seulement des résultats enregistrés ; elle rejoue aussi la simulation depuis le 24/12/2026
       (le rejeu échouait depuis le 23/12/2026 sans être vu, sa recette nommant un profil qui n'était pas appliqué).
 - [x] S Galerie : figures d'une source disparue retirées de l'espace de l'organisation au calcul suivant (24/12/2026).
-- [ ] S Rapports texte : `core/network_inventory.py` (l. 17-22, 284-285) inverse « réservoir » et « bâche » par rapport à l'interface.
-- [ ] S Tronçons critiques : les séries horaires viennent du premier .inp du dossier `data`, sans le scénario ni la durée choisis
-      (`core/critical_crossing.py`, `inp_files[0]`) ; même famille que le second calcul du .inp brut signalé plus bas.
+- [x] S Rapports texte, agents et légende des cartes : « réservoir » et « bâche » n'y sont plus inversés (24/12/2026).
+- [x] S Tronçons critiques : les séries viennent du modèle calculé (scénario, durée, profil), plus du premier .inp du dossier
+      `data`. Fait le 24/12/2026 : sur ky9, 97 instants analysés au lieu d'un seul, sous-pression de J-592 (16,2 m) enfin vue.
 - [x] M Galerie : profil de perte de charge interactif (19/12/2026) — un chemin à la fois choisi dans le panneau,
       pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
       séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.
@@ -851,10 +851,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Session de vérification des calculs (après la refonte UI, décision du 18/12/2026)
 
-> Les séries affichées (page de résultats, note, galerie) et la robustesse des courbes qui entre dans
-> l'indice de confiance viennent d'un second calcul du .inp brut, sans le scénario analysé
-> (`web_simulation_pipeline.py` l. 677) ; les séries du calcul analysé ne sont pas enregistrées.
-> Change la confiance, donc le Golden Master : ADR et décision du propriétaire.
+> Réglé depuis le 23/12/2026 (`594a31a`), vérifié le 24/12/2026 : les séries affichées et la robustesse des courbes, qui entre
+> dans l'indice de confiance, viennent du modèle réellement calculé, plus du .inp brut.
 
 > Session dédiée, après l'ergonomie et le design : le propriétaire doute de plusieurs résultats. Toute
 > correction qui change un résultat figé passe par un ADR et une décision explicite sur le Golden Master.

@@ -48,7 +48,7 @@ def _inventory_brief(components, asset_info):
     r_count, t_count = len(list(nodes.get("reservoirs", []) or [])), len(list(nodes.get("tanks", []) or []))
     l_count, p_count = len(list(links.get("all", []) or [])), len(list(links.get("pipes", []) or []))
     v_count, pump_count = len(list(links.get("valves", []) or [])), int((asset_info or {}).get("pump_count", 0) or 0)
-    return f"Lecture inventaire reseau: noeuds={node_all} (jonctions={j_count}, reservoirs={r_count}, baches={t_count}), liens={l_count} (conduites={p_count}, vannes={v_count}, pompes={pump_count})."
+    return f"Lecture inventaire reseau: noeuds={node_all} (jonctions={j_count}, baches={r_count}, reservoirs={t_count}), liens={l_count} (conduites={p_count}, vannes={v_count}, pompes={pump_count})."
 
 def _sanitize_text_for_assets(text, asset_info):
     """Adapte le vocabulaire technique selon la présence ou non de pompes pilotables."""
@@ -106,7 +106,7 @@ def _build_agent_theses(under_nodes, over_nodes, vel_nodes, pressure_diag, energ
         d = _safe_float(r.get("segment_delta_p", r.get("max_drop", r.get("delta_h_total_m", 0.0))), 0.0)
         if d > m_drop: m_drop, t_seg = d, str(r.get("segment_id", r.get("segment", r.get("target", "N/A"))))
     hydraulic_thesis = {
-        "agent": "Agent Hydraulicien", "constat": f"Croisement temporel-spatial: {int(tsc.get('critical_segments', 0) or 0)} segment(s) critique(s), {int(tsc.get('critical_hours', 0) or 0)} heure(s) sensible(s), chute max {m_drop:.2f} m.",
+        "agent": "Agent Hydraulicien", "constat": f"Croisement temporel-spatial: {int(tsc.get('critical_segments', 0) or 0)} segment(s) critique(s), {int(tsc.get('critical_hours', 0) or 0)} instant(s) sensible(s), chute max {m_drop:.2f} m.",
         "preuves": ["Analyse des branches critiques issue du croisement temporel-spatial.", f"Segment prioritaire identifié: {t_seg}."],
         "proposition": "Prioriser les interventions de sectorisation et de régulation hydraulique sur les couloirs à plus forte chute de pression.",
         "impact_attendu": "Réduction des pertes de charge localisées et fiabilisation de la distribution en pointe.", "priorite": "Haute" if int(tsc.get('critical_segments', 0) or 0) > 0 else "Moyenne",

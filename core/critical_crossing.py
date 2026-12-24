@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Analyse de croisement temporel-spatial pression/vitesse (heures critiques, profils de chute).
         Les figures illisibles sont supprimées ; l'analyse et ses CSV bruts réels sont conservés.
 """
@@ -13,8 +13,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 from collections import defaultdict
 import csv
-
-import numpy as np
 
 from core.branding import PROGRAM_NAME, AUTHOR_NAME
 
@@ -277,7 +275,7 @@ def identify_critical_hours(
         for node, series in pressures.items():
             if i < len(series):
                 p = series[i]
-                if not np.isnan(p):
+                if p == p:   # valeur absente (NaN) écartée
                     if p < pressure_min:
                         under_pressure.append((node, p, pressure_min - p))
                     elif p > pressure_max:
@@ -290,7 +288,7 @@ def identify_critical_hours(
         for node, series in velocities.items():
             if i < len(series):
                 v = series[i]
-                if not np.isnan(v):
+                if v == v:
                     if v < velocity_min:
                         low_velocity.append((node, v, velocity_min - v))
                     elif v > velocity_max:
@@ -323,6 +321,12 @@ def identify_critical_hours(
     return critical_hours
 
 
+def _instant_le_plus_proche(time_hours: List[float], hour: float) -> Optional[int]:
+    """Indice de l'instant calculé le plus proche, à moins d'une demi-heure ; le pas du rapport peut être plus court qu'une heure."""
+    i = min(range(len(time_hours)), key=lambda k: abs(time_hours[k] - hour), default=None)
+    return i if i is not None and abs(time_hours[i] - hour) < 0.5 else None
+
+
 def cross_temporal_spatial_analysis(
     pressure_data: Dict[str, Any],
     velocity_data: Optional[Dict[str, Any]],
@@ -332,6 +336,7 @@ def cross_temporal_spatial_analysis(
     velocity_min: float = DEFAULT_VELOCITY_MIN,
     velocity_max: float = DEFAULT_VELOCITY_MAX,
     delta_p_threshold: float = 5.0,
+    critical_hours: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     Effectue le croisement temporel-spatial selon la méthodologie.
@@ -343,6 +348,7 @@ def cross_temporal_spatial_analysis(
         pressure_min/max: Seuils de pression
         velocity_min/max: Seuils de vitesse
         delta_p_threshold: Seuil de perte de charge critique
+        critical_hours: Heures critiques déjà identifiées sur ces mêmes séries (sinon calculées ici)
     
     Returns:
         Dictionary with results (same data as used in charts)
@@ -352,14 +358,15 @@ def cross_temporal_spatial_analysis(
     pressure_dict = pressure_data.get("pressures", {}) if pressure_data else {}
     velocity_ts = velocity_data.get("velocities", {}) if velocity_data else {}
     # 1. Identifier les heures critiques
-    critical_hours = identify_critical_hours(
-        pressure_data,
-        velocity_data,
-        pressure_min,
-        pressure_max,
-        velocity_min,
-        velocity_max,
-    )
+    if critical_hours is None:
+        critical_hours = identify_critical_hours(
+            pressure_data,
+            velocity_data,
+            pressure_min,
+            pressure_max,
+            velocity_min,
+            velocity_max,
+        )
     
     # 2. Identifier les segments critiques spatiaux
     critical_segments = _identify_critical_spatial_segments(profiles, delta_p_threshold)
@@ -413,7 +420,7 @@ def cross_temporal_spatial_analysis(
         # Calculate pressure and velocity for this segment at critical hour
         avg_velocity = 0.0
         if velocity_ts and time_hours and segment.get("source"):
-            hour_idx = next((i for i, t in enumerate(time_hours) if abs(t - hour) < 0.5), None)
+            hour_idx = _instant_le_plus_proche(time_hours, hour)
             if hour_idx is not None:
                 vel_values = [velocity_ts[l][hour_idx] for l in list(velocity_ts.keys())[:50] if hour_idx < len(velocity_ts.get(l, []))]
                 if vel_values:
@@ -456,7 +463,7 @@ def cross_temporal_spatial_analysis(
         press_values = []
         vel_values = []
         if pressure_dict and time_hours:
-            hour_idx = next((i for i, t in enumerate(time_hours) if abs(t - hour) < 0.5), None)
+            hour_idx = _instant_le_plus_proche(time_hours, hour)
             if hour_idx is not None:
                 press_values = [pressure_dict[n][hour_idx] for n in list(pressure_dict.keys())[:100] if hour_idx < len(pressure_dict.get(n, []))]
                 if velocity_ts:
@@ -1018,6 +1025,7 @@ def run_critical_crossing_analysis(
     pump_mode: str = "speed",
     run_simulation: bool = True,
     delta_p_threshold: float = 3.0,
+    inp_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Lance l'analyse complète de croisement pour un projet.
@@ -1032,6 +1040,7 @@ def run_critical_crossing_analysis(
         has_pump: Si le réseau a une pompe pilotable
         pump_mode: Mode de pompe
         run_simulation: Si True, lance une simulation si les données ne sont pas disponibles
+        inp_path: Modèle réellement calculé (scénario, durée, profil) ; à défaut, le premier .inp du projet
     
     Returns:
         Dictionnaire complet avec analyse, croisement et consignes
@@ -1040,7 +1049,7 @@ def run_critical_crossing_analysis(
     curves_dir = project_path / "outputs" / "courbes" / "pression_vitesse"
     
     # Auto-détection des fichiers
-    if not pressure_csv:
+    if not pressure_csv and not inp_path:   # un CSV trouvé dans le projet peut venir d'un autre calcul
         pressure_csv_path = curves_dir / "pressure_time_series.csv"
         pressure_csv = str(pressure_csv_path) if pressure_csv_path.exists() else None
     
@@ -1068,7 +1077,7 @@ def run_critical_crossing_analysis(
     # Si pas de données de pression ET (run_simulation=True OU index disponible), extraire depuis EPANET
     if not pressure_data and run_simulation:
         # Trouver le fichier INP
-        inp_files = list((project_path / "data").glob("*.inp"))
+        inp_files = [Path(inp_path)] if inp_path else sorted((project_path / "data").glob("*.inp"))
         if inp_files:
             print(f"Extraction des séries temporelles depuis: {inp_files[0]}")
             try:
@@ -1116,6 +1125,7 @@ def run_critical_crossing_analysis(
         velocity_min,
         velocity_max,
         delta_p_threshold=delta_p_threshold,
+        critical_hours=critical_hours,
     )
     
     # Analyse legacy (conservée pour compatibilité)
