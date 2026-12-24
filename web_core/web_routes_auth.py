@@ -479,6 +479,23 @@ def profile_settings():
         )
 
 
+@bp_auth.route("/profile/export", methods=["GET"])
+@login_required
+def export_personal_data():
+    """Téléchargement des données personnelles de l'utilisateur connecté (droit à la portabilité)."""
+    import json
+    from flask import Response
+    from core.donnees_personnelles import exporter_donnees
+    with get_db_session() as session:
+        donnees = exporter_donnees(session, current_user.get_id())
+    return Response(
+        json.dumps(donnees, ensure_ascii=False, indent=2),
+        mimetype="application/json",
+        headers={"Content-Disposition": 'attachment; filename="hydropilot_mes_donnees.json"',
+                 "Cache-Control": "no-store"},
+    )
+
+
 @bp_auth.route("/profile/delete", methods=["POST"])
 @login_required
 def delete_account():

@@ -281,7 +281,8 @@ def authenticate_api_key(session: Session, raw_api_key: str) -> Optional[Tuple[A
 def delete_user_account(session: Session, user_id: str) -> bool:
     """
     Supprime définitivement un compte utilisateur, ses adhésions,
-    et le cas échéant son organisation et ses projets s'il est le seul membre.
+    et le cas échéant son organisation et ses projets s'il est le seul membre : fiches en base, puis,
+    une fois la suppression validée, leurs fichiers (stockage des artefacts et dossiers locaux).
     """
     user = session.get(User, user_id)
     if not user:
@@ -290,6 +291,7 @@ def delete_user_account(session: Session, user_id: str) -> bool:
     memberships = session.execute(
         select(Membership).where(Membership.user_id == user.id)
     ).scalars().all()
+    a_effacer = []   # (organisation, identifiants de ses projets) dont l'utilisateur était le seul membre
 
     for m in memberships:
         org_id = m.org_id
@@ -300,6 +302,8 @@ def delete_user_account(session: Session, user_id: str) -> bool:
         if not other_members:
             org = session.get(Organization, org_id)
             if org:
+                a_effacer.append((org_id, session.execute(
+                    select(Project.slug).where(Project.org_id == org_id)).scalars().all()))
                 session.execute(
                     delete(UsageCounter).where(UsageCounter.org_id == org_id)
                 )
@@ -313,6 +317,12 @@ def delete_user_account(session: Session, user_id: str) -> bool:
 
     session.delete(user)
     session.commit()
+    if a_effacer:
+        from core.donnees_personnelles import effacer_fichiers_organisation
+        from core.storage import get_storage
+        stockage = get_storage()
+        for org_id, slugs in a_effacer:
+            effacer_fichiers_organisation(stockage, org_id, slugs)
     logger.info("Compte utilisateur supprimé avec succès : id=%s", user_id)
     return True
 

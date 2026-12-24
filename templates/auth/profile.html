@@ -149,7 +149,20 @@
 
                 </form>
 
-                <!-- 4. Zone de Danger : Réservée aux clients uniquement -->
+                <!-- 4. Données personnelles : export (droit à la portabilité) -->
+                <div class="card shadow-sm rounded-3 mb-4">
+                    <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <h5 class="card-title mb-1 fw-bold text-dark"><i class="fas fa-file-export me-2"></i>Mes données personnelles</h5>
+                            <p class="text-secondary mb-0 small">Profil, organisations et rôles, projets créés, journal de vos actions et bons de commande où vous figurez comme contact, dans un fichier JSON.</p>
+                        </div>
+                        <a class="btn btn-outline-secondary fw-semibold" href="{{ url_for('auth.export_personal_data') }}">
+                            <i class="fas fa-download me-1"></i> Télécharger mes données
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 5. Zone de Danger : Réservée aux clients uniquement -->
                 {% if not current_user.is_superadmin %}
                     <div class="card border-danger shadow-sm rounded-3">
                         <div class="card-header bg-danger bg-opacity-10 py-3 border-danger">
@@ -160,7 +173,7 @@
                         <div class="card-body p-4">
                             <p class="text-secondary mb-3">
                                 Vous pouvez supprimer définitivement votre compte utilisateur et vos données associées à tout moment.
-                                Cette action est <strong>irréversible</strong> et supprimera l'ensemble de vos projets hydrauliques, simulations, fichiers de configuration réseau et adhésions.
+                                Cette action est <strong>irréversible</strong> et supprimera vos adhésions et, si vous êtes le dernier membre de votre organisation, l'ensemble de ses projets hydrauliques, simulations et fichiers de configuration réseau.
                             </p>
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>

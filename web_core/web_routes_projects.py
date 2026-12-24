@@ -228,20 +228,8 @@ def _fetch_projects_for_actor():
 
 
 def _supprimer_dossier_local(project_path: str) -> None:
-    def _remove_readonly(func, path, excinfo):
-        import time
-        time.sleep(0.05)
-        try:
-            os.chmod(path, 0o777)
-            func(path)
-        except Exception:
-            pass
-    try:
-        shutil.rmtree(project_path, onexc=_remove_readonly)
-    except TypeError:
-        shutil.rmtree(project_path, onerror=_remove_readonly)
-    except Exception:
-        shutil.rmtree(project_path, ignore_errors=True)
+    from core.donnees_personnelles import supprimer_dossier_local
+    supprimer_dossier_local(project_path)
 
 
 @bp_projects.route('/delete_project/<project_id>', methods=['DELETE'])
@@ -255,15 +243,13 @@ def delete_project(project_id):
         import gc
         gc.collect()
 
+        project_path = f'projects/{project_id}'
         if org:
-            project_manager = get_project_manager_saas()
-            deleted = project_manager.delete_project(org_id=str(org.id), project_id=project_id)
-            if not deleted and os.path.exists(f'projects/{project_id}'):
-                _supprimer_dossier_local(f'projects/{project_id}')
-        else:
-            project_path = f'projects/{project_id}'
-            if not os.path.exists(project_path):
-                return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+            # Artefacts stockés, puis copie de travail locale : les deux, sinon le modèle du client resterait.
+            get_project_manager_saas().delete_project(org_id=str(org.id), project_id=project_id)
+        elif not os.path.exists(project_path):
+            return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
+        if os.path.exists(project_path):
             _supprimer_dossier_local(project_path)
 
         # Suppression cohérente en base de données

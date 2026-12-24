@@ -960,6 +960,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M (M) Test d'intrusion léger (interne ou prestataire) avant lancement commercial.
 - [ ] M (M) Conformité données personnelles : export et suppression du compte (droit à la
       portabilité/effacement), registre de traitement, DPA type pour les clients.
+      Fait le 25/12/2026 : export (`GET /profile/export`, bouton « Télécharger mes données » du profil) ; la suppression
+      du compte efface désormais aussi les fichiers de l'organisation dont la personne était le seul membre (avant,
+      modèles et résultats restaient dans le stockage et `projects/`), et la suppression d'un projet sa copie locale.
+      Reste : registre de traitement et DPA type, rédaction juridique à la charge du propriétaire.
 - [ ] S Plan de reprise d'activité : RTO/RPO cibles, test de restauration complet semestriel.
 - [ ] S SLA et support : canal support, engagement de réponse, procédure d'escalade.
 - [ ] S Évolution éventuelle vers OIDC/SSO (Keycloak) si un client Entreprise l'exige.
