@@ -947,7 +947,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 ### Tâches
 
 - [ ] M (M) Audit OWASP ASVS niveau 2 (checklist) sur l'ensemble de l'application.
-- [ ] M (S) Automatisation : `pip-audit` + Dependabot en CI bloquante sur vulnérabilités hautes.
+- [x] M (S) Automatisation : `pip-audit` + Dependabot en CI bloquante sur vulnérabilités hautes.
+      Fait le 24/12/2026 : job `audit` de `.github/workflows/tests.yml` (pip-audit sur `requirements.txt`) et
+      `.github/dependabot.yml` (paquets Python chaque semaine, actions GitHub et image Docker chaque mois, vers `develop`).
+      pip-audit ne trie pas par gravité : toute vulnérabilité connue bloque. Premier passage réel à la prochaine PR vers
+      `main` ; les alertes de sécurité de GitHub restent à activer par le propriétaire dans les réglages du dépôt.
 - [ ] M (M) Test d'intrusion léger (interne ou prestataire) avant lancement commercial.
 - [ ] M (M) Conformité données personnelles : export et suppression du compte (droit à la
       portabilité/effacement), registre de traitement, DPA type pour les clients.

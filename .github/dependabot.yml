@@ -1,0 +1,22 @@
+# Mises à jour proposées par Dependabot (phase 7), vers la branche d'intégration develop.
+# Les alertes de sécurité de GitHub restent à activer dans les réglages du dépôt.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "monthly"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "monthly"
