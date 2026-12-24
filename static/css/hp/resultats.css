@@ -82,6 +82,9 @@
 .hp-res-mobile { display: none; }
 .hp-res-attente { margin: 0; padding: var(--hp-space-12) var(--hp-space-4); text-align: center; color: var(--hp-text-secondary); }
 .hp-res-avis { margin: 0 0 var(--hp-space-5); padding: var(--hp-space-3) var(--hp-space-4); border-left: 4px solid var(--hp-warn-mark); border-radius: var(--hp-radius); background: var(--hp-bg-subtle); font-size: var(--hp-fs-sm); }
+.hp-res-instant { display: flex; gap: var(--hp-space-3); margin: var(--hp-space-4) 0 0; padding: var(--hp-space-3) var(--hp-space-4); border-radius: var(--hp-radius-md); background: var(--hp-warn-bg); color: var(--hp-text); font-size: var(--hp-fs-sm); }
+.hp-res-instant[hidden] { display: none; }
+.hp-res-instant i { margin-top: 0.2rem; color: var(--hp-warn-mark); }
 .hp-res-vide { margin: 0; color: var(--hp-text-tertiary); font-size: var(--hp-fs-sm); }
 
 /* ---------- Groupes et blocs ---------- */

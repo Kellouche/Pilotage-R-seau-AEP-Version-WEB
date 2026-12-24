@@ -76,10 +76,12 @@
         if (statut(d.summary.pressure_status)[0] !== 'ok') { touches.push('les pressions'); }
         if (statut(d.summary.velocity_status)[0] !== 'ok') { touches.push('les vitesses'); }
         var service = (dr.kpis || {}).service || {};
-        var partout = service.steps_total && service.steps_non_ok === service.steps_total;
+        var instant = d.heures.length === 1;
+        $('resInstant').hidden = !instant;
+        var partout = !instant && service.steps_total && service.steps_non_ok === service.steps_total;
         $('resVerdictPhrase').textContent = touches.length
-            ? 'Le réseau ne respecte pas les critères de service : ' + touches.join(' et ') + ' sortent des plages admissibles' + (partout ? ' à chaque pas de temps simulé.' : ' sur une partie de la période simulée.')
-            : 'Le réseau respecte les critères de service sur toute la période simulée.';
+            ? 'Le réseau ne respecte pas les critères de service : ' + touches.join(' et ') + ' sortent des plages admissibles' + (instant ? " à l'instant simulé." : partout ? ' à chaque pas de temps simulé.' : ' sur une partie de la période simulée.')
+            : 'Le réseau respecte les critères de service ' + (instant ? "à l'instant simulé." : 'sur toute la période simulée.');
         nav('resVerdict', st[0], st[1].toLowerCase());
 
         var conf = di.confidence || {}, score = num(conf.score, NaN);

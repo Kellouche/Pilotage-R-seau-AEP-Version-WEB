@@ -21,6 +21,7 @@ from core.modele_inp import (
     MODELE_CALCUL,
     conserver_modele_calcul,
     duree_du_modele,
+    duree_proposee,
     inp_avec_duree,
     inp_avec_pattern_horaire,
     modele_du_calcul,
@@ -179,6 +180,19 @@ def test_profils_proposes(client, projet):
     recu = client.get(f'/get_simulation_profiles?project_id={identifiant}').get_json()
     assert set(recu['profiles']) == {'MODELE', 'CONSTANT', 'DOMESTIQUE', 'INDUSTRIEL', 'COMMERCIAL'}
     assert recu['duree_modele_h'] == 12
+    assert recu['duree_proposee'] is None
+
+
+@pytest.mark.parametrize('duree, motif, cuves, proposee', [
+    ('0', '0.33 1.75', '', True), ('0', '1 1', ' R1 40 2 0 4 10 0', True), ('0', '1 1', '', False), ('24:00', '0.33 1.75', '', False),
+])
+def test_duree_proposee_si_le_fichier_ne_prevoit_qu_un_instant(tmp_path, duree, motif, cuves, proposee):
+    inp = tmp_path / 'm.inp'
+    inp.write_text(f'[JUNCTIONS]\n J1 10 5\n[TANKS]\n{cuves}\n[PATTERNS]\n 1 {motif}\n[TIMES]\n Duration {duree}\n[END]\n', encoding='utf-8')
+    recu = duree_proposee(inp)
+    assert (recu is not None) is proposee
+    if proposee:
+        assert recu['heures'] == 24 and ('0,33 à 1,75' in recu['raison'] or '1 réservoir ' in recu['raison'])
 
 
 def test_scenario_retenu_hors_comparaison_refuse(client, projet, monkeypatch):

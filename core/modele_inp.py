@@ -191,6 +191,28 @@ def duree_du_modele(inp_path) -> float:
     return _temps_du_modele(inp_path).get('DURATION', 0.0)
 
 
+def duree_proposee(inp_path) -> dict | None:
+    """Durée à proposer quand le fichier n'en donne pas (un seul instant) alors que le réseau évolue.
+
+    {heures, raison}, ou None si la durée du modèle convient : durée non nulle, ou réseau sans
+    réservoir ni demande variable, pour lequel un instant suffit.
+    """
+    if duree_du_modele(inp_path) > 0:
+        return None
+    raisons = []
+    valeurs = profil_du_modele(inp_path)['valeurs']
+    if max(valeurs) > min(valeurs):
+        facteurs = ' à '.join(f'{v:.2f}'.replace('.', ',') for v in (min(valeurs), max(valeurs)))
+        raisons.append(f'une demande qui varie dans la journée (facteur {facteurs})')
+    cuves = len(sections_inp(inp_path).get('TANKS', []))
+    if cuves:
+        raisons.append(f'{cuves} réservoir{"s" if cuves > 1 else ""}')
+    if not raisons:
+        return None
+    return {'heures': 24, 'raison': 'Le fichier ne prévoit qu\'un seul instant, mais il contient ' + ' et '.join(raisons)
+            + ' : 24 h sont proposées.'}
+
+
 def inp_avec_duree(inp_path, heures) -> str:
     """Copie temporaire de l'INP avec la durée simulée demandée ([TIMES] Duration).
 

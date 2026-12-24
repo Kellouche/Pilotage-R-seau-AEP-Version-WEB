@@ -2588,7 +2588,7 @@
                     // Par défaut, le profil du modèle : c'est ce que calcule EPANET sans autre indication.
                     profileSelect.value = 'MODELE';
                     updateProfileDescription();
-                    reglerDureeModele(profilesData.duree_modele_h);
+                    reglerDureeModele(profilesData.duree_modele_h, profilesData.duree_proposee);
                 }
                 
                 // Charger les scénarios
@@ -2660,16 +2660,22 @@
         }
         
         // La durée affichée est celle qui sera calculée : on part de celle du modèle.
-        function reglerDureeModele(heures) {
+        // Fichier à un seul instant alors que le réseau évolue : 24 h proposées, l'instant reste possible.
+        function reglerDureeModele(heures, proposee) {
             const select = document.getElementById('simDuration');
             if (!select || heures === null || heures === undefined) return;
             const standard = Array.from(select.options).find(o => Number(o.value) === Number(heures));
             if (standard) {
                 select.value = standard.value;
             } else {
-                const option = new Option(heures > 0 ? `Modèle (${String(heures).replace('.', ',')} h)` : 'Modèle (régime permanent)', 'modele');
+                const option = new Option(heures > 0 ? `Modèle (${String(heures).replace('.', ',')} h)` : 'Instant (régime permanent)', 'modele');
                 select.insertBefore(option, select.firstChild);
-                select.value = 'modele';
+                select.value = proposee ? String(proposee.heures) : 'modele';
+            }
+            const raison = document.getElementById('dureeRaison');
+            if (raison) {
+                raison.textContent = proposee ? proposee.raison : '';
+                raison.hidden = !proposee;
             }
             select.dispatchEvent(new Event('change', { bubbles: true }));
         }

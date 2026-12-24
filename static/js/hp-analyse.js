@@ -423,7 +423,7 @@
         };
     }
     function barreDuree(duree, total, etat) {
-        if (!isFinite(duree)) { return '<span class="hp-res-etat" data-etat="neutre">Régime permanent</span>'; }
+        if (!isFinite(duree)) { return '<span title="Un seul instant simulé : aucune durée à mesurer">—</span>'; }
         var pct = total > 0 ? Math.min(100, duree / total * 100) : 0;
         return '<div class="hp-res-duree"><div class="hp-res-duree__jauge" data-etat="' + (etat || 'crit') + '"><div style="width:' + pct.toFixed(1) + '%"></div></div>' + fr(duree) + ' h</div>';
     }

@@ -254,7 +254,7 @@ def get_simulation_profiles():
         project_id = request.args.get('project_id')
         from core.donnees_terrain import inp_du_projet, lire
         from core.epanet_patterns import DEFAULT_PATTERNS, PROFIL_MODELE, profil_type
-        from core.modele_inp import duree_du_modele, profil_du_modele
+        from core.modele_inp import duree_du_modele, duree_proposee, profil_du_modele
 
         projet = Path('projects') / str(project_id or '')
         inp = inp_du_projet(projet) if project_id else None
@@ -282,6 +282,7 @@ def get_simulation_profiles():
             'profiles': profiles,
             'count': len(profiles),
             'duree_modele_h': duree_du_modele(inp) if inp else None,
+            'duree_proposee': duree_proposee(inp) if inp else None,
         })
 
     except Exception as e:

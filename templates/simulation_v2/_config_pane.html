@@ -70,13 +70,14 @@
 
 <div class="hp-champ">
     <label for="simDuration" class="hp-champ__etiquette">Durée simulée</label>
-    <select class="form-select" id="simDuration" data-hp-segment aria-describedby="dureeAide">
+    <select class="form-select" id="simDuration" data-hp-segment aria-describedby="dureeAide dureeRaison">
         <option value="24">24 h</option>
         <option value="48">48 h</option>
         <option value="72">72 h</option>
         <option value="168">1 sem.</option>
     </select>
     <div class="hp-champ__aide" id="dureeAide">Durée totale : <span id="durationDisplay">24 heures</span></div>
+    <div class="hp-champ__aide" id="dureeRaison" hidden></div>
 </div>
 
 {% include "simulation_v2/_debit.html" %}
