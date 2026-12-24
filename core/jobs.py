@@ -2,21 +2,25 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-10-25
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Gestionnaire unifié des tâches asynchrones et cycle de vie des Jobs (ADR 0003).
         Un travail annulé reste annulé : aucune progression tardive ne le remet « en cours ».
+        Un travail « running » porte dans result_refs['proprietaire'] l'identité du processus qui le mène ;
+        s'il a perdu ce processus, il est clos « interrompu » et jamais relancé sans l'utilisateur.
 """
 
-from datetime import datetime, timezone
 import logging
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Optional, List, Dict, Any
-from sqlalchemy import select, desc
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from core.database import get_db_session
-from core.etat_calcul import ecrire_etat, lire_etat
-from core.models import Job, Project, Organization
+from core.etat_calcul import DELAI_INACTIVITE_S, ecrire_etat, lire_etat
+from core.identite_processus import identite_courante, processus_disparu
+from core.models import Job, Project
 
 logger = logging.getLogger("hydropilot.jobs")
 
@@ -31,18 +35,24 @@ def create_job(
     project_id: str,
     job_type: str,
     payload: Optional[Dict[str, Any]] = None,
+    status: str = "pending",
 ) -> Job:
     """
     Crée et enregistre un nouveau Job dans la base relationnelle.
+    « pending » : confié au worker. « running » : mené par le processus appelant, à son nom, pour que
+    le worker ne le calcule pas une seconde fois.
     """
+    refs = dict(payload or {})
+    if status == "running":
+        refs["proprietaire"] = identite_courante()
     job = Job(
         org_id=org_id,
         project_id=project_id,
         job_type=job_type,
-        status="pending",
+        status=status,
         progress=0,
-        message="En attente d'exécution",
-        result_refs=payload or {},
+        message="En attente d'exécution" if status == "pending" else "Initialisation...",
+        result_refs=refs,
         created_at=_utc_now(),
     )
     session.add(job)
@@ -55,16 +65,51 @@ def _lire_etat_disque(slug: Optional[str]) -> Dict[str, Any]:
     return lire_etat(f"projects/{slug}") if slug else {}
 
 
+MESSAGE_INTERROMPU = "Calcul interrompu par un arrêt du serveur ou du worker : relancez la simulation."
+
+
+def _marquer_interrompu(job: Job) -> None:
+    job.status = "failed"
+    job.message = job.error_message = MESSAGE_INTERROMPU
+
+
 def clore_jobs_abandonnes(session, project_id: str) -> int:
     """Clôt les travaux restés « running » d'un projet dont aucun calcul ne tourne (serveur coupé)."""
     travaux = session.execute(
         select(Job).where(Job.project_id == project_id, Job.status == "running")
     ).scalars().all()
     for job in travaux:
-        job.status = "failed"
-        job.message = job.error_message = "Calcul interrompu par un arrêt du serveur"
+        _marquer_interrompu(job)
     session.commit()
     return len(travaux)
+
+
+def travail_abandonne(job: Job, maintenant: Optional[datetime] = None) -> bool:
+    """Vrai si ce travail « running » a perdu son processus ou ne donne plus signe de vie."""
+    if processus_disparu((job.result_refs or {}).get("proprietaire")):
+        return True
+    vu = job.updated_at
+    if vu is None:
+        return True
+    if vu.tzinfo is None:   # SQLite rend des dates sans fuseau
+        vu = vu.replace(tzinfo=timezone.utc)
+    return (maintenant or _utc_now()) - vu >= timedelta(seconds=DELAI_INACTIVITE_S)
+
+
+def clore_travaux_interrompus(maintenant: Optional[datetime] = None) -> int:
+    """
+    Clôt « interrompu » tout travail resté « running » dont le processus a disparu (redémarrage du serveur
+    ou du worker) ou qui ne donne plus signe de vie. Un travail vivant, ici ou ailleurs, n'est jamais touché ;
+    aucun n'est relancé automatiquement (pas de calcul que l'utilisateur n'a pas demandé).
+    """
+    with get_db_session() as session:
+        travaux = session.execute(select(Job).where(Job.status == "running")).scalars().all()
+        clos = [job for job in travaux if travail_abandonne(job, maintenant)]
+        for job in clos:
+            logger.warning("Travail interrompu clos : id=%s projet=%s", job.id, job.project_id)
+            _marquer_interrompu(job)
+        session.commit()
+        return len(clos)
 
 
 def _annule_sur_disque(job_id: str, slug: Optional[str]) -> bool:

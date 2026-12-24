@@ -112,6 +112,12 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         init_db(production=app.config.get("ENVIRONMENT") == "production")
     except Exception as e:
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
+    # Un calcul coupé par l'arrêt précédent du serveur est clos « interrompu » dès le redémarrage.
+    try:
+        from core.jobs import clore_travaux_interrompus
+        clore_travaux_interrompus()
+    except Exception as e:
+        app.logger.warning("Clôture des calculs interrompus impossible : %s", e)
     # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)
     from core.acces_projet import lecture_seule
     app.jinja_env.globals['lecture_seule'] = lecture_seule

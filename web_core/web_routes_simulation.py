@@ -212,7 +212,8 @@ def run_web_simulation():
                     "scenario": scenario,
                     "config_overrides": config_overrides,
                     "inp_path": inp_path,
-                }
+                },
+                status="running",   # exécuté dans cette requête : le worker ne le prend pas
             )
 
         # Lancer le task asynchrone (en dev, exécute synchronously pour simplifier)

@@ -111,7 +111,7 @@ Audit réalisé le 2026-10-25 sur la branche `feature/split-results-export`.
 | **Authentification** | Flask-Login + hashage Argon2id, sessions durcies (HttpOnly, SameSite=Lax), validation d'email transactionnelle SMTP, clés API SHA-256 (`hp_live_...`). | 🟢 Résolu | `core/auth.py`, `web_routes_auth.py`, `tests/test_auth.py` (10/10 PASS). |
 | **Cloisonnement Multi-Tenant** | Modèle relationnel étanche avec clé de partitionnement `org_id` sur toutes les entités (`organizations`, `users`, `memberships`, `projects`, `scenarios`, `simulations`, `jobs`, `purchase_orders`). Règle d'invisibilité absolue (HTTP 404 au lieu de 403 sur les ressources tierces et les routes d'administration). | 🟢 Résolu | `core/auth_decorators.py`, `tests/test_auth_decorators.py` (6/6 PASS). |
 | **Persistance & Données** | PostgreSQL 16 est la source de vérité unique. Les artefacts volumineux (.inp, CSV, courbes, PDF) sont abstraits par `ArtifactStore` (`LocalStore` et `S3Store` via MinIO/S3). Migration des projets physiques amorcée (`scripts/migrate_projects_to_db.py`). | 🟢 Résolu | `core/storage.py`, `core/project_manager.py`, `core/results_manager.py`, `tests/test_storage.py` (5/5 PASS). |
-| **Exécution Asynchrone** | Les simulations sont totalement externalisées du processus web. Gestionnaire de jobs relationnel `Job` avec requêtes atomiques `FOR UPDATE SKIP LOCKED`. Worker autonome conteneurisé (`core.worker`) assurant la reprise sur incident et l'annulation en temps réel (`cancel_job`). | 🟢 Résolu | `core/jobs.py`, `core/worker.py`, `core/tasks/`, `tests/test_jobs.py`, `tests/test_tasks.py`. |
+| **Exécution Asynchrone** | Chaque calcul EPANET tourne dans son propre processus, lancé et suivi par le serveur web (vérifié le 24/12/2026). Gestionnaire de jobs relationnel `Job` avec requêtes atomiques `FOR UPDATE SKIP LOCKED` ; le worker conteneurisé (`core.worker`) ne prend que les travaux « en attente », et le site n'en crée pas encore. Calcul coupé par un redémarrage : clos « interrompu », jamais bloqué ni relancé seul. Annulation en temps réel (`cancel_job`). | 🟡 Partiel | `core/jobs.py`, `core/worker.py`, `core/identite_processus.py`, `core/tasks/`, `tests/test_jobs.py`, `tests/test_tasks.py`, `tests/test_reprise_calcul.py`. |
 | **Sécurité & Vulnérabilités** | Assainissement strict des uploads (`secure_filename`, pré-validation du graphe `.inp`), élimination définitive des risques de *path traversal* (chemins relatifs bornés, `send_from_directory`), protection anti-CSRF et cookies sécurisés. | 🟢 Résolu | `web_routes_projects.py`, `web_routes_outputs.py`. |
 | **Plans & Facturation B2B/B2G** | Pivot stratégique réussi vers le marché B2B/B2G en Dinars Algériens (DZD). Émission dynamique de factures proforma certifiées conformes (TVA 19%, NIF/NIS/RC/RIB BNA), soumission de bons de commande administratifs avec scan, validation SuperAdmin et génération de jetons d'activation (`HP-LIC-...`). | 🟢 Résolu | `core/licensing.py`, `core/proforma_generator.py`, `web_routes_organization.py`, `tests/test_licensing.py` (4/4 PASS). |
 | **Console Opérateur SaaS** | Back-office complet réservé au SuperAdmin (`/admin/licenses` et `/admin/subscribers`) : tableau de bord de validation des BC, visualiseur PDF dynamique, annuaire consolidé du parc abonnés, prolongation d'essai 14j en 1 clic, réattribution de formules, suspension/réactivation conservatoire, suivi consolidé du chiffre d'affaires DZD. Interface responsive calibrée (800px, 7 colonnes, zéro défilement horizontal sur 1024px). | 🟢 Résolu | `web_routes_admin.py`, `templates/admin/`, `tests/test_admin_subscribers.py` (4/4 PASS). |
@@ -353,8 +353,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 ### Jalon de sortie (acceptation)
 
 - [ ] Une simulation de 7 jours sur un gros réseau ne dégrade pas le temps de réponse du serveur web.
-- [ ] Redémarrage d'un worker en cours de job : le job est relancé ou marqué failed — jamais bloqué.
+- [x] Redémarrage d'un worker en cours de job : le job est relancé ou marqué failed — jamais bloqué.
+      Fait le 24/12/2026 : clos « interrompu » (jamais relancé sans l'utilisateur), dès le redémarrage quand le processus
+      qui calculait n'existe plus sur la machine, sinon après 3 min sans signe de vie ; un calcul vivant ailleurs n'est jamais
+      touché. L'ancien redémarrage du worker remettait en attente tous les travaux en cours, y compris ceux menés par le site,
+      qui pouvaient alors être calculés deux fois (`tests/test_reprise_calcul.py`).
 - [ ] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
+      Pas encore possible : le calcul est mené par le serveur web et s'arrête avec lui. Il faut confier les calculs
+      au worker (travaux « en attente ») en production ; en local, sans worker, le site garde la main.
 - [ ] 5 simulations concurrentes d'orgs distinctes s'exécutent sans interférence.
 
 ---

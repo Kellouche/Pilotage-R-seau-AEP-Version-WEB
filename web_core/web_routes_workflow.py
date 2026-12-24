@@ -539,6 +539,7 @@ def _register_routes_on(app):
                             project_id=proj_db.id if proj_db else project_id,
                             job_type="simulation",
                             payload=payload,
+                            status="running",   # mené ici, dans ce processus : le worker ne le prend pas
                         )
                         job_id = job_obj.id
             except Exception as je:

@@ -6,6 +6,7 @@ Date de création : 2026-10-27
 Date de modification : 2026-12-24
 Objet : Worker d'arrière-plan autonome pour HydroPilot SaaS.
 Exécute les simulations EPANET et les tâches lourdes dans un conteneur Linux isolé.
+Un travail coupé par un redémarrage est clos « interrompu », jamais relancé sans l'utilisateur.
 Conforme à la Roadmap SaaS Phase 4.1 (ADR-0003 & Arbitrage Docker avant Celery lourd).
 """
 
@@ -13,16 +14,16 @@ import gc
 import logging
 import os
 import signal
-import sys
 import time
 from datetime import datetime, timezone
-from typing import Optional
 
-from sqlalchemy import select, and_
+from sqlalchemy import select
 
 from core.database import get_db_session
+from core.identite_processus import identite_courante
+from core.jobs import clore_travaux_interrompus
 from core.journalisation import configurer
-from core.models import Job, Project
+from core.models import Job
 from core.tasks.simulation_tasks import execute_simulation_task
 
 configurer(production=(os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production")
@@ -41,20 +42,19 @@ signal.signal(signal.SIGINT, _signal_handler)
 signal.signal(signal.SIGTERM, _signal_handler)
 
 
-def reset_stuck_jobs():
-    """Réinitialise les jobs bloqués à l'état 'running' lors d'un crash ou redémarrage du conteneur."""
+# Ronde de clôture des travaux interrompus : au démarrage, puis à cet intervalle (un travail vivant
+# réécrit son signe de vie toutes les 20 s ; un travail coupé est clos au plus tard après le délai d'inactivité).
+INTERVALLE_RONDE_S = 60.0
+
+
+def clore_interrompus() -> None:
+    """Clôt les travaux dont le processus a disparu ; ne remet jamais en attente un travail mené ailleurs."""
     try:
-        with get_db_session() as session:
-            stuck_jobs = session.execute(
-                select(Job).where(Job.status == "running")
-            ).scalars().all()
-            for job in stuck_jobs:
-                logger.warning("Job orphelin détecté au redémarrage : id=%s. Remis en attente.", job.id)
-                job.status = "pending"
-                job.message = "Relancé automatiquement après redémarrage du worker"
-            session.commit()
+        nombre = clore_travaux_interrompus()
+        if nombre:
+            logger.warning("%d travail(aux) interrompu(s) clos.", nombre)
     except Exception as e:
-        logger.error("Erreur lors de la réinitialisation des jobs bloqués : %s", e)
+        logger.error("Erreur lors de la clôture des travaux interrompus : %s", e)
 
 
 def process_next_job() -> bool:
@@ -78,6 +78,7 @@ def process_next_job() -> bool:
 
         job.status = "running"
         job.message = "Prise en charge par le worker conteneurisé..."
+        job.result_refs = {**(job.result_refs or {}), "proprietaire": identite_courante()}
         job.updated_at = datetime.now(timezone.utc)
         session.commit()
 
@@ -131,9 +132,13 @@ def run_worker_loop():
     poll_interval = float(os.environ.get("WORKER_POLL_INTERVAL", "2.0"))
     logger.info("=== Démarrage HydroPilot Worker (PID %d, intervalle %.1fs) ===", os.getpid(), poll_interval)
 
-    reset_stuck_jobs()
+    clore_interrompus()
+    derniere_ronde = time.monotonic()
 
     while not SHUTDOWN_REQUESTED:
+        if time.monotonic() - derniere_ronde >= INTERVALLE_RONDE_S:
+            clore_interrompus()
+            derniere_ronde = time.monotonic()
         try:
             processed = process_next_job()
             if not processed:

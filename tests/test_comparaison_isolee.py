@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Comparaison des 4 scénarios et calcul détaillé dans leur propre processus : parcours complet par
         les routes, arrêt réel, anciens résultats rendus après un arrêt ou un échec, état jamais lu à moitié.
 """
@@ -147,7 +147,9 @@ def test_calcul_remplace_par_un_plus_recent(client, monkeypatch):
 
     monkeypatch.setattr(workflow_tasks, 'executer_suivi', faux)
     workflow_tasks.executer_calcul('ancien', 'comparaison', 'essai', {}, etat_final=dict)
-    assert lire_etat(_dossier()) == {'job_id': 'recent', 'status': 'running', 'message': 'le mien'}
+    etat = lire_etat(_dossier())
+    etat.pop('proprietaire')   # identité du processus qui calcule, ajoutée à tout état « running »
+    assert etat == {'job_id': 'recent', 'status': 'running', 'message': 'le mien'}
 
 
 def test_etat_jamais_lu_a_moitie(client):

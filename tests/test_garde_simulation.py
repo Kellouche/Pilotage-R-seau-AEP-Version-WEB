@@ -20,6 +20,7 @@ import pytest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app import app  # noqa: E402
+from core.identite_processus import identite_courante  # noqa: E402
 from web_core.garde_simulation import DELAI_INACTIVITE_S, simulation_en_cours  # noqa: E402
 
 
@@ -106,6 +107,17 @@ class TestRouteStatut:
         corps = client.get(f'/simulation_status/{identifiant}').get_json()
         assert corps['status'] == 'interrupted'
         assert 'interrompu' in corps['message'] and 'Relancez' in corps['message']
+
+    def test_processus_disparu_devient_interrompu_sans_attendre(self, client, projet_garde):
+        """Serveur redémarré à 44 % : le processus qui calculait n'existe plus, la page le dit aussitôt."""
+        identifiant, dossier = projet_garde
+        moi = identite_courante()
+        fichier = _ecrire_etat(dossier, 'running')
+        fichier.write_text(json.dumps({'status': 'running', 'progress': 44,
+                                       'proprietaire': {**moi, 'debut': moi['debut'] - 3600}}), encoding='utf-8')
+        corps = client.get(f'/simulation_status/{identifiant}').get_json()
+        assert corps['status'] == 'interrupted'
+        assert client.post('/run_auto_workflow', json={'project_id': identifiant}).status_code == 400   # relance admise
 
     def test_statut_illisible_ne_verrouille_pas(self, client, projet_garde):
         identifiant, dossier = projet_garde
