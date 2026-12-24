@@ -891,8 +891,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       emploie encore 0 m et 0,5 (ADR 0009) — les reprendre du modèle demande un nouvel ADR.
 - [x] S Lecture automatique étendue à la galerie (courbes et enveloppes), à l'enveloppe de la note et aux scénarios comparés :
       étendue du défaut, plus mauvais moment, écart entre scénarios, courbes confondues (24/12/2026, ADR 0015).
-- [ ] S Galerie : « Pressions horaires », « Nœud le plus défavorable » et « Vitesses horaires » n'y figurent que si les sorties
-      de publication ont été demandées au calcul, alors que la page les redessine elle-même — les proposer toujours, à décider.
+- [x] S Galerie : « Pressions horaires », « Nœud le plus défavorable » et « Vitesses horaires » toujours proposées, dessinées
+      par la page avec le dernier calcul, même sans les sorties de publication (demande du propriétaire, 24/12/2026).
+- [ ] M Ligne piézométrique : le tracé soustrait les pertes de charge sans ajouter la remontée des pompes (ky9 : 15 lignes sur 15
+      fausses, jusqu'à 331 m d'écart avec EPANET ; page de résultats, galerie et figure de publication). À reprendre des charges
+      EPANET ; cinq chemins au lieu de tous ; choix libre d'une source et d'un nœud d'arrivée (maquette, 24/12/2026).
 - [x] S Réglages enregistrés de l'atelier : seuls le scénario et l'option « source seule » étaient gardés, les autres
       paramètres étaient perdus sans avertissement ; tous sont enregistrés et rechargés à l'identique (24/12/2026).
 - [ ] S Réglages enregistrés : y joindre la modification de débit (ADR 0011), aujourd'hui signalée comme non comprise.

@@ -108,6 +108,15 @@ def decrire(chemin: str) -> dict:
     return {"ecartee": False, "theme": "annexes", "titre": libelle[:1].upper() + libelle[1:], "sous": "", "rang": len(REGLES)}
 
 
+# Courbes que la page dessine elle-même avec les séries du dernier calcul : toujours proposées, sans fichier image.
+COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png")
+
+
+def courbes_de_la_page() -> list[dict]:
+    """Titre, thème et rang des courbes toujours proposées ; la page les affiche si le calcul a des séries horaires."""
+    return [{"chemin": nom, **decrire(nom)} for nom in COURBES_DE_LA_PAGE]
+
+
 def empreinte_et_dimensions(octets: bytes) -> tuple[str, tuple[int, int]]:
     with Image.open(io.BytesIO(octets)) as image:
         dimensions = image.size
@@ -173,4 +182,6 @@ def classer(images: Iterable[dict]) -> dict:
         "doublons": doublons,
         "ecartees": ecartees,
         "themes": [{"cle": cle, "libelle": libelle} for cle, libelle in THEMES if cle in presents],
+        "courbes": courbes_de_la_page(),
+        "libelles_themes": [{"cle": cle, "libelle": libelle} for cle, libelle in THEMES],
     }

@@ -178,6 +178,10 @@ def test_route_des_figures_pour_le_proprietaire(client):
     assert ancienne["theme"] == "annexes"
     assert donnees["documents"][0]["chemin"] == "rapports/chemins_critiques_analyse.txt"
     assert donnees["figures"][0]["dimensions"] == [900, 600]
+    # Courbes dessinées par la page : toujours annoncées, même sans image dans le dossier des sorties.
+    assert [(c["titre"], c["theme"]) for c in donnees["courbes"]] == [
+        ("Pressions horaires", "pressions"), ("Nœud le plus défavorable", "pressions"), ("Vitesses horaires", "vitesses")]
+    assert {c["theme"] for c in donnees["courbes"]} <= {t["cle"] for t in donnees["libelles_themes"]}
     assert donnees["figures"][0]["vignette"] == "/galerie/reseau-a/vignette/cartes/non_conformites.png"
 
     vignette_reponse = client.get("/galerie/reseau-a/vignette/cartes/non_conformites.png")

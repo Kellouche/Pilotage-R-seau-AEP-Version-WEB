@@ -52,14 +52,28 @@
         initialiser(r[0]);
     });
 
+    /* Les courbes horaires sont dessinées ici avec le dernier calcul : toujours proposées, une seule fois, à leur rang.
+       Leurs images de publication, d'un calcul parfois plus ancien, ne sont montrées qu'en l'absence de séries. */
+    function avecCourbes(figures, courbes) {
+        var sim = ((plansDonnees || {}).resultats || {}).simulation || {};
+        var dispo = courbes.filter(function (c) {
+            var series = /^vitesses/.test(c.chemin) ? sim.link_velocity_ts : sim.node_pressure_ts;
+            return (sim.time_hours || []).length > 0 && Object.keys(series || {}).length > 0;
+        });
+        var noms = dispo.map(function (c) { return c.chemin; });
+        return figures.filter(function (f) { return noms.indexOf(nomFichier(f.chemin)) < 0; }).concat(dispo)
+            .sort(function (a, b) { return (a.theme === 'annexes') - (b.theme === 'annexes') || a.rang - b.rang; });
+    }
+
     // ---------- Rail : en-tête, thèmes, figures, documents ----------
     function initialiser(D) {
         var figures = D.figures || [], doublons = D.doublons || [], ecartees = D.ecartees || [], docs = D.documents || [];
-        themes = (D.themes || []).filter(function (t) { return figures.some(function (f) { return f.theme === t.cle; }); });
+        figures = avecCourbes(figures, D.courbes || []);
+        themes = (D.libelles_themes || D.themes || []).filter(function (t) { return figures.some(function (f) { return f.theme === t.cle; }); });
         ordre = [];
         themes.forEach(function (t) { figures.forEach(function (f) { if (f.theme === t.cle) { ordre.push(f); } }); });
         $('galResume').textContent = figures.length
-            ? fr(figures.length) + ' ' + (figures.length > 1 ? 'figures produites' : 'figure produite')
+            ? fr(figures.length) + ' ' + (figures.length > 1 ? 'figures' : 'figure')
                 + (doublons.length ? ' · ' + fr(doublons.length) + ' ' + (doublons.length > 1 ? 'doublons masqués' : 'doublon masqué') : '')
             : 'Aucune figure pour ce projet : lancez une simulation depuis l\'atelier.';
         var pu = (plansDonnees.resultats || {}).params_used || {}, seuils = [];
