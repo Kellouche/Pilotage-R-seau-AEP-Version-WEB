@@ -361,7 +361,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
       Pas encore possible : le calcul est mené par le serveur web et s'arrête avec lui. Il faut confier les calculs
       au worker (travaux « en attente ») en production ; en local, sans worker, le site garde la main.
-- [ ] 5 simulations concurrentes d'orgs distinctes s'exécutent sans interférence.
+- [x] 5 simulations concurrentes d'orgs distinctes s'exécutent sans interférence.
+      Mesuré le 24/12/2026 (`scripts/essai_simulations_simultanees.py`) : 5 organisations, SC2026-Base calculé sur
+      24, 36, 48, 60 et 72 h ; chaque calcul simultané rend exactement les métriques de son calcul seul (5 références
+      distinctes, 0 écart). Une place par processus serveur (réglage par défaut) : 135 s pour les cinq, qui attendent
+      leur tour ; cinq places : 49 s, contre 26 à 36 s pour un calcul seul.
 
 ---
 
