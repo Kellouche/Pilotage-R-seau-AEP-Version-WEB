@@ -314,6 +314,16 @@ def _pdf_devis(formulaire, en_piece_jointe: bool):
     )
 
 
+@bp_admin.route("/metrics", methods=["GET"])
+@require_superadmin
+def metriques_plateforme():
+    """Métriques métier minimales au format texte de Prometheus (core/metriques.py)."""
+    from core.metriques import format_prometheus, mesurer
+    with get_db_session() as session:
+        texte = format_prometheus(mesurer(session, get_storage()))
+    return texte, 200, {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"}
+
+
 @bp_admin.route("/proforma/stream", methods=["POST"])
 @require_superadmin
 def stream_proforma_pdf():

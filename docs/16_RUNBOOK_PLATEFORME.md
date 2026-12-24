@@ -1,0 +1,88 @@
+# 16 — Guide d'incident de la plateforme (runbook)
+
+Pour la personne qui exploite le service en ligne : que vérifier, dans quel ordre, et comment revenir à
+un état sain. Ce document décrit le système tel qu'il est au 24/12/2026 ; ce qui n'existe pas encore est
+signalé comme tel. Les adresses citées sont détaillées dans [09_ENDPOINTS_DOCUMENTATION.md](09_ENDPOINTS_DOCUMENTATION.md).
+
+## 1. Premier diagnostic (toujours)
+
+| Vérification | Réponse saine | Si ce n'est pas le cas |
+| --- | --- | --- |
+| `GET /health` | `200` : le processus web répond | Le serveur est arrêté ou figé : voir § 2 |
+| `GET /ready` | `200`, `database: connected`, `storage: LocalStore` ou `S3Store` | `503` : la base ou le stockage manque, voir § 3 ; le détail est dans le journal, jamais dans la réponse |
+| `GET /admin/metrics` (super-administrateur) | Comptes des simulations par état | Beaucoup de `failed` récents : voir § 2 |
+| Journal du serveur | Lignes JSON (`LOG_FORMAT`), chacune avec le numéro de requête et, pour un calcul, son numéro de travail | Chercher le numéro de travail de la simulation en cause |
+
+## 2. Incident de simulation
+
+**Fonctionnement.** Chaque simulation EPANET tourne dans son propre processus (`core.processus_epanet`),
+lancé et suivi par le serveur web. L'état de chaque projet est dans `projects/<projet>/simulation_status.json`
+et dans la table `jobs`. Un calcul vivant réécrit son état toutes les 20 s.
+
+| Symptôme | Cause probable | Action |
+| --- | --- | --- |
+| Une page reste sur « Simulation en cours » | Calcul long ou en attente d'une place | Lire le message de l'état : « en attente » signifie que les places (`SIMULATIONS_PROCESSUS_MAX`, 1 par processus serveur par défaut) sont occupées. Arrêter si besoin : bouton « Arrêter » ou `POST /stop_simulation/<projet>` |
+| « Calcul interrompu… relancez la simulation » | Serveur ou worker redémarré pendant le calcul | Normal : le travail est clos `failed`, jamais relancé tout seul. L'utilisateur relance |
+| « Le calcul a dépassé la durée maximale autorisée » | Modèle très lourd | Augmenter `DELAI_SIMULATION_S` (3 600 s par défaut) ou réduire la durée simulée |
+| « Le calcul s'est arrêté de façon inattendue » | Processus EPANET tué (mémoire, plantage) | Journal : chercher le numéro de travail ; vérifier la mémoire libre ; relancer |
+| Serveur lent pendant les calculs | Trop de processus EPANET pour la machine | Baisser `EPANET_PROCESSUS_MAX` (2 par processus serveur par défaut) |
+
+Avant de redémarrer un serveur, vérifier qu'aucun calcul ne tourne (aucun processus `core.processus_epanet`,
+aucun état `running` récent) : un redémarrage coupe les calculs en cours, que l'utilisateur devra relancer.
+
+Mesures de référence : 5 simulations simultanées de 5 organisations rendent chacune exactement leur résultat
+seul (`scripts/essai_simulations_simultanees.py`) ; une simulation de 7 jours sur 12 523 nœuds ne dégrade pas
+le temps de réponse du site (`scripts/essai_temps_reponse.py`).
+
+## 3. Incident de base de données ou de stockage
+
+**Base.** PostgreSQL est la seule base en production : sans elle, chaque demande qui touche la base échoue
+et la connexion est retentée à la demande suivante ; `/ready` répond `503` avec `database: unavailable`.
+Dans toute autre configuration (`staging` comprise), le serveur se replie en silence sur le fichier
+`hydropilot_local.db` : un site d'essai partagé doit donc tourner en configuration `production`.
+
+1. Vérifier que PostgreSQL tourne et que `DATABASE_URL` (ou `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
+   `POSTGRES_USER`, `POSTGRES_PASSWORD`) pointe vers lui. Avec Docker : `docker compose ps postgres`.
+2. Après une mise à jour du code : `alembic upgrade head` avant de redémarrer le serveur.
+3. Redémarrer le serveur, puis contrôler `/ready`.
+
+**Stockage.** `STORAGE_BACKEND` vaut `local` (dossier `STORAGE_LOCAL_ROOT`) ou `s3` (`S3_ENDPOINT_URL`,
+`S3_BUCKET_NAME`, `S3_REGION_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`). `storage: unavailable` dans
+`/ready` : compartiment absent, clés invalides ou service injoignable. Avec Docker : `docker compose ps minio`.
+
+## 4. Sauvegarde et restauration
+
+La sauvegarde automatique n'existe pas encore (phase 4 de la feuille de route). D'ici là, à la main :
+
+```bash
+# Sauvegarde de la base (format personnalisé, compressé)
+pg_dump --format=custom --file=hydropilot_$(date +%F).dump "$DATABASE_URL"
+# Restauration dans une base vide
+pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" hydropilot_AAAA-MM-JJ.dump
+```
+
+Les artefacts (modèles `.inp`, résultats, cartes) sont dans le stockage, pas dans la base : sauvegarder aussi
+le compartiment S3 (versionnage du compartiment) ou le dossier `STORAGE_LOCAL_ROOT`. Une restauration n'est
+complète qu'avec les deux, pris au même moment. Après restauration : `alembic upgrade head`, redémarrage,
+`/ready`, puis ouverture d'un projet connu et de ses résultats.
+
+## 5. Rotation des secrets
+
+Toujours : changer la valeur dans le gestionnaire de secrets de l'hébergeur, redémarrer le service, puis
+contrôler `/ready`. Ne jamais écrire un secret dans le dépôt.
+
+| Secret | Effet de la rotation |
+| --- | --- |
+| `SECRET_KEY` | Toutes les sessions sont fermées (chacun se reconnecte) et les liens envoyés par courriel (vérification, mot de passe oublié) deviennent invalides. Le serveur refuse les valeurs de développement en production |
+| `POSTGRES_PASSWORD` / `DATABASE_URL` | Changer d'abord le mot de passe dans PostgreSQL, puis la variable, puis redémarrer |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Créer la nouvelle clé, la déployer, vérifier `/ready`, puis révoquer l'ancienne |
+| `MAIL_PASSWORD` / `SMTP_PASSWORD` | Envoi des courriels (devis, vérifications) ; tester par un envoi |
+| `TWILIO_AUTH_TOKEN` | Notifications WhatsApp, si elles sont activées |
+| `ADMIN_PASSWORD` | Ne sert qu'à créer le premier super-administrateur quand il n'en existe aucun. Pour un compte existant, changer le mot de passe dans l'application. Tout site mis en ligne avant le 23/12/2026 doit changer le mot de passe administrateur (l'ancien était écrit dans le dépôt) |
+| Clés d'API des clients (`hp_live_…`) | Conservées hachées : une clé perdue se révoque et se recrée, elle ne se relit pas |
+
+## 6. Ce qui manque encore
+
+Suivi des erreurs (Sentry) et alertes, sauvegarde automatique avec essai de restauration, rotation des
+journaux, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
+[13_ROADMAP_SAAS.md](13_ROADMAP_SAAS.md).

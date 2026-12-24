@@ -546,15 +546,18 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `/ready` interroge maintenant vraiment le stockage et ne publie plus l'erreur brute de la base, hôte et compte compris (24/12/2026).
 - [x] M Stockage S3 injoignable : il était pris pour un résultat absent (« aucun résultat »). Les deux cas sont distingués ; les clés
       `S3_ACCESS_KEY_ID` et `S3_SECRET_ACCESS_KEY` de `.env.example`, jusque-là ignorées, sont lues (24/12/2026).
-- [ ] S Métriques métier minimales : simulations lancées/échouées, durée médiane, artefacts
-      stockés (export Prometheus ou dashboard simple).
+- [x] S Métriques métier minimales : simulations lancées/échouées, durée médiane, artefacts
+      stockés (export Prometheus ou dashboard simple). Fait le 24/12/2026 : `GET /admin/metrics` (super-administrateur),
+      texte Prometheus ; comptes par état (origine et 30 jours), durée médiane des simulations abouties, nombre d'artefacts
+      stockés. Une valeur non mesurable est omise. Les comparaisons et calculs détaillés, sans travail en base, n'y sont pas.
 
 **4.4 Exploitation et données**
 - [ ] M (M) Sauvegardes automatiques : `pg_dump` quotidien + versioning du bucket ; test de
       restauration documenté et répété.
 - [ ] S Politique de rétention des artefacts par plan (purge Cron).
 - [ ] S Rotation des logs applicatifs ; alerting disque/base.
-- [ ] M (S) Runbook : incident simulation, incident base, restauration, rotation de secrets.
+- [x] M (S) Runbook : incident simulation, incident base, restauration, rotation de secrets.
+      Fait le 24/12/2026 : [16_RUNBOOK_PLATEFORME.md](16_RUNBOOK_PLATEFORME.md).
 
 ### Jalon de sortie (acceptation)
 

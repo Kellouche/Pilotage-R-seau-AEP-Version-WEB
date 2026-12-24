@@ -1,0 +1,93 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-24
+Date de modification : 2026-12-24
+Objet : Métriques métier minimales (core/metriques.py, GET /admin/metrics) : comptes par état, fenêtre de
+        30 jours, durée médiane mesurée, valeurs non mesurables omises, accès réservé au super-administrateur.
+"""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from core.metriques import format_prometheus, mesurer
+from core.models import Base, Job, Organization
+
+MAINTENANT = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def session():
+    moteur = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(moteur)
+    with sessionmaker(bind=moteur)() as s:
+        org = Organization(name="Régie autonome des eaux", slug="regie-metriques")
+        s.add(org)
+        s.flush()
+        s.org_id = org.id
+        yield s
+
+
+def _travail(session, statut, age_j, duree_s=None, type_="simulation"):
+    debut = MAINTENANT - timedelta(days=age_j)
+    session.add(Job(org_id=session.org_id, job_type=type_, status=statut, created_at=debut,
+                    updated_at=debut + timedelta(seconds=duree_s or 0)))
+    session.commit()
+
+
+class FauxStockage:
+    def __init__(self, cles=None, panne=False):
+        self.cles, self.panne = cles or [], panne
+
+    def list_keys(self, prefixe=""):
+        if self.panne:
+            raise OSError("stockage injoignable")
+        return self.cles
+
+
+def test_comptes_fenetre_et_mediane(session):
+    for duree in (30, 50, 90):
+        _travail(session, "completed", age_j=1, duree_s=duree)
+    _travail(session, "completed", age_j=40, duree_s=999)   # hors fenêtre : ni compte 30 j ni médiane
+    _travail(session, "failed", age_j=2)
+    _travail(session, "completed", age_j=1, duree_s=5, type_="high_res_export")   # pas une simulation
+    mesures = mesurer(session, FauxStockage(["a", "b", "c"]), maintenant=MAINTENANT)
+    assert mesures["par_etat"] == {"completed": 4, "failed": 1}
+    assert mesures["par_etat_30j"] == {"completed": 3, "failed": 1}
+    assert mesures["duree_mediane_s"] == 50 and mesures["abouties_mesurees"] == 3
+    assert mesures["artefacts"] == 3
+
+    texte = format_prometheus(mesures)
+    assert 'hydropilot_simulations_total{etat="completed"} 4' in texte
+    assert 'hydropilot_simulations_30j_total{etat="failed"} 1' in texte
+    assert "hydropilot_simulation_duree_mediane_secondes 50.0" in texte
+    assert "hydropilot_artefacts_stockes 3" in texte
+    assert texte.endswith("\n")
+
+
+def test_rien_de_mesurable_rien_d_invente(session):
+    _travail(session, "failed", age_j=1)
+    mesures = mesurer(session, FauxStockage(panne=True), maintenant=MAINTENANT)
+    texte = format_prometheus(mesures)
+    assert "duree_mediane" not in texte and "artefacts" not in texte
+    assert 'hydropilot_simulations_total{etat="failed"} 1' in texte
+
+
+def test_route_reservee_au_super_administrateur(connecter):
+    from app import app
+    from core.database import get_db_session
+    from core.models import User
+    client = connecter(app)   # propriétaire d'une organisation, pas super-administrateur
+    refus = client.get("/admin/metrics")
+    assert refus.status_code in (302, 403, 404) and b"hydropilot_" not in refus.data
+
+    with get_db_session() as s:
+        s.query(User).filter_by(email="essai0@regie-eaux.dz").one().is_superadmin = True
+        s.commit()
+    reponse = client.get("/admin/metrics")
+    assert reponse.status_code == 200
+    assert reponse.content_type.startswith("text/plain; version=0.0.4")
+    assert "# TYPE hydropilot_simulations_total gauge" in reponse.get_data(as_text=True)

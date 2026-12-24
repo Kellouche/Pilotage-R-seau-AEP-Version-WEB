@@ -41,6 +41,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | POST | `/admin/licenses/<order_id>/reject` | Rejet d'un bon de commande avec motif officiel notifié |
 | GET | `/admin/licenses/<order_id>/document` | Visualiseur PDF officiel du Bon de Commande (ReportLab à la volée si manquant) |
 | POST | `/admin/licenses/create-token` | Génération directe d'un jeton de licence pour une organisation cliente |
+| GET | `/admin/metrics` | Métriques métier au format texte de Prometheus : simulations par état (origine et 30 jours), durée médiane des simulations abouties, artefacts stockés ; super-administrateur uniquement |
 | POST | `/admin/proforma/stream` | Aperçu du devis ou de la proforma (PDF affiché). Formulaire uniquement : nom, contact et courriel ne passent jamais dans l'adresse |
 | POST | `/admin/proforma/generate` | Téléchargement du devis ou de la proforma (PDF en pièce jointe), mêmes champs de formulaire |
 | GET | `/admin/subscribers` | Annuaire et suivi consolidé du parc d'abonnés (jours restants, projets, ingénieurs) |
