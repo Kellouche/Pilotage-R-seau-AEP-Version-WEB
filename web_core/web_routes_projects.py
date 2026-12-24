@@ -440,6 +440,20 @@ def get_project_results(project_id):
         return jsonify({'error': str(e)}), 500
 
 
+# Réglages enregistrables : ceux de l'atelier (static/js/hp-reglages.js), puis les noms acceptés auparavant par l'API.
+CLES_REGLAGES = (
+    'demand_profile', 'scenario', 'duration', 'pressure_min', 'pressure_max', 'pn_bar', 'velocity_min', 'velocity_max',
+    'start_setpoint', 'max_iterations', 'time_step', 'initial_state', 'pump_mode', 'threshold_pressure', 'threshold_energy',
+    'threshold_velocity', 'threshold_non_conformity', 'comparative_scope', 'ignore_curves', 'sources_seules',
+    'ignore_hydraulic_audit', 'compact_console', 'skip_pdf_reports', 'skip_pressure_profiles',
+    'generer_graphiques_haute_resolution',
+    'pressureMin', 'pressureMax', 'pressionNominale', 'velocityMin', 'velocityMax', 'consigneStart', 'maxRounds', 'timeStep',
+    'etatStart', 'pumpMode', 'seuilRecurrencePression', 'seuilRecurrenceEnergie', 'seuilRecurrenceVitesse',
+    'seuilListingNonConformites', 'comparatifScope', 'skipCourbes', 'skipAuditHydraulique', 'consoleCompact', 'selectedProfile',
+    'selectedScenario', 'timeVariation', 'genererGraphiquesHauteResolution', 'skipPdfReports', 'skipPressureProfiles',
+)
+
+
 @bp_projects.route('/save_scenario/<project_id>', methods=['POST'])
 @require_project_access(min_role="engineer")
 def save_scenario(project_id):
@@ -456,19 +470,7 @@ def save_scenario(project_id):
             .replace('\\', '_')
         )
 
-        config_keys = [
-            'pressureMin', 'pressureMax', 'pressionNominale', 'velocityMin', 'velocityMax',
-            'consigneStart', 'maxRounds', 'timeStep', 'etatStart', 'pumpMode',
-            'seuilRecurrencePression', 'seuilRecurrenceEnergie', 'seuilRecurrenceVitesse',
-            'seuilListingNonConformites', 'comparatifScope', 'skipCourbes',
-            'skipAuditHydraulique', 'consoleCompact', 'selectedProfile', 'selectedScenario',
-            'timeVariation', 'scenario', 'genererGraphiquesHauteResolution',
-            'skipPdfReports', 'skipPressureProfiles', 'sources_seules'
-        ]
-        config = {}
-        for k in config_keys:
-            if k in data:
-                config[k] = data.get(k)
+        config = {k: data[k] for k in CLES_REGLAGES if k in data}
 
         payload = {
             'name': str(data.get('name') or scenario_name),

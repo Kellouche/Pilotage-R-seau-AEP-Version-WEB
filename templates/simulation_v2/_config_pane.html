@@ -46,8 +46,8 @@
             <i class="fas fa-ellipsis" aria-hidden="true"></i>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li><button type="button" class="dropdown-item" onclick="loadScenario()"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
-            <li{% if lecture_seule(project_id) %} hidden{% endif %}><button type="button" class="dropdown-item" onclick="saveScenario()"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
+            <li><button type="button" class="dropdown-item" onclick="HPReglages.charger()"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
+            <li{% if lecture_seule(project_id) %} hidden{% endif %}><button type="button" class="dropdown-item" onclick="HPReglages.enregistrer()"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
         </ul>
     </div>
 </div>
