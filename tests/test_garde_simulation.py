@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-20
+Date de modification : 2026-12-24
 Objet : Garde contre le double lancement d'une simulation (web_core/garde_simulation.py) et
         réponse 409 des routes /run_simulation, /run_auto_workflow et /run_auto_workflow_continue. Aucun calcul n'est lancé :
         les projets de test n'ont pas de modèle .inp.
@@ -113,3 +113,18 @@ class TestRouteStatut:
         (dossier / 'simulation_status.json').write_text('{pas du json', encoding='utf-8')
         corps = client.get(f'/simulation_status/{identifiant}').get_json()
         assert corps['status'] == 'interrupted'
+
+
+def test_lecture_pendant_un_remplacement(tmp_path, monkeypatch):
+    """Fichier verrouillé un instant par sa propre réécriture : le calcul reste reconnu en cours."""
+    (tmp_path / 'simulation_status.json').write_text('{"status": "running"}', encoding='utf-8')
+    lire, refus = Path.read_text, [PermissionError(13, 'Accès refusé')]
+
+    def lecture(chemin, *args, **kwargs):
+        if refus:
+            raise refus.pop()
+        return lire(chemin, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'read_text', lecture)
+    assert simulation_en_cours(tmp_path)
+    assert refus == []
