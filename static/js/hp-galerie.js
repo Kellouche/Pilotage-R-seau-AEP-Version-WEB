@@ -165,6 +165,7 @@
         $('galNotesBloc').hidden = true;
         $('galScenario').hidden = true;
         $('galLecture').hidden = true;
+        $('galLectureAuto').hidden = true;
         var cles = [], plans = (plansDonnees || {}).plans || {};
         var profils = plans.profils_chute_pression, bilan = plans.bilan_epanet;
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
@@ -295,6 +296,9 @@
         });
     }
 
+    /* Même lecture que les résultats et la note (hp-lecture.js), à côté de la courbe. */
+    function montrerLecture(lecture) { window.HPLecture.afficher($('galLectureAuto'), lecture); }
+
     function dessinerCourbe(f, svg) {
         var d = donnees(), cles = [], mesures = [];
         if (!d) { messageCourbe(svg, 'Résultats indisponibles'); return cles; }
@@ -308,6 +312,7 @@
             var serieNoeuds = d.abonnes.map(function (n) { return d.seriesP[n.id]; });
             ajuster(svg, function () { A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm', { hauteur: haut(720) }); });
             tableau = Export.enveloppe(serieNoeuds, d.heures, s.min, s.max, 'm');
+            montrerLecture(window.HPLecture.enveloppePression(d.lecture));
             mesures.push(fr(d.abonnes.length) + ' ' + d.nomsP + ' · ' + fr(d.heures.length) + ' instants');
             cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage au moins une heure' });
             cles.push({ valeur: fr(d.heures.length), unite: '', libelle: 'Instants simulés' });
@@ -315,6 +320,7 @@
         } else if (/^pression_noeud_defavorable/.test(nom)) {
             if (d.pire) {
                 var lu = window.HPLecture.pression(d.lecture, d.pire.id), rep = lu ? lu.repere : s;
+                montrerLecture(lu);
                 ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, rep.min, rep.max, 'm', Object.assign({}, rep, { hauteur: haut(600) })); });
                 tableau = Export.serie(d.heures, d.seriesP[d.pire.id], 'Pression de ' + d.pire.id + ' (m)');
                 mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
@@ -330,6 +336,7 @@
             var pointe = ((plansDonnees.plans || {}).pointe || {}).heure;
             ajuster(svg, function () { A.enveloppe(svg, serieLiens, d.heures, s.vmin, s.vmax, 'm/s', { pointe: pointe, hauteur: haut(720) }); });
             tableau = Export.enveloppe(serieLiens, d.heures, s.vmin, s.vmax, 'm/s');
+            montrerLecture(window.HPLecture.enveloppeVitesse(d.lecture));
             mesures.push(fr(d.liens.length) + ' conduites · ' + fr(d.heures.length) + ' instants');
             if (isFinite(s.vmin) && isFinite(s.vmax)) {
                 mesures.push("sous le seuil d'autocurage : " + fr(d.sousV.length) + ' · au-dessus du seuil haut : ' + fr(d.surV.length));
@@ -394,7 +401,8 @@
         var origine = 'Projet ' + projet + (infos.scenario ? ' · scénario ' + String(infos.scenario).toLowerCase() : '')
             + (date.length === 2 ? ' · calcul du ' + date[0].split('-').reverse().join('/') + ' à ' + date[1] : '') + ' · HydroPilot, EPANET';
         var notes = Array.prototype.map.call($('galNotes').children, function (li) { return li.textContent.trim(); });
-        return [$('galScenario').hidden ? '' : $('galScenario').textContent].concat(notes, $('galSeuils').textContent, origine);
+        var lue = $('galLectureAuto').hidden ? null : $('galLectureAuto').querySelector('.hp-lecture__titre');
+        return [$('galScenario').hidden ? '' : $('galScenario').textContent, lue ? 'Lecture : ' + lue.textContent : ''].concat(notes, $('galSeuils').textContent, origine);
     }
     $('galPng').addEventListener('click', function () {
         var bouton = this, f = ordre[courant], plan = scene.querySelector('svg[data-role="plan"]'), svg = plan || scene.querySelector('svg.gal-courbe');

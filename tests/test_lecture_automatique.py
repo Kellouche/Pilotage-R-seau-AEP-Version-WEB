@@ -9,6 +9,7 @@ Objet : Lecture automatique des graphes (static/js/hp-lecture.js, exécuté par 
 """
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -157,6 +158,80 @@ def test_messages_du_reseau():
     assert lire({'A1': [60.0] * 25}, {'C1': [1.0] * 25})['r'] == []
 
 
+def ensembles(pressions=None, vitesses=None, scenarios=None, **plus):
+    """Lectures des deux enveloppes et comparaison de A1, EP et C1 entre scénarios."""
+    reseau = {'nodes': [{'id': f'A{i}', 'type': 'junction', 'desservi': True} for i in range(1, 21)] + RESEAU['nodes'][2:],
+              'links': RESEAU['links'] + [{'id': f'D{i}', 'from': 'A1', 'to': 'A2', 'type': 'pipe'} for i in range(1, 10)]}
+    resultats = {'simulation': {'time_hours': H, 'node_pressure_ts': pressions or {}, 'link_velocity_ts': vitesses or {}},
+                 'params_used': {'seuil': 20, 'seuil_max': 70, 'seuil_vitesse_min': 0.3, 'seuil_vitesse_max': 2}, **plus}
+    script = ("global.window = {};" f"require({json.dumps(str(RACINE / 'static/js/hp-lecture.js'))});"
+              "const L = window.HPLecture, e = JSON.parse(require('fs').readFileSync(0, 'utf8')), c = L.preparer(e.reseau, e.resultats);"
+              "process.stdout.write(JSON.stringify({ p: L.enveloppePression(c), v: L.enveloppeVitesse(c), A1: L.comparer(c, e.scenarios, 'A1', 'pression'),"
+              "EP: L.comparer(c, e.scenarios, 'EP', 'pression'), C1: L.comparer(c, e.scenarios, 'C1', 'vitesse') }));")
+    sortie = subprocess.run(['node', '-e', script], input=json.dumps({'reseau': reseau, 'resultats': resultats, 'scenarios': scenarios or {}}),
+                            check=True, capture_output=True, text=True, encoding='utf-8', timeout=30).stdout
+    return json.loads(sortie)
+
+
+@sans_node
+def test_enveloppe_des_pressions_etendue_et_moment():
+    """Points sans abonné et altitudes douteuses exclus ; les deux défauts sont cités dans le titre."""
+    pressions = {f'A{i}': [40.0] * 25 for i in range(1, 21)}
+    pressions.update(A1=[40.0] * 10 + [12.0] * 2 + [40.0] * 13, A2=[40.0] * 10 + [15.0] + [40.0] * 14, A3=[-9.0] * 25, EP=[-9.0] * 25)
+    pressions.update({f'A{i}': [80.0] * 25 for i in range(4, 17)})
+    p = ensembles(pressions, limites_pression={'altitudes': {'noeuds': ['A3']}})['p']
+    assert p['titre'] == 'Pression insuffisante dans une partie du réseau, trop élevée dans la plus grande partie du réseau'
+    assert codes(p) == ['sous_seuil', 'sur_seuil'] and p['etat'] == 'crit'
+    assert '2 nœuds desservis sur 19. Le plus mauvais moment : 10 h, avec 2 en même temps. La médiane reste au-dessus' in texte(p, 'sous_seuil')
+    assert '13 nœuds desservis sur 19. Risque' in texte(p, 'sur_seuil') and 'La médiane dépasse aussi le seuil' in texte(p, 'sur_seuil')
+
+
+@sans_node
+def test_enveloppe_manque_general_et_enveloppe_conforme():
+    p = ensembles({f'A{i}': [10.0 if i < 20 else -2.0] * 25 for i in range(1, 21)})['p']
+    assert codes(p) == ['negative', 'sous_seuil'] and 'jusqu\'à -2,0 m (A20)' in texte(p, 'negative')
+    assert 'le manque est général' in texte(p, 'sous_seuil')
+    bon = ensembles({f'A{i}': [40.0] * 25 for i in range(1, 21)})['p']
+    assert (bon['titre'], bon['etat'], bon['constats']) == ('Tous les nœuds desservis restent entre 20 et 70 m', 'ok', [])
+    assert ensembles()['p'] is None and ensembles()['v'] is None
+
+
+@sans_node
+def test_enveloppe_des_vitesses():
+    vitesses = {f'D{i}': [0.1] * 25 for i in range(1, 9)}
+    vitesses.update(D9=[0.0] * 25, C1=[1.0] * 9 + [-6.0] + [1.0] * 15, CF=[0.0] * 25)
+    v = ensembles(vitesses=vitesses)['v']
+    assert v['titre'] == 'Vitesse trop élevée dans quelques conduites, trop faible dans la plupart des conduites'
+    assert codes(v) == ['rapide', 'inhabituelle', 'lente', 'seuil_non_applicable']   # sens inversé : vitesse absolue
+    assert '1 conduite sur 10, jusqu\'à 6,00 m/s (C1)' in texte(v, 'rapide')
+    assert '9 conduites sur 10' in texte(v, 'lente') and 'Dans 1 d\'entre elles, ouverte dans' in texte(v, 'lente')
+    assert '1 conduite fermée' in texte(v, 'seuil_non_applicable')
+
+
+@sans_node
+def test_meme_point_dans_plusieurs_scenarios():
+    def bloc(a1, ep=30.0, c1=1.0):
+        return {'heures': H, 'pressions_serie': {'A1': a1, 'EP': [ep] * 25}, 'vitesses_serie': {'C1': [c1] * 25}}
+    normal = [40.0] * 25
+    r = ensembles(scenarios={'NORMAL': bloc(normal), 'JOUR': bloc(normal), 'NUIT': bloc([85.0] * 25),
+                             'POINTE': bloc([40.0] * 19 + [12.0] + [40.0] * 5, ep=-3.0)})
+    a = r['A1']
+    assert a['titre'] == 'Défaut en NUIT et POINTE' and a['etat'] == 'crit'
+    textes = [c['texte'] for c in a['constats']]
+    assert textes == ['NUIT : pression trop élevée, maximum 85,0 m.', 'POINTE : pression insuffisante, minimum 12,0 m à 19 h.',
+                      'Plus grand écart entre scénarios : 73,0 m à 19 h (NUIT 85,0, POINTE 12,0).',
+                      'NORMAL et JOUR donnent la même courbe : une seule est visible.']
+    # L'état des pompes de chaque scénario n'est pas connu : aucune cause n'est avancée.
+    assert 'POINTE : pression négative, minimum -3,0 m.' in [c['texte'] for c in r['EP']['constats']] and r['EP']['repere']['min'] == 0
+    assert r['C1']['titre'] == 'Vitesse conforme dans les 4 scénarios' and codes(r['C1']) == ['confondues']
+
+
+@sans_node
+def test_comparaison_sans_serie_ou_a_un_scenario():
+    r = ensembles(scenarios={'NORMAL': {'heures': H, 'pressions_serie': {'A1': [10.0] * 25}, 'vitesses_serie': {}}})
+    assert r['A1']['titre'] == 'Pression insuffisante' and r['C1'] is None
+
+
 def test_modele_noeuds_desservis_et_conduites_fermees(tmp_path):
     inp = tmp_path / 'm.inp'
     inp.write_text("""[JUNCTIONS]
@@ -253,3 +328,14 @@ def test_memes_abonnes_que_les_agents(tmp_path):
         wn.unload()
     inp.write_text(modele.replace('10 5', '10 0').replace('10 2', '10 0'), encoding='utf-8')
     assert noeuds_sans_abonne(inp) == []
+
+
+def test_aucune_fonction_declaree_deux_fois_au_premier_niveau():
+    """En JavaScript, la seconde déclaration remplace la première sans erreur : la page se casse à l'exécution."""
+    doublons = {}
+    for fichier in sorted((RACINE / 'static/js').glob('hp-*.js')):
+        noms = re.findall(r'^ {4}(?:async )?function (\w+)\(', fichier.read_text(encoding='utf-8'), flags=re.M)
+        repetes = sorted({n for n in noms if noms.count(n) > 1})
+        if repetes:
+            doublons[fichier.name] = repetes
+    assert doublons == {}

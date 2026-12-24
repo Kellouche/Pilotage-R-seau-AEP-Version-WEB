@@ -211,6 +211,13 @@
         var fausses = ((R.limites_pression || {}).altitudes || {}).noeuds || [];
         f2.querySelector('figcaption').insertAdjacentHTML('beforeend', (fausses.length ? ' Non compris : ' + esc(fausses.slice(0, 3).join(', ')) + (fausses.length > 3 ? '…' : '') + ' (altitude à vérifier).' : '')
             + ' Source : calcul EPANET.' + noteUnites);
+        function lireSous(fig, lu) {
+            var bloc = document.createElement('div');
+            bloc.className = 'hp-lecture hp-lecture--note';
+            L.afficher(bloc, lu);
+            fig.appendChild(bloc);
+        }
+        lireSous(f2, L.enveloppePression(lecture));
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
             var l3 = L.pression(lecture, pire.id), r3 = l3 ? l3.repere : s;
@@ -219,10 +226,7 @@
                 ? 'Régime permanent : ' + fr(m3.min, 1) + ' m pour ' + esc(pire.id) + ' (un seul instant simulé).'
                 : 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : ' + (fr(m3.min, 1) === fr(m3.max, 1) ? fr(m3.min, 1) + ' m toute la période' : 'de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax)) + ' ; ' + (r3.libelleSeuilMin || 'seuil') + ' (' + fr(r3.min) + ' m) en pointillés.') : 'Série horaire indisponible.');
             f3.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : calcul EPANET.' + noteUnites);
-            var bloc3 = document.createElement('div');
-            bloc3.className = 'hp-lecture hp-lecture--note';
-            L.afficher(bloc3, l3);
-            f3.appendChild(bloc3);
+            lireSous(f3, l3);
         }
         if (noeuds.length && heures.length > 1) {
             var f4 = figure('note-figure--large', '', true);

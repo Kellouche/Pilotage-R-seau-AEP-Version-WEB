@@ -583,7 +583,7 @@
         sel.disabled = !ids.length;
     }
 
-    function comparerCourbes(svg, series, heures, unite, lo, hi) {
+    function comparerCourbes(svg, series, heures, unite, lo, hi, noms) {
         if (!svg) { return; }
         svg.textContent = '';
         var W = 640, H = 230, g = 48, d = 12, t = 12, b = 28, n = 0;
@@ -606,14 +606,14 @@
         var c = O.couleurs();
         for (var v0 = Math.ceil(vmin / pas) * pas; v0 <= vmax; v0 += pas) {
             O.el('line', { x1: g, x2: W - d, y1: Y(v0), y2: Y(v0), stroke: c.grille }, svg);
-            O.etiquette(svg, g - 6, Y(v0) + 4, fr(v0, pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2)), 'end');
+            O.etiquette(svg, g - 6, Y(v0) + 4, fr(Math.abs(v0) < pas / 1e6 ? 0 : v0, pas >= 1 ? 0 : (pas >= 0.1 ? 1 : 2)), 'end');
         }
         [0, 6, 12, 18, 23].forEach(function (i) {
             if (i >= n) { return; }
             O.etiquette(svg, X(i), H - b + 16, fr(hx[i], hx[i] % 1 ? 1 : 0) + ' h', 'middle');
         });
         O.el('line', { x1: g, x2: W - d, y1: H - b, y2: H - b, stroke: c.encre }, svg);
-        [[lo, 'seuil min'], [hi, 'seuil max']].forEach(function (s) {
+        [[lo, noms[0]], [hi, noms[1]]].forEach(function (s) {
             if (!isFinite(s[0]) || s[0] < vmin || s[0] > vmax) { return; }
             O.el('line', { x1: g, x2: W - d, y1: Y(s[0]), y2: Y(s[0]), stroke: c.encre, 'stroke-dasharray': '5 4' }, svg);
             O.etiquette(svg, W - d - 4, Y(s[0]) - 5, s[1] + ' ' + fr(s[0], 1) + ' ' + unite, 'end', c.encre);
@@ -658,12 +658,16 @@
         var heures = comparaison[noms[0]].heures || [];
         function dessiner() {
             var noeud = $('compareNoeud').value, conduite = $('compareConduite').value;
-            comparerCourbes($('comparePression'), noms.map(function (nom) {
-                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].pressions_serie || {})[noeud] || [] };
-            }), heures, 'm', d.s.min, d.s.max);
-            comparerCourbes($('compareVitesse'), noms.map(function (nom) {
-                return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom].vitesses_serie || {})[conduite] || [] };
-            }), heures, 'm/s', d.s.vmin, d.s.vmax);
+            // Repères et lecture propres au point choisi, comme sur les autres graphes (hp-lecture.js).
+            var tracer = function (id, cle, grandeur, element, unite, lo, hi) {
+                var lu = window.HPLecture.comparer(d.lecture, comparaison, element, grandeur), rep = lu ? lu.repere : { min: lo, max: hi };
+                comparerCourbes($(id), noms.map(function (nom) {
+                    return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom][cle] || {})[element] || [] };
+                }), heures, unite, rep.min, rep.max, [rep.libelleSeuilMin || 'seuil min', rep.libelleSeuilMax || 'seuil max']);
+                window.HPLecture.afficher($(id + 'Lecture'), lu);
+            };
+            tracer('comparePression', 'pressions_serie', 'pression', noeud, 'm', d.s.min, d.s.max);
+            tracer('compareVitesse', 'vitesses_serie', 'vitesse', conduite, 'm/s', d.s.vmin, d.s.vmax);
         }
         $('compareNoeud').onchange = dessiner;
         $('compareConduite').onchange = dessiner;

@@ -3,7 +3,8 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
  * Date de modification : 2026-12-24
- * Objet : Lecture automatique des graphes horaires (window.HPLecture), commune aux résultats et à la note.
+ * Objet : Lecture automatique des graphes horaires (window.HPLecture), commune aux résultats, à la note et à la galerie :
+ *         un point, une enveloppe ou un même point dans plusieurs scénarios.
  *         Règles fixes appliquées aux séries déjà calculées par EPANET, sans aucun nouveau calcul : rôle du
  *         point, repère qui s'y applique vraiment, anomalies constatées et contrôle à faire (ADR 0015).
  */
@@ -302,6 +303,173 @@
         return conclure(titre, constats, r);
     }
 
+    // ---------- Enveloppes : tous les nœuds desservis, ou toutes les conduites ----------
+    function maxDe(serie) { return Math.max.apply(null, serie); }
+    function minDe(serie) { return Math.min.apply(null, serie); }
+    function medianes(series, heures) {
+        return heures.map(function (h, i) {
+            var v = series.map(function (x) { return x[i]; }).sort(function (a, b) { return a - b; }), m = v.length >> 1;
+            return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+        });
+    }
+    /* Moment où le plus d'éléments sont en défaut ensemble ; vide si leur nombre ne varie pas. */
+    function plusMauvais(liste, heures, test) {
+        var compte = heures.map(function (h, i) { return liste.filter(function (x) { return test(x.serie[i]); }).length; }), n = maxDe(compte);
+        return minDe(compte) === n || liste.length < 2 ? '' : ' Le plus mauvais moment : ' + heure(heures[compte.indexOf(n)]) + ', avec ' + fr(n) + ' en même temps.';
+    }
+    function elements(c, ids, series) {
+        return ids.map(function (id) {
+            var serie = serieDe(c, series, id);
+            return serie && { id: id, serie: serie, min: minDe(serie), max: maxDe(serie) };
+        }).filter(Boolean);
+    }
+    /* Changements brusques et fin de journée, lus sur la médiane : ils concernent alors tout le réseau. */
+    function reglesMediane(c, med, g, constats, nom) {
+        var lus = [];
+        regleSauts(c, med, g, lus, '');
+        regleCycle(c, med, g, lus);
+        lus.forEach(function (x) { constats.push({ code: x.code, etat: x.etat, texte: nom + ' : ' + x.texte.charAt(0).toLowerCase() + x.texte.slice(1) }); });
+    }
+    /* Étendue d'un défaut, et titre qui cite les deux quand le bas et le haut sont en défaut. */
+    function etendue(n, total, mots) { return mots[n <= PART_CONSEIL * total ? 0 : n <= total / 2 ? 1 : 2]; }
+    var OU = ['en quelques points', 'dans une partie du réseau', 'dans la plus grande partie du réseau'];
+    var CONDUITES = ['dans quelques conduites', 'dans une partie des conduites', 'dans la plupart des conduites'];
+    function part(n, total, nom) { return fr(n) + ' ' + nom + s(n) + ' sur ' + fr(total); }
+
+    function enveloppePression(c) {
+        var liste = elements(c, Object.keys(c.points).filter(function (id) { return c.points[id].abonnes && !c.douteux[id]; }), c.pressions);
+        if (!liste.length || !isFinite(c.min) || !isFinite(c.max)) { return null; }
+        var med = medianes(liste.map(function (x) { return x.serie; }), c.heures), constats = [], titre = '';
+        var compter = function (n) { return c.distinct ? fr(n) + ' nœud' + s(n) + ' desservi' + s(n) + ' sur ' + fr(liste.length) : part(n, liste.length, 'nœud'); };
+        var bas = liste.filter(function (x) { return x.min < c.min; }), hauts = liste.filter(function (x) { return x.max > c.max; });
+        var negatifs = bas.filter(function (x) { return x.min < NEGATIF_M; });
+        if (negatifs.length) {
+            var pire = negatifs.reduce(function (a, x) { return x.min < a.min ? x : a; });
+            constats.push({ code: 'negative', etat: 'crit', texte: 'Pression négative : ' + compter(negatifs.length) + ', jusqu\'à ' + fr(pire.min, 1) + ' m (' + pire.id + '). L\'eau n\'y arriverait pas.' });
+        }
+        if (bas.length) {
+            var general = minDe(med) < c.min;
+            titre = 'Pression insuffisante ' + etendue(bas.length, liste.length, OU);
+            constats.push({
+                code: 'sous_seuil', etat: 'crit',
+                texte: 'Sous ' + court(c.min) + ' m : ' + compter(bas.length) + '.' + plusMauvais(bas, c.heures, function (v) { return v < c.min; })
+                    + (general ? ' La médiane passe aussi sous le seuil : le manque est général. À vérifier : le niveau des réservoirs, les pompes et les conduites principales.'
+                        : ' La médiane reste au-dessus du seuil : le manque n\'est pas général. À vérifier : l\'altitude des nœuds en défaut et les conduites qui y mènent.')
+            });
+        }
+        if (hauts.length) {
+            var partout = maxDe(med) > c.max;
+            titre = (titre ? titre + ', trop élevée ' : 'Pression trop élevée ') + etendue(hauts.length, liste.length, OU);
+            constats.push({
+                code: 'sur_seuil', etat: 'warn',
+                texte: 'Au-dessus de ' + court(c.max) + ' m : ' + compter(hauts.length) + '.' + plusMauvais(hauts, c.heures, function (v) { return v > c.max; })
+                    + ' Risque de fuites et de dégâts chez l\'abonné.' + (partout ? ' La médiane dépasse aussi le seuil : l\'excès est général.' : '')
+            });
+        }
+        reglesMediane(c, med, PRESSION, constats, 'Pression médiane');
+        return conclure(titre || 'Tous les nœuds ' + (c.distinct ? 'desservis ' : '') + 'restent entre ' + court(c.min) + ' et ' + court(c.max) + ' m', constats, null);
+    }
+
+    function enveloppeVitesse(c) {
+        var absolues = {};
+        Object.keys(c.conduites).forEach(function (id) { if (c.vitesses[id]) { absolues[id] = c.vitesses[id].map(function (v) { return Math.abs(Number(v)); }); } });
+        var toutes = elements(c, Object.keys(absolues), absolues);
+        var liste = toutes.filter(function (x) { return !(c.conduites[x.id].ferme && x.max < VITESSE_NULLE); }), fermees = toutes.length - liste.length;
+        if (!liste.length || !isFinite(c.vmin) || !isFinite(c.vmax)) { return null; }
+        var constats = [], titre = '', rapides = liste.filter(function (x) { return x.max > c.vmax; }), lentes = liste.filter(function (x) { return x.max < c.vmin; });
+        if (rapides.length) {
+            var pire = rapides.reduce(function (a, x) { return x.max > a.max ? x : a; });
+            titre = 'Vitesse trop élevée ' + etendue(rapides.length, liste.length, CONDUITES);
+            constats.push({
+                code: 'rapide', etat: 'crit',
+                texte: 'Au-dessus de ' + court(c.vmax) + ' m/s : ' + part(rapides.length, liste.length, 'conduite') + ', jusqu\'à ' + fr(pire.max, 2) + ' m/s (' + pire.id + ').'
+                    + plusMauvais(rapides, c.heures, function (v) { return v > c.vmax; }) + ' Pertes de charge fortes : à examiner en premier.'
+            });
+            var folles = rapides.filter(function (x) { return x.max > VITESSE_INHABITUELLE; }).length;
+            if (folles) {
+                constats.push({ code: 'inhabituelle', etat: 'warn', texte: fr(folles) + ' conduite' + s(folles) + ' au-delà de ' + VITESSE_INHABITUELLE + ' m/s, ce qui est inhabituel : vérifiez d\'abord le diamètre saisi dans le modèle.' });
+            }
+        }
+        if (lentes.length) {
+            var nulles = lentes.filter(function (x) { return x.max < VITESSE_NULLE; }).length;
+            titre = (titre ? titre + ', trop faible ' : 'Vitesse trop faible ') + etendue(lentes.length, liste.length, CONDUITES);
+            constats.push({
+                code: 'lente', etat: 'warn',
+                texte: 'Jamais ' + court(c.vmin) + ' m/s, le seuil d\'autocurage : ' + part(lentes.length, liste.length, 'conduite') + '. Dépôts et eau qui vieillit : prévoyez des purges.'
+                    + (nulles ? ' Dans ' + fr(nulles) + ' d\'entre elles, ouverte' + s(nulles) + ' dans le modèle, l\'eau ne circule pas du tout.' : '')
+            });
+        }
+        if (fermees) {
+            constats.push({ code: 'seuil_non_applicable', etat: 'info', texte: 'Seuil non applicable à ' + fr(fermees) + ' conduite' + s(fermees) + ' fermée' + s(fermees) + ' dans le modèle : non comptée' + s(fermees) + ' ici.' });
+        }
+        reglesMediane(c, medianes(liste.map(function (x) { return x.serie; }), c.heures), VITESSE, constats, 'Vitesse médiane');
+        return conclure(titre || 'Toutes les conduites atteignent l\'autocurage sans dépasser ' + court(c.vmax) + ' m/s', constats, null);
+    }
+
+    // ---------- Un même point dans plusieurs scénarios ----------
+    /* scenarios : { nom: { heures, pressions_serie, vitesses_serie } }. L'état des pompes n'y est pas connu :
+       la lecture s'en tient à ce que montrent les courbes. */
+    function comparer(c, scenarios, id, grandeur) {
+        var enPression = grandeur === 'pression', g = enPression ? PRESSION : VITESSE, pt = c.points[id];
+        var lus = Object.keys(scenarios || {}).map(function (nom) {
+            var b = scenarios[nom] || {}, k = Object.assign({}, c, { heures: (b.heures || []).map(Number), pressions: b.pressions_serie || {}, vitesses: b.vitesses_serie || {}, ouvrages: null, evenements: [] });
+            var lecture = enPression ? pression(k, id) : vitesse(k, id), serie = serieDe(k, enPression ? k.pressions : k.vitesses, id);
+            return lecture && { nom: nom, heures: k.heures, serie: serie, lecture: lecture };
+        }).filter(Boolean);
+        if (!lus.length) { return null; }
+        var premier = lus[0].lecture;
+        if (lus.length < 2 || (enPression && c.douteux[id])) { return premier; }
+        var constats = [], tous = ' dans les ' + lus.length + ' scénarios';
+        lus.forEach(function (x) {
+            var negative = x.lecture.constats.some(function (k) { return k.code === 'negative'; });
+            x.titre = negative && !pt.abonnes ? 'Pression négative' : x.lecture.titre;
+            x.defaut = x.lecture.etat === 'crit' || x.lecture.etat === 'warn';
+        });
+        var mauvais = lus.filter(function (x) { return x.defaut; });
+        mauvais.forEach(function (x) {
+            // La valeur citée est celle du premier défaut : le minimum, ou le maximum pour un excès ; la pointe pour une vitesse.
+            var e = extremes(x.serie, x.heures), defaut = x.lecture.constats.filter(function (k) { return k.etat === x.lecture.etat; })[0].code;
+            var haut = !enPression || defaut === 'sur_seuil' || defaut === 'pn', v = haut ? e.max : e.min, h = haut ? e.hMax : e.hMin;
+            constats.push({
+                code: 'scenario', etat: x.lecture.etat,
+                texte: x.nom + ' : ' + x.titre.charAt(0).toLowerCase() + x.titre.slice(1) + ', ' + (enPression ? (haut ? 'maximum ' : 'minimum ') : 'pointe ') + fr(v, g.dec) + ' ' + g.unite
+                    + (x.heures.length < 2 || fr(e.min, g.dec) === fr(e.max, g.dec) ? '' : ' à ' + heure(h)) + '.'
+            });
+        });
+        // Écart entre les courbes, si les scénarios partagent les mêmes heures.
+        var n = lus[0].serie.length, invisible = 0.5 * Math.pow(10, -g.dec);
+        if (lus.every(function (x) { return x.serie.length === n; })) {
+            var plus = { ecart: -1 };
+            lus[0].heures.forEach(function (h, i) {
+                var tri = lus.slice().sort(function (a, b) { return a.serie[i] - b.serie[i]; }), a = tri[0], b = tri[tri.length - 1];
+                if (b.serie[i] - a.serie[i] > plus.ecart) { plus = { ecart: b.serie[i] - a.serie[i], h: h, bas: a, haut: b, i: i }; }
+            });
+            if (plus.ecart < invisible) {
+                constats.push({ code: 'confondues', etat: 'info', texte: 'Les courbes se confondent : à cet endroit, changer de scénario ne change rien.' });
+            } else {
+                constats.push({
+                    code: 'ecart', etat: 'info',
+                    texte: 'Plus grand écart entre scénarios : ' + fr(plus.ecart, g.dec) + ' ' + g.unite + (n > 1 ? ' à ' + heure(plus.h) : '')
+                        + ' (' + plus.haut.nom + ' ' + fr(plus.haut.serie[plus.i], g.dec) + ', ' + plus.bas.nom + ' ' + fr(plus.bas.serie[plus.i], g.dec) + ').'
+                });
+                var caches = [], vus = {};
+                lus.forEach(function (x, k) {
+                    if (vus[x.nom]) { return; }
+                    var groupe = lus.slice(k).filter(function (y) { return !vus[y.nom] && y.serie.every(function (v, i) { return Math.abs(v - x.serie[i]) < invisible; }); });
+                    groupe.forEach(function (y) { vus[y.nom] = true; });
+                    if (groupe.length > 1) { caches.push(enumerer(groupe.map(function (y) { return y.nom; }))); }
+                });
+                caches.forEach(function (noms) { constats.push({ code: 'confondues', etat: 'info', texte: noms + ' donnent la même courbe : une seule est visible.' }); });
+            }
+        }
+        var regle = null;
+        lus.forEach(function (x) { regle = regle || x.lecture.constats.filter(function (k) { return k.code === 'seuil_non_applicable'; })[0]; });
+        if (regle) { constats.push(regle); }
+        var identiques = lus.every(function (x) { return x.titre === lus[0].titre; });
+        return conclure(identiques ? lus[0].titre + tous : mauvais.length ? 'Défaut ' + (mauvais.length === lus.length ? tous.slice(1) : 'en ' + enumerer(mauvais.map(function (x) { return x.nom; }))) : 'Aucun défaut' + tous,
+            constats, premier.repere);
+    }
+
     // ---------- Anomalies de l'ensemble du réseau ----------
     function reseau(c) {
         var messages = [], n = { abonnes: 0, abonnesHors: 0, bas: 0, sans: 0, negatifs: 0, negAbonnes: 0, negPompes: 0 }, roles = {}, pire = null;
@@ -371,5 +539,5 @@
     }
     function trier(messages) { return messages.slice().sort(function (a, b) { return RANG[a.etat] - RANG[b.etat]; }); }
 
-    window.HPLecture = { preparer: preparer, juger: juger, durees: durees, legendes: legendes, pression: pression, vitesse: vitesse, reseau: reseau, role: role, afficher: afficher, trier: trier, heure: heure, sauts: sauts, periodes: periodes };
+    window.HPLecture = { preparer: preparer, juger: juger, durees: durees, legendes: legendes, pression: pression, vitesse: vitesse, enveloppePression: enveloppePression, enveloppeVitesse: enveloppeVitesse, comparer: comparer, reseau: reseau, role: role, afficher: afficher, trier: trier, heure: heure, sauts: sauts, periodes: periodes };
 }());
