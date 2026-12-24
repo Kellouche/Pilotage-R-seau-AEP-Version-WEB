@@ -143,6 +143,8 @@
 
         // Actions : regroupées quand seul l'élément visé change ; thème déduit du texte de l'agent.
         d.actions = []; d.parHorizon = {}; d.nbPropositions = 0;
+        var connus = {};
+        [].concat((reseau || {}).nodes || [], (reseau || {}).links || []).forEach(function (e) { connus['#' + e.id] = true; });
         HORIZONS.forEach(function (h) {
             var groupes = [], index = {};
             var liste = (di.actions_by_horizon || {})[h[0]] || [];
@@ -152,8 +154,9 @@
                 if (!texte) { return; }
                 var modele = texte.replace(RE_ELEMENT, '{}'), agent = (a && a.agent_source) || '';
                 var cle = modele + '|' + agent;
-                if (!index[cle]) { index[cle] = { modele: modele, elements: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
+                if (!index[cle]) { index[cle] = { modele: modele, elements: [], cites: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
                 (texte.match(RE_ELEMENT) || []).forEach(function (e) { if (index[cle].elements.indexOf(e) < 0) { index[cle].elements.push(e); } });
+                elementsCites(texte, connus).forEach(function (e) { if (index[cle].cites.indexOf(e) < 0) { index[cle].cites.push(e); } });
             });
             groupes.forEach(function (g, i) {
                 g.code = h[1] + (i + 1);
@@ -166,6 +169,19 @@
         });
         d.priorites = d.parHorizon.I.slice(0, 3);
         return d;
+    }
+    /* Éléments du modèle cités par une action, quelle que soit leur écriture (J-592, GD1097, 3_512).
+       Un simple nombre ou un mot n'est retenu qu'à la place d'un identifiant (« sur 12: »). */
+    function elementsCites(texte, connus) {
+        var re = /[^\s:,;→()«»]+/g, m, liste = [];
+        while ((m = re.exec(texte))) {
+            var id = m[0].replace(/\.$/, '');
+            if (!connus['#' + id] || liste.indexOf(id) >= 0) { continue; }
+            var franc = /\d/.test(id) && /[^\d.]/.test(id);
+            var place = /(?:^|→|\bsur |\bcouloir (?:de )?)$/i.test(texte.slice(0, m.index)) && /^(?::|→)/.test(texte.slice(m.index + id.length));
+            if (franc || place) { liste.push(id); }
+        }
+        return liste;
     }
     function themeAction(texte, agent) {
         if (/sous-pression|surpression|fuite|zone basse|pression\/énergie/i.test(texte)) { return 'pressions'; }

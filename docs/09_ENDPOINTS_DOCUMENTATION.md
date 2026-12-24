@@ -171,7 +171,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/report_files/<project_id>` | Inventaire des rapports textuels disponibles |
 | GET | `/report/<project_id>/rapports/<path:filename>` | Visualisation en ligne d'un rapport textuel |
 | GET | `/project/<project_id>/decision_audit_export` | Export du journal d'audit décisionnel |
-| POST | `/project/<project_id>/feedback` | Collecte des observations et validations terrain (JSON : `action`, `observed_result`, `effectiveness`, `operator`, `notes`) ; appelé par le formulaire de retour terrain de la page de résultats |
+| POST | `/project/<project_id>/feedback` | Collecte des observations et validations terrain (JSON : `action`, `observed_result`, `effectiveness`, `operator`, `notes`) ; plus appelé par l'interface depuis le 24/12/2026 (la saisie passe par `/donnees_terrain`), les comptes rendus déjà enregistrés restent affichés dans la note |
 
 ---
 

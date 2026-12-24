@@ -300,13 +300,21 @@
         // ---------- 7. Retours terrain ----------
         var retours = [];
         try { retours = JSON.parse($('noteRetoursTerrain').textContent || '[]') || []; } catch (e) { retours = []; }
-        $('noteRetoursPied').textContent = retours.length ? fr(retours.length) + ' ' + pluriel(retours.length, 'retour') : '';
-        $('noteRetours').innerHTML = retours.length
-            ? '<table class="note-table note-table--empile"><thead><tr><th scope="col">Action</th><th scope="col">Résultat observé</th><th scope="col">Efficacité</th></tr></thead><tbody>'
+        var releves = (R.simulation_metadata || {}).releves_terrain || {}, lignesReleves = releves.lignes || [], nbReleves = releves.nombre || lignesReleves.length;
+        var GRANDEURS = { pression: ['pression', 'm'], debit: ['débit', 'l/s'], debit_entrant: ['débit entrant', 'l/s'] };
+        $('noteRetoursPied').textContent = nbReleves ? fr(nbReleves) + ' ' + pluriel(nbReleves, 'relevé') : '';
+        $('noteRetours').innerHTML = (lignesReleves.length
+            ? '<table class="note-table note-table--empile"><thead><tr><th scope="col">Élément</th><th scope="col">Relevé</th><th scope="col">Calculé</th></tr></thead><tbody>'
+                + lignesReleves.map(function (l) {
+                    var g = GRANDEURS[l.grandeur] || [l.grandeur, ''];
+                    return '<tr><td>' + esc(l.element) + '<span class="note-elements">' + esc(g[0] + ', ' + dateFr(l.date_heure)) + '</span></td><td>' + fr(l.valeur, 1) + ' ' + g[1] + '</td><td>' + fr(l.calcule, 1) + ' ' + g[1] + '</td></tr>';
+                }).join('') + '</tbody></table>'
+                + (nbReleves > lignesReleves.length ? '<p class="note-p">Plus grands écarts, sur ' + fr(nbReleves) + ' relevés.</p>' : '')
+            : '<p class="note-p">Aucun relevé terrain dans ce calcul. Les relevés saisis dans l\'écran « Données terrain » apparaissent ici au calcul suivant, face aux valeurs d\'EPANET.</p>')
+            + (retours.length ? '<h3>Comptes rendus d\'intervention déjà enregistrés</h3>' + '<table class="note-table note-table--empile"><thead><tr><th scope="col">Action</th><th scope="col">Résultat observé</th><th scope="col">Efficacité</th></tr></thead><tbody>'
                 + retours.slice().reverse().map(function (x) {
                     return '<tr><td>' + esc(x.action) + '<span class="note-elements">' + esc(dateFr(x.timestamp)) + (x.operator ? ' · ' + esc(x.operator) : '') + '</span></td><td>' + esc(x.observed_result || '—') + (x.notes ? '<span class="note-elements">' + esc(x.notes) + '</span>' : '') + '</td><td>' + esc(EFFICACITE[x.effectiveness] || 'non évaluée') + '</td></tr>';
-                }).join('') + '</tbody></table>'
-            : '<p class="note-p">Aucun retour terrain enregistré pour ce projet. Les retours saisis depuis la page de résultats (résultat observé, efficacité, opérateur) apparaîtront ici, rattachés à leur action.</p>';
+                }).join('') + '</tbody></table>' : '');
 
         // ---------- Annexe ----------
         var trace = {}, ordre = [];

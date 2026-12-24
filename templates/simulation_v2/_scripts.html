@@ -2404,12 +2404,10 @@
             return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
         }
 
-        // Retour terrain : formulaire de la vue résultats (hp-retour-terrain.js), qui remplace les
-        // prompt() successifs ; l'envoi à /project/<projet>/feedback est fait par ce formulaire.
-        function recordFeedback(actionId, actionText) {
-            if (window.HPRetourTerrain) {
-                window.HPRetourTerrain.ouvrir({ texte: actionText });
-            }
+        // Retour terrain : un seul écran de saisie, « Données terrain » de l'atelier (hp-terrain.js).
+        function recordFeedback() {
+            const volet = document.getElementById('voletDonnees');
+            if (volet) { bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
         }
 
         // Fonctions de gestion des scénarios

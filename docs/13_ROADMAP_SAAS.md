@@ -600,7 +600,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Fait le 23/12/2026 : chaque calcul publie la copie de l'organisation avant d'annoncer sa fin.
 - [x] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
       remplacer par un formulaire avec la refonte des résultats (phase 6 de la refonte UI).
-      Fait (constaté le 23/12/2026) : formulaire `hp-retour-terrain.js`.
+      Fait (constaté le 23/12/2026) : formulaire `hp-retour-terrain.js`, remplacé le 24/12/2026 (ligne suivante).
+- [x] S Retour terrain : un seul écran de saisie. Le bouton d'une action (résultats) ouvre « Données terrain » de l'atelier
+      sur l'élément visé ; ancien formulaire retiré, comptes rendus déjà enregistrés conservés dans la note (24/12/2026).
+- [ ] S Résultats et note : les identifiants comme `J-592` ou `GD1097` ne sont pas reconnus (`RE_ELEMENT`) : actions
+      semblables non regroupées, éléments visés non cliquables. Le bouton « Retour terrain », lui, les reconnaît.
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
       l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,

@@ -8,13 +8,14 @@ Objet : Atelier de simulation et page de résultats distincte (/simulation/<proj
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
         (/dashboard, /project_dashboard) ; structure de la vue résultats : barre latérale, quatre
         groupes (décision, diagnostic, leviers, fiabilité), quatre thèmes du diagnostic et formulaire
-        de retour terrain (qui remplace les prompt() de recordFeedback) ; listes de choix des
+        de retour terrain (écran unique « Données terrain ») ; listes de choix des
         nœuds et des conduites ; outils des plans (zoom, échelle, curseur) ; bouton du journal
         d'audit de la page rapport.
 """
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from core.decision_readiness import ACCORD_NON_VERIFIE, completer_criteres_anter
 from core.models import Project
 from hydropilot import create_app
 
+RACINE = Path(__file__).resolve().parents[1]
 MOT_DE_PASSE = "MotDePasseTest123!"
 
 
@@ -115,7 +117,7 @@ def test_vue_resultats_quatre_groupes_et_quatre_themes(client):
     # Le thème « Pompes et réservoirs » se termine par les points à vérifier sur le terrain.
     for etape, nombre in {"Constat": 4, "Preuve": 4, "Détail": 4, "Implications": 3, "À vérifier": 1}.items():
         assert page.count(f'<div class="hp-res-etape__nom">{etape}</div>') == nombre
-    for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js", "hp-retour-terrain.js"]:
+    for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js"]:
         assert script in page
     assert "resultats.css" in page
     assert "hp-resultats-releves.js" in page and 'id="resReleves"' in page and '#donnees"' in page
@@ -166,26 +168,35 @@ def test_bouton_du_journal_d_audit_appelle_la_route_existante(client):
     assert "Aucun journal d'audit disponible" in reponse.get_data(as_text=True)
 
 
-def test_formulaire_de_retour_terrain(client):
+def test_un_seul_ecran_de_retour_terrain(client):
+    """« Retour terrain » d'une action ouvre l'écran « Données terrain » de l'atelier, sur ses éléments."""
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
-    assert 'id="retourTerrain"' in page
-    for champ in ['id="retourObserve"', 'name="efficacite"', 'name="intervention"', 'id="retourOperateur"', 'id="retourNotes"',
-                  'id="retourContexte"', 'id="retourElementsBande"', 'id="retourPrevisionsBloc"', 'id="retourPrevisions"',
-                  'id="retourTriageBloc"', 'id="retourTriage"', 'id="retourTriageVide"',
-                  'id="retourMotifChamp"', 'id="retourMotif"', 'id="retourMesuresBloc"', 'id="retourFamille"',
-                  'id="retourPressionAvant"', 'id="retourPressionApres"', 'id="retourPrvAmont"',
-                  'id="retourPurgeDebit"', 'id="retourPurgeDuree"', 'id="retourPurgeVolume"',
-                  'id="retourChloreAvant"', 'id="retourTurbiditeApres"', 'id="retourDebitNuit"',
-                  'id="retourMethode"', 'id="retourPompeRefoulement"',
-                  'id="retourNiveau"', 'id="retourHeure"', 'id="retourInstrument"',
-                  'id="retourControles"', 'id="retourConstats"', 'id="retourComposer"', 'id="retourNonFait"']:
-        assert champ in page
-    for famille in ['pression', 'purge', 'fuite', 'pompe', 'niveau']:
-        assert f'data-famille="{famille}"' in page
-    for valeur in ["efficace", "partiellement_efficace", "inefficace", "non_renseigne"]:
-        assert f'value="{valeur}"' in page
-    assert "prompt(" not in page.split("function recordFeedback", 1)[1].split("function ", 1)[0]
+    assert "retourTerrain" not in page and "hp-retour-terrain.js" not in page
+    assert 'data-url-atelier="/simulation/reseau-a"' in page
+    resultats = (RACINE / "static/js/hp-resultats.js").read_text(encoding="utf-8")
+    assert "poste.dataset.urlAtelier + '#donnees'" in resultats and "a.cites.map(encodeURIComponent)" in resultats
+    terrain = (RACINE / "static/js/hp-terrain.js").read_text(encoding="utf-8")
+    assert "/^#donnees=(.+)$/" in terrain and "ouvrir(attendus[0], true)" in terrain
+    atelier = client.get("/simulation/reseau-a").get_data(as_text=True)
+    assert 'id="voletDonnees"' in atelier and "hp-terrain.js" in atelier
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js absent")
+def test_elements_cites_par_une_action():
+    """Toute écriture d'identifiant est reconnue ; un nombre du texte n'est pas pris pour un élément."""
+    source = (RACINE / "static/js/hp-resultats-donnees.js").read_text(encoding="utf-8")
+    fonction = source[source.index("    function elementsCites("):source.index("    function themeAction(")]
+    cas = [["Sous-pression sur J-592: lancer recherche de fuite.", ["J-592"]],
+           ["Couloir RV800→GD3557: chute 26.02 m, requalifier.", ["RV800", "GD3557"]],
+           ["Stagnation instantanée sur 3_512: lancer une purge.", ["3_512"]],
+           ["Couloir de 12: excès 24 m, recalage.", ["12"]],
+           ["Vérifier le réglage des PRV du secteur.", []]]
+    ids = ["J-592", "RV800", "GD3557", "3_512", "12", "24", "PRV", "secteur"]
+    script = (fonction + "const c={};" + json.dumps(ids) + ".forEach(i=>c['#'+i]=true);"
+              "console.log(JSON.stringify(" + json.dumps([c[0] for c in cas]) + ".map(t=>elementsCites(t,c))))")
+    sortie = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    assert json.loads(sortie) == [c[1] for c in cas]
 
 
 def test_atelier_sans_vue_resultats(client):
@@ -196,7 +207,7 @@ def test_atelier_sans_vue_resultats(client):
     assert '<select class="form-select" id="pressionNominale"' in page
     assert '<option value="">Inconnue' in page and '<option value="16" data-limite="163.2">PN16 — 163 m' in page
     assert 'id="modeleAvis"' in page and 'id="pressionAvis"' in page
-    assert 'id="resultats"' not in page and 'id="retourTerrain"' not in page
+    assert 'id="resultats"' not in page
 
 
 def test_atelier_ne_relance_pas_le_suivi_sans_accord(client):

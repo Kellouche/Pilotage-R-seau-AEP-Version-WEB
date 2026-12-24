@@ -10,7 +10,8 @@
  *         (actions par horizon avec retour terrain, variantes, thèses), 4. Fiabilité.
  *         Lecture seule : résultats publiés par « hp:resultats » (loadResults), réseau par
  *         « hp:reseau » (hp-poste.js). Données dérivées : hp-resultats-donnees.js ; plans :
- *         hp-carte.js ; graphiques : hp-analyse.js ; retour terrain : hp-retour-terrain.js.
+ *         hp-carte.js ; graphiques : hp-analyse.js ; retour terrain : écran « Données terrain »
+ *         de l'atelier (hp-terrain.js), ouvert sur les éléments de l'action.
  *         Chaque chiffre est calculé à partir des résultats.
  */
 (function () {
@@ -66,10 +67,26 @@
     }
 
     var lectureSeule = Boolean((document.querySelector('.hp-poste') || { dataset: {} }).dataset.lecture);
-    function boutonRetour(code) {
-        var etat = '<span class="hp-res-retour-etat" data-code="' + code + '">Aucun retour terrain</span>';
-        return lectureSeule ? etat : etat + '<button type="button" class="btn btn-outline-secondary btn-sm" data-retour="' + code + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</button>';
+    /* Un seul écran de saisie : « Données terrain » de l'atelier, ouvert sur les éléments de l'action. */
+    function boutonRetour(a) {
+        var etat = '<span class="hp-res-retour-etat" data-code="' + a.code + '"></span>';
+        return lectureSeule ? etat : etat + '<a class="btn btn-outline-secondary btn-sm" data-retour="' + a.code + '" href="' + esc(poste.dataset.urlAtelier + '#donnees'
+            + (a.cites.length ? '=' + a.cites.map(encodeURIComponent).join(',') : '')) + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</a>';
     }
+    /* Relevés enregistrés pour les éléments de chaque action. */
+    function lireReleves() {
+        fetch('/donnees_terrain/' + encodeURIComponent(poste.dataset.projet)).then(function (r) { return r.ok ? r.json() : null; }).then(function (recu) {
+            if (!recu || !recu.success || !derniers) { return; }
+            derniers.actions.forEach(function (a) {
+                var n = recu.mesures.filter(function (m) { return a.cites.indexOf(String(m.element)) >= 0; }).length;
+                racine.querySelectorAll('.hp-res-retour-etat[data-code="' + a.code + '"]').forEach(function (x) {
+                    x.dataset.etat = n ? 'ok' : '';
+                    x.textContent = n ? fr(n) + ' ' + pluriel(n, 'relevé enregistré', 'relevés enregistrés') : (a.cites.length ? 'Aucun relevé' : '');
+                });
+            });
+        }).catch(function () { /* l'état des relevés reste vide ; le bouton fonctionne */ });
+    }
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { lireReleves(); } });
 
     // ---------- 1. Décision ----------
     function rendreDecision(d) {
@@ -118,7 +135,7 @@
             li.innerHTML = '<div class="hp-res-priorite__tete"><span class="hp-res-priorite__rang" aria-label="Priorité ' + (i + 1) + '">' + (i + 1) + '</span><span class="hp-res-priorite__theme">' + esc(titre + (g ? ' · ' + g : '')) + '</span></div>'
                 + '<p class="hp-res-priorite__texte">' + esc(phrase.charAt(0).toUpperCase() + phrase.slice(1)) + '</p>'
                 + '<div class="hp-res-priorite__elements">' + a.elements.map(function (e) { return '<a class="hp-res-element" href="#theme-' + a.theme + '" data-viser="' + esc(e) + '" data-theme="' + a.theme + '">' + esc(e) + '</a>'; }).join('') + '</div>'
-                + '<div class="hp-res-priorite__pied">' + boutonRetour(a.code) + '</div>';
+                + '<div class="hp-res-priorite__pied">' + boutonRetour(a) + '</div>';
             ol.appendChild(li);
         });
         $('resPrioritesVide').hidden = d.priorites.length > 0;
@@ -438,7 +455,7 @@
                 li.className = 'hp-res-action';
                 li.id = 'action-' + a.code;
                 li.innerHTML = '<div class="hp-res-action__tete"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.libelle + '</span><span class="hp-res-action__agent">' + esc(a.agent) + '</span><a class="hp-res-action__theme" href="#theme-' + a.theme + '">' + THEMES[a.theme] + '</a></div>'
-                    + '<p class="hp-res-action__texte">' + esc(a.texte) + '</p><div class="hp-res-action__pied">' + boutonRetour(a.code) + '</div>';
+                    + '<p class="hp-res-action__texte">' + esc(a.texte) + '</p><div class="hp-res-action__pied">' + boutonRetour(a) + '</div>';
                 ol.appendChild(li);
             });
             if (!ol.children.length) { ol.innerHTML = '<li class="hp-res-vide">Aucune action à cet horizon.</li>'; }
@@ -715,6 +732,7 @@
         rendu = true;
         var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS), modele = C.preparer(reseau, resultats);
         derniers = d;
+        lireReleves();   // réponse traitée après le rendu des actions
         preparerCadre(d);
         rendreEntete(d);
         rendreScreening(d);
@@ -768,29 +786,8 @@
         $('resAvis').hidden = !avis;
     });
 
-    // ---------- Interactions : retour terrain, visée sur le plan, export SVG ----------
+    // ---------- Interactions : visée sur le plan, export SVG ----------
     racine.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-retour]');
-        if (b && window.HPRetourTerrain) {
-            var code = b.dataset.retour;
-            var a = (derniers ? derniers.actions : []).filter(function (x) { return x.code === code; })[0];
-            if (!a) { return; }
-            // Prévisions par élément (pression calculée) et seuils du projet, pour situer le relevé terrain.
-            var previsions = {};
-            ((derniers || {}).noeuds || []).forEach(function (n) { previsions[String(n.id)] = { min: n.min, max: n.max }; });
-            var seuils = (derniers || {}).p || {};
-            window.HPRetourTerrain.ouvrir({
-                code: a.libelle, horizon: a.horizon, texte: a.texte,
-                elements: (a.elements || []).map(String),
-                previsions: previsions,
-                seuil: A.nombre(seuils.seuil, NaN),
-                seuilMax: A.nombre(seuils.seuil_max, NaN)
-            }, function (donnees) {
-                var libelle = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' }[donnees.effectiveness] || 'efficacité non évaluée';
-                racine.querySelectorAll('.hp-res-retour-etat[data-code="' + code + '"]').forEach(function (x) { x.dataset.etat = 'ok'; x.textContent = 'Retour enregistré · ' + libelle; });
-            });
-            return;
-        }
         var v = e.target.closest('[data-viser]');
         if (v && plans[v.dataset.theme]) { C.cibler(plans[v.dataset.theme], v.dataset.viser); rafraichir(plans[v.dataset.theme]); return; }
         var x = e.target.closest('[data-role="exporter"]');

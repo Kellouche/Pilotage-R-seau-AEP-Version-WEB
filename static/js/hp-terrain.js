@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-22
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Écran « Données terrain » : saisie des relevés sur le plan (nœud : pression ; conduite :
  *         débit ; source : débit entrant), gros consommateurs, calage de la demande, profil horaire,
  *         import de fichier et comparaison avec EPANET. Règles et calculs côté serveur
@@ -32,6 +32,7 @@
     var releves = {};       // { clé: [{ date_heure: 'AAAA-MM-JJTHH:MM', valeur: 'texte' }] }
     var consommateurs = {}; // { nœud: { debit_ls: 'texte', repartition } }
     var profil = { origine: 'modele', valeurs: [] }, profilModele = { id: null, valeurs: [] };
+    var attendus = [];      // clés des éléments à relever (« Retour terrain » d'une action)
     var active = null, modifie = false, charge = false, comparaison = null, erreurs = [];
 
     var fr = function (v, n) { return window.HPCarte.fr(v, n); };
@@ -111,6 +112,15 @@
         });
     }
 
+    /* Éléments transmis par la page de résultats : #donnees=J-592,J-600. */
+    function demandes() {
+        var m = /^#donnees=(.+)$/.exec(window.location.hash);
+        try { return m ? m[1].split(',').map(decodeURIComponent) : []; } catch (e) { return []; }
+    }
+    function cleDe(id) {
+        return ['pression', 'debit_entrant', 'debit'].map(function (g) { return cle(g, id); }).find(function (c) { return elements[c]; });
+    }
+
     async function charger() {
         try {
             var d = await appeler('');
@@ -125,8 +135,9 @@
                 + ' sans rapport avec l\'élément (débit entrant saisi à un nœud, par exemple) : le calcul les ignore et le prochain enregistrement les retire.';
             charge = true;
             etat('', '');
+            attendus = demandes().map(cleDe).filter(Boolean);
             rendre();
-            demanderApercu();
+            if (attendus.length) { ouvrir(attendus[0], true); } else { demanderApercu(); }
         } catch (e) {
             etat(e.message, 'erreur');
         }
@@ -383,6 +394,8 @@
         var liste = $('terrainListe');
         var cles = Object.keys(releves).filter(function (k) { return remplis(k).length; });
         Object.keys(consommateurs).forEach(function (n) { if (cles.indexOf(cle('pression', n)) < 0) { cles.push(cle('pression', n)); } });
+        var mesures = cles.length;
+        attendus.forEach(function (k) { if (cles.indexOf(k) < 0) { cles.push(k); } });
         cles.sort(function (a, b) { return elements[a].id.localeCompare(elements[b].id, 'fr', { numeric: true }); });
         liste.textContent = '';
         cles.forEach(function (k) {
@@ -395,6 +408,7 @@
                 textes.push(pluriel(v.length, 'relevé') + ', ' + (bas === haut ? fr(bas, 1) : fr(bas, 1) + ' à ' + fr(haut, 1)) + ' ' + n.unite);
             }
             if (c) { textes.push('gros consommateur'); }
+            if (!textes.length) { textes.push('à relever'); }
             b.type = 'button';
             nom.textContent = x.id;
             detail.textContent = textes.join(' · ');
@@ -404,7 +418,7 @@
             li.appendChild(b);
             liste.appendChild(li);
         });
-        $('terrainVide').hidden = cles.length > 0;
+        $('terrainVide').hidden = mesures > 0;
     }
 
     /* Ordre de grandeur : ce qu'EPANET calcule pour l'élément ouvert. Jamais recopié dans la saisie. */
@@ -515,7 +529,7 @@
     $('terrainRecherche').addEventListener('submit', function (ev) {
         ev.preventDefault();
         var id = $('terrainElement').value.trim();
-        var k = ['pression', 'debit_entrant', 'debit'].map(function (g) { return cle(g, id); }).find(function (c) { return elements[c]; });
+        var k = cleDe(id);
         if (k) { ouvrir(k, true); $('terrainElement').value = ''; } else { etat('« ' + id + ' » n\'existe pas dans le modèle.', 'erreur'); }
     });
     $('terrainCaler').addEventListener('change', changer);
@@ -529,8 +543,8 @@
     });
     window.addEventListener('beforeunload', function (ev) { if (modifie) { ev.preventDefault(); } });
     volet.addEventListener('shown.bs.offcanvas', function () { dessiner(); demanderApercu(); });
-    // Lien « Revoir mes relevés » de la page de résultats.
-    if (window.location.hash === '#donnees') { bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
+    // Liens « Revoir mes relevés » et « Retour terrain » de la page de résultats.
+    if (/^#donnees(=|$)/.test(window.location.hash)) { bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
     document.addEventListener('hp:plan', function () { if (charge) { marquerAtelier(); } });
     document.addEventListener('hp:reseau', function (ev) {
         reseau = ev.detail || { nodes: [], links: [] };
