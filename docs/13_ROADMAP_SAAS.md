@@ -828,8 +828,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Résultats : `summary.nodes_pressure_non_conform_total` (371, pas critique) diffère du nombre de
       jonctions sous le seuil au moins une heure (402) ; `pressure_max` = pas critique, pas maximum journalier.
       Fait le 23/12/2026 : la carte de l'atelier reprend les décomptes et extrêmes de la page de résultats, sur la durée simulée.
-- [ ] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
+- [x] S Agents : l'agent Pression renvoie le statut « OK » et constate « sous=4 » alors que 371 nœuds sont
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
+      Fait le 23/12/2026 : les constats comptent tous les nœuds, plus seulement les 4 premiers cités. Le statut « OK »
+      (récurrence, figé par le Golden Master et non affiché par l'interface actuelle) reste inchangé.
 - [x] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
       Fait le 23/12/2026 : voir la consigne de maintenance.
 - [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule

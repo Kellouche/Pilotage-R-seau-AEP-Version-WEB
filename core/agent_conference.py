@@ -95,7 +95,12 @@ def _sanitize_bundle_for_assets(transcript, technical_actions, operations_action
     return tr, tech, ops, coord
 
 
+def _noeuds(nombre) -> str:
+    return f"{nombre} nœud{'s' if nombre > 1 else ''}"
+
+
 def _build_agent_theses(
+    analysis,
     under_nodes,
     over_nodes,
     vel_nodes,
@@ -111,8 +116,9 @@ def _build_agent_theses(
     pressure_thesis = {
         "agent": "Agent Pression",
         "constat": (
-            f"Écart de pression observé: sous={len(under_nodes or [])}, sur={len(over_nodes or [])}, "
-            f"récurrence={p_persist:.1f}%."
+            f"Au pas critique, {_noeuds(len(analysis.get('under') or []))} en sous-pression et "
+            f"{_noeuds(len(analysis.get('over') or []))} en surpression ; "
+            f"au moins un nœud hors plage pendant {p_persist:.1f} % des instants calculés.".replace(".", ",", 1)
         ),
         "preuves": [
             "Analyse des non-conformités de pression au pas critique.",
@@ -136,8 +142,9 @@ def _build_agent_theses(
     energy_thesis = {
         "agent": "Agent Énergie",
         "constat": (
-            f"Stratégie énergétique {energy_state}; anomalies vitesse détectées "
-            f"(basse={vel_low}, haute={vel_high})."
+            f"Stratégie énergétique {energy_state} ; au pas critique, "
+            f"{_noeuds(len(analysis.get('velocity_low_nodes') or []))} sous la vitesse minimale et "
+            f"{_noeuds(len(analysis.get('velocity_high_nodes') or []))} au-dessus de la vitesse maximale."
         ),
         "preuves": [
             "Lecture des plages horaires de vitesse hors-seuil.",
@@ -230,8 +237,8 @@ def build_agent_conference(
         {
             "speaker": "Agent Pression",
             "text": (
-                f"À {hour_txt}, je constate {len(under_nodes)} nœud(s) en sous-pression et "
-                f"{len(over_nodes)} nœud(s) en surpression au pas critique."
+                f"À {hour_txt}, je constate {_noeuds(len(analysis.get('under') or []))} en sous-pression et "
+                f"{_noeuds(len(analysis.get('over') or []))} en surpression au pas critique."
             ),
         }
     )
@@ -471,6 +478,7 @@ def build_agent_conference(
         "operations_actions": _dedup(operations_actions),
         "map_recommendations": dedup_map,
         "theses": _build_agent_theses(
+            analysis=analysis,
             under_nodes=under_nodes,
             over_nodes=over_nodes,
             vel_nodes=vel_nodes,
