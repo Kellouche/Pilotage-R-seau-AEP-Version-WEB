@@ -2,9 +2,11 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Exécution asynchrone découplée des simulations EPANET (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
         comparaison des scénarios et calcul détaillé : core/tasks/workflow_tasks.py.
+        À la fin, seul le début du fichier de résultats est relu (synthèse) : le relire en entier (plus de
+        100 Mo sur un gros réseau) bloquait les autres requêtes du serveur pendant plusieurs secondes.
 """
 
 import gc
@@ -16,7 +18,7 @@ from core.jobs import calcul_annule, update_job_progress
 from core.journalisation import suivre_travail
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
 from core.publication_resultats import publier_annexes, publier_resultats
-from core.results_manager import load_results
+from core.results_manager import load_results_summary
 
 logger = logging.getLogger("hydropilot.tasks")
 
@@ -72,7 +74,8 @@ def execute_simulation_task(
 
         # Publiés avant l'annonce de la fin : la page ouvre alors ce calcul, jamais le précédent.
         publier_resultats(project_id, project_path)
-        results_core = load_results(project_path, load_export=False)
+        # Contrôle de lecture et synthèse (23 indicateurs de « summary ») lus au début du fichier seulement.
+        synthese = load_results_summary(project_path)
 
         summary_kpis = {
             "execution_status": "success",
@@ -80,7 +83,7 @@ def execute_simulation_task(
             "doc_thresholds_applied": doc_thresholds_applied,
             "simulation_mode": simulation_mode,
             "readiness_gate": readiness_gate,
-            "kpis_summary": results_core.get("kpis", {}) if isinstance(results_core, dict) else {},
+            "kpis_summary": synthese.get("summary") or {},
         }
 
         update_job_progress(

@@ -352,7 +352,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 ### Jalon de sortie (acceptation)
 
-- [ ] Une simulation de 7 jours sur un gros réseau ne dégrade pas le temps de réponse du serveur web.
+- [x] Une simulation de 7 jours sur un gros réseau ne dégrade pas le temps de réponse du serveur web.
+      Mesuré le 24/12/2026 (`scripts/essai_temps_reponse.py`) : BWSN_Network_2 (12 523 nœuds), 168 h, 219 s de calcul.
+      Médianes inchangées (`/health` 15 → 17 ms, liste des projets 35 → 35 ms), aucune erreur sur 383 requêtes par adresse,
+      pire réponse 166 ms. Avant correction, `/health` gelait jusqu'à 2,4 s en fin de calcul : le serveur décodait d'un bloc
+      les 103 Mo de résultats renvoyés par le processus de calcul, puis relisait le fichier entier. Il ne lit plus que la
+      synthèse, et l'historique des simulations reçoit enfin ses 23 indicateurs (`summary_kpis` restait vide).
 - [x] Redémarrage d'un worker en cours de job : le job est relancé ou marqué failed — jamais bloqué.
       Fait le 24/12/2026 : clos « interrompu » (jamais relancé sans l'utilisateur), dès le redémarrage quand le processus
       qui calculait n'existe plus sur la machine, sinon après 3 min sans signe de vie ; un calcul vivant ailleurs n'est jamais

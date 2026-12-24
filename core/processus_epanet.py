@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Exécution isolée des tâches EPANET / matplotlib dans un sous-processus Python
         séparé (python -m core.processus_epanet). La bibliothèque EPANET ne tolère qu'un
         réseau ouvert par processus : deux chargements simultanés provoquent un plantage
@@ -176,12 +176,16 @@ def _en_memoire(tache: Callable[..., Any]) -> Callable[..., Any]:
 def _tache_simulation(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
     from web_core.web_simulation_pipeline import run_web_simulation, set_progress_callback
     set_progress_callback(sur_progression)
-    return run_web_simulation(
+    resultats = run_web_simulation(
         project_id=arguments['project_id'],
         inp_path=arguments['inp_path'],
         scenario=arguments.get('scenario') or 'normal',
         config_overrides=arguments.get('config_overrides') or {},
     )
+    # Les résultats sont déjà écrits dans le projet. Les renvoyer entiers au serveur (plus de 100 Mo sur un
+    # gros réseau) l'obligeait à les décoder d'un bloc, ce qui gelait ses autres requêtes pendant des secondes.
+    return {'project_id': arguments['project_id'],
+            'summary': resultats.get('summary') if isinstance(resultats, dict) else None}
 
 
 def _tache_comparaison(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:

@@ -2,6 +2,7 @@
 Tests unitaires pour Phase 2.2 : Exécution découplée des tâches de simulation (core/tasks).
 """
 
+import json
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 import pytest
@@ -43,8 +44,19 @@ def tasks_db(monkeypatch, tmp_path):
         yield session, org, proj
 
 
-def test_execute_simulation_task_success(tasks_db):
+def test_execute_simulation_task_success(tasks_db, tmp_path, monkeypatch):
+    """Fichier de résultats de forme réelle : la synthèse (« summary ») est lue au début, la suite jamais."""
     session, org, proj = tasks_db
+    dossier = tmp_path / "projects" / proj.slug
+    dossier.mkdir(parents=True)
+    (dossier / "results_core.json").write_text(json.dumps({
+        "project_info": {"name": proj.slug}, "summary": {"pression_moyenne": 35.2},
+        "simulation": {"series": ["x" * 1000] * 2000},   # une suite lourde, jamais relue
+    }), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    lectures_completes = []
+    import core.results_manager as gestion
+    monkeypatch.setattr(gestion, "load_results", lambda *a, **k: lectures_completes.append(a))
 
     job = create_job(
         session=session,
@@ -53,10 +65,8 @@ def test_execute_simulation_task_success(tasks_db):
         job_type="simulation",
     )
 
-    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run, \
-         patch("core.tasks.simulation_tasks.load_results") as mock_load:
+    with patch("core.tasks.simulation_tasks.executer_suivi") as mock_run:
         mock_run.return_value = {"status": "ok"}
-        mock_load.return_value = {"kpis": {"pression_moyenne": 35.2}}
 
         res = execute_simulation_task(
             job_id=job.id,
@@ -81,6 +91,7 @@ def test_execute_simulation_task_success(tasks_db):
         assert sim_record is not None
         assert sim_record.status == "completed"
         assert sim_record.summary_kpis["pression_moyenne"] == 35.2
+        assert lectures_completes == []
 
 
 def test_execute_simulation_task_failure(tasks_db):
