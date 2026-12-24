@@ -181,6 +181,7 @@ def test_profils_proposes(client, projet):
     assert set(recu['profiles']) == {'MODELE', 'CONSTANT', 'DOMESTIQUE', 'INDUSTRIEL', 'COMMERCIAL'}
     assert recu['duree_modele_h'] == 12
     assert recu['duree_proposee'] is None
+    assert recu['pression_requise'] is None
 
 
 @pytest.mark.parametrize('duree, motif, cuves, proposee', [
@@ -193,6 +194,24 @@ def test_duree_proposee_si_le_fichier_ne_prevoit_qu_un_instant(tmp_path, duree, 
     assert (recu is not None) is proposee
     if proposee:
         assert recu['heures'] == 24 and ('0,33 à 1,75' in recu['raison'] or '1 réservoir ' in recu['raison'])
+
+
+@pytest.mark.parametrize('options, attendu', [
+    (' Units LPS', None),
+    (' Units LPS\n Demand Model PDA\n Required Pressure 0.1', None),
+    (' Units LPS\n Pressure Exponent 0.5\n Minimum Pressure 5\n Required Pressure 40', (40, '40 m')),
+    (' Units GPM\n REQUIRED PRESSURE 40', (28.1, '28,1 m (40 psi)')),
+    (' Units LPS\n PRESSURE KPA\n Required Pressure 250', (25.5, '25,5 m (250 kPa)')),
+    (' Units GPM\n Required Pressure 2.5\n Pressure Bar', (25.5, '25,5 m (2,5 bar)')),
+    (' Units LPS\n Required Pressure', None),
+])
+def test_pression_requise_lue_dans_le_fichier(tmp_path, options, attendu):
+    """Mêmes unités qu'EPANET ; 0,1 est la valeur qu'il écrit quand l'auteur n'a rien choisi."""
+    from core.limites_pression import pression_requise_du_modele
+    inp = tmp_path / 'm.inp'
+    inp.write_text(f'[JUNCTIONS]\n J1 10 5\n[OPTIONS]\n{options}\n[END]\n', encoding='utf-8')
+    recu = pression_requise_du_modele(inp)
+    assert (recu and (recu['metres'], recu['texte'])) == attendu
 
 
 def test_scenario_retenu_hors_comparaison_refuse(client, projet, monkeypatch):

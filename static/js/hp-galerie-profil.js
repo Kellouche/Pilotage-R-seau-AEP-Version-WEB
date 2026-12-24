@@ -42,7 +42,7 @@
         if (d.mode === 'PDA') {
             if (!estNombre(d.pmin) || !estNombre(d.preq) || !estNombre(d.pexp)) { return ''; }
             return 'Calcul EPANET en demande dépendante de la pression : pression minimale ' + vc(d.pmin)
-                + ' m, pression requise ' + vc(d.preq) + ' m (seuil du projet), exposant ' + vc(d.pexp) + '.';
+                + ' m, pression requise ' + vc(d.preq) + ' m (pression minimale choisie dans les paramètres), exposant ' + vc(d.pexp) + '.';
         }
         return d.raison ? 'Seuil de pression du projet non défini : calcul en demande imposée.' : '';
     }

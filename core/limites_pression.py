@@ -20,6 +20,8 @@ from core.modele_inp import UNITES_PAR_LS
 
 PN_BARS = (6, 10, 16, 20, 25)
 M_PAR_BAR = 10.197             # hauteur d'eau équivalente à 1 bar
+UNITES_PRESSION = {'PSI': (0.70307, 'psi'), 'KPA': (0.10197, 'kPa'), 'BAR': (M_PAR_BAR, 'bar'), 'FEET': (0.3048, 'pieds'), 'METERS': (1.0, 'm')}
+PRESSION_REQUISE_MIN_M = 1.0   # EPANET écrit 0,1 quand l'auteur du modèle n'a rien choisi : ce n'est pas une pression de service
 DEMANDE_NULLE_LS = 1e-6
 ALTITUDE_VOISINE_MIN_M = 20.0  # un nœud à 0 m n'est douteux que si le reste du réseau est nettement plus haut
 PART_CONSEIL = 0.10            # à partir de cette part de nœuds desservis, la limite elle-même est à revoir
@@ -41,6 +43,23 @@ def lire_pn(valeur) -> int | None:
     """PN choisie dans l'atelier ; None si elle est inconnue ou hors de la liste proposée."""
     pn = nombre(valeur)
     return int(pn) if pn in PN_BARS else None
+
+
+def pression_requise_du_modele(inp_path) -> dict | None:
+    """Pression requise écrite dans le fichier (REQUIRED PRESSURE, EPANET 2.2) : {metres, texte} ; None si elle est absente."""
+    unite, requise = 'PSI' if unites_modele(inp_path)[1] else 'METERS', None
+    for mots in sections_inp(inp_path).get('OPTIONS', []):
+        cle = [m.upper() for m in mots]
+        if cle[0] == 'PRESSURE' and len(cle) > 1 and cle[1] in UNITES_PRESSION:
+            unite = cle[1]
+        elif cle[:2] == ['REQUIRED', 'PRESSURE'] and len(cle) > 2:
+            requise = nombre(mots[2])
+    facteur, symbole = UNITES_PRESSION[unite]
+    metres = round((requise or 0) * facteur, 1)
+    if metres < PRESSION_REQUISE_MIN_M:
+        return None
+    texte = f'{_fr(metres, 0 if metres == int(metres) else 1)} m'
+    return {'metres': metres, 'texte': texte if unite == 'METERS' else f'{texte} ({f"{requise:g}".replace(".", ",")} {symbole})'}
 
 
 def altitudes_douteuses(inp_path) -> dict | None:

@@ -462,6 +462,37 @@
         });
     }
 
+    // ---------- Pression requise écrite dans le fichier EPANET ----------
+    // Elle suit le profil « Celui du modèle » ; une valeur saisie ou chargée par l'utilisateur n'est jamais remplacée.
+    var requise = null, avant = null, choisie = false;
+
+    function suivrePressionModele() {
+        if (!requise) { return; }
+        var champ = $('pressureMin');
+        if ($('demandProfile').value === 'MODELE') {
+            if (avant === null && !choisie) { avant = champ.value; champ.value = requise.metres; }
+        } else if (avant !== null) {
+            if (!choisie) { champ.value = avant; }
+            avant = null;
+        }
+        expliquerPressionModele();
+        rafraichirBoutons();
+    }
+    function expliquerPressionModele() {
+        var aide = $('pressionModele'), reprise = requise && parseFloat($('pressureMin').value) === requise.metres;
+        aide.hidden = !requise;
+        aide.textContent = !requise ? '' : reprise
+            ? 'Minimum repris du fichier EPANET : pression requise de ' + requise.texte + '.'
+            : 'Le fichier EPANET indique une pression requise de ' + requise.texte + '.';
+    }
+    document.addEventListener('hp:modele', function (e) {
+        requise = (e.detail || {}).pression_requise || null;
+        suivrePressionModele();
+    });
+    document.addEventListener('hp:reglages', function () { choisie = true; expliquerPressionModele(); });
+    $('demandProfile').addEventListener('change', suivrePressionModele);
+    $('pressureMin').addEventListener('input', function () { choisie = true; expliquerPressionModele(); });
+
     window.hpAtelier = {
         autoriserLancement: autoriserLancement,
         confirmerArret: confirmerArret,
