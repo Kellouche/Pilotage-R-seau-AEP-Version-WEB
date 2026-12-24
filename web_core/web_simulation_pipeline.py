@@ -1245,7 +1245,11 @@ class WebSimulationPipeline:
         config_with_inp["inp_path"] = inp_effectif
         config_with_inp["params_used"] = dict(payload.get("params_used", {}) or {})
         
-        # Ajouter critical_paths_analysis à sim_snapshot pour high_res_output
+        # Marche des pompes et altitudes douteuses, pour la ligne piézométrique
+        config_with_inp["ouvrages"] = payload.get("ouvrages")
+        config_with_inp["altitudes_douteuses"] = ((payload.get("limites_pression") or {}).get("altitudes") or {}).get("noeuds") or []
+
+        # Ajouter critical_paths_analysis à sim_snapshot
         sim_snapshot["critical_paths_analysis"] = desktop_result.get("critical_paths_analysis", {})
         
         # Mise à jour progression: Graphiques haute résolution

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-23
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Exports de la galerie des sorties (window.HPGalerieExport) : image PNG de la figure telle
  *         qu'elle est affichée (cadrage compris, avec titre, légende, échelle et nord) à 300 points
  *         par pouce, et tableau CSV des seules valeurs tracées. Aucun appel au serveur, aucune valeur
@@ -36,12 +36,6 @@
             entetes: ['Classe de vitesse', 'Linéaire (km)', 'Part du linéaire (%)', 'Conduites'],
             lignes: lignes.map(function (l) { return [l.libelle, l.valeur, total > 0 ? l.valeur / total * 100 : null, l.n]; })
         } : null;
-    }
-    function piezometrie(points) {
-        return {
-            entetes: ['Distance (m)', 'Nœud', 'Conduite amont', 'Charge (m)', 'Cote du terrain (m)', 'Seuil en charge (m)', 'Pression (m)'],
-            lignes: points.map(function (p) { return [p.x, p.noeud, p.conduite, p.charge, p.terrain, p.seuil, p.pression]; })
-        };
     }
     /* Chemin non alimenté : ses pressions ne sont pas physiques et ne sont pas tracées, donc pas de tableau. */
     function profil(ch) {
@@ -106,7 +100,7 @@
                 var style = marque ? getComputedStyle(marque) : null, fond = style && style.backgroundColor;
                 var trait = style && (parseFloat(style.height) || 0) <= 5;
                 if (fond === 'rgba(0, 0, 0, 0)' || fond === 'transparent') { fond = style.color; }
-                liste.push({ texte: texte, couleur: fond || null, trait: trait, rond: style && parseFloat(style.borderTopLeftRadius) > 3 });
+                liste.push({ texte: texte, couleur: fond || null, trait: trait, forme: marque && marque.dataset.forme, rond: style && parseFloat(style.borderTopLeftRadius) > 3 });
             });
         });
         return liste;
@@ -187,7 +181,10 @@
                     if (it.couleur) {
                         g.fillStyle = it.couleur;
                         g.beginPath();
-                        if (it.rond && !it.trait) { g.arc(x0 + 20, y - 13, 15, 0, 2 * Math.PI); } else { g.rect(x0, it.trait ? y - 17 : y - 28, it.trait ? 42 : 30, it.trait ? 8 : 30); }
+                        if (it.forme === 'pompe' || it.forme === 'vanne') {
+                            var pointe = it.forme === 'pompe' ? y - 28 : y + 2, base = it.forme === 'pompe' ? y + 2 : y - 28;
+                            g.moveTo(x0 + 17, pointe); g.lineTo(x0 + 34, base); g.lineTo(x0, base); g.closePath();
+                        } else if (it.rond && !it.trait) { g.arc(x0 + 20, y - 13, 15, 0, 2 * Math.PI); } else { g.rect(x0, it.trait ? y - 17 : y - 28, it.trait ? 42 : 30, it.trait ? 8 : 30); }
                         g.fill();
                         g.strokeStyle = jeton('--hp-border-strong'); g.lineWidth = 2; g.stroke();   // un symbole blanc reste visible
                     }
@@ -215,7 +212,7 @@
     }
 
     window.HPGalerieExport = {
-        enveloppe: enveloppe, serie: serie, repartition: repartition, piezometrie: piezometrie, profil: profil,
+        enveloppe: enveloppe, serie: serie, repartition: repartition, profil: profil,
         csv: csv, png: png, telecharger: telecharger
     };
 }());

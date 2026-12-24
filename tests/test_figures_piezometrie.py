@@ -2,49 +2,64 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
-Objet : Tests de la ligne piézométrique de publication : charge le long du chemin, annotations
-        (pression, pertes de charge, déficit dû au relief), choix du chemin le plus défavorable,
-        écriture de la figure.
+Date de modification : 2026-12-24
+Objet : Ligne piézométrique de publication : trajet lu dans le modèle et les séries du calcul, figure écrite avec une pompe,
+        une pression insuffisante ou négative, et sans seuil.
 """
 
 from pathlib import Path
 
-from core.figures_piezometrie import choisir_chemin, figure_piezometrie, points_du_chemin
+import pytest
 
-COTES = {"R1": 185.0, "J1": 172.0, "J2": 168.0}
-CHEMIN = {
-    "source": "R1", "target": "J2",
-    "segments": [
-        {"node_to": "J1", "length_m": 500.0, "head_loss_m": 5.0, "pipe_id": "P1"},
-        {"node_to": "J2", "length_m": 400.0, "head_loss_m": 6.0, "pipe_id": "P2"},
-    ],
-}
+from core.figures_piezometrie import figure_piezometrie, heure, trajet_a_publier
 
-
-def test_points_et_annotations():
-    profil = points_du_chemin(CHEMIN, COTES, 185.0, 25.0)
-    assert profil["longueur"] == 900.0
-    assert profil["pire"]["pression"] == 6.0      # 174 - 168
-    assert profil["pire"]["pertes"] == 11.0       # 185 - 174
-    assert profil["pire"]["deficit"] == 8.0       # (168 + 25) - 185
-    assert profil["pire"]["pression"] + profil["pire"]["pertes"] + profil["pire"]["deficit"] == 25.0
-    # La pression annotée se lit sur le point réellement tracé (même nœud, même terrain, même charge).
-    point = profil["points"][profil["pire_index"]]
-    assert point is profil["pire"]
-    assert point["noeud"] == profil["pire"]["noeud"]
-    assert profil["pire"]["pression"] == point["charge"] - point["terrain"]
-
-
-def test_choisir_chemin_le_plus_defavorable():
-    chemins = {
-        "A": CHEMIN,
-        "B": dict(CHEMIN, target="J1", segments=[CHEMIN["segments"][0]]),
-    }
-    assert choisir_chemin(chemins, COTES, 25.0)["target"] == "J2"
+MODELE = """[JUNCTIONS]
+J1 95 0
+J2 110 5
+J3 112 5
+[RESERVOIRS]
+R1 100
+[PIPES]
+C1 R1 J1 10 300 130 0 Open
+C2 J2 J3 1500 150 130 0 Open
+[PUMPS]
+PO J1 J2 HEAD 1
+[COORDINATES]
+R1 0 0
+J1 1 0
+J2 2 0
+J3 3 0
+[OPTIONS]
+Units LPS
+[END]
+"""
+SIM = {'time_hours': [0, 1], 'link_velocity_ts': {'C1': [1, 1], 'C2': [1, 1], 'PO': [0, 0]},
+       'node_pressure_ts': {'R1': [0, 0], 'J1': [4, 4], 'J2': [40, 38], 'J3': [22, 14]}}
+OUVRAGES = {'pompes': [{'id': 'PO', 'plages': [[0, 1, 1]]}]}
 
 
-def test_figure_ecrite(tmp_path):
-    sortie = figure_piezometrie(CHEMIN, COTES, {"R1"}, set(),
-                                {"pression_min": 25.0, "pression_max": 60.0}, tmp_path / "p.png")
-    assert Path(sortie).exists() and Path(sortie).stat().st_size > 0
+@pytest.fixture
+def modele(tmp_path):
+    fichier = tmp_path / 'm.inp'
+    fichier.write_text(MODELE, encoding='utf-8')
+    return fichier
+
+
+def test_trajet_a_publier(modele):
+    trajet, exclus = trajet_a_publier(modele, SIM, ['J1'], OUVRAGES)
+    assert exclus == {'J1'} and (trajet['source'], trajet['cible'], trajet['heure']) == ('R1', 'J3', 1)
+    assert [p['charge'] for p in trajet['points']] == [100, 99, 148, 126]
+    # Une altitude douteuse n'est pas le point le plus défavorable.
+    assert trajet_a_publier(modele, SIM, ['J1'], OUVRAGES, ['J3'])[0]['cible'] == 'J2'
+
+
+@pytest.mark.parametrize('seuils', [{'pression_min': 20, 'pression_max': 70}, {'pression_min': None, 'pression_max': None}])
+def test_figure_ecrite(modele, tmp_path, seuils):
+    trajet, exclus = trajet_a_publier(modele, SIM, ['J1'], OUVRAGES)
+    trajet['points'][1]['pression'] = -3.0   # aspiration en pression négative : note ajoutée, figure toujours écrite
+    sortie = figure_piezometrie(trajet, seuils, tmp_path / 'p.png', exclus=exclus)
+    assert Path(sortie).stat().st_size > 10_000
+
+
+def test_heure():
+    assert [heure(h) for h in (0, 9, 21.75)] == ['0 h', '9 h', '21 h 45']

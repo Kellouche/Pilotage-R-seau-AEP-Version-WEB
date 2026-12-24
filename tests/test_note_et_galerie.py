@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Phase 6b — note de résultats (/report/<projet>) et galerie des sorties (/outputs/<projet>) :
         classement des figures (titres, thèmes, figures écartées, doublons, calcul antérieur),
         vignettes WebP, routes /galerie/<projet>/figures et /vignette (404 discret pour une autre
@@ -180,7 +180,8 @@ def test_route_des_figures_pour_le_proprietaire(client):
     assert donnees["figures"][0]["dimensions"] == [900, 600]
     # Courbes dessinées par la page : toujours annoncées, même sans image dans le dossier des sorties.
     assert [(c["titre"], c["theme"]) for c in donnees["courbes"]] == [
-        ("Pressions horaires", "pressions"), ("Nœud le plus défavorable", "pressions"), ("Vitesses horaires", "vitesses")]
+        ("Pressions horaires", "pressions"), ("Nœud le plus défavorable", "pressions"), ("Vitesses horaires", "vitesses"),
+        ("Ligne piézométrique", "chemins")]
     assert {c["theme"] for c in donnees["courbes"]} <= {t["cle"] for t in donnees["libelles_themes"]}
     assert donnees["figures"][0]["vignette"] == "/galerie/reseau-a/vignette/cartes/non_conformites.png"
 

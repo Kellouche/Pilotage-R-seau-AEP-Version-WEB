@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Données dérivées de la page de résultats (window.HPResultatsDonnees), séparées de
  *         hp-resultats.js (rendu) pour rester sous 600 lignes : lectures des résultats réels
  *         (pressions, vitesses, chemins, actions), aucune valeur inventée. Consommé par
@@ -10,8 +10,6 @@
  */
 (function () {
     'use strict';
-
-    var NB_PERTES = 8;   // conduites montrées dans « Où l'eau perd sa charge », jamais la liste complète
 
     // ---------- Données dérivées (aucune valeur inventée) ----------
     function deriver(r, reseau, A, HORIZONS) {
@@ -104,41 +102,12 @@
         d.goulots = {}; d.ordreG = [];
         Object.keys(d.chemins).forEach(function (cible) {
             var c = d.chemins[cible] || {}, cle = c.bottleneck_pipe || '—';
-            if (!d.goulots[cle]) { d.goulots[cle] = { id: cle, raison: String(c.bottleneck_reason || ''), cibles: [], pire: cible, seg: null }; d.ordreG.push(cle); }
+            if (!d.goulots[cle]) { d.goulots[cle] = { id: cle, raison: String(c.bottleneck_reason || ''), cibles: [], seg: null }; d.ordreG.push(cle); }
             var g = d.goulots[cle];
             g.cibles.push(cible);
-            if (num(c.total_head_loss_m, 0) > num(d.chemins[g.pire].total_head_loss_m, 0)) { g.pire = cible; }
             (c.segments || []).forEach(function (sg) { if (sg.pipe_id === cle) { g.seg = sg; } });
         });
         d.ordreG.sort(function (a, b) { return d.goulots[b].cibles.length - d.goulots[a].cibles.length; });
-        d.cheminMax = Object.keys(d.chemins).sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); })[0];
-
-        /* Conduites qui perdent le plus de charge : perte la plus forte relevée sur la conduite et nombre
-           de chemins analysés qui la traversent. */
-        var parConduite = {};
-        Object.keys(d.chemins).forEach(function (cible) {
-            var vues = {};
-            ((d.chemins[cible] || {}).segments || []).forEach(function (sg) {
-                var perte = num(sg.head_loss_m, NaN);
-                if (!sg.pipe_id || !isFinite(perte)) { return; }
-                var p = parConduite[sg.pipe_id] || (parConduite[sg.pipe_id] = { id: String(sg.pipe_id), perte: 0, chemins: 0, goulot: !!d.goulots[sg.pipe_id] });
-                p.perte = Math.max(p.perte, perte);
-                if (!vues[sg.pipe_id]) { vues[sg.pipe_id] = true; p.chemins += 1; }
-            });
-        });
-        d.pertesConduites = Object.keys(parConduite).map(function (k) { return parConduite[k]; })
-            .filter(function (p) { return p.perte > 0; })
-            .sort(function (a, b) { return b.perte - a.perte || b.chemins - a.chemins; })
-            .slice(0, NB_PERTES);
-        // Part de la première conduite dans la perte du chemin le plus défavorable.
-        d.pertePrincipale = null;
-        var pire = d.chemins[d.cheminMax] || {}, totalPire = num(pire.total_head_loss_m, 0);
-        (pire.segments || []).forEach(function (sg) {
-            var perte = num(sg.head_loss_m, 0);
-            if (perte > 0 && totalPire > 0 && (!d.pertePrincipale || perte > d.pertePrincipale.perte)) {
-                d.pertePrincipale = { id: String(sg.pipe_id), perte: perte, total: totalPire, part: perte / totalPire };
-            }
-        });
 
         // Actions : regroupées quand seul l'élément visé change ; thème déduit du texte de l'agent.
         d.actions = []; d.parHorizon = {}; d.nbPropositions = 0;

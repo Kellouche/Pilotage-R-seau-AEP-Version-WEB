@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Galerie des sorties graphiques — classement des figures produites par le calcul.
         Titres français et thèmes dans l'ordre de lecture unique (pressions, vitesses, chemins
         critiques, interventions, annexes), doublons repérés par empreinte, figures écartées (méthode défectueuse,
@@ -51,7 +51,7 @@ REGLES = (
     (r"branches_critiques_.*_source_(.+?)$", "chemins", "Chemins critiques", "source {0} seule, les autres fermées"),
     (r"branches_critiques_", "chemins", "Chemins critiques", "toutes les sources ensemble"),
     (r"carte_profils_chute_pression_(.+)$", "chemins", "Chute de pression le long des chemins", "source {0}"),
-    (r"ligne_piezometrique", "chemins", "Ligne piézométrique", "charge et cote du terrain le long du chemin critique"),
+    (r"ligne_piezometrique", "chemins", "Ligne piézométrique", "charge et terrain le long du trajet de l'eau"),
     (r"profil_pdc_profils_chute_pression_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
     (r"profil_pdc_profils_chute_pression_source_(.+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
     (r"profil_pdc_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
@@ -109,7 +109,8 @@ def decrire(chemin: str) -> dict:
 
 
 # Courbes que la page dessine elle-même avec les séries du dernier calcul : toujours proposées, sans fichier image.
-COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png")
+COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png",
+                      "ligne_piezometrique_chemin_critique.png")
 
 
 def courbes_de_la_page() -> list[dict]:

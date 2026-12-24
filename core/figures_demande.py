@@ -120,6 +120,8 @@ def figures_300_dpi(arguments: dict[str, Any]) -> dict[str, Any]:
                 'genererGraphiquesHauteResolution': True,
                 'params_used': dict(resultats.get('params_used') or {}),
                 'inp_path': str(modele_du_calcul(projet) or ''),
+                'ouvrages': resultats.get('ouvrages'),
+                'altitudes_douteuses': ((resultats.get('limites_pression') or {}).get('altitudes') or {}).get('noeuds') or [],
             },
         )
         produits = [f for f in (Path(temporaire) / DOSSIER_300_DPI).rglob('*') if f.is_file()]

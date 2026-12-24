@@ -114,8 +114,9 @@ def test_vue_resultats_quatre_groupes_et_quatre_themes(client):
                   "resActions", "resVariantes", "resTheses", "resDonnees", "resHypotheses", "resAmeliorer"]:
         assert f'id="{ancre}"' in page
         assert f'href="#{ancre}"' in page, f"entrée de sommaire manquante : {ancre}"
-    # Le thème « Pompes et réservoirs » se termine par les points à vérifier sur le terrain.
-    for etape, nombre in {"Constat": 4, "Preuve": 4, "Détail": 4, "Implications": 3, "À vérifier": 1}.items():
+    # « Chemins critiques » a sa propre disposition (ADR 0018) et ne garde que les implications ; « Pompes et réservoirs »
+    # se termine par les points à vérifier sur le terrain.
+    for etape, nombre in {"Constat": 3, "Preuve": 3, "Détail": 3, "Implications": 3, "À vérifier": 1}.items():
         assert page.count(f'<div class="hp-res-etape__nom">{etape}</div>') == nombre
     for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js"]:
         assert script in page
@@ -141,7 +142,22 @@ def test_listes_de_choix_des_pressions_et_des_vitesses(client):
         for lieu in ["nav", "theme"]:
             assert f'id="choix-{theme}-{lieu}" list="liste-{theme}" data-choix="{theme}"' in page
     assert 'data-choix="chemins"' not in page
-    assert page.count('data-role="resume"') == 3
+    assert page.count('data-role="resume"') == 2
+
+
+def test_theme_chemins_critiques(client):
+    _connecter(client, "ingenieur.a@regie-eaux.test")
+    page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
+    theme = page.split('id="theme-chemins"', 1)[1].split("</section>", 1)[0]
+    # Points défavorables, choix libre, ligne et son bilan, heure, valeurs, plan, pertes, goulots des agents.
+    for role in ["top", "choix", "titre", "phrase", "bilan", "message", "piezo", "bulle", "cles", "instant", "table",
+                 "graphe", "goulots", "sans-trajet"]:
+        assert theme.count(f'data-role="{role}"') == 1, role
+    scripts = ["hp-analyse.js", "hp-lecture.js", "hp-trajet.js", "hp-analyse-piezometrie.js", "hp-chemins.js",
+               "hp-resultats-chemins.js", "hp-resultats.js"]
+    for script in scripts:
+        assert page.count(f"js/{script}") == 1, script
+    assert "chemins.css" in page
 
 
 def test_outils_des_plans(client):

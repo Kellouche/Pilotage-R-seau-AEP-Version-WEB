@@ -9,7 +9,8 @@
  *         des nœuds et conduites hors plage, courbe à l'échelle de l'élément), 3. Leviers
  *         (actions par horizon avec retour terrain, variantes, thèses), 4. Fiabilité.
  *         Lecture seule : résultats publiés par « hp:resultats » (loadResults), réseau par
- *         « hp:reseau » (hp-poste.js). Données dérivées : hp-resultats-donnees.js ; plans :
+ *         « hp:reseau » (hp-poste.js). Données dérivées : hp-resultats-donnees.js ; chemins critiques :
+ *         hp-resultats-chemins.js ; plans :
  *         hp-carte.js ; graphiques : hp-analyse.js ; retour terrain : écran « Données terrain »
  *         de l'atelier (hp-terrain.js), ouvert sur les éléments de l'action.
  *         Chaque chiffre est calculé à partir des résultats.
@@ -324,110 +325,6 @@
             return 'pointe ' + fr(l.max, 2) + ' m/s · ' + dureeTexte(l.sous) + ' sous autocurage · ' + dureeTexte(l.dessus) + ' au-dessus';
         });
         implications(sec, d, 'vitesses');
-    }
-
-    function themeChemins(d, modele) {
-        var sec = $('theme-chemins'), ids = Object.keys(d.chemins), nb = ids.length, g1 = d.goulots[d.ordreG[0]], s = d.s;
-        var dn = function (g) { return (g.raison.match(/DN\d+/) || [''])[0] || (g.seg ? 'DN' + fr(g.seg.diameter_mm) : ''); };
-        etatTheme(sec, nb ? 'warn' : 'ok', nb ? 'Vigilance' : 'Conforme');
-        var pp = d.pertePrincipale;
-        var conclusion = pp ? ' Vers ' + d.cheminMax + ', le chemin le plus défavorable, la conduite ' + pp.id + ' prend à elle seule '
-            + fr(pp.perte, 1) + ' m des ' + fr(pp.total, 1) + ' m perdus (' + fr(pp.part * 100) + ' %).' : '';
-        role(sec, 'phrase').textContent = nb
-            ? 'Quelques conduites goulots concentrent les pertes de charge des chemins critiques ; la plus pénalisante est ' + g1.id + (dn(g1) ? ' (' + dn(g1) + ')' : '') + '.' + conclusion
-            : 'Aucun chemin critique n\'a été produit par ce calcul.';
-        role(sec, 'chiffres').innerHTML = nb
-            ? chiffre(fr(nb), '', pluriel(nb, 'chemin analysé', 'chemins analysés') + ' depuis les sources', 'neutre')
-              + chiffre(fr(d.chemins[d.cheminMax].total_head_loss_m, 1), ' m', 'perte de charge maximale · vers ' + esc(d.cheminMax), 'warn')
-              + chiffre(fr(g1.cibles.length), '', pluriel(g1.cibles.length, 'chemin') + ' sur ' + fr(nb) + ' ' + pluriel(g1.cibles.length, 'a', 'ont') + ' ' + esc(g1.id) + ' pour goulot', 'warn')
-            : '';
-        nav('theme-chemins', nb ? 'warn' : 'ok', fr(d.ordreG.length) + '<small> ' + pluriel(d.ordreG.length, 'goulot') + '</small>');
-        var svg = preparerPlan(sec, 'chemins', modele, { mode: 'neutre', rayon: 2.6, epaisseur: 1.8 });
-        legende(role(sec, 'legende'), [['warn', 'Chemin critique'], ['crit', 'Conduite goulot'], ['lien', 'Autres conduites']]);
-        ids.sort(function (a, b) { return num(d.chemins[b].total_head_loss_m, 0) - num(d.chemins[a].total_head_loss_m, 0); });
-        /* Plan : tous les chemins en couleur, ceux que retient le filtre au premier plan, visée sur la conduite. */
-        function montrerConduite(id, retenir) {
-            var etats = {}, actifs = {};
-            ids.forEach(function (cible) {
-                var retenu = retenir(d.chemins[cible]);
-                (d.chemins[cible].segments || []).forEach(function (sg) {
-                    etats[sg.pipe_id] = d.goulots[sg.pipe_id] ? 'crit' : 'warn';
-                    if (retenu) { actifs[sg.pipe_id] = true; }
-                });
-            });
-            C.surligner(svg, etats, actifs);
-            C.cibler(svg, id);
-            rafraichir(svg);
-        }
-        var pertes = A.barres(role(sec, 'graphe'), d.pertesConduites, 'm', function (p) {
-            montrerConduite(p.id, function (c) { return (c.segments || []).some(function (sg) { return sg.pipe_id === p.id; }); });
-            svg.closest('.hp-res-scene').scrollIntoView({ block: 'nearest' });
-        });
-        vide(sec, nb ? '' : 'Aucun chemin critique à détailler.');
-        // Ligne piézométrique du chemin choisi, pleine largeur sous le tableau des goulots.
-        var detail = sec.querySelector('.hp-res-detail');
-        var ancienBloc = role(sec, 'courbe-bloc');
-        if (ancienBloc) { ancienBloc.remove(); }
-        if (detail) { detail.classList.add('hp-res-detail--pleine'); }
-        var bloc = document.createElement('div');
-        bloc.className = 'hp-res-piezo';
-        bloc.innerHTML = '<p class="hp-res-courbe__tete">Ligne piézométrique du chemin <span data-role="piezo-choix"></span></p>'
-            + '<p class="hp-res-courbe__sous">charge et cote du terrain le long du chemin · seuil de pression traduit en charge</p>'
-            + '<div class="hp-res-piezo__choix"><label for="piezo-chemin">Chemin</label>'
-            + '<select id="piezo-chemin" class="form-select form-select-sm"></select></div>'
-            + '<svg data-role="piezo" role="img" aria-label="Ligne piézométrique du chemin critique"></svg>'
-            + '<ul class="hp-res-scene__legende" data-role="piezo-legende"></ul>'
-            + '<p class="hp-res-courbe__resume" data-role="piezo-source"></p>';
-        if (detail) { detail.appendChild(bloc); }
-        var selectPiezo = bloc.querySelector('select');
-        var noeudsParId = {};
-        (reseau.nodes || []).forEach(function (n) { noeudsParId[String(n.id)] = n; });
-        var elevations = {}, charges = {};
-        Object.keys(noeudsParId).forEach(function (id) {
-            var noeud = noeudsParId[id], elevation = num(noeud.elevation, NaN), tete = num(noeud.head, NaN);
-            elevations[id] = isFinite(elevation) ? elevation : tete;
-            charges[id] = isFinite(tete) ? tete : elevation;
-        });
-        var trouveHeure = String(d.dr.critical_hour || '').match(/H\+([0-9.]+)/);
-        var instant = trouveHeure ? num(trouveHeure[1], NaN) : NaN;
-        selectPiezo.innerHTML = ids.map(function (k) {
-            return '<option value="' + esc(k) + '">' + esc((d.chemins[k] || {}).source || '?') + ' vers ' + esc((d.chemins[k] || {}).target || k) + '</option>';
-        }).join('');
-        function dessinerPiezo(cle) {
-            var chemin = d.chemins[cle] || {}, sourceId = String(chemin.source);
-            var charge = num(charges[sourceId], NaN);
-            var svgP = role(sec, 'piezo'), resumeP = role(sec, 'piezo-source'), listeP = role(sec, 'piezo-legende');
-            role(sec, 'piezo-choix').textContent = (chemin.source || '?') + ' → ' + (chemin.target || '?');
-            svgP.textContent = '';
-            listeP.innerHTML = '';
-            if (!isFinite(charge) || !window.HPAnalysePiezo) {
-                resumeP.textContent = "Charge du réservoir d'origine indisponible pour ce chemin : ligne piézométrique non tracée.";
-                return;
-            }
-            var donnees = window.HPAnalysePiezo.points(chemin, elevations, charge, s.min);
-            window.HPAnalysePiezo.profil(svgP, donnees, { chargeSource: charge, instant: isFinite(instant) ? heure(instant) : '' });
-            listeP.innerHTML = window.HPAnalysePiezo.legende(donnees, { min: s.min, max: s.max }).map(function (it) {
-                return '<li><span class="hp-res-pastille-carte" style="background:' + it.couleur + '"></span>' + it.libelle + '</li>';
-            }).join('');
-            resumeP.textContent = 'Source : calcul analysé' + (isFinite(instant) ? ', ' + heure(instant) : '') + '.'
-                + (donnees.notes.length ? ' ' + donnees.notes.join(' ') : '') + noteUnites(d);
-        }
-        selectPiezo.addEventListener('change', function () { dessinerPiezo(selectPiezo.value); });
-        var cleDefaut = (window.HPAnalysePiezo && window.HPAnalysePiezo.choisirChemin(d.chemins, elevations, charges, s.min)) || ids[0];
-        A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.ordreG.map(function (k) { return d.goulots[k]; }), function (g) {
-            var causes = g.raison.replace(/Diamètre très faible \(DN\d+\)\s*\+?\s*/, '').split(' + ').filter(Boolean);
-            return '<td><strong>' + esc(g.id) + '</strong></td><td>' + esc(dn(g) || '—') + '</td><td class="hp-col-num">' + fr(g.cibles.length) + '</td><td>' + esc(causes.join(' · ')) + '</td>';
-        }, function (g) {
-            dessinerPiezo(g.pire);
-            selectPiezo.value = g.pire;
-            pertes.deselectionner();
-            montrerConduite(g.id, function (c) { return c.bottleneck_pipe === g.id; });
-        });
-        // Le chemin par défaut est le plus défavorable, comme en publication (le tableau a
-        // d'abord sélectionné son premier goulot).
-        dessinerPiezo(cleDefaut);
-        selectPiezo.value = cleDefaut;
-        implications(sec, d, 'chemins');
     }
 
     // ---------- 3. Leviers ----------
@@ -745,7 +642,9 @@
         window.HPAvertissements.rendreResultats(d.r, window.HPLecture.reseau(d.lecture));
         themePressions(d, modele);
         themeVitesses(d, modele);
-        themeChemins(d, modele);
+        window.HPResultatsChemins.rendre($('theme-chemins'), d, {
+            nav: nav, etatTheme: etatTheme, preparerPlan: preparerPlan, rafraichir: rafraichir, implications: implications, legende: legende, modele: modele, reseau: reseau
+        });
         if (window.HPOuvrages) {
             window.HPOuvrages.rendre($('theme-ouvrages'), d.r.ouvrages, {
                 nav: nav, entree: racine.querySelector('.hp-res-nav__entree[data-cible="theme-ouvrages"]'),

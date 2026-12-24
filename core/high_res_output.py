@@ -271,21 +271,17 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
             generated_files.append(figure_carte_vitesses(bilan, geometrie, seuils, output_dir / "vitesses_carte_classes.png"))
         generated_files.append(figure_lineaire_vitesses(bilan, output_dir / "vitesses_lineaire_classes.png"))
 
-    # 3. Ligne piézométrique du chemin critique (publication)
-    try:
-        from core.figures_piezometrie import cotes_et_sources, choisir_chemin, figure_piezometrie
-        chemins = sim_snapshot.get("critical_paths_analysis") or {}
-        if chemins and inp_path and Path(inp_path).exists():
-            cotes, reservoirs, baches = cotes_et_sources(inp_path)
-            chemin = choisir_chemin(chemins, cotes, seuils.get("pression_min") or 0.0)
-            if chemin:
+    # 3. Ligne piézométrique du trajet le plus défavorable (charges d'EPANET)
+    if geometrie and ts_p and ts_v:
+        try:
+            from core.figures_piezometrie import figure_piezometrie, trajet_a_publier
+            trajet, exclus = trajet_a_publier(inp_path, sim, sans, config.get("ouvrages"), config.get("altitudes_douteuses") or ())
+            if trajet:
                 generated_files.append(figure_piezometrie(
-                    chemin, cotes, reservoirs, baches, seuils,
-                    output_dir / "ligne_piezometrique_chemin_critique.png",
-                    note_unites=note_unites,
+                    trajet, seuils, output_dir / "ligne_piezometrique_chemin_critique.png", exclus=exclus, note_unites=note_unites,
                 ))
-    except Exception:
-        pass
+        except Exception as erreur:   # une figure manquante ne doit pas faire perdre les autres
+            logger.warning("Ligne piézométrique non tracée : %s", erreur)
 
     # 4. Excel et trace
     if registry.get_workbook():

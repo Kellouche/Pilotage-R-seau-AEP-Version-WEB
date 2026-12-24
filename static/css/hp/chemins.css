@@ -1,0 +1,84 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-24
+ * Date de modification : 2026-12-24
+ * Objet : Chemins critiques et ligne piézométrique, communs à la page de résultats (simulation_v2/_chemins.html) et à la
+ *         galerie (hp-galerie.js) : liste des points défavorables, choix du trajet, bilan des charges, graphe, légende.
+ */
+.hp-chemins__corps { padding: var(--hp-space-4) var(--hp-space-5); }
+.hp-chemins__corps + .hp-chemins__corps { padding-top: 0; }
+.hp-chemins__intro { margin: 0 0 var(--hp-space-4); color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
+.hp-chemins__grille { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: var(--hp-space-5); align-items: start; }
+.hp-chemins h4 { margin: 0 0 var(--hp-space-1); font-size: var(--hp-fs-base); font-weight: var(--hp-fw-semibold); }
+.hp-chemins__carte { padding: var(--hp-space-3); border: 1px solid var(--hp-border-subtle); border-radius: var(--hp-radius-md); }
+.hp-chemins__carte + .hp-chemins__carte { margin-top: var(--hp-space-3); }
+.hp-chemins__aide { margin: 0 0 var(--hp-space-2); color: var(--hp-text-tertiary); font-size: var(--hp-fs-xs); }
+
+/* ---------- Points les plus défavorables ---------- */
+.hp-chemins__top { margin: 0; padding: 0; list-style: none; }
+.hp-chemins__top button { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0 var(--hp-space-1); width: 100%; padding: var(--hp-space-2); border: 1px solid transparent; border-radius: var(--hp-radius-sm); background: transparent; color: inherit; font-size: var(--hp-fs-base); text-align: left; }
+.hp-chemins__top button:hover { background: var(--hp-bg-hover); }
+.hp-chemins__top button:focus-visible { outline: none; box-shadow: var(--hp-focus-ring); }
+.hp-chemins__top button[aria-pressed="true"] { border-color: var(--hp-accent); background: var(--hp-accent-subtle); }
+.hp-chemins__top strong { overflow-wrap: anywhere; }
+.hp-chemins__top small { grid-column: 2 / -1; color: var(--hp-text-tertiary); font-size: var(--hp-fs-xs); }
+.hp-chemins__rang { color: var(--hp-text-tertiary); font-variant-numeric: tabular-nums; }
+.hp-chemins__pression { font-weight: var(--hp-fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-chemins__point { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--hp-ok-mark); }
+.hp-chemins__point[data-etat="crit"] { background: var(--hp-crit-mark); }
+.hp-chemins__point[data-etat="warn"] { background: var(--hp-warn-mark); }
+
+/* ---------- Choix du trajet et de l'heure ---------- */
+.hp-chemins__choix { display: grid; gap: var(--hp-space-2); }
+.hp-chemins__choix label { display: block; margin-bottom: 2px; color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
+.hp-chemins__choix [aria-invalid="true"] { border-color: var(--hp-crit-mark); }
+.hp-chemins__erreur { margin: 2px 0 0; color: var(--hp-crit-text); font-size: var(--hp-fs-xs); }
+.hp-chemins__instant { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hp-space-2) var(--hp-space-3); margin-top: var(--hp-space-3); padding-top: var(--hp-space-3); border-top: 1px solid var(--hp-border-subtle); }
+.hp-chemins__instant[hidden] { display: none; }
+.hp-chemins__instant output { min-width: 5rem; font-size: var(--hp-fs-lg); font-weight: var(--hp-fw-semibold); font-variant-numeric: tabular-nums; }
+.hp-chemins__instant input { flex: 1 1 160px; min-width: 0; accent-color: var(--hp-accent); }
+
+/* ---------- Trajet affiché ---------- */
+.hp-chemins__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hp-space-1) var(--hp-space-4); }
+.hp-chemins__tete h4 { font-size: var(--hp-fs-lg); }
+.hp-chemins__tete span { color: var(--hp-text-tertiary); font-size: var(--hp-fs-sm); }
+.hp-chemins__phrase { margin: 0 0 var(--hp-space-3); }
+.hp-chemins__bilan { display: grid; grid-auto-flow: column; justify-content: space-between; gap: var(--hp-space-2); margin: 0 0 var(--hp-space-3); padding: var(--hp-space-3); border-radius: var(--hp-radius-sm); background: var(--hp-bg-subtle); }
+.hp-chemins__bilan[hidden], .hp-chemins__cles[hidden] { display: none; }
+.hp-chemins__bilan b { display: block; font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-chemins__bilan i { font-style: normal; color: var(--hp-text-tertiary); }
+.hp-chemins__bilan span { display: block; color: var(--hp-text-secondary); font-size: var(--hp-fs-xs); }
+.hp-chemins__message { margin: var(--hp-space-3) 0; padding: var(--hp-space-4); border-radius: var(--hp-radius-sm); background: var(--hp-warn-bg); color: var(--hp-warn-text); }
+.hp-chemins > .hp-chemins__message { margin: var(--hp-space-4) var(--hp-space-5); }
+.hp-chemins__cadre { position: relative; }
+.hp-chemins__cadre svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.hp-chemins__cadre svg:focus-visible, .gal-courbe:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 2px; }
+.hp-chemins__cles { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); margin: var(--hp-space-2) 0 0; padding: 0; list-style: none; color: var(--hp-text-secondary); font-size: var(--hp-fs-xs); }
+.hp-chemins__valeurs, .hp-chemins__goulots { margin-top: var(--hp-space-3); font-size: var(--hp-fs-sm); }
+.hp-chemins__valeurs summary, .hp-chemins__goulots summary { cursor: pointer; font-weight: var(--hp-fw-medium); }
+.hp-chemins__table { max-height: 280px; margin-top: var(--hp-space-2); overflow: auto; }
+.hp-chemins__table .hp-res-table tbody tr { cursor: default; }
+.hp-chemins__table .hp-res-table td, .hp-chemins__table .hp-res-table th { padding: 4px var(--hp-space-2); white-space: nowrap; }
+.hp-chemins .hp-res-scene svg[data-role="plan"] { cursor: crosshair; }
+
+/* ---------- Légende et valeurs au survol ---------- */
+.gal-legende .hp-piezo-legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); font-size: var(--hp-fs-sm); }
+.gal-legende .hp-piezo-legende li { width: auto; gap: 0; padding: 0; border: 0; background: transparent; }
+.hp-piezo-cle { display: inline-block; flex: 0 0 auto; width: 18px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.hp-piezo-cle[data-forme="trait"] { height: 3px; vertical-align: 3px; }
+.hp-piezo-cle[data-forme="pompe"] { width: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hp-piezo-cle[data-forme="vanne"] { width: 12px; border-radius: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.hp-piezo-bulle { position: absolute; top: 30px; z-index: 2; width: 206px; padding: var(--hp-space-2) var(--hp-space-3); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-sm); background: var(--hp-bg-surface); box-shadow: var(--hp-shadow-md); font-size: var(--hp-fs-xs); pointer-events: none; }
+.hp-piezo-bulle strong { display: block; font-size: var(--hp-fs-sm); }
+.hp-piezo-bulle dl { display: grid; grid-template-columns: 1fr auto; gap: 1px var(--hp-space-2); margin: var(--hp-space-1) 0 0; }
+.hp-piezo-bulle dt { font-weight: var(--hp-fw-regular); color: var(--hp-text-secondary); }
+.hp-piezo-bulle dd { margin: 0; font-weight: var(--hp-fw-semibold); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 991.98px) {
+    .hp-chemins__grille { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767.98px) {
+    .hp-chemins__corps { padding: var(--hp-space-3) var(--hp-space-4); }
+    .hp-chemins__bilan { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

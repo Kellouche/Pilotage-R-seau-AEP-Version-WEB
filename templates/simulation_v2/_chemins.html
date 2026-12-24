@@ -1,0 +1,57 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-24
+  Date de modification : 2026-12-24
+  Objet : Thème « Chemins critiques » de la page de résultats : cinq points d'arrivée les plus défavorables, choix libre
+          d'un nœud d'arrivée, d'une source et d'une heure, ligne piézométrique du trajet, plan et pertes de charge.
+          Rempli par js/hp-resultats-chemins.js à partir du calcul EPANET ; aucune valeur dans le gabarit.
+          Appelé avec les macros « etape » de _resultats.html et « plan_scene ». Styles : css/hp/chemins.css.
+#}
+{% macro theme_chemins(etape, plan_scene) -%}
+<section class="hp-res-theme hp-chemins" id="theme-chemins" aria-labelledby="theme-chemins-titre">
+    <header class="hp-res-theme__tete"><h3 id="theme-chemins-titre">Chemins critiques</h3><span class="hp-res-etat" data-role="etat"></span></header>
+    <p class="hp-chemins__message" data-role="sans-trajet" hidden></p>
+    <div class="hp-chemins__corps" data-role="contenu">
+        <p class="hp-chemins__intro">La ligne piézométrique est la hauteur jusqu'où l'eau monterait&nbsp;: son écart avec le terrain est la pression.</p>
+        <div class="hp-chemins__grille">
+            <div class="hp-chemins__commandes">
+                <div class="hp-chemins__carte">
+                    <h4>Les points les plus défavorables</h4>
+                    <p class="hp-chemins__aide">Pression la plus basse chez les abonnés, à leur plus mauvaise heure. Un point par trajet&nbsp;: les voisins alimentés par le même chemin sont regroupés.</p>
+                    <ol class="hp-chemins__top" data-role="top"></ol>
+                </div>
+                <div class="hp-chemins__carte">
+                    <h4>Tracer un autre chemin</h4>
+                    <p class="hp-chemins__aide">Choisissez le nœud d'arrivée ici ou d'un clic sur le plan.</p>
+                    <div class="hp-chemins__choix" data-role="choix"></div>
+                </div>
+            </div>
+            <div class="hp-chemins__trajet">
+                <div class="hp-chemins__tete"><h4 data-role="titre" aria-live="polite"></h4><span data-role="longueur"></span></div>
+                <p class="hp-chemins__phrase" data-role="phrase-bloc"><i class="hp-chemins__point" data-role="phrase-point" aria-hidden="true"></i><span data-role="phrase"></span></p>
+                <div class="hp-chemins__bilan" data-role="bilan"></div>
+                <p class="hp-chemins__message" data-role="message" role="status" hidden></p>
+                <div class="hp-chemins__cadre" data-role="cadre"><svg data-role="piezo" role="img" tabindex="0" aria-label="Ligne piézométrique"></svg><div class="hp-piezo-bulle" data-role="bulle" hidden></div></div>
+                <ul class="hp-chemins__cles" data-role="cles" aria-label="Légende de la ligne piézométrique"></ul>
+                <div class="hp-chemins__instant" data-role="instant"></div>
+                <details class="hp-chemins__valeurs" data-role="valeurs"><summary>Valeurs du trajet</summary><div class="hp-chemins__table"><table class="hp-res-table" data-role="table"></table></div></details>
+            </div>
+        </div>
+    </div>
+    <div class="hp-chemins__corps">
+        <div class="hp-res-preuve">
+            {{ plan_scene('Trajet sur le plan', 'un clic sur un nœud trace sa ligne piézométrique') }}
+            <div class="hp-res-graphe">
+                <p class="hp-res-graphe__titre">Où ce trajet perd sa charge</p><p class="hp-res-graphe__sous">les conduites du trajet qui perdent le plus, en mètres · un clic les montre sur le plan</p>
+                <svg data-role="graphe" role="img" aria-label="Où ce trajet perd sa charge"></svg>
+            </div>
+        </div>
+        <details class="hp-chemins__goulots" data-role="goulots" hidden><summary data-role="goulots-titre"></summary>
+            <div class="table-responsive"><table class="hp-res-table"><thead><tr><th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th></tr></thead><tbody data-role="lignes"></tbody></table></div>
+            <button type="button" class="btn btn-ghost btn-sm hp-res-detail__plus" data-role="plus" hidden></button>
+        </details>
+    </div>
+    {% call etape('Implications') %}<div class="hp-res-implications" data-role="implications"></div>{% endcall %}
+</section>
+{%- endmacro %}

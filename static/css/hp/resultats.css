@@ -355,13 +355,6 @@
     .hp-res-compare__effet { grid-column: 2; text-align: left; }
 }
 
-/* Ligne piézométrique du thème Chemins critiques : pleine largeur sous le tableau. */
-.hp-res-detail--pleine { grid-template-columns: minmax(0, 1fr); }
-.hp-res-piezo { margin-top: 1.25rem; }
-.hp-res-piezo__choix { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; font-size: var(--hp-fs-sm); }
-.hp-res-piezo__choix select { max-width: 24rem; }
-.hp-res-piezo svg { width: 100%; height: auto; }
-
 /* ---------- Relevés terrain : ont-ils ajusté ce calcul ? (hp-resultats-releves.js) ---------- */
 .hp-res-releves { margin-bottom: var(--hp-space-5); padding: var(--hp-space-4) var(--hp-space-5); border-left: 4px solid var(--hp-warn-mark); border-radius: var(--hp-radius); background: var(--hp-bg-surface); font-size: var(--hp-fs-sm); }
 .hp-res-releves[data-etat="ok"] { border-left-color: var(--hp-ok-mark); }

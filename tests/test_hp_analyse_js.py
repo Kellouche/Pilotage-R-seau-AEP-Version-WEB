@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Test de la règle de durée de hp-analyse.js sur une série à un instant (régime permanent),
         exécuté par node quand il est disponible (le dépôt n'a pas de harnais JS).
 """
@@ -36,57 +36,6 @@ def test_duree_hors_serie_un_instant():
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
-def test_trace_terrain_aligne_sur_seuil_et_pression():
-    # Test du tracé : en chaque nœud, l'ordonnée du contour du terrain doit être celle de
-    # « terrain + 25 m » décalée de 25 m à l'échelle des ordonnées.
-    script = """
-global.window = {};
-function noeud(nom) {
-    return {
-        nom: nom, attrs: {}, enfants: [], _texte: '',
-        setAttribute: function (k, v) { this.attrs[k] = String(v); },
-        appendChild: function (e) { this.enfants.push(e); return e; },
-        insertBefore: function (e, avant) { var i = this.enfants.indexOf(avant); this.enfants.splice(i < 0 ? 0 : i, 0, e); return e; },
-        getBBox: function () { return { x: 0, y: 0, width: 10, height: 10 }; },
-        get textContent() { return this._texte; },
-        set textContent(v) { this._texte = v; if (v === '') { this.enfants = []; } }
-    };
-}
-global.document = { documentElement: {}, createElementNS: function (ns, nom) { return noeud(nom); } };
-global.getComputedStyle = function () { return { getPropertyValue: function () { return '#000000'; } }; };
-require(%(module)s);
-var P = window.HPAnalysePiezo;
-var chemin = { source: 'R1', target: 'J3', segments: [
-    { node_to: 'J1', length_m: 300, head_loss_m: 4 },
-    { node_to: 'J2', length_m: 250, head_loss_m: 3 },
-    { node_to: 'J3', length_m: 320, head_loss_m: 5 } ] };
-var donnees = P.points(chemin, { R1: 185, J1: 172, J2: 168, J3: 160 }, 185, 25);
-var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-P.profil(svg, donnees, { chargeSource: 185 });
-var chemins = svg.enfants.filter(function (e) { return e.nom === 'path'; });
-if (chemins.length < 3) { process.exit(1); }
-var terrain = chemins[1].attrs.d, seuil = chemins[2].attrs.d;
-function lire(d) {
-    var out = [], re = /[ML]([-0-9.]+) ([-0-9.]+)/g, m;
-    while ((m = re.exec(d))) { out.push([parseFloat(m[1]), parseFloat(m[2])]); }
-    return out;
-}
-var t = lire(terrain), s = lire(seuil);
-var valides = donnees.points.filter(function (p) { return p.terrain !== null && p.terrain !== undefined; });
-if (t.length !== s.length || t.length !== valides.length || t.length < 2) { process.exit(2); }
-var k = null;
-for (var i = 1; i < valides.length && k === null; i++) {
-    if (Math.abs(valides[i].seuil - valides[i - 1].seuil) > 1e-9) {
-        k = (s[i - 1][1] - s[i][1]) / (valides[i].seuil - valides[i - 1].seuil);
-    }
-}
-if (!(k > 0)) { process.exit(3); }
-for (var j = 0; j < t.length; j++) {
-    if (Math.abs((t[j][1] - s[j][1]) - 25 * k) > 0.25) { process.exit(4); }
-}
-""" % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse-piezometrie.js"))}
-    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
 def test_courbe_vitesse_sans_unite_de_pression():
     # Une courbe de vitesse ne doit jamais afficher un seuil ou une unité de pression.
@@ -123,26 +72,31 @@ if (joint.indexOf('20 m') >= 0 || joint.indexOf('70 m') >= 0) { process.exit(4);
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
-def test_piezometrie_points_coherents():
-    script = (
-        "global.window = {};"
-        f"require({json.dumps(str(RACINE / 'static' / 'js' / 'hp-analyse-piezometrie.js'))});"
-        "const P = window.HPAnalysePiezo;"
-        "const chemin = { source: 'R1', target: 'J2', segments: ["
-        "  { node_to: 'J1', length_m: 500, head_loss_m: 5 },"
-        "  { node_to: 'J2', length_m: 400, head_loss_m: 6 } ] };"
-        "const d = P.points(chemin, { R1: 185, J1: 172, J2: 168 }, 185, 25);"
-        "const p = d.pire;"
-        "if (Math.abs(p.pression - (p.charge - p.terrain)) > 1e-9) { process.exit(1); }"
-        "const i = d.points.findIndex(q => q.noeud === p.noeud && q.x === p.x);"
-        "if (i < 0 || d.points[i].terrain !== p.terrain || d.points[i].charge !== p.charge) { process.exit(2); }"
-        "if (Math.abs(p.pression - 6) > 1e-9) { process.exit(3); }"
-        "const choisi = P.choisirChemin({ A: { source: 'R1', target: 'J1', segments: [{ node_to: 'J1', length_m: 500, head_loss_m: 5 }] },"
-        "  B: { source: 'R1', target: 'J2', segments: [{ node_to: 'J1', length_m: 500, head_loss_m: 5 }, { node_to: 'J2', length_m: 400, head_loss_m: 6 }] } },"
-        "  { R1: 185, J1: 172, J2: 168 }, { R1: 185 }, 25);"
-        "if (choisi !== 'B') { process.exit(4); }"
-    )
-    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+def test_barres_des_pertes():
+    # Une barre par conduite, sa valeur et son diamètre ; seule la plus forte est mise en avant.
+    script = """
+global.window = {};
+function noeud(nom) {
+    return {
+        nom: nom, attrs: {}, children: [], textContent: '',
+        setAttribute: function (k, v) { this.attrs[k] = String(v); }, addEventListener: function () {},
+        appendChild: function (e) { this.children.push(e); return e; }
+    };
+}
+global.document = { documentElement: {}, createElementNS: function (ns, nom) { return noeud(nom); } };
+global.getComputedStyle = function () { return { getPropertyValue: function (n) { return n; } }; };
+require(%(module)s);
+var svg = noeud('svg');
+window.HPAnalyse.barres(svg, [{ id: 'P-1', perte: 27.2, detail: 'DN 152', description: '2,14 km', forte: true }, { id: 'P-2', perte: 5 }], 'm', function () {});
+console.log(JSON.stringify(svg.children.map(function (g) {
+    return { aria: g.attrs['aria-label'], textes: g.children.filter(function (e) { return e.nom === 'text'; }).map(function (e) { return e.textContent; }), fond: g.children.filter(function (e) { return e.nom === 'rect'; })[1].attrs.fill };
+})));
+""" % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse.js"))}
+    sortie = subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30, capture_output=True, text=True, encoding="utf-8").stdout
+    forte, simple = json.loads(sortie)
+    assert forte["aria"] == "P-1 : 27,20 m perdus, DN 152, 2,14 km. Montrer sur le plan"
+    assert forte["textes"] == ["P-1", "27,2 m", "DN 152"] and simple["textes"] == ["P-2", "5,0 m"]
+    assert forte["fond"] != simple["fond"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")

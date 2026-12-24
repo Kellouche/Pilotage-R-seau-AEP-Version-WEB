@@ -341,15 +341,14 @@
         svg.setAttribute('role', 'group');
         lignes.forEach(function (l, i) {
             var y = i * H, w = Math.max(2, l.perte / m * (fin - g - 48));
-            var chemins = fr(l.chemins) + (l.chemins > 1 ? ' chemins' : ' chemin');
-            var description = l.id + ' : ' + fr(l.perte, 2) + ' ' + unite + ' perdus, ' + chemins + (l.goulot ? ', goulot' : '');
+            var description = [l.id + ' : ' + fr(l.perte, 2) + ' ' + unite + ' perdus', l.detail, l.description].filter(Boolean).join(', ');
             var ligne = el('g', { class: 'hp-res-barre', role: 'button', tabindex: 0, 'aria-pressed': 'false', 'aria-label': description + '. Montrer sur le plan' }, svg);
             bulle(ligne, description);
             el('rect', { class: 'hp-res-barre__fond', x: 1, y: y + 1, width: W - 2, height: H - 2, rx: 4 }, ligne);
             etiquette(ligne, g - 6, y + 19, l.id.length > 12 ? l.id.slice(0, 11) + '…' : l.id, 'end', c.encre);
-            el('rect', { x: g, y: y + 9, width: w, height: 12, rx: 3, fill: l.goulot ? c.sous : c.trait }, ligne);
+            el('rect', { x: g, y: y + 9, width: w, height: 12, rx: 3, fill: l.forte ? c.sous : c.trait }, ligne);
             etiquette(ligne, g + w + 6, y + 19, fr(l.perte, 1) + ' ' + unite, 'start', c.encre);
-            etiquette(ligne, W - 6, y + 19, chemins, 'end');
+            if (l.detail) { etiquette(ligne, W - 6, y + 19, l.detail, 'end'); }
             var activer = function () { selectionner(ligne); choisir(l); };
             ligne.addEventListener('click', activer);
             ligne.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activer(); } });
