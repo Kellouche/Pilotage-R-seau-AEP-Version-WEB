@@ -28,6 +28,7 @@ from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_sim
 from core.network_inventory import as_list
 from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, profil_type
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
+from core.ouvrages import calculer_ouvrages
 from core.decision_intelligence import (
     build_curve_robustness_metrics,
     build_decision_confidence,
@@ -1212,6 +1213,10 @@ class WebSimulationPipeline:
         update_progress(55, "Post-traitement: Préparation du payload...")
         payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
         payload["simulation_metadata"]["pas_calcul"] = modele.pas
+        try:
+            payload["ouvrages"] = calculer_ouvrages(inp_effectif)
+        except Exception as erreur:   # thème complémentaire : ne doit pas faire perdre le reste du calcul
+            logging.getLogger(__name__).warning("Fonctionnement des pompes et réservoirs non disponible : %s", erreur)
         if self.bilan_releves:
             payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
         if modele.modification:

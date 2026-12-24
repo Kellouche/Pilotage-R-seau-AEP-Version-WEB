@@ -2,12 +2,12 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
         (/dashboard, /project_dashboard) ; structure de la vue résultats : barre latérale, quatre
-        groupes (décision, diagnostic, leviers, fiabilité), trois thèmes du diagnostic et formulaire
+        groupes (décision, diagnostic, leviers, fiabilité), quatre thèmes du diagnostic et formulaire
         de retour terrain (qui remplace les prompt() de recordFeedback) ; listes de choix des
         nœuds et des conduites ; outils des plans (zoom, échelle, curseur) ; bouton du journal
         d'audit de la page rapport.
@@ -103,23 +103,27 @@ def test_ancien_tableau_de_bord_d_une_autre_organisation_finit_en_404(client):
     assert client.get("/project_dashboard/reseau-a", follow_redirects=True).status_code == 404
 
 
-def test_vue_resultats_quatre_groupes_et_trois_themes(client):
+def test_vue_resultats_quatre_groupes_et_quatre_themes(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
     for ancre in ["resDecision", "resDiagnostic", "resLeviers", "resFiabilite",
                   "resVerdict", "resConfiance", "resPriorites", "resCoordinateur",
-                  "theme-pressions", "theme-vitesses", "theme-chemins",
+                  "theme-pressions", "theme-vitesses", "theme-chemins", "theme-ouvrages",
                   "resActions", "resVariantes", "resTheses", "resDonnees", "resHypotheses", "resAmeliorer"]:
         assert f'id="{ancre}"' in page
         assert f'href="#{ancre}"' in page, f"entrée de sommaire manquante : {ancre}"
-    for etape in ["Constat", "Preuve", "Détail", "Implications"]:
-        assert page.count(f'<div class="hp-res-etape__nom">{etape}</div>') == 3
+    # Le thème « Pompes et réservoirs » se termine par les points à vérifier sur le terrain.
+    for etape, nombre in {"Constat": 4, "Preuve": 4, "Détail": 4, "Implications": 3, "À vérifier": 1}.items():
+        assert page.count(f'<div class="hp-res-etape__nom">{etape}</div>') == nombre
     for script in ["hp-carte.js", "hp-analyse.js", "hp-resultats.js", "hp-retour-terrain.js"]:
         assert script in page
     assert "resultats.css" in page
     assert "hp-resultats-releves.js" in page and 'id="resReleves"' in page and '#donnees"' in page
     # Lien direct vers les sorties graphiques, à côté d'Atelier et Rapport.
     assert "Sorties graphiques" in page and "/outputs/reseau-a" in page
+    # Masqué tant que le script n'a pas trouvé de pompe ni de réservoir dans le calcul.
+    assert "hp-ouvrages.js" in page and "ouvrages.css" in page
+    assert page.split('id="theme-ouvrages"', 1)[1].split(">", 1)[0].rstrip().endswith("hidden")
     assert "_synthese" not in page and 'id="analyse"' not in page
 
 
@@ -183,6 +187,7 @@ def test_formulaire_de_retour_terrain(client):
 def test_atelier_sans_vue_resultats(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a").get_data(as_text=True)
+    assert "hp-ouvrages.js" not in page and "ouvrages.css" not in page
     assert 'id="resultats"' not in page and 'id="retourTerrain"' not in page
 
 

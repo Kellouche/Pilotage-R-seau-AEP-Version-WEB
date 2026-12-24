@@ -1,0 +1,74 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-24
+ * Date de modification : 2026-12-24
+ * Objet : Thème « Pompes et réservoirs » de la page de résultats (journée des ouvrages sur fond encre,
+ *         détail par ouvrage, points à vérifier). Complète resultats.css ; couleurs = jetons de tokens.css.
+ */
+.hp-ouv-journee { padding: var(--hp-space-4); border-radius: var(--hp-radius-md); background: var(--hp-carte-fond); color: var(--hp-carte-texte); }
+.hp-ouv-journee__tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hp-space-2) var(--hp-space-5); margin-bottom: var(--hp-space-3); font-size: var(--hp-fs-sm); font-variant-numeric: tabular-nums; }
+.hp-ouv-journee__tete b, .hp-ouv-colonnes h4 { color: var(--hp-rail-text-strong); font-weight: var(--hp-fw-semibold); }
+.hp-ouv-heure { min-width: 5.5rem; font-size: var(--hp-fs-2xl); font-weight: var(--hp-fw-bold); line-height: 1; color: var(--hp-rail-text-strong); }
+.hp-ouv-curseur { flex: 1 1 180px; min-width: 0; accent-color: var(--hp-eau-400); }
+.hp-ouv-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-5); }
+.hp-ouv-colonnes[data-seule] { grid-template-columns: minmax(0, 1fr); }
+.hp-ouv-colonnes h4 { margin: 0; font-size: var(--hp-fs-sm); }
+.hp-ouv-colonnes p { margin: 0 0 var(--hp-space-1); font-size: var(--hp-fs-xs); }
+.hp-ouv-planche { max-height: 520px; overflow-x: hidden; overflow-y: auto; scrollbar-color: var(--hp-ink-600) transparent; }
+.hp-ouv-planche svg { display: block; width: 100%; touch-action: pan-y; }
+.hp-ouv-planche text { fill: var(--hp-carte-texte); font-size: 11px; }
+.hp-ouv-planche .hp-ouv-nom { fill: var(--hp-rail-text-strong); }
+.hp-ouv-planche .hp-ouv-alerte { fill: var(--hp-carte-crit); }
+.hp-ouv-planche [data-marque="ok"] { fill: var(--hp-carte-ok); }
+.hp-ouv-planche [data-marque="warn"] { fill: var(--hp-carte-warn); }
+.hp-ouv-planche [data-marque="crit"] { fill: var(--hp-carte-crit); }
+.hp-ouv-planche [data-marque="niveau"] { fill: var(--hp-carte-lien); }
+.hp-ouv-planche [data-marque="demande"] { fill: var(--hp-ink-600); }
+.hp-ouv-planche [data-marque="cuve"] { fill: var(--hp-ink-800); }
+.hp-ouv-planche line { stroke: var(--hp-ink-700); }
+.hp-ouv-planche .hp-ouv-trait { stroke: var(--hp-rail-text-strong); stroke-width: 1.5; pointer-events: none; }
+.hp-ouv-ligne { cursor: pointer; }
+.hp-ouv-ligne:focus-visible { outline: none; }
+.hp-ouv-ligne__fond { fill: transparent; }
+.hp-ouv-ligne:hover .hp-ouv-ligne__fond, .hp-ouv-ligne[aria-pressed="true"] .hp-ouv-ligne__fond { fill: var(--hp-ink-700); }
+.hp-ouv-ligne:focus-visible .hp-ouv-ligne__fond { stroke: var(--hp-eau-400); stroke-width: 1.5; }
+.hp-ouv-legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); margin: var(--hp-space-3) 0 0; padding: 0; list-style: none; font-size: var(--hp-fs-xs); }
+.hp-ouv-legende i { display: inline-block; width: 14px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--hp-carte-ok); }
+.hp-ouv-legende i[data-marque="warn"] { background: var(--hp-carte-warn); }
+.hp-ouv-legende i[data-marque="crit"] { background: var(--hp-carte-crit); }
+.hp-ouv-legende i[data-marque="niveau"] { background: var(--hp-carte-lien); }
+.hp-ouv [data-role="calcule"] > .hp-res-etape:first-child { border-top: 1px solid var(--hp-border-subtle); }
+.hp-ouv [hidden] { display: none !important; }
+
+.hp-ouv-onglets { display: inline-flex; gap: 2px; margin-bottom: var(--hp-space-3); padding: 3px; border-radius: var(--hp-radius); background: var(--hp-bg-muted); }
+.hp-ouv-onglets button { padding: 0.3rem 0.9rem; border: 0; border-radius: var(--hp-radius-sm); background: transparent; color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
+.hp-ouv-onglets button[aria-pressed="true"] { background: var(--hp-bg-surface); color: var(--hp-text); font-weight: var(--hp-fw-semibold); box-shadow: var(--hp-shadow-xs); }
+.hp-ouv-onglets button:focus-visible, .hp-ouv-verifier button:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 1px; }
+.hp-ouv-detail { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--hp-space-5); align-items: start; }
+.hp-ouv-detail .hp-res-table th, .hp-ouv-detail .hp-res-table td { padding-left: 6px; padding-right: 6px; }
+.hp-ouv-detail .hp-res-table td:first-child { white-space: nowrap; font-weight: var(--hp-fw-semibold); }
+.hp-ouv-point { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--hp-ok-mark); }
+.hp-ouv-point[data-etat="crit"] { background: var(--hp-crit-mark); }
+.hp-ouv-point[data-etat="warn"] { background: var(--hp-warn-mark); }
+.hp-ouv-valeur[data-etat="crit"] { color: var(--hp-crit-text); font-weight: var(--hp-fw-semibold); }
+.hp-ouv-valeur[data-etat="warn"] { color: var(--hp-warn-text); font-weight: var(--hp-fw-semibold); }
+.hp-ouv .hp-res-duree__jauge[data-etat="neutre"] > div { background: var(--hp-accent-mark); }
+.hp-ouv-fiche { display: grid; gap: var(--hp-space-5); }
+.hp-ouv-courbe svg { display: block; width: 100%; height: auto; margin-top: 0.375rem; }
+.hp-ouv-courbe .hp-ouv-repere { fill: var(--hp-text-secondary); stroke: var(--hp-bg-surface); stroke-width: 3px; paint-order: stroke; }
+
+.hp-ouv-verifier { margin: 0; padding: 0; list-style: none; }
+.hp-ouv-verifier li { padding: var(--hp-space-2) 0; }
+.hp-ouv-verifier li:first-child { padding-top: 0; }
+.hp-ouv-verifier li + li { border-top: 1px solid var(--hp-border-subtle); }
+.hp-ouv-verifier button { max-width: 100%; margin: 2px 4px 2px 0; padding: 1px 8px; border: 1px solid var(--hp-border); border-radius: var(--hp-radius-pill); background: var(--hp-bg-surface); color: var(--hp-accent-text); font-family: var(--hp-font-mono); font-size: var(--hp-fs-xs); }
+.hp-ouv-verifier button:hover { border-color: var(--hp-accent); }
+.hp-ouv-note { margin: var(--hp-space-3) 0 0; color: var(--hp-text-tertiary); font-size: var(--hp-fs-xs); }
+
+/* Sous cette largeur le tableau serait coupé : il prend toute la place, les courbes passent dessous. */
+@media (max-width: 1599.98px) {
+    .hp-ouv-detail { grid-template-columns: minmax(0, 1fr); }
+    .hp-ouv-fiche { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+}
+@media (max-width: 767.98px) { .hp-ouv-colonnes { grid-template-columns: minmax(0, 1fr); } }

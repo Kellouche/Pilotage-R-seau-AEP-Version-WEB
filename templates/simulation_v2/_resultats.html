@@ -1,4 +1,5 @@
 {% from "partials/_plan_scene.html" import plan_scene %}
+{% from "simulation_v2/_ouvrages.html" import theme_ouvrages %}
 {#
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
@@ -7,7 +8,7 @@
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
-          2. Diagnostic (pressions, vitesses, chemins critiques : constat → preuve → détail →
+          2. Diagnostic (pressions, vitesses, chemins critiques, pompes et réservoirs : constat → preuve → détail →
           implications), 3. Leviers (actions par horizon avec retour terrain, variantes, thèses des
           agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
           confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
@@ -76,7 +77,7 @@
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDiagnostic"><b>2</b>Diagnostic</a>
                 {{ entree('theme-pressions', 'Pressions') }}{{ choix('pressions', 'Nœud à examiner', 'Rechercher', 'nav') }}
                 {{ entree('theme-vitesses', 'Vitesses') }}{{ choix('vitesses', 'Conduite à examiner', 'Rechercher', 'nav') }}
-                {{ entree('theme-chemins', 'Chemins critiques') }}{{ entree('resComparaison', 'Comparaison') }}</div>
+                {{ entree('theme-chemins', 'Chemins critiques') }}{{ entree('theme-ouvrages', 'Pompes et réservoirs') }}{{ entree('resComparaison', 'Comparaison') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resLeviers"><b>3</b>Leviers</a>
                 {{ entree('resActions', 'Actions par horizon') }}{{ entree('resVariantes', 'Variantes comparées') }}{{ entree('resTheses', 'Thèses des agents') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resFiabilite"><b>4</b>Fiabilité</a>
@@ -156,6 +157,7 @@
                          'les conduites qui perdent le plus, en mètres · à droite, le nombre de chemins qui les traversent · goulots en rouge',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',
                          'Profil de charge vers', 'perte de charge cumulée le long du chemin le plus pénalisant · goulot en rouge') }}
+                {{ theme_ouvrages(etape) }}
                 <section class="hp-res-bloc" id="resComparaison" aria-labelledby="resComparaisonTitre" hidden>
                     <h3 class="hp-res-bloc__titre" id="resComparaisonTitre">Comparaison des scénarios <small>4 conditions de fonctionnement</small></h3>
                     <ul class="hp-res-scenarios" id="compareLegende" aria-label="Scénarios comparés"></ul>

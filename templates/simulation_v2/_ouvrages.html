@@ -1,0 +1,51 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-24
+  Date de modification : 2026-12-24
+  Objet : Thème « Pompes et réservoirs » de la page de résultats : marche des pompes et niveau des
+          réservoirs heure par heure, détail par ouvrage, points à vérifier sur le terrain.
+          Rempli par js/hp-ouvrages.js à partir du calcul EPANET ; aucune valeur dans le gabarit.
+          Appelé avec la macro « etape » de _resultats.html.
+#}
+{% macro theme_ouvrages(etape) -%}
+<section class="hp-res-theme hp-ouv" id="theme-ouvrages" aria-labelledby="theme-ouvrages-titre" hidden>
+    <header class="hp-res-theme__tete"><h3 id="theme-ouvrages-titre">Pompes et réservoirs</h3><span class="hp-res-etat" data-role="etat"></span></header>
+    {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p><div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
+    <div data-role="calcule">
+    {% call etape('Preuve') %}
+    <div class="hp-ouv-journee">
+        <div class="hp-ouv-journee__tete">
+            <span class="hp-ouv-heure" data-role="heure"></span>
+            <span>Demande <b data-role="demande"></b></span>
+            <span data-bloc="pompes">Pompes en marche <b data-role="en-marche"></b></span>
+            <span data-bloc="reservoirs">Réservoirs au minimum <b data-role="au-minimum"></b></span>
+            <input type="range" class="hp-ouv-curseur" data-role="instant" min="0" step="0.1" aria-label="Heure affichée">
+        </div>
+        <div class="hp-ouv-colonnes">
+            <div data-bloc="pompes"><h4>Marche des pompes</h4><p>Une ligne par pompe · durée de marche à droite</p><div class="hp-ouv-planche"><svg data-role="planche-pompes" role="group" aria-label="Marche des pompes pendant la période simulée"></svg></div></div>
+            <div data-bloc="reservoirs"><h4>Niveau des réservoirs</h4><p>Durée au niveau minimal à droite</p><div class="hp-ouv-planche"><svg data-role="planche-reservoirs" role="group" aria-label="Niveau des réservoirs pendant la période simulée"></svg></div></div>
+        </div>
+        <ul class="hp-ouv-legende">
+            <li data-bloc="pompes"><i data-marque="ok"></i>Pompe en marche</li>
+            <li data-bloc="pompes"><i data-marque="warn"></i>En marche, aspiration négative</li>
+            <li data-bloc="pompes"><i data-marque="crit"></i>En marche, aspiration sous <span data-role="limite"></span></li>
+            <li data-bloc="reservoirs"><i data-marque="niveau"></i>Niveau du réservoir</li>
+            <li data-bloc="reservoirs"><i data-marque="crit"></i>Réservoir au niveau minimal</li>
+        </ul>
+    </div>
+    {% endcall %}
+    {% call etape('Détail') %}
+    <div class="hp-ouv-onglets" role="group" aria-label="Ouvrages affichés" data-role="onglets"><button type="button" data-onglet="pompes" aria-pressed="true">Pompes</button><button type="button" data-onglet="reservoirs" aria-pressed="false">Réservoirs</button></div>
+    <div class="hp-ouv-detail">
+        <div>
+            <div class="table-responsive"><table class="hp-res-table"><thead data-role="entetes"></thead><tbody data-role="lignes"></tbody></table></div>
+            <button type="button" class="btn btn-ghost btn-sm hp-res-detail__plus" data-role="plus" hidden></button>
+        </div>
+        <div class="hp-ouv-fiche" data-role="fiche"></div>
+    </div>
+    {% endcall %}
+    {% call etape('À vérifier') %}<ul class="hp-ouv-verifier" data-role="verifier"></ul><p class="hp-ouv-note" data-role="note"></p>{% endcall %}
+    </div>
+</section>
+{%- endmacro %}

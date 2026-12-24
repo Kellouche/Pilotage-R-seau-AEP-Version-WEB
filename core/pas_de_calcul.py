@@ -24,9 +24,8 @@ def _niveaux(wn, pas_s) -> dict:
     """Niveau de chaque réservoir à tous les pas de calcul."""
     wn.setTimeReportingStep(int(pas_s))
     wn.setTimeHydraulicStep(int(pas_s))
-    wn.hp_restitution_s = 1   # tous les instants
-    charges = calculer_series(wn, ['Head'])[0].Head
-    return {str(nom): charges[:, int(i) - 1].copy() for nom, i in zip(wn.getNodeTankNameID(), wn.getNodeTankIndex(), strict=True)}
+    charges = calculer_series(wn, ['Head'], {'noeud': [int(i) - 1 for i in wn.getNodeTankIndex()]})[0].Head
+    return {str(nom): charges[:, k] for k, nom in enumerate(wn.getNodeTankNameID())}
 
 
 def _alternances(niveau) -> int:

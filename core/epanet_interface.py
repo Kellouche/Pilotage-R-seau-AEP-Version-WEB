@@ -39,7 +39,7 @@ _RESTITUTION = re.compile(rf'^\s*{MARQUE_RESTITUTION}\s+(\d+)', re.MULTILINE)
 _LECTURES = {   # grandeur EPyT : (nœud ou lien, code du toolkit EPANET 2.3)
     'Pressure': ('noeud', 11), 'Demand': ('noeud', 9), 'Head': ('noeud', 10),
     'DemandDeficit': ('noeud', 27), 'DemandRequested': ('noeud', 32), 'DemandDelivered': ('noeud', 31),
-    'Flow': ('lien', 8), 'Velocity': ('lien', 9),
+    'Flow': ('lien', 8), 'Velocity': ('lien', 9), 'Energy': ('lien', 13),
 }
 
 
@@ -167,8 +167,12 @@ def restitution_du_modele(fichier_inp) -> int:
     return int(trouve.group(1)) if trouve else 0
 
 
-def _series_espacees(wn, grandeurs, espace_s):
-    """Comme getComputedHydraulicTimeSeries, en ne gardant qu'un instant tous les « espace_s » et le dernier."""
+def _series_espacees(wn, grandeurs, espace_s, rangs=None):
+    """Comme getComputedHydraulicTimeSeries, en ne gardant qu'un instant tous les « espace_s » et le dernier.
+
+    « rangs » : {'noeud': …, 'lien': …}, rangs (à partir de 0) des seuls éléments à garder.
+    """
+    rangs = {'noeud': slice(None), 'lien': slice(None), **(rangs or {})}
     lecture = {'noeud': wn.api.ENgetnodevalues, 'lien': wn.api.ENgetlinkvalues}
     instants, valeurs = [], {g: [] for g in grandeurs}
     wn.api.ENopenH()
@@ -178,7 +182,7 @@ def _series_espacees(wn, grandeurs, espace_s):
         while suite > 0:
             t = wn.api.ENrunH()
             # À lire avant ENnextH, qui avance déjà les réservoirs vers l'instant suivant.
-            lues = {g: np.array(lecture[_LECTURES[g][0]](_LECTURES[g][1])) for g in grandeurs}
+            lues = {g: np.array(lecture[_LECTURES[g][0]](_LECTURES[g][1]))[rangs[_LECTURES[g][0]]] for g in grandeurs}
             suite = wn.api.ENnextH()
             if t % espace_s == 0 or suite <= 0:
                 instants.append(t)
@@ -189,11 +193,12 @@ def _series_espacees(wn, grandeurs, espace_s):
     return SimpleNamespace(Time=np.array(instants), **{g: np.array(v) for g, v in valeurs.items()})
 
 
-def calculer_series(wn, grandeurs):
+def calculer_series(wn, grandeurs, rangs=None):
     """(séries, avertissements) du calcul hydraulique ; ErreurCalculEpanet s'il n'aboutit pas.
 
     EPyT signale une erreur d'EPANET par un simple avertissement et rend quand même des valeurs
     sans signification (pression = -altitude). Une erreur de fichier peut être passagère : on réessaie.
+    Avec « rangs », tous les pas de calcul sont rendus, pour ces seuls éléments (voir _series_espacees).
     """
     erreurs = []
     for essai in range(ESSAIS_CALCUL):
@@ -202,7 +207,12 @@ def calculer_series(wn, grandeurs):
         with warnings.catch_warnings(record=True) as captures:
             warnings.simplefilter("always")
             espace_s = getattr(wn, 'hp_restitution_s', 0)
-            series = _series_espacees(wn, grandeurs, espace_s) if espace_s else wn.getComputedHydraulicTimeSeries(grandeurs)
+            if rangs is not None:
+                series = _series_espacees(wn, grandeurs, 1, rangs)
+            elif espace_s:
+                series = _series_espacees(wn, grandeurs, espace_s)
+            else:
+                series = wn.getComputedHydraulicTimeSeries(grandeurs)
         messages = [str(w.message).strip() for w in captures if str(w.message).strip()]
         # La première erreur est la cause ; les suivantes (103…) en découlent.
         erreurs = list(dict.fromkeys(m for m in messages if _ERREUR_CALCUL.search(m)))

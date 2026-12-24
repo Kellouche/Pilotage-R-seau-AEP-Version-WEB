@@ -708,6 +708,12 @@
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);
+        if (window.HPOuvrages) {
+            window.HPOuvrages.rendre($('theme-ouvrages'), d.r.ouvrages, {
+                nav: nav, entree: racine.querySelector('.hp-res-nav__entree[data-cible="theme-ouvrages"]'),
+                attendu: (reseau.nodes || []).some(function (n) { return n.type === 'tank'; }) || (reseau.links || []).some(function (l) { return l.type === 'pump'; })
+            });
+        }
         rendreComparaison(d);
         etiqueterScenario(scenarioAffiche(d));
         rendreLeviers(d);

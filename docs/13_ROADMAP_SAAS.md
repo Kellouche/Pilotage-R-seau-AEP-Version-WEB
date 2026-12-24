@@ -692,7 +692,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       infobulles et symboles des pompes, vannes, réservoirs et bâches. Coordonnées en pieds : échelle en mètres.
 - [x] M Durée nulle dans le fichier (23 réseaux d'exemple, dont ky9) : le calcul ne portait que sur un instant, sans marche
       des pompes ni niveaux des réservoirs. 24 h proposées, raison affichée, avertissement dans les résultats (24/12/2026).
-- [ ] M Résultats : thème « Pompes et réservoirs » (débit, hauteur, puissance, heures de marche, niveaux).
+- [x] M Résultats : thème « Pompes et réservoirs » (débit, hauteur, puissance, heures de marche, niveaux), avec la journée
+      des ouvrages, le détail de chacun et les points à vérifier sur le terrain. Calcul à relancer pour le voir (24/12/2026).
 - [ ] M Tests : une partie de la suite écrit dans la base locale de développement (1 174 organisations le 24/12/2026).
       Donner aux tests leur propre base, puis soumettre la liste à nettoyer au propriétaire avant toute suppression.
 - [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`

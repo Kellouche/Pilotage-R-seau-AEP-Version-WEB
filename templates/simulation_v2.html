@@ -5,8 +5,8 @@
   Date de modification : 2026-12-24
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
-          atelier-resultats.css (ancien volet), resultats.css (vue résultats), terrain.css (données terrain) ; interface :
-          js/hp-carte.js, hp-plan-outils.js, hp-plans.js, hp-infobulle.js, hp-atelier.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-resultats.js, hp-retour-terrain.js, hp-terrain-graphes.js, hp-terrain.js,
+          atelier-resultats.css (ancien volet), resultats.css et ouvrages.css (vue résultats), terrain.css (données terrain) ; interface :
+          js/hp-carte.js, hp-plan-outils.js, hp-plans.js, hp-infobulle.js, hp-atelier.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-ouvrages.js, hp-resultats.js, hp-retour-terrain.js, hp-terrain-graphes.js, hp-terrain.js,
           chargés avant le script historique simulation_v2/_scripts.html.
 #}
 {% set hp_menu = 'poste' %}
@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/atelier-resultats.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/resultats.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
+{% if vue == 'resultats' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/ouvrages.css') }}">
+{% endif %}<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/terrain.css') }}">
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
 {% endblock %}
@@ -57,7 +58,8 @@
 <script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-donnees.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-releves.js') }}"></script>
-<script src="{{ url_for('static', filename='js/hp-resultats.js') }}"></script>
+{% if vue == 'resultats' %}<script src="{{ url_for('static', filename='js/hp-ouvrages.js') }}"></script>
+{% endif %}<script src="{{ url_for('static', filename='js/hp-resultats.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-retour-terrain.js') }}"></script>
 {% include "simulation_v2/_scripts.html" %}
 {% endblock %}
