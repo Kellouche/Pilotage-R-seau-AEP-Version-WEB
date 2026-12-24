@@ -597,8 +597,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `workflow_auto` (écrit dans `results_core.json`) ; le classement ne s'affiche jamais et l'atelier
       conclut à un dépassement de délai après 2 minutes.
       Fait le 23/12/2026 : chaque calcul publie la copie de l'organisation avant d'annoncer sa fin.
-- [ ] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
+- [x] S Atelier, résultats : retour terrain des actions encore saisi par `prompt()` (4 questions) — à
       remplacer par un formulaire avec la refonte des résultats (phase 6 de la refonte UI).
+      Fait (constaté le 23/12/2026) : formulaire `hp-retour-terrain.js`.
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
       l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
@@ -676,13 +677,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       pression de vapeur, la galerie écrit « demande non satisfaite » au lieu d'une pression non physique (19/12/2026).
 - [ ] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25 —
       à examiner (session de vérification des calculs).
-- [ ] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
+- [x] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
       de « wLink_* » — colonne `segment` à vérifier dans `core/profils_critiques.py` (session de vérification des calculs).
-- [ ] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,
+      Vérifié le 23/12/2026 : sans défaut. BD839 est une conduite du modèle (BD2270 vers BD1592).
+- [x] M Sécurité : la page « Mot de passe oublié » n'envoie rien (route sans lien ni jeton,
       `web_core/web_routes_auth.py`) ; à programmer : lien à durée limitée, page de nouveau mot de passe, lien
       consigné dans le journal en local.
-- [ ] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
+      Fait (constaté le 23/12/2026) : lien d'une heure à usage unique, page de nouveau mot de passe, tests (`tests/test_auth.py`).
+- [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
+      Fait le 23/12/2026 : message exact, entrepôt réservé à PostgreSQL ; en production, plus de repli sur SQLite.
 - [ ] M Données terrain : saisie sur le plan, import CSV ou Excel, gros consommateurs, calage explicite de la demande,
       un seul modèle pour tout le calcul (ADR 0010) — reste le test du propriétaire.
 - [ ] S Résultats, chemins critiques : « Où l'eau perd sa charge » (les 8 conduites qui perdent le plus, liées au plan)

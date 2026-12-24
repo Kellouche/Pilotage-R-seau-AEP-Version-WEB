@@ -1180,7 +1180,8 @@ class WebSimulationPipeline:
             try:
                 from core.database import get_db_engine
                 engine = get_db_engine()
-                if engine is None:
+                if engine is None or engine.dialect.name != "postgresql":
+                    # Entrepôt en étoile écrit pour PostgreSQL (database/schema_star.sql) : sans objet sous SQLite.
                     setattr(args, "skip_db_write", True)
                 else:
                     try:

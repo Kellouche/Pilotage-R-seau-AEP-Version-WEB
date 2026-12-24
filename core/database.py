@@ -76,8 +76,12 @@ def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Eng
         _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
         return _engine
     except Exception as e:
-        logger.warning("Connexion PostgreSQL impossible (%s). Repli sur SQLite local en mémoire.", e)
-        # Fallback local SQLite en mémoire pour développement sans Docker
+        # En production, une base locale vide ferait disparaître les comptes et perdrait les saisies :
+        # l'erreur est levée, et la connexion retentée à la prochaine demande.
+        if get_config().ENVIRONMENT == "production":
+            logger.error("Base de données de production injoignable : %s", type(e).__name__)
+            raise
+        logger.warning("Connexion PostgreSQL impossible (%s). Repli sur le fichier SQLite hydropilot_local.db.", e)
         fallback_url = "sqlite:///hydropilot_local.db"
         engine = create_engine(fallback_url, echo=echo)
         _engine = engine

@@ -77,6 +77,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/verify-notice` | Écran de rappel d'email non vérifié |
 | GET, POST | `/resend-verification` | Réexpédition de l'email transactionnel d'activation |
 | GET, POST | `/forgot_password` | Demande de réinitialisation de mot de passe par email |
+| GET, POST | `/reset_password/<token>` | Nouveau mot de passe depuis le lien reçu (une heure, usage unique) |
 | GET, POST | `/profile` | Paramètres du profil utilisateur (nom, organisation, changement mot de passe) |
 | POST | `/profile/delete` | Suppression définitive du compte avec nettoyage sécurisé |
 | POST | `/cancel-registration` | Annulation d'une inscription en attente |
