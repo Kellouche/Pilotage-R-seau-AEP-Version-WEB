@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -246,7 +246,7 @@
 
     function resumer(erreurs) {
         var resumes = {
-            criteres: 'Pression ' + nombreFr($('pressureMin').value) + '–' + nombreFr($('pressureMax').value) + ' m · Vitesse '
+            criteres: 'Pression ' + nombreFr($('pressureMin').value) + '–' + nombreFr($('pressureMax').value) + ' m · ' + ($('pressionNominale').value ? 'PN' + $('pressionNominale').value : 'PN inconnue') + ' · Vitesse '
                 + nombreFr($('velocityMin').value) + '–' + nombreFr($('velocityMax').value) + ' m/s',
             pompes: texteOption('pumpMode') + ' · consigne ' + nombreFr($('startSetpoint').value) + ' · '
                 + $('maxIterations').value + ' tours · pas ' + texteOption('timeStep'),

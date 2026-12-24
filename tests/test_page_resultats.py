@@ -121,6 +121,9 @@ def test_vue_resultats_quatre_groupes_et_quatre_themes(client):
     assert "hp-resultats-releves.js" in page and 'id="resReleves"' in page and '#donnees"' in page
     # Lien direct vers les sorties graphiques, à côté d'Atelier et Rapport.
     assert "Sorties graphiques" in page and "/outputs/reseau-a" in page
+    # Deux limites de pression distinctes, dans le seul thème « Pressions ».
+    assert page.count('id="resLimites"') == 1 and 'id="resAvertissements"' in page
+    assert "hp-avertissements.js" in page and "avertissements.css" in page
     # Masqué tant que le script n'a pas trouvé de pompe ni de réservoir dans le calcul.
     assert "hp-ouvrages.js" in page and "ouvrages.css" in page
     assert page.split('id="theme-ouvrages"', 1)[1].split(">", 1)[0].rstrip().endswith("hidden")
@@ -155,6 +158,7 @@ def test_bouton_du_journal_d_audit_appelle_la_route_existante(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/report/reseau-a").get_data(as_text=True)
     assert "/decision_audit_export" in page and "/export_audit/" not in page
+    assert 'id="noteAvertissements"' in page and "hp-avertissements.js" in page
     assert 'id="exportAuditMessage"' in page
     # Sans journal, la route répond par un message lisible que la page affiche.
     reponse = client.get("/project/reseau-a/decision_audit_export")
@@ -188,6 +192,10 @@ def test_atelier_sans_vue_resultats(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a").get_data(as_text=True)
     assert "hp-ouvrages.js" not in page and "ouvrages.css" not in page
+    # Pression nominale : facultative, inconnue par défaut, avec sa limite en mètres.
+    assert '<select class="form-select" id="pressionNominale"' in page
+    assert '<option value="">Inconnue' in page and '<option value="16" data-limite="163.2">PN16 — 163 m' in page
+    assert 'id="modeleAvis"' in page and 'id="pressionAvis"' in page
     assert 'id="resultats"' not in page and 'id="retourTerrain"' not in page
 
 

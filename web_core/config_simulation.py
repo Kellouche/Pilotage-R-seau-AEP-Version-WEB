@@ -9,6 +9,7 @@ Objet : Traduction des réglages de l'atelier en configuration de calcul, commun
 
 import math
 
+from core.limites_pression import lire_pn
 from core.modification_debit import lire_modification
 
 DUREE_MAX_H = 168
@@ -73,6 +74,7 @@ def construire_config(payload) -> dict:
         'mode_pompe': _mode_pompe(_premier(reglages, ['pumpMode', 'pump_mode', 'mode_pompe'])),
         'seuil': nombre(['pressureMin', 'pressure_min'], 20),
         'seuil_max': nombre(['pressureMax', 'pressure_max'], 70),
+        'pn_bar': lire_pn(_premier(reglages, ['pressionNominale', 'pn_bar'])),
         'seuil_vitesse_min': nombre(['velocityMin', 'velocity_min'], 0.3),
         'seuil_vitesse_max': nombre(['velocityMax', 'velocity_max'], 2),
         'speed_start': nombre(['consigneStart', 'consigne_start', 'start_setpoint'], 0.75),

@@ -217,7 +217,7 @@
     }
 
     function themePressions(d, modele) {
-        var sec = $('theme-pressions'), s = d.s, nb = d.noeuds.length;
+        var sec = $('theme-pressions'), s = d.s, nb = d.noeuds.length, lim = d.r.limites_pression;
         var etat = d.horsP.some(function (n) { return n.min < s.min; }) ? 'crit' : (d.surP ? 'warn' : 'ok');
         var periode = d.totalH > 0 ? 'au cours de la période' : "à l'instant simulé";
         var pendant = d.totalH > 0 ? 'pendant toute la période' : "à l'instant simulé";
@@ -228,7 +228,8 @@
         role(sec, 'chiffres').innerHTML = d.pire
             ? chiffre(fr(d.pire.min, 1), ' m', 'pression minimale · ' + esc(d.pire.id) + (isFinite(d.heurePire) ? ' à ' + fr(d.heurePire) + ' h' : ''), d.pire.min < s.min ? 'crit' : 'ok')
               + chiffre(fr(d.sousToujours), '', 'jonctions sous ' + fr(s.min) + ' m ' + pendant, d.sousToujours ? 'crit' : 'ok')
-              + chiffre(fr(d.maxP, 1), ' m', d.surP ? 'pression maximale · ' + fr(d.surP) + ' en surpression' : 'pression maximale · aucune surpression', d.surP ? 'warn' : 'ok')
+              + (lim && lim.desservis_max ? chiffre(fr(lim.desservis_max.max_m, 1), ' m', 'pression maximale chez les abonnés · ' + esc(lim.desservis_max.id) + (lim.desservis_dessus ? ' · ' + fr(lim.desservis_dessus) + ' au-dessus de ' + fr(s.max) + ' m' : ''), lim.desservis_dessus ? 'warn' : 'ok')
+                : chiffre(fr(d.maxP, 1), ' m', d.surP ? 'pression maximale · ' + fr(d.surP) + ' en surpression' : 'pression maximale · aucune surpression', d.surP ? 'warn' : 'ok'))
             : '';
         nav('theme-pressions', etat, fr(d.horsP.length) + '<small> / ' + fr(nb) + '</small>');
         var svg = preparerPlan(sec, 'pressions', modele, { mode: 'pression', rayon: 3.5, epaisseur: 2.2 });
@@ -479,6 +480,7 @@
             ? fr(p.seuil_recurrence_pression) + ' / ' + fr(p.seuil_recurrence_energie) + ' / ' + fr(p.seuil_recurrence_vitesse) + ' %' : null;
         var paires = [
             ['Pression admissible', fr(d.s.min) + ' à ' + fr(d.s.max) + ' m'],
+            ['Pression nominale des conduites', window.HPAvertissements.pn(d.r)],
             ['Vitesse admissible', fr(d.s.vmin, 1) + ' à ' + fr(d.s.vmax, 1) + ' m/s'],
             ['Récurrence P / E / V', recurrence],
             ['Pas de calcul', A.pasCalcul(p, meta, d.heures.length)],
@@ -705,6 +707,7 @@
         rendreDecision(d);
         window.HPDebitBilan.rendre($('resDebit'), (d.r.simulation_metadata || {}).modification_debit);
         window.HPResultatsReleves.rendre($('resReleves'), (d.r.simulation_metadata || {}).releves_terrain);
+        window.HPAvertissements.rendreResultats(d.r);
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);

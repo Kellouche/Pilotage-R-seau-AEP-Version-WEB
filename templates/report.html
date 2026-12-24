@@ -3,7 +3,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-18
+  Date de modification : 2026-12-24
   Objet : Note de résultats (/report/<projet>) — phase 6b : feuille imprimable en sept sections
           (conclusion, indicateurs, figures, avis des agents, actions, fiabilité, retours terrain)
           et annexe de traçabilité, volet latéral (impression, journal d'audit, sorties, sommaire).
@@ -18,6 +18,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/note.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/avertissements.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
 {% endblock %}
 
@@ -43,6 +44,7 @@
             <section class="note-section" id="s-conclusion" aria-labelledby="h-conclusion">
                 <h2 id="h-conclusion"><b>1.</b>Conclusion</h2>
                 <div class="note-conclusion" id="noteConclusion"></div>
+                <div class="note-avertissements" id="noteAvertissements" hidden><h3>Limites de pression et avertissements</h3><ul class="hp-avis" id="noteAvertissementsListe"></ul></div>
                 <blockquote class="note-decision" id="noteDecision" hidden></blockquote>
             </section>
 
@@ -143,5 +145,6 @@
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-debit-bilan.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-avertissements.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-note.js') }}"></script>
 {% endblock %}

@@ -116,6 +116,7 @@ def _rendre_atelier(project_id, vue):
     if not accessible:
         return "Projet non trouvé", 404
 
+    from core.limites_pression import M_PAR_BAR, PN_BARS
     from core.simulation_profiles import PROFILE_PRESETS
 
     return render_template(
@@ -123,7 +124,8 @@ def _rendre_atelier(project_id, vue):
         project_id=project_id,
         projet_infos=infos,
         vue=vue,
-        profiles=PROFILE_PRESETS
+        profiles=PROFILE_PRESETS,
+        limites_pn=[(bar, round(bar * M_PAR_BAR, 1)) for bar in PN_BARS],
     )
 
 
@@ -254,6 +256,7 @@ def get_simulation_profiles():
         project_id = request.args.get('project_id')
         from core.donnees_terrain import inp_du_projet, lire
         from core.epanet_patterns import DEFAULT_PATTERNS, PROFIL_MODELE, profil_type
+        from core.limites_pression import altitudes_douteuses, avertissement_altitude
         from core.modele_inp import duree_du_modele, duree_proposee, profil_du_modele
 
         projet = Path('projects') / str(project_id or '')
@@ -277,8 +280,10 @@ def get_simulation_profiles():
                 'multipliers': profil_type(identifiant),
             }
 
+        altitude = avertissement_altitude(altitudes_douteuses(inp)) if inp else None
         return jsonify({
             'success': True,
+            'avertissements': [altitude] if altitude else [],
             'profiles': profiles,
             'count': len(profiles),
             'duree_modele_h': duree_du_modele(inp) if inp else None,

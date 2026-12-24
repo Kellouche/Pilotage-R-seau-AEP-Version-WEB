@@ -457,7 +457,7 @@ def save_scenario(project_id):
         )
 
         config_keys = [
-            'pressureMin', 'pressureMax', 'velocityMin', 'velocityMax',
+            'pressureMin', 'pressureMax', 'pressionNominale', 'velocityMin', 'velocityMax',
             'consigneStart', 'maxRounds', 'timeStep', 'etatStart', 'pumpMode',
             'seuilRecurrencePression', 'seuilRecurrenceEnergie', 'seuilRecurrenceVitesse',
             'seuilListingNonConformites', 'comparatifScope', 'skipCourbes',

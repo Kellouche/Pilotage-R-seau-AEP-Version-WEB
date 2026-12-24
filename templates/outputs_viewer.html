@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-23
+  Date de modification : 2026-12-24
   Objet : Galerie des sorties graphiques (/outputs/<projet>), présentation à onglets : rail des thèmes
           (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) et de leurs figures, une
           seule figure en grand, panneau de lecture (chiffres clés mesurés, légende, navigation,
@@ -41,6 +41,7 @@
             <p class="gal-rail__resume" id="galResume" role="status">Chargement des figures…</p>
         </div>
         <p class="gal-rail__seuils" id="galSeuils"></p>
+        <p class="gal-rail__seuils" id="galAvis" role="status" hidden></p>
         <nav class="gal-rail__themes" id="galThemes" aria-label="Thèmes"></nav>
         <div class="gal-rail__choix">
             <label class="gal-rail__choix-libelle" for="galSelect">Figure</label>
@@ -118,5 +119,6 @@
 <script src="{{ url_for('static', filename='js/hp-galerie-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-profil.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-export.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-avertissements.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie.js') }}"></script>
 {% endblock %}

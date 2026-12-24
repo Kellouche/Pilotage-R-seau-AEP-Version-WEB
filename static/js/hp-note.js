@@ -126,6 +126,8 @@
         $('noteConclusion').dataset.etat = st[0];
         $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
             + '<p class="note-conclusion__chiffre"><strong>' + fr(nbImmediat) + '</strong><span>' + pluriel(nbImmediat, 'action immédiate', 'actions immédiates') + '</span></p>';
+        var lim = R.limites_pression, AV = window.HPAvertissements;
+        AV.remplirListe($('noteAvertissementsListe'), $('noteAvertissements'), AV.messages(R));
         var decision = String((dr.agent_conference || {}).coordinator_decision || '').replace(/^\[[^\]]*\]\s*/, '');
         $('noteDecision').innerHTML = decision ? '« ' + esc(decision) + ' »<cite>Décision du coordinateur des agents</cite>' : '';
         $('noteDecision').hidden = !decision;
@@ -141,10 +143,10 @@
             var e1 = etatN(pire.min < s.min), e2 = etatN(maxP > s.max, 'warn'), e3 = etatN(horsP.length), e4 = etatN(sousToujours), e5 = etatN(surP, 'warn');
             lignes += groupe('Pressions', fr(noeuds.length) + ' jonctions')
                 + ligne('Pression minimale · ' + esc(pire.id) + ' à ' + heure(heurePire), fr(pire.min, 1) + ' m', '≥ ' + fr(s.min) + ' m', e1[0], e1[1])
-                + ligne('Pression maximale', fr(maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1])
+                + (lim && lim.desservis_max ? '' : ligne('Pression maximale', fr(maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1]))
                 + ligne('Jonctions hors plage au moins une heure', fr(horsP.length) + ' / ' + fr(noeuds.length), '0', e3[0], e3[1])
                 + ligne('Jonctions sous ' + fr(s.min) + ' m toute la période', fr(sousToujours) + ' / ' + fr(noeuds.length), '0', e4[0], e4[1])
-                + ligne('Jonctions en surpression', fr(surP) + ' / ' + fr(noeuds.length), '0', e5[0], e5[1]);
+                + (lim && lim.desservis_max ? lignesLimites(lim, ligne, etatN) : ligne('Jonctions en surpression', fr(surP) + ' / ' + fr(noeuds.length), '0', e5[0], e5[1]));
         }
         if (rapide) {
             var e6 = etatN(rapide.max > s.vmax), e7 = etatN(surV.length);
@@ -217,7 +219,9 @@
         legende(f2, env ? (env.permanent
             ? 'Régime permanent (un seul instant simulé) : ' + fr(env.total) + ' jonctions, minimum ' + fr(env.minCritique, 1) + ' m, médiane ' + fr(env.medianeCritique, 1) + ' m, maximum ' + fr(env.maxCritique, 1) + ' m ; ' + fr(env.horsCritique) + ' hors plage.'
             : 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
-        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + noteUnites);
+        var fausses = ((R.limites_pression || {}).altitudes || {}).noeuds || [];
+        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', (fausses.length ? ' Le maximum peut être faussé par ' + esc(fausses.slice(0, 3).join(', ')) + (fausses.length > 3 ? '…' : '') + ' (altitude à vérifier).' : '')
+            + ' Source : second calcul du .inp, sans scénario.' + noteUnites);
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
             var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
@@ -292,6 +296,7 @@
         var meta = R.simulation_metadata || {}, pc = dr.pumping_context || {};
         $('noteHypotheses').innerHTML = [
             ['Pression admissible', fr(s.min) + ' à ' + fr(s.max) + ' m'],
+            ['Pression nominale des conduites', AV.pn(R)],
             ['Vitesse admissible', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
             ['Pas de calcul', window.HPAnalyse.pasCalcul(p, meta, heures.length)],
             ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
@@ -327,6 +332,16 @@
         }).join('') || '<tr><td colspan="3">Aucune action tracée.</td></tr>';
         var nbTrace = (di.traceable_actions || []).length;
         $('noteAnnexePied').textContent = fr(nbTrace) + ' ' + pluriel(nbTrace, 'action tracée', 'actions tracées') + (nbTrace > ordre.length ? ', regroupées en ' + fr(ordre.length) : '');
+    }
+
+    // Deux limites distinctes : service (abonnés) et pression nominale (conduites).
+    function lignesLimites(lim, ligne, etatN) {
+        var seuil = fr(lim.seuil_max_m) + ' m', a = etatN(lim.desservis_dessus, 'warn'), pn = lim.pn, c = pn ? etatN(pn.nb_dessus) : null;
+        return ligne('Pression maximale chez les abonnés · ' + esc(lim.desservis_max.id), fr(lim.desservis_max.max_m, 1) + ' m', '≤ ' + seuil, a[0], a[1])
+            + ligne('Nœuds desservis au-dessus de ' + seuil, fr(lim.desservis_dessus) + ' / ' + fr(lim.desservis), '0', a[0], a[1])
+            + ligne('Points sans abonné au-dessus de ' + seuil + ' (sorties de pompe, amont des vannes…)', fr(lim.nb_sans_abonne), '—', 'neutre', 'Information')
+            + (pn ? ligne('Conduites au-dessus de PN' + pn.bar + ' (' + fr(pn.limite_m) + ' m)', fr(pn.nb_dessus) + ' / ' + fr(pn.conduites), '0', c[0], c[1])
+                : ligne('Conduites au-dessus de leur pression nominale', '—', 'PN non renseignée', 'neutre', 'Non vérifié'));
     }
 
     // ---------- Sommaire : section en cours de lecture ----------

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html), présentation à onglets :
  *         rail des thèmes à gauche (classement, titres, doublons et figures écartées décidés côté
  *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
@@ -69,6 +69,10 @@
         if (isFinite(A.nombre(pu.seuil_vitesse_min, NaN)) && isFinite(A.nombre(pu.seuil_vitesse_max, NaN))) {
             seuils.push('vitesse ' + vc(A.nombre(pu.seuil_vitesse_min, NaN)) + ' à ' + vc(A.nombre(pu.seuil_vitesse_max, NaN)) + ' m/s');
         }
+        var pn = window.HPAvertissements.pn(plansDonnees.resultats), avis = window.HPAvertissements.messages(plansDonnees.resultats, true);
+        if (pn) { seuils.push('conduites : ' + (pn === 'non renseignée' ? 'PN non renseignée' : pn)); }
+        $('galAvis').textContent = avis.map(function (m) { return m.titre; }).join(' ') + ' Détail dans la page de résultats.';
+        $('galAvis').hidden = !avis.length;
         $('galSeuils').textContent = seuils.length ? 'Seuils du projet : ' + seuils.join(' · ') : 'Seuils non définis dans le projet';
         if (docs.length) {
             $('galDocsBloc').hidden = false;

@@ -1,0 +1,42 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-24
+ * Date de modification : 2026-12-24
+ * Objet : Avertissements sur les pressions (atelier, résultats, note) et cartes des deux limites du thème
+ *         « Pressions ». Couleurs = jetons de tokens.css ; contenu : js/hp-avertissements.js.
+ */
+.hp-avis { margin: 0; padding: 0; list-style: none; font-size: var(--hp-fs-sm); line-height: 1.5; color: var(--hp-text); }
+.hp-avis[hidden], .hp-avertissements[hidden] { display: none; }
+.hp-avis li { display: flex; gap: var(--hp-space-3); padding: var(--hp-space-2) 0; }
+.hp-avis li + li { border-top: 1px solid var(--hp-border-subtle); }
+.hp-avis i { flex: 0 0 auto; width: 16px; margin-top: 0.25rem; text-align: center; color: var(--hp-info-mark); }
+.hp-avis [data-etat="crit"] i { color: var(--hp-crit-mark); }
+.hp-avis [data-etat="warn"] i { color: var(--hp-warn-mark); }
+.hp-avis [data-etat="ok"] i { color: var(--hp-ok-mark); }
+/* Colonne étroite de l'atelier */
+.hp-avis--atelier { margin-top: var(--hp-space-2); padding: var(--hp-space-1) var(--hp-space-3); border-radius: var(--hp-radius); background: var(--hp-warn-bg); font-size: var(--hp-fs-xs); }
+#modeleAvis { margin: 0 0 var(--hp-space-4); }
+
+.hp-avertissements { margin-top: var(--hp-space-4); padding: var(--hp-space-3) var(--hp-space-5); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-md); background: var(--hp-bg-surface); }
+.hp-avertissements__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hp-space-2); margin-bottom: var(--hp-space-1); }
+.hp-avertissements h3 { margin: 0; font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); }
+.hp-avertissements a { font-size: var(--hp-fs-sm); }
+
+.hp-limites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--hp-space-4); }
+.hp-limites__carte { padding: var(--hp-space-3) var(--hp-space-4); border-left: 3px solid var(--hp-neutral-mark); border-radius: var(--hp-radius); background: var(--hp-bg-subtle); }
+.hp-limites__carte[data-etat="crit"] { border-left-color: var(--hp-crit-mark); }
+.hp-limites__carte[data-etat="warn"] { border-left-color: var(--hp-warn-mark); }
+.hp-limites__carte[data-etat="ok"] { border-left-color: var(--hp-ok-mark); }
+.hp-limites__valeur { margin: 0; font-size: var(--hp-fs-xl); font-weight: var(--hp-fw-bold); font-variant-numeric: tabular-nums; }
+.hp-limites__valeur small { font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-regular); color: var(--hp-text-secondary); }
+.hp-limites__libelle, .hp-limites__suite { margin: 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.hp-limites__libelle b { color: var(--hp-text); }
+.hp-limites ol { margin: var(--hp-space-2) 0 0; padding: 0; list-style: none; font-size: var(--hp-fs-sm); }
+.hp-limites ol li { display: flex; justify-content: space-between; gap: var(--hp-space-3); padding: 3px 0; border-top: 1px solid var(--hp-border-subtle); font-variant-numeric: tabular-nums; }
+.hp-limites ol span { min-width: 0; overflow-wrap: anywhere; }
+.hp-limites ol small { margin-left: 6px; color: var(--hp-text-tertiary); }
+.hp-limites ol b { white-space: nowrap; font-weight: var(--hp-fw-semibold); }
+.hp-limites__suite { margin-top: 3px; font-size: var(--hp-fs-xs); }
+
+@media print { .hp-avis li { break-inside: avoid; } }

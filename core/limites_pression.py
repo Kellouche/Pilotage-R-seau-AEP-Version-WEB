@@ -1,0 +1,179 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-24
+Date de modification : 2026-12-24
+Objet : Deux limites de pression distinctes : la pression maximale de service (protège l'abonné) et la
+        pression nominale des conduites (PN, protège le tuyau ; saisie par l'utilisateur, absente du format
+        EPANET). Sépare les nœuds desservis des points sans abonné, repère les altitudes douteuses et
+        rédige les avertissements repris tels quels par l'atelier, les résultats, la note et les rapports.
+"""
+
+from pathlib import Path
+
+import numpy as np
+
+from core.donnees_terrain import nombre, sections_inp
+from core.epanet_interface import calculer_series, charger_reseau
+from core.inp_parser import unites_modele
+from core.modele_inp import UNITES_PAR_LS
+
+PN_BARS = (6, 10, 16, 20, 25)
+M_PAR_BAR = 10.197             # hauteur d'eau équivalente à 1 bar
+DEMANDE_NULLE_LS = 1e-6
+ALTITUDE_VOISINE_MIN_M = 20.0  # un nœud à 0 m n'est douteux que si le reste du réseau est nettement plus haut
+PART_CONSEIL = 0.10            # à partir de cette part de nœuds desservis, la limite elle-même est à revoir
+LISTE_MAX = 50
+
+
+def _fr(valeur, chiffres=0) -> str:
+    return f'{valeur:,.{chiffres}f}'.replace(',', '\u202f').replace('.', ',')
+
+
+def _noms(elements, maximum=3) -> str:
+    noms = [str(e) for e in elements[:maximum]]
+    if len(elements) > maximum:
+        return ', '.join(noms) + f' et {_fr(len(elements) - maximum)} autre' + ('s' if len(elements) - maximum > 1 else '')
+    return ' et '.join([', '.join(noms[:-1]), noms[-1]]) if len(noms) > 1 else ''.join(noms)
+
+
+def lire_pn(valeur) -> int | None:
+    """PN choisie dans l'atelier ; None si elle est inconnue ou hors de la liste proposée."""
+    pn = nombre(valeur)
+    return int(pn) if pn in PN_BARS else None
+
+
+def altitudes_douteuses(inp_path) -> dict | None:
+    """Jonctions à 0 m dans un réseau nettement plus haut : {noeuds, autres_m} ; None s'il n'y en a pas."""
+    metres = 0.3048 if unites_modele(inp_path)[1] else 1.0
+    cotes = {m[0]: (nombre(m[1]) if len(m) > 1 else 0.0) for m in sections_inp(inp_path).get('JUNCTIONS', [])}
+    nulles = [n for n, z in cotes.items() if z == 0]
+    autres = [z * metres for z in cotes.values() if z]
+    if not nulles or not autres:
+        return None
+    bas = float(np.percentile(autres, 5))
+    return {'noeuds': nulles, 'autres_m': round(bas, 1)} if bas > ALTITUDE_VOISINE_MIN_M else None
+
+
+def avertissement_altitude(altitudes, pressions=None) -> dict | None:
+    """Avertissement sur les altitudes à 0 m, avant calcul (atelier) ou après (avec la pression obtenue)."""
+    if not altitudes:
+        return None
+    noeuds = altitudes['noeuds']
+    plusieurs = len(noeuds) > 1
+    calculee = f" ({_fr(max(pressions))} m)" if pressions else ''
+    return {
+        'code': 'altitude', 'etat': 'warn',
+        'titre': 'Altitudes à vérifier.' if plusieurs else 'Altitude à vérifier.',
+        'texte': f"{_noms(noeuds)} {'sont' if plusieurs else 'est'} à 0 m dans le modèle, alors que presque tout le réseau est "
+                 f"au-dessus de {_fr(altitudes['autres_m'])} m : {'leur pression' if plusieurs else 'sa pression'}{calculee} n'est pas "
+                 f"fiable. Corrigez {'ces altitudes' if plusieurs else 'cette altitude'} dans le fichier EPANET.",
+    }
+
+
+def _avertissements(bloc) -> list:
+    messages = [avertissement_altitude(bloc['altitudes'], bloc.get('altitudes_pressions'))]
+    pn, seuil, n = bloc['pn'], bloc['seuil_max_m'], bloc['desservis_dessus']
+    if n:
+        texte = (f"{_fr(n)} nœud{'s' if n > 1 else ''} desservi{'s' if n > 1 else ''} sur {_fr(bloc['desservis'])} "
+                 f"dépasse{'nt' if n > 1 else ''} {_fr(seuil)} m, jusqu'à {_fr(bloc['desservis_max']['max_m'], 1)} m "
+                 f"({bloc['desservis_max']['id']}).")
+        if n >= PART_CONSEIL * bloc['desservis']:
+            texte += (" Si votre réseau est conçu pour une pression plus élevée, modifiez la pression maximale dans les "
+                      "paramètres ; sinon, une réduction de pression est à prévoir.")
+        messages.append({'code': 'service', 'etat': 'warn', 'titre': 'Pression élevée chez les abonnés.', 'texte': texte})
+    if not pn:
+        messages.append({'code': 'pn_inconnue', 'etat': 'info', 'titre': 'Tenue des conduites non vérifiée.',
+                         'texte': "La pression nominale (PN) n'est pas renseignée et un fichier EPANET ne la contient pas. "
+                                  "Indiquez-la dans les paramètres pour contrôler les conduites."})
+        return [m for m in messages if m]
+    k = pn['nb_dessus']
+    if k:
+        messages.append({'code': 'conduites', 'etat': 'crit', 'titre': 'Pression nominale dépassée.',
+                         'texte': f"{_fr(k)} conduite{'s' if k > 1 else ''} sur {_fr(pn['conduites'])} "
+                                  f"dépasse{'nt' if k > 1 else ''} la limite PN{pn['bar']} ({_fr(pn['limite_m'])} m), jusqu'à "
+                                  f"{_fr(pn['dessus'][0]['max_m'], 1)} m ({pn['dessus'][0]['id']}). Vérifiez la classe de "
+                                  f"{'ces conduites' if k > 1 else 'cette conduite'} ou réduisez la pression."})
+    else:
+        messages.append({'code': 'conduites_ok', 'etat': 'ok', 'titre': f"Conduites conformes à PN{pn['bar']}.",
+                         'texte': f"Aucune ne dépasse {_fr(pn['limite_m'])} m, hors coups de bélier."})
+    if seuil > pn['limite_m']:
+        messages.append({'code': 'limites', 'etat': 'warn', 'titre': 'Limites incohérentes.',
+                         'texte': f"La pression maximale de service ({_fr(seuil)} m) dépasse ce que supportent des conduites "
+                                  f"PN{pn['bar']} ({_fr(pn['limite_m'])} m). Abaissez-la dans les paramètres."})
+    return [m for m in messages if m]
+
+
+def completer_rapports(chemins, bloc) -> None:
+    """Ajoute les avertissements à la fin des rapports texte du calcul (décision, audit hydraulique)."""
+    pn = bloc['pn']
+    lignes = ['', '=' * 72, 'Limites de pression et avertissements',
+              f"- Pression maximale de service : {_fr(bloc['seuil_max_m'])} m",
+              '- Pression nominale des conduites : ' + (f"PN{pn['bar']} ({_fr(pn['limite_m'])} m)" if pn else 'non renseignée'),
+              f"- Nœuds desservis au-dessus de la limite de service : {_fr(bloc['desservis_dessus'])} sur {_fr(bloc['desservis'])}",
+              f"- Points sans abonné au-dessus de cette limite : {_fr(bloc['nb_sans_abonne'])}"]
+    lignes += [f"- {m['titre']} {m['texte']}" for m in bloc['avertissements']]
+    for chemin in chemins:
+        if chemin and Path(str(chemin)).is_file():
+            with Path(chemin).open('a', encoding='utf-8', newline='\n') as flux:
+                flux.write('\n'.join(lignes) + '\n')
+
+
+def controler_pressions(inp_path, seuil_max_m, pn_bar=None) -> dict:
+    """Pressions maximales du calcul, rapportées aux deux limites ; valeurs lues dans EPANET, en mètres."""
+    altitudes = altitudes_douteuses(inp_path)
+    wn = charger_reseau(str(inp_path))
+    try:
+        noeuds, liens = [str(n) for n in wn.getNodeNameID()], [str(x) for x in wn.getLinkNameID()]
+        jonctions = [int(i) - 1 for i in np.atleast_1d(wn.getNodeJunctionIndex())]
+        bouts = [(int(a) - 1, int(b) - 1) for a, b in wn.getLinkNodesIndex()]
+        types = [str(t).upper() for t in np.atleast_1d(wn.getLinkType())]
+        par_ls = UNITES_PAR_LS[wn.getFlowUnits()]
+        series, _ = calculer_series(wn, ['Pressure', 'Demand'])
+    finally:
+        wn.unload()
+
+    maxima = np.asarray(series.Pressure, float).max(axis=0)
+    demandes = np.asarray(series.Demand, float).max(axis=0) / par_ls
+    rang = {n: i for i, n in enumerate(noeuds)}
+    douteux = [rang[n] for n in (altitudes or {}).get('noeuds', []) if n in rang]
+    pressions_douteuses = [round(float(maxima[i]), 1) for i in douteux]
+    maxima[douteux] = np.nan
+
+    roles = {}
+    for (amont, aval), genre in zip(bouts, types, strict=True):
+        if genre == 'PUMP':
+            roles[aval] = 'refoulement'
+            roles.setdefault(amont, 'aspiration')
+        elif genre in ('PRV', 'PSV', 'PBV', 'FCV', 'TCV', 'GPV'):
+            roles.setdefault(amont, 'amont_vanne')
+
+    def fiche(i):
+        return {'id': noeuds[i], 'max_m': round(float(maxima[i]), 1)}
+
+    fiables = [i for i in jonctions if np.isfinite(maxima[i])]
+    desservis = [i for i in fiables if demandes[i] > DEMANDE_NULLE_LS]
+    servis = set(desservis)
+    sans = sorted((i for i in fiables if i not in servis and maxima[i] > seuil_max_m), key=lambda i: -maxima[i])
+    dessus = sorted((i for i in desservis if maxima[i] > seuil_max_m), key=lambda i: -maxima[i])
+
+    pn = None
+    if pn_bar:
+        limite = pn_bar * M_PAR_BAR
+        # Une conduite est jugée sur la plus forte pression de ses deux extrémités (nœuds douteux écartés).
+        conduites = [(liens[k], a if not maxima[b] > maxima[a] else b)
+                     for k, (a, b) in enumerate(bouts) if types[k] in ('PIPE', 'CVPIPE')]
+        fortes = sorted(((c, i) for c, i in conduites if maxima[i] > limite), key=lambda x: -maxima[x[1]])
+        pn = {'bar': int(pn_bar), 'limite_m': round(limite, 1), 'conduites': len(conduites), 'nb_dessus': len(fortes),
+              'dessus': [{'id': c, 'noeud': noeuds[i], 'max_m': round(float(maxima[i]), 1)} for c, i in fortes[:LISTE_MAX]]}
+
+    bloc = {
+        'seuil_max_m': float(seuil_max_m), 'desservis': len(desservis), 'desservis_dessus': len(dessus),
+        'desservis_max': fiche(max(desservis, key=lambda i: maxima[i])) if desservis else None,
+        'plus_fortes': [fiche(i) for i in dessus[:LISTE_MAX]],
+        'nb_sans_abonne': len(sans),
+        'sans_abonne': [{**fiche(i), 'role': roles.get(i, 'passage')} for i in sans[:LISTE_MAX]],
+        'altitudes': altitudes, 'altitudes_pressions': pressions_douteuses, 'pn': pn,
+    }
+    bloc['avertissements'] = _avertissements(bloc)
+    return bloc

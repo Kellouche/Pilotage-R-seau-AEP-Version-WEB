@@ -865,6 +865,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Affichage du bilan en demande dépendante de la pression dans la galerie (profil et cartes
       des scénarios source seule) : débit livré, déficit, jonctions non servies, nœuds sous la pression
       minimale dits « non servi » ; ADR 0009, tâche 2 — validation navigateur par le propriétaire.
+- [x] M Pressions : deux limites distinctes, service (abonné) et pression nominale des conduites (PN, saisie par
+      l'utilisateur). Abonnés séparés des sorties de pompe et des vannes, altitudes à 0 m signalées, avertissements dans
+      l'atelier, les résultats, la note, la galerie et les rapports texte (24/12/2026, [ADR 0014](adr/0014-deux-limites-de-pression.md)).
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 
 ---

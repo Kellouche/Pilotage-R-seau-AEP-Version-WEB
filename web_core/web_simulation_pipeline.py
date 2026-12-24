@@ -27,6 +27,7 @@ from core.simulation_profiles import apply_profile
 from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list
 from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, profil_type
+from core.limites_pression import completer_rapports, controler_pressions
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
 from core.ouvrages import calculer_ouvrages
 from core.decision_intelligence import (
@@ -1217,6 +1218,12 @@ class WebSimulationPipeline:
             payload["ouvrages"] = calculer_ouvrages(inp_effectif)
         except Exception as erreur:   # thème complémentaire : ne doit pas faire perdre le reste du calcul
             logging.getLogger(__name__).warning("Fonctionnement des pompes et réservoirs non disponible : %s", erreur)
+        try:
+            limites = controler_pressions(inp_effectif, args.seuil_max, (config_overrides or {}).get("pn_bar"))
+            payload["limites_pression"] = limites
+            completer_rapports([desktop_result.get("decision_report"), desktop_result.get("audit_report")], limites)
+        except Exception as erreur:
+            logging.getLogger(__name__).warning("Contrôle des limites de pression non disponible : %s", erreur)
         if self.bilan_releves:
             payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
         if modele.modification:

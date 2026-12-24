@@ -195,8 +195,12 @@
         $('dernierVerdict').textContent = st.texte;
         $('dernierMode').textContent = modeIndicatif(r) ? 'mode indicatif' : 'mode décisionnel';
         var d = decomptes(r);
-        $('dernierPression').textContent = fr(d.min, 1) + ' / ' + fr(d.max, 1) + ' m';
-        $('dernierSurpression').textContent = fr(d.sous) + ' / ' + fr(d.sur);
+        // Pressions hautes : celles des abonnés seulement, quand le calcul les distingue des sorties de pompe et des vannes.
+        var lim = r.limites_pression, abonnes = lim && lim.desservis_max;
+        $('dernierPressionNom').textContent = abonnes ? 'Pression min du réseau / max des abonnés' : 'Pression min / max';
+        $('dernierPression').textContent = fr(d.min, 1) + ' / ' + fr(abonnes ? abonnes.max_m : d.max, 1) + ' m';
+        $('dernierSurpressionNom').textContent = abonnes ? 'Nœuds en sous-pression / abonnés en surpression' : 'Nœuds en sous- / surpression';
+        $('dernierSurpression').textContent = fr(d.sous) + ' / ' + fr(abonnes ? lim.desservis_dessus : d.sur);
         $('dernierVitesse').textContent = fr(d.vitesse) + ' / ' + fr(d.conduites);
         carte.hidden = false;
 

@@ -1937,6 +1937,7 @@
                 pumpMode: document.getElementById('pumpMode').value,
                 pressureMin: parseFloat(document.getElementById('pressureMin').value),
                 pressureMax: parseFloat(document.getElementById('pressureMax').value),
+                pressionNominale: document.getElementById('pressionNominale').value || null,
                 velocityMin: parseFloat(document.getElementById('velocityMin').value),
                 velocityMax: parseFloat(document.getElementById('velocityMax').value),
                 seuilRecurrencePression: parseFloat(document.getElementById('thresholdPressure').value),
@@ -2426,6 +2427,7 @@
                     duration: parseInt(document.getElementById('simDuration').value),
                     pressure_min: parseFloat(document.getElementById('pressureMin').value),
                     pressure_max: parseFloat(document.getElementById('pressureMax').value),
+                    pn_bar: document.getElementById('pressionNominale').value || null,
                     velocity_min: parseFloat(document.getElementById('velocityMin').value),
                     velocity_max: parseFloat(document.getElementById('velocityMax').value),
                     start_setpoint: parseFloat(document.getElementById('startSetpoint').value),
@@ -2504,6 +2506,8 @@
                 poser('simDuration', config.duration);
                 if (config.pressure_min) document.getElementById('pressureMin').value = config.pressure_min;
                 if (config.pressure_max) document.getElementById('pressureMax').value = config.pressure_max;
+                document.getElementById('pressionNominale').value = config.pn_bar || '';
+                document.dispatchEvent(new CustomEvent('hp:reglages'));
                 if (config.velocity_min) document.getElementById('velocityMin').value = config.velocity_min;
                 if (config.velocity_max) document.getElementById('velocityMax').value = config.velocity_max;
                 if (config.start_setpoint) document.getElementById('startSetpoint').value = config.start_setpoint;
@@ -2590,6 +2594,7 @@
                     // Par défaut, le profil du modèle : c'est ce que calcule EPANET sans autre indication.
                     profileSelect.value = 'MODELE';
                     updateProfileDescription();
+                    document.dispatchEvent(new CustomEvent('hp:modele', { detail: profilesData }));
                     reglerDureeModele(profilesData.duree_modele_h, profilesData.duree_proposee);
                 }
                 

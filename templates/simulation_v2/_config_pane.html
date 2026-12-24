@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-23
+  Date de modification : 2026-12-24
   Objet : Colonne des réglages de l'atelier (poste de pilotage) : scénario, profil, durée et
           plages admissibles en vue ; modification de débit dans _debit.html ; pompes, seuils et options repliés avec un résumé.
           Identifiants des champs inchangés (lus par simulation_v2/_scripts.html) ;
@@ -52,6 +52,9 @@
     </div>
 </div>
 
+{# Défauts repérés dans le fichier EPANET, avant tout calcul (js/hp-avertissements.js). #}
+<ul class="hp-avis hp-avis--atelier" id="modeleAvis" role="status" hidden></ul>
+
 <div class="hp-champ">
     <label for="scenario" class="hp-champ__etiquette">Scénario</label>
     <select class="form-select" id="scenario" data-hp-segment aria-describedby="scenarioDescription">
@@ -93,6 +96,15 @@
         </div>
         <div class="invalid-feedback d-block" data-erreur="pressureMin"></div>
         <div class="invalid-feedback d-block" data-erreur="pressureMax"></div>
+        <div class="hp-champ__aide">Limite de service : elle protège l'abonné.</div>
+        <label for="pressionNominale" class="hp-champ__etiquette mt-3">Pression nominale des conduites (PN)</label>
+        <select class="form-select" id="pressionNominale" aria-describedby="pnAide">
+            <option value="">Inconnue : conduites non vérifiées</option>
+            {% for bar, metres in limites_pn %}<option value="{{ bar }}" data-limite="{{ metres }}">PN{{ bar }} — {{ metres|round|int }} m</option>
+            {% endfor %}
+        </select>
+        <div class="hp-champ__aide" id="pnAide">Limite du tuyau, absente des fichiers EPANET. Si les classes diffèrent, indiquez la plus faible.</div>
+        <ul class="hp-avis hp-avis--atelier" id="pressionAvis" role="status" hidden></ul>
     </div>
     <div class="hp-champ">
         <span class="hp-champ__etiquette" id="etiquetteVitesse">Vitesse admissible</span>

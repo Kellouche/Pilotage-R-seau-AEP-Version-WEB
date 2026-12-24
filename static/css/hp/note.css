@@ -169,3 +169,7 @@
     .note-annexe:not([open]) > :not(summary) { display: block; }
     a { color: inherit; text-decoration: none; }
 }
+
+/* Avertissements sur les pressions (js/hp-avertissements.js) */
+.note-avertissements { margin-top: var(--hp-space-4); }
+.note-avertissements h3 { margin: 0 0 var(--hp-space-1); font-size: var(--hp-fs-md); }
