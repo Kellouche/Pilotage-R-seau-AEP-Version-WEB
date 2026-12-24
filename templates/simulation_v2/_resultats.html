@@ -152,7 +152,7 @@
             {# ================= 2. Diagnostic ================= #}
             <section class="hp-res-groupe" id="resDiagnostic" aria-labelledby="resDiagnosticTitre">
                 <header class="hp-res-groupe__tete"><span class="hp-res-groupe__num">2</span><div><h2 id="resDiagnosticTitre">Diagnostic</h2><p>Où et pourquoi le réseau décroche</p></div></header>
-                {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des jonctions'],
+                {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des nœuds desservis'],
                          'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
                          '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
                          'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, limite en pointillés · source : calcul EPANET', 'Nœud à examiner') }}

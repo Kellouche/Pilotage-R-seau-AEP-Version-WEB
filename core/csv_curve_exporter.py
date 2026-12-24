@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-04-07
-Date de modification : 2026-12-18
+Date de modification : 2026-12-24
 Objet : Export des données brutes des courbes de simulation dans data_csv/ (formats tabulaires
         reproductibles sous Excel). Le nuage pression-vitesse graphique est supprimé (phase 6c).
 """
@@ -12,7 +12,9 @@ import csv
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
+
+from core.series_horaires import PRESSION_NEGATIVE_M
 
 
 # ---------------------------------------------------------------------------
@@ -326,9 +328,13 @@ def export_pressure_by_node(
     scenario: str = "",
     pressure_min: float = 20.0,
     pressure_max: float = 70.0,
+    sans_abonne: Iterable[str] = (),
 ) -> str:
     """
     Exporte les données du graphique « Comparatif pressions par jonction ».
+
+    Les seuils ne concernent que les nœuds desservis : un point de `sans_abonne` porte le statut
+    « SANS_ABONNE », ou « PRESSION_NEGATIVE ».
 
     Returns:
         Chemin absolu du fichier CSV généré.
@@ -338,12 +344,15 @@ def export_pressure_by_node(
     filepath = data_dir / filename
 
     headers = ["Noeud", "Distance_km", "Pression_m", "Statut_conformite"]
+    sans = set(sans_abonne)
     rows = []
     for i, nid in enumerate(node_ids):
         dist = _safe_float(distances_km[i]) if distances_km and i < len(distances_km) else ""
         p = _safe_float(pressures[i]) if i < len(pressures) else 0.0
         if isinstance(p, float):
-            if p < pressure_min:
+            if nid in sans:
+                statut = "PRESSION_NEGATIVE" if p < PRESSION_NEGATIVE_M else "SANS_ABONNE"
+            elif p < pressure_min:
                 statut = "SOUS_PRESSION"
             elif p > pressure_max:
                 statut = "SUR_PRESSION"
@@ -630,13 +639,15 @@ def export_all_curves_from_simulation(
             generated["equilibre_pression_vitesse_error"] = str(e)
 
     if node_pressure_stats:
-        node_ids = sorted(node_pressure_stats.keys())
+        sources = set(sim_snapshot.get("source_node_ids") or ())   # réservoirs et bâches : ce ne sont pas des jonctions
+        node_ids = sorted(n for n in node_pressure_stats if n not in sources)
         pressures = [_safe_float(node_pressure_stats[n].get("avg", 0.0)) for n in node_ids]
         distances = [node_distances_km.get(n, 0.0) for n in node_ids]
         try:
             path = export_pressure_by_node(
                 project_path, node_ids, pressures, distances_km=distances, scenario=scenario,
                 pressure_min=pressure_min, pressure_max=pressure_max,
+                sans_abonne=sim_snapshot.get("sans_abonne_ids") or (),
             )
             generated["comparatif_pression_jonctions"] = path
         except Exception as e:

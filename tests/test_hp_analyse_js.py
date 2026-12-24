@@ -199,5 +199,5 @@ def test_galerie_sous_titres_sans_point_interrogation():
         assert "?" not in ligne, ligne
         assert "·" in ligne, ligne
     assert "mesures.join(' · ')" in source
-    for attendu in ("' jonctions · '", "' conduites · '", "' m · '", "' km · '", "' instants'"):
+    for attendu in ("' ' + d.nomsP + ' · '", "' conduites · '", "' m · '", "' km · '", "' instants'"):
         assert attendu in source

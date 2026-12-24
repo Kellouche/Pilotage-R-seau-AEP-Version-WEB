@@ -33,19 +33,36 @@
         var avecTypes = Object.keys(jonctions).length > 0;
         var statsP = sim.node_pressure_stats || {}, seriesP = sim.node_pressure_ts || {};
         d.seriesP = seriesP;
+        // Chaque nœud est jugé au repère qui s'y applique (hp-lecture.js) : la plage du projet chez les abonnés
+        // seulement, comme l'agent Pression ; ailleurs, une pression positive et la pression nominale.
+        var L = window.HPLecture, lecture = d.lecture = L ? L.preparer(reseau, r) : null;
         d.noeuds = Object.keys(statsP).filter(function (id) { return (!avecTypes || jonctions[id]) && Array.isArray(seriesP[id]); }).map(function (id) {
-            return { id: id, min: num(statsP[id].min, NaN), max: num(statsP[id].max, NaN), h: A.dureeHors(seriesP[id], heures, function (v) { return v < s.min || v > s.max; }) };
+            var min = num(statsP[id].min, NaN), max = num(statsP[id].max, NaN), t = lecture ? L.durees(lecture, id) : { sous: NaN, dessus: NaN };
+            return {
+                id: id, min: min, max: max, sous: t.sous, dessus: t.dessus, h: t.sous + t.dessus,
+                etat: lecture ? L.juger(lecture, id, min, max) : 'ok', abonne: !lecture || !L.role(lecture, id)
+            };
         }).filter(function (n) { return isFinite(n.min) && isFinite(n.max); });
         // Classement sur la valeur min/max : la durée peut être non mesurable (un seul instant).
-        d.horsP = d.noeuds.filter(function (n) { return n.min < s.min || n.max > s.max; }).sort(function (a, b) {
+        d.horsP = d.noeuds.filter(function (n) { return n.etat !== 'ok'; }).sort(function (a, b) {
             var ha = isFinite(a.h) ? a.h : -1, hb = isFinite(b.h) ? b.h : -1;
             return hb - ha || a.min - b.min;
         });
-        d.sousToujours = d.horsP.filter(function (n) { return n.max < s.min; }).length;
-        d.surP = d.noeuds.filter(function (n) { return n.max > s.max; }).length;
-        d.pire = d.noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0] || null;
+        // Compteurs de service : les abonnés, altitudes douteuses à part ; « autres » : points sans abonné en défaut.
+        d.abonnes = d.noeuds.filter(function (n) { return n.abonne && n.etat !== 'douteux'; });
+        d.distinct = d.noeuds.some(function (n) { return !n.abonne; });
+        d.nomsP = d.distinct ? 'nœuds desservis' : 'jonctions';
+        d.horsA = d.abonnes.filter(function (n) { return n.etat !== 'ok'; });
+        d.autresP = d.horsP.filter(function (n) { return !n.abonne && n.etat !== 'douteux'; });
+        d.sousA = d.abonnes.filter(function (n) { return n.min < s.min; }).length;
+        d.sousToujours = d.abonnes.filter(function (n) { return n.max < s.min; }).length;
+        d.surP = d.abonnes.filter(function (n) { return n.max > s.max; }).length;
+        var parMin = function (a, b) { return a.min - b.min; };
+        d.pireA = d.abonnes.slice().sort(parMin)[0] || null;
+        // Le plus défavorable : le plus bas des abonnés et des points où la pression est négative.
+        d.pire = d.abonnes.concat(d.autresP.filter(function (n) { return n.etat === 'crit'; })).sort(parMin)[0] || null;
         if (d.pire) { var sp = seriesP[d.pire.id]; d.heurePire = heures[sp.indexOf(Math.min.apply(null, sp))]; }
-        d.maxP = d.noeuds.length ? Math.max.apply(null, d.noeuds.map(function (n) { return n.max; })) : NaN;
+        d.maxP = d.abonnes.length ? Math.max.apply(null, d.abonnes.map(function (n) { return n.max; })) : NaN;
 
         var statsV = sim.link_velocity_stats || {}, seriesV = sim.link_velocity_ts || {};
         d.seriesV = seriesV;
@@ -64,12 +81,14 @@
                 sous: A.dureeHors(seriesV[id], heures, function (v) { return v < s.vmin; }),
                 dessus: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
                 h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
+                ferme: !!infos.ferme && pointe < 0.001,
                 classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
                 longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN)
             };
         }).filter(function (l) { return isFinite(l.max); });
         d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });
-        d.sousV = d.liens.filter(function (l) { return l.max < s.vmin; }).sort(function (a, b) { return a.max - b.max; });
+        // Une conduite fermée dans le modèle n'est pas « trop lente ».
+        d.sousV = d.liens.filter(function (l) { return l.max < s.vmin && !l.ferme; }).sort(function (a, b) { return a.max - b.max; });
         // Vitesse de pointe : une conduite est hors plage si sa pointe sort des seuils.
         d.horsV = d.surV.concat(d.sousV);
         d.rapide = d.liens.slice().sort(function (a, b) { return b.max - a.max; })[0] || null;

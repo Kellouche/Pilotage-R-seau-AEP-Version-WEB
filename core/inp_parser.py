@@ -29,6 +29,27 @@ def find_inp_file(project_id):
     return f'{data_dir}/{inp_files[0]}'
 
 
+def noeuds_sans_abonne(inp_path) -> list:
+    """Jonctions sans demande dans le modèle ; vide si aucune n'en a (toutes sont alors jugées, comme par les agents)."""
+    jonctions = [n for n in parse_inp_file(str(inp_path))[0] if n['type'] == 'junction']
+    return [n['id'] for n in jonctions if not n['desservi']] if any(n['desservi'] for n in jonctions) else []
+
+
+def completer_roles(sim: dict, inp_path) -> dict:
+    """Instantané avec ses sources (réservoirs, bâches) et ses points sans abonné.
+
+    Un calcul enregistré avant l'ajout de ces listes ne les contient pas : elles sont lues dans son modèle.
+    """
+    complet = dict(sim or {})
+    lisible = bool(inp_path) and os.path.exists(str(inp_path))
+    if complet.get('source_node_ids') is None:
+        noeuds = parse_inp_file(str(inp_path))[0] if lisible else []
+        complet['source_node_ids'] = [n['id'] for n in noeuds if n['type'] != 'junction']
+    if complet.get('sans_abonne_ids') is None:
+        complet['sans_abonne_ids'] = noeuds_sans_abonne(inp_path) if lisible else []
+    return complet
+
+
 def _non_nul(mot) -> bool:
     """Vrai pour une demande lue non nulle ; faux pour un mot absent ou un commentaire."""
     try:

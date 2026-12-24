@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-24
 Objet : Figures horaires de publication (pression et vitesse) : enveloppe horaire du réseau,
         élément le plus défavorable et carte des durées hors plage. Aucun calcul hydraulique
         nouveau : les séries et les seuils viennent des résultats déjà produits. L'habillage
@@ -253,8 +253,10 @@ def enveloppe_horaire(series, heures, seuil_min=None, seuil_max=None) -> Dict[st
 
 def figure_enveloppe(sim, seuils, chemin, titre: str = "Pressions horaires du réseau",
                      exclure: Iterable[str] = ()) -> str:
-    """Enveloppe horaire (minimum, médiane, maximum) de toutes les séries de pression."""
-    series, heures = _series(sim, exclure)
+    """Enveloppe horaire (minimum, médiane, maximum) des pressions des nœuds desservis."""
+    sans = sim.get("sans_abonne_ids") or []
+    noms = "nœuds desservis" if sans else "jonctions"
+    series, heures = _series(sim, [*exclure, *sans])
     series = {k: v for k, v in series.items() if v and len(v) >= len(heures)}
     if not series or not heures:
         raise ValueError("Aucune série horaire de pression à tracer.")
@@ -289,7 +291,7 @@ def figure_enveloppe(sim, seuils, chemin, titre: str = "Pressions horaires du r�
         ax.axvline(env["heure_critique"], color="#333333", lw=0.8, ls=":")
         i_crit = [p["h"] for p in points].index(env["heure_critique"])
         ax.annotate(
-            f"{_heure(env['heure_critique'])} : {env['hors_critique']} jonctions hors plage",
+            f"{_heure(env['heure_critique'])} : {env['hors_critique']} {noms} hors plage",
             (env["heure_critique"], maxs[i_crit]), textcoords="offset points", xytext=(6, 6), fontsize=8,
         )
         _seuils_courbe(ax, min(mins), max(maxs), pmin, pmax)
@@ -299,7 +301,7 @@ def figure_enveloppe(sim, seuils, chemin, titre: str = "Pressions horaires du r�
     ax.set_ylabel("Pression (m)")
     ax.grid(True, ls="--", alpha=0.3)
     _legende_exterieure(ax)
-    habiller_figure(fig, titre, note_pied=f"{len(series)} jonctions · {len(heures)} instants")
+    habiller_figure(fig, titre, note_pied=f"{len(series)} {noms} · {len(heures)} instants")
     chemin = sauvegarder_figure(fig, chemin, dpi=300)
     plt.close(fig)
     return str(chemin)
@@ -312,11 +314,13 @@ def figure_noeud_defavorable(sim, seuils, chemin, element: Optional[str] = None,
     series, heures = _series(sim, exclure)
     if not series:
         raise ValueError("Aucune série horaire de pression à tracer.")
-    element = element or (selectionner_noeuds_defavorables(series) or [None])[0]
+    sans = set(sim.get("sans_abonne_ids") or [])
+    element = element or (selectionner_noeuds_defavorables(series, sans_abonne=sans) or [None])[0]
     if element not in series:
         raise ValueError(f"Nœud absent des séries : {element}")
     serie = series[element]
-    pmin, pmax = (seuils or {}).get("pression_min"), (seuils or {}).get("pression_max")
+    # Sans abonné, la plage du projet ne s'applique pas : le repère est une pression positive.
+    pmin, pmax = (0.0, None) if element in sans else ((seuils or {}).get("pression_min"), (seuils or {}).get("pression_max"))
     durees = durees_hors_plage({element: serie}, heures, pmin, pmax)[element]
 
     fig, ax = plt.subplots(figsize=(9, 4.2))
@@ -361,7 +365,7 @@ def figure_noeud_defavorable(sim, seuils, chemin, element: Optional[str] = None,
     ax.set_ylabel("Pression (m)")
     ax.grid(True, ls="--", alpha=0.3)
     _legende_exterieure(ax)
-    habiller_figure(fig, titre, note_pied=f"{element} · {len(heures)} instants")
+    habiller_figure(fig, titre, note_pied=f"{element}{' (sans abonné)' if element in sans else ''} · {len(heures)} instants")
     chemin = sauvegarder_figure(fig, chemin, dpi=300)
     plt.close(fig)
     return str(chemin)

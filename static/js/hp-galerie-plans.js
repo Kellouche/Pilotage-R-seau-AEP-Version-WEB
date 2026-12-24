@@ -63,12 +63,11 @@
             var r = plans().resultats || {};
             return ((r.desktop_result || {}).critical_paths_analysis || (r.simulation || {}).critical_paths_analysis || {});
         }
-        function couleurEtat(pression) {
-            var p = (plans().resultats || {}).params_used || {}, min = Number(p.seuil), max = Number(p.seuil_max);
-            if (!isFinite(pression)) { return jeton('--hp-carte-noeud'); }
-            if (isFinite(min) && pression < min) { return jeton('--hp-carte-crit'); }
-            if (isFinite(max) && pression > max) { return jeton('--hp-carte-warn'); }
-            return jeton('--hp-carte-ok');
+        function couleurEtat(id, pression) {
+            var d = ctx.donnees();
+            if (!isFinite(pression) || !d || !d.lecture) { return jeton('--hp-carte-noeud'); }
+            return jeton({ crit: '--hp-carte-crit', warn: '--hp-carte-warn', ok: '--hp-carte-ok' }[
+                window.HPLecture.juger(d.lecture, id, pression, pression)] || '--hp-carte-noeud');
         }
         function uniteProjet() {
             var segments = [], chemins = cheminsCritiques();
@@ -92,11 +91,7 @@
             if (!isFinite(d.s.min) || !isFinite(d.s.max) || d.heures.length < 2) { return null; }
             var durees = {};
             d.noeuds.forEach(function (n) {
-                durees[n.id] = {
-                    sous: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; }),
-                    dessus: A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v > d.s.max; }),
-                    min: n.min, max: n.max
-                };
+                durees[n.id] = { sous: n.sous, dessus: n.dessus, min: n.min, max: n.max };
             });
             return A.carteDurees(svg, plans().reseau, durees, { min: d.s.min, max: d.s.max }, { total: d.totalH, unite: 'm' });
         }
@@ -169,7 +164,7 @@
                         id: cible, noeuds: points.map(function (pt) { return pt.noeud; }), valeur: pression,
                         etiquette: nonServi ? cible + ' · non servi' : PL.etiquettePression(cible, pression),
                         libelle: 'Vers ' + cible + ' · ' + (nonServi ? 'non servi' : (PL.libellePression(pression) || 'pression ' + PL.fr(pression, 1) + ' m')),
-                        couleur: couleurEtat(pression), nonServi: nonServi
+                        couleur: couleurEtat(cible, pression), nonServi: nonServi
                     });
                     points.forEach(function (pt, i) {
                         if (i) { segments.push({ pipe_id: pt.segment, length_m: (pt.distance_km - points[i - 1].distance_km) * 1000 }); }
@@ -201,15 +196,13 @@
             if (!d) { return cles; }
             if (pda) { cles = window.HPGalerieProfil.clesDemande(pda); }
             if (type === 'durees') {
-                var durees = d.noeuds.map(function (n) {
-                    return A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; });
-                }).filter(isFinite);
+                var durees = d.abonnes.map(function (n) { return n.sous; }).filter(isFinite);
                 var maxSous = durees.length ? Math.max.apply(null, durees) : NaN;
-                cles.push({ valeur: fr(d.horsP.length), unite: '/ ' + fr(d.noeuds.length), libelle: 'Jonctions hors plage' });
+                cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage' });
                 cles.push({ valeur: fr(d.sousToujours), unite: '', libelle: 'Sous le seuil toute la journée' });
                 if (isFinite(maxSous)) { cles.push({ valeur: fr(maxSous), unite: 'h', libelle: 'Durée maximale sous le seuil' }); }
             } else if (type === 'non_conformites') {
-                cles.push({ valeur: fr(d.horsP.length), unite: '/ ' + fr(d.noeuds.length), libelle: 'Jonctions hors plage' });
+                cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage' });
                 cles.push({ valeur: fr(d.surP), unite: '', libelle: 'Au-dessus du seuil haut' });
                 if (d.pire) { cles.push({ valeur: fr(d.pire.min, 1), unite: 'm', libelle: 'Pression minimale (' + d.pire.id + ')' }); }
             } else if (type === 'vitesses') {
@@ -250,22 +243,21 @@
             var type = typePlan(f), d = ctx.donnees(), P = plans(), nb = function (v) { return estNombre(v) ? Number(v) : null; };
             if (!d || !P.reseau) { return null; }
             var lieu = function (id) { var c = (P.reseau.coordinates || {})[id] || {}; return [nb(c.x), nb(c.y)]; };
+            var role = function (d, id) { return (window.HPLecture.role(d.lecture, id) || 'abonné'); };
             var t = null;
             if (type === 'non_conformites') {
                 t = {
-                    entetes: ['Jonction', 'x', 'y', 'Pression minimale (m)', 'Pression maximale (m)', 'État'],
+                    entetes: ['Jonction', 'x', 'y', 'Rôle', 'Pression minimale (m)', 'Pression maximale (m)', 'État'],
                     lignes: C.preparer(P.reseau, P.resultats || {}).noeuds.filter(function (n) { return n.p && n.t === 'junction'; }).map(function (n) {
-                        var etat = n.p.min < d.s.min ? 'sous le seuil' : (n.p.max > d.s.max ? 'au-delà du seuil' : 'conforme');
-                        return [n.id].concat(lieu(n.id), nb(n.p.min), nb(n.p.max), isFinite(d.s.min) || isFinite(d.s.max) ? etat : null);
+                        var etat = { crit: 'sous le seuil', warn: 'au-delà du seuil', douteux: 'altitude à vérifier', ok: 'conforme' }[n.e];
+                        return [n.id].concat(lieu(n.id), role(d, n.id), nb(n.p.min), nb(n.p.max), isFinite(d.s.min) || isFinite(d.s.max) ? etat : null);
                     })
                 };
             } else if (type === 'durees') {
                 t = {
-                    entetes: ['Jonction', 'x', 'y', 'Durée sous le seuil (h)', 'Durée au-dessus du seuil (h)', 'Pression minimale (m)', 'Pression maximale (m)'],
+                    entetes: ['Jonction', 'x', 'y', 'Rôle', 'Durée sous le seuil (h)', 'Durée au-dessus du seuil (h)', 'Pression minimale (m)', 'Pression maximale (m)'],
                     lignes: d.noeuds.map(function (n) {
-                        return [String(n.id)].concat(lieu(n.id),
-                            A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < d.s.min; }),
-                            A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v > d.s.max; }), nb(n.min), nb(n.max));
+                        return [String(n.id)].concat(lieu(n.id), role(d, n.id), nb(n.sous), nb(n.dessus), nb(n.min), nb(n.max));
                     })
                 };
             } else if (type === 'vitesses') {

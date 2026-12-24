@@ -116,8 +116,7 @@
     function decomptes(r) {
         var d = window.HPResultatsDonnees.deriver(r, reseau, window.HPAnalyse, [['', 'I', '', '']]);
         return {
-            min: d.pire ? d.pire.min : NaN, max: d.maxP,
-            sous: d.noeuds.filter(function (n) { return n.min < d.s.min; }).length, sur: d.surP,
+            min: d.pireA ? d.pireA.min : NaN, max: d.maxP, sous: d.sousA, sur: d.surP, distinct: d.distinct,
             vitesse: d.horsV.length, conduites: d.liens.length
         };
     }
@@ -126,7 +125,7 @@
         var items = mode === 'vitesse'
             ? [['ok', 'Vitesse max ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'], ['crit', '> ' + fr(s.vmax, 1) + ' m/s'], ['faible', '< ' + fr(s.vmin, 1) + ' m/s'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]
             : mode === 'pression'
-                ? [['ok', 'Conforme'], ['warn', 'Pression max > ' + fr(s.max) + ' m'], ['crit', 'Pression min < ' + fr(s.min) + ' m'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]
+                ? [['ok', 'Conforme'], ['warn', 'Pression max ' + s.haut], ['crit', 'Pression min ' + s.bas], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]
                 : [['noeud', 'Nœud de jonction'], ['lien', 'Conduite'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']];
         var presents = {};
         reseau.nodes.concat(reseau.links).forEach(function (e) { presents[{ tank: 'reservoir', reservoir: 'bache', pump: 'pompe', valve: 'vanne' }[e.type]] = true; });
@@ -195,12 +194,11 @@
         $('dernierVerdict').textContent = st.texte;
         $('dernierMode').textContent = modeIndicatif(r) ? 'mode indicatif' : 'mode décisionnel';
         var d = decomptes(r);
-        // Pressions hautes : celles des abonnés seulement, quand le calcul les distingue des sorties de pompe et des vannes.
-        var lim = r.limites_pression, abonnes = lim && lim.desservis_max;
-        $('dernierPressionNom').textContent = abonnes ? 'Pression min du réseau / max des abonnés' : 'Pression min / max';
-        $('dernierPression').textContent = fr(d.min, 1) + ' / ' + fr(abonnes ? abonnes.max_m : d.max, 1) + ' m';
-        $('dernierSurpressionNom').textContent = abonnes ? 'Nœuds en sous-pression / abonnés en surpression' : 'Nœuds en sous- / surpression';
-        $('dernierSurpression').textContent = fr(d.sous) + ' / ' + fr(abonnes ? lim.desservis_dessus : d.sur);
+        // Les abonnés seulement, quand le modèle les distingue des pompes, des vannes et des nœuds de passage.
+        $('dernierPressionNom').textContent = d.distinct ? 'Pression min / max des abonnés' : 'Pression min / max';
+        $('dernierPression').textContent = fr(d.min, 1) + ' / ' + fr(d.max, 1) + ' m';
+        $('dernierSurpressionNom').textContent = d.distinct ? 'Abonnés en sous- / surpression' : 'Nœuds en sous- / surpression';
+        $('dernierSurpression').textContent = fr(d.sous) + ' / ' + fr(d.sur);
         $('dernierVitesse').textContent = fr(d.vitesse) + ' / ' + fr(d.conduites);
         carte.hidden = false;
 

@@ -305,16 +305,17 @@
         };
         var haut = hauteurCourbe;
         if (/^pressions_enveloppe/.test(nom)) {
-            var serieNoeuds = d.noeuds.map(function (n) { return d.seriesP[n.id]; });
+            var serieNoeuds = d.abonnes.map(function (n) { return d.seriesP[n.id]; });
             ajuster(svg, function () { A.enveloppe(svg, serieNoeuds, d.heures, s.min, s.max, 'm', { hauteur: haut(720) }); });
             tableau = Export.enveloppe(serieNoeuds, d.heures, s.min, s.max, 'm');
-            mesures.push(fr(d.noeuds.length) + ' jonctions · ' + fr(d.heures.length) + ' instants');
-            cles.push({ valeur: fr(d.horsP.length), unite: '/ ' + fr(d.noeuds.length), libelle: 'Jonctions hors plage au moins une heure' });
+            mesures.push(fr(d.abonnes.length) + ' ' + d.nomsP + ' · ' + fr(d.heures.length) + ' instants');
+            cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage au moins une heure' });
             cles.push({ valeur: fr(d.heures.length), unite: '', libelle: 'Instants simulés' });
             if (!isFinite(s.min) || !isFinite(s.max)) { noterSeuil(); }
         } else if (/^pression_noeud_defavorable/.test(nom)) {
             if (d.pire) {
-                ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, s.min, s.max, 'm', { hauteur: haut(600) }); });
+                var lu = window.HPLecture.pression(d.lecture, d.pire.id), rep = lu ? lu.repere : s;
+                ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, rep.min, rep.max, 'm', Object.assign({}, rep, { hauteur: haut(600) })); });
                 tableau = Export.serie(d.heures, d.seriesP[d.pire.id], 'Pression de ' + d.pire.id + ' (m)');
                 mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
                     + (isFinite(d.heurePire) ? ' · ' + fr(d.heurePire) + ' h' : ''));

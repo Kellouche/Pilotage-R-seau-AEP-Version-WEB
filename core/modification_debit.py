@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 
 from core.donnees_terrain import nombre, sections_inp
+from core.limites_pression import DEMANDE_NULLE_LS
 from core.modele_inp import (
     MOTIF_CONSTANT,
     UNITES_PAR_LS,
@@ -20,6 +21,7 @@ from core.modele_inp import (
     inp_avec_facteur_demande,
     options_inp,
 )
+from core.series_horaires import selectionner_noeuds_defavorables
 
 
 class ModificationImpossible(ValueError):
@@ -124,20 +126,25 @@ def inp_avec_modification(inp_path, modification, avant, mesures_fixes=()) -> st
 def _lecture(sim, noeud, seuils) -> dict:
     """Ce que dit un calcul EPANET, avec les définitions de la page de résultats (min et max sur la durée)."""
     h = sim['heures']
-    jonctions = {n: sim['pression'][n] for n in sim['demande']}
-    pire = min(jonctions, key=lambda n: min(jonctions[n]))
-    pointes = [max(v) for v in sim['vitesse'].values()]
+    toutes = {n: sim['pression'][n] for n in sim['demande']}
+    sans = {n for n, d in sim['demande'].items() if max(d) <= DEMANDE_NULLE_LS}
+    # Le seuil du projet ne juge que les nœuds desservis ; sans aucune demande, il les juge tous.
+    jonctions = {n: p for n, p in toutes.items() if n not in sans} or toutes
+    pire = selectionner_noeuds_defavorables(toutes, 1, sans_abonne=sans)[0]
+    fermees = set(sim.get('fermees', ()))
+    pointes = {n: max(v) for n, v in sim['vitesse'].items()}
     return {
         'demande': sum(moyenne(v, h) for v in sim['demande'].values()),
         'demande_noeud': moyenne(sim['demande'][noeud], h) if noeud else None,
         'pression_noeud': min(sim['pression'][noeud]) if noeud else None,
         'sources': {s: moyenne(v, h) for s, v in sim['fourni'].items()},
-        'pression_min': min(jonctions[pire]),
+        'pression_min': min(toutes[pire]),
         'noeud_min': pire,
         'jonctions_sous': sum(min(v) < seuils['seuil'] for v in jonctions.values()),
         'jonctions_dessus': sum(max(v) > seuils['seuil_max'] for v in jonctions.values()),
-        'conduites_hors': sum(p < seuils['seuil_vitesse_min'] or p > seuils['seuil_vitesse_max'] for p in pointes),
-        'jonctions': len(jonctions),
+        'conduites_hors': sum((p < seuils['seuil_vitesse_min'] and n not in fermees) or p > seuils['seuil_vitesse_max']
+                              for n, p in pointes.items()),
+        'jonctions': len(toutes), 'desservis': len(jonctions),
         'conduites': len(pointes),
     }
 

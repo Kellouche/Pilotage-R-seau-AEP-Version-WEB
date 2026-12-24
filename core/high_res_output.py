@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Graphiques haute résolution (matrice de suivi, classeur Excel, export 300 DPI).
         L'habillage et la signature en pied passent par core.plot_layout.habiller_figure.
 """
@@ -27,6 +27,7 @@ from matplotlib.ticker import AutoMinorLocator
 
 from core.plot_layout import habiller_figure, sauvegarder_figure
 from core.series_horaires import (
+    PRESSION_NEGATIVE_M,
     seuils_projet,
     style_serie,
 )
@@ -224,9 +225,11 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
     time_hours = sim_snapshot.get("time_hours", [])
 
     seuils = seuils_projet(config.get("params_used") or config)
-    sources = list(sim_snapshot.get("source_node_ids", []) or [])
+    from core.inp_parser import completer_roles
+    roles = completer_roles(sim_snapshot, inp_path)
+    sources, sans = list(roles["source_node_ids"]), list(roles["sans_abonne_ids"])
     sim = {"time_hours": time_hours, "node_pressure_ts": ts_p, "link_velocity_ts": ts_v,
-           "source_node_ids": sources}
+           "source_node_ids": sources, "sans_abonne_ids": sans}
 
     geometrie = None
     if inp_path and Path(inp_path).exists():
@@ -244,8 +247,10 @@ def generate_high_res_outputs(project_id: str, sim_snapshot: dict, base_output_d
         generated_files.append(figure_enveloppe(sim, seuils, output_dir / "pressions_enveloppe.png", exclure=sources))
         generated_files.append(figure_noeud_defavorable(sim, seuils, output_dir / "pression_noeud_defavorable.png", exclure=sources))
         if geometrie:
-            series = {k: v for k, v in ts_p.items() if k not in sources}
+            autres = set(sans)
+            series = {k: v for k, v in ts_p.items() if k not in sources and k not in autres}
             durees = durees_hors_plage(series, time_hours, seuils.get("pression_min"), seuils.get("pression_max"))
+            durees.update(durees_hors_plage({k: ts_p[k] for k in sans if k in ts_p}, time_hours, PRESSION_NEGATIVE_M, None))
             total = (max(time_hours) - min(time_hours)) if time_hours else None
             generated_files.append(figure_carte_durees(durees, geometrie, seuils,
                                                        output_dir / "carte_heures_sous_seuil.png", total=total))

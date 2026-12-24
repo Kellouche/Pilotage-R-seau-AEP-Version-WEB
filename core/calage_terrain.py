@@ -53,6 +53,7 @@ class CalageImpossible(ValueError):
 def simuler(inp_path) -> dict:
     """Un calcul EPANET : pressions (m), débits (l/s) et débit fourni par chaque source (l/s)."""
     from core.epanet_interface import calculer_series, charger_reseau
+    from core.inp_parser import parse_inp_file
     modele = options_inp(sections_inp(inp_path))[3]
     wn = charger_reseau(str(inp_path))   # toujours en unités métriques
     try:
@@ -74,6 +75,7 @@ def simuler(inp_path) -> dict:
         'pression': {n: [float(v) for v in r.Pressure[:, i]] for i, n in enumerate(noeuds)},
         'debit': {n: [float(v) / par_ls for v in r.Flow[:, i]] for i, n in enumerate(liens)},
         'vitesse': {n: [float(v) for v in r.Velocity[:, i]] for i, n in enumerate(liens) if n in conduites},
+        'fermees': [x['id'] for x in parse_inp_file(str(inp_path))[1] if x.get('ferme')],
         'demande': {n: [float(v) / par_ls for v in r.Demand[:, i]] for i, n in enumerate(noeuds) if n not in sources},
         'fourni': {n: [-float(v) / par_ls for v in r.Demand[:, rang[n]]] for n in sources},
         'charge_max': None if a_pompes or not sources else max(

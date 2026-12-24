@@ -184,3 +184,72 @@ def test_modele_noeuds_desservis_et_conduites_fermees(tmp_path):
     noeuds, liens, _ = parse_inp_file(str(inp))
     assert {n['id'] for n in noeuds if n.get('desservi')} == {'A', 'D'}
     assert {lien['id'] for lien in liens if lien.get('ferme')} == {'P1', 'P2'}
+
+
+def deriver(pressions, vitesses=None, **plus):
+    """Compteurs de la page (hp-resultats-donnees.js) et état des nœuds du plan (hp-carte.js)."""
+    resultats = {'simulation': {'time_hours': H, 'node_pressure_ts': pressions, 'link_velocity_ts': vitesses or {},
+                                'node_pressure_stats': {n: {'min': min(v), 'max': max(v)} for n, v in pressions.items()},
+                                'link_velocity_stats': {n: {'min': min(v), 'max': max(v), 'avg': v[0]} for n, v in (vitesses or {}).items()}},
+                 'params_used': {'seuil': 40, 'seuil_max': 120, 'seuil_vitesse_min': 0.5, 'seuil_vitesse_max': 1.5}, **plus}
+    modules = ''.join(f"require({json.dumps(str(RACINE / 'static/js' / m))});"
+                      for m in ('hp-analyse.js', 'hp-analyse-cartes.js', 'hp-lecture.js', 'hp-resultats-donnees.js', 'hp-carte.js'))
+    script = ("global.window = {}; global.document = { documentElement: {} };"
+              "global.getComputedStyle = () => ({ getPropertyValue: () => '#000' });" + modules +
+              "const e = JSON.parse(require('fs').readFileSync(0, 'utf8')), d = window.HPResultatsDonnees.deriver(e.resultats, e.reseau, window.HPAnalyse, [['', 'I', '', '']]);"
+              "const m = window.HPCarte.preparer(e.reseau, e.resultats), ids = l => l.map(x => x.id).sort();"
+              "process.stdout.write(JSON.stringify({ horsP: ids(d.horsP), horsA: ids(d.horsA), abonnes: ids(d.abonnes), autres: ids(d.autresP), surP: d.surP, sousA: d.sousA,"
+              "pire: (d.pire || {}).id, pireA: (d.pireA || {}).id, maxP: d.maxP, sousV: ids(d.sousV), noms: d.nomsP, plan: Object.fromEntries(m.noeuds.map(n => [n.id, n.e])), bas: m.seuils.bas, haut: m.seuils.haut }));")
+    sortie = subprocess.run(['node', '-e', script], input=json.dumps({'reseau': RESEAU, 'resultats': resultats}), check=True,
+                            capture_output=True, text=True, encoding='utf-8', timeout=30).stdout
+    return json.loads(sortie)
+
+
+@sans_node
+def test_un_point_sans_abonne_n_est_compte_nulle_part_au_seuil_des_abonnes():
+    """Compteurs, liste et plan suivent le même jugement que la lecture automatique."""
+    pressions = {'A1': [50.0] * 25, 'A2': [130.0] * 25, 'EP': [-3.0] * 25, 'SP': [150.0] * 25, 'P1': [10.0] * 25}
+    d = deriver(pressions, {'C1': [0.1] * 25, 'CF': [0.0] * 25})
+    assert (d['horsA'], d['abonnes'], d['autres'], d['horsP']) == (['A2'], ['A1', 'A2'], ['EP'], ['A2', 'EP'])
+    assert (d['surP'], d['sousA'], d['maxP'], d['pire'], d['pireA'], d['noms']) == (1, 0, 130, 'EP', 'A1', 'nœuds desservis')
+    assert d['plan'] == {'A1': 'ok', 'A2': 'warn', 'EP': 'crit', 'SP': 'ok', 'AV': None, 'P1': 'ok'}
+    assert d['bas'] == '< 40 m (sans abonné : < 0 m)' and d['haut'] == '> 120 m (abonnés)'
+    assert d['sousV'] == ['C1']   # CF est fermée dans le modèle
+    lectures = lire(pressions)['n']
+    for noeud, etat in d['plan'].items():
+        if etat:
+            assert (etat == 'ok') == (lectures[noeud]['etat'] in ('ok', 'info')), noeud
+
+
+@sans_node
+def test_pression_nominale_et_altitude_dans_les_compteurs():
+    lim = {'pn': {'bar': 10, 'limite_m': 102}, 'altitudes': {'noeuds': ['A2'], 'autres_m': 173}}
+    d = deriver({'A1': [50.0] * 25, 'A2': [272.0] * 25, 'SP': [150.0] * 25}, limites_pression=lim)
+    assert (d['horsA'], d['abonnes'], d['autres'], d['horsP'], d['maxP']) == ([], ['A1'], ['SP'], ['A2', 'SP'], 50)
+    assert d['plan']['A2'] == 'douteux' and d['haut'] == '> 120 m (sans abonné : > PN10)'
+
+
+@sans_node
+def test_sans_aucune_demande_tous_les_noeuds_sont_juges():
+    d = deriver({'A1': [10.0] * 25, 'P1': [10.0] * 25}, limites_pression={'non_desservis': ['A1', 'A2', 'EP', 'SP', 'AV', 'P1']})
+    assert d['horsA'] == ['A1', 'P1'] and d['noms'] == 'jonctions'
+
+
+def test_memes_abonnes_que_les_agents(tmp_path):
+    """Les pages et les figures écartent exactement les nœuds que l'agent Pression ne juge pas."""
+    from core.epanet_interface import charger_reseau
+    from core.inp_parser import noeuds_sans_abonne
+    from core.network_inventory import as_list, demand_junction_ids
+
+    inp = tmp_path / 'm.inp'
+    modele = ("[JUNCTIONS]\n A 10 5\n B 10 0\n C 10 2\n[RESERVOIRS]\n R 50\n[PIPES]\n P1 R A 10 100 130 0 Open\n P2 A B 10 100 130 0 Open\n"
+              " P3 B C 10 100 130 0 Open\n[OPTIONS]\n Units LPS\n Headloss H-W\n[END]\n")
+    inp.write_text(modele, encoding='utf-8')
+    assert noeuds_sans_abonne(inp) == ['B']
+    wn = charger_reseau(str(inp))
+    try:
+        assert set(as_list(wn.getNodeJunctionNameID())) - set(demand_junction_ids(wn)) == {'B'}
+    finally:
+        wn.unload()
+    inp.write_text(modele.replace('10 5', '10 0').replace('10 2', '10 0'), encoding='utf-8')
+    assert noeuds_sans_abonne(inp) == []

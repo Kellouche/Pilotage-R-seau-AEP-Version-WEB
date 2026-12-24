@@ -56,10 +56,13 @@
         var vitesse = sim.link_velocity_stats || {};
         var coords = reseau.coordinates || {};
 
+        // Même jugement que les compteurs : la plage du projet ne vaut que pour les abonnés (hp-lecture.js).
+        var L = window.HPLecture, lecture = L ? L.preparer(reseau, resultats) : null;
         var noeuds = (reseau.nodes || []).map(function (n) {
-            var c = coords[n.id] || n;
-            return { id: String(n.id), x: nombre(c.x, 0), y: nombre(c.y, 0), t: n.type, p: pression[n.id] || null };
+            var c = coords[n.id] || n, p = pression[n.id] || null;
+            return { id: String(n.id), x: nombre(c.x, 0), y: nombre(c.y, 0), t: n.type, p: p, e: lecture && p && n.type === 'junction' ? L.juger(lecture, n.id, p.min, p.max) : null };
         });
+        var legendes = lecture ? L.legendes(lecture) : { bas: '', haut: '' };
         var liens = (reseau.links || []).map(function (l) {
             return { id: String(l.id), a: String(l.from), b: String(l.to), t: l.type, v: vitesse[l.id] || null };
         });
@@ -75,6 +78,7 @@
             seuils: {
                 min: nombre(params.seuil, NaN),
                 max: nombre(params.seuil_max, NaN),
+                bas: legendes.bas, haut: legendes.haut,
                 vmin: nombre(params.seuil_vitesse_min, NaN),
                 vmax: nombre(params.seuil_vitesse_max, NaN)
             }
@@ -83,6 +87,7 @@
 
     function etatNoeud(n, s) {
         if (!n.p || n.p.max === undefined || n.t !== 'junction') { return 'neutre'; }
+        if (n.e) { return n.e === 'douteux' ? 'warn' : n.e; }
         if (n.p.min < s.min) { return 'crit'; }
         if (n.p.max > s.max) { return 'warn'; }
         return 'ok';

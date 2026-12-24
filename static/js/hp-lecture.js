@@ -120,6 +120,10 @@
             var pt = c.points[id], ordre = ['passage', 'aval_vanne', 'amont_vanne', 'refoulement', 'aspiration'];
             if (pt && ordre.indexOf(role) > ordre.indexOf(pt.role)) { pt.role = role; pt.ouvrage = ouvrage; }
         };
+        // Aucune demande dans le modèle : tous les nœuds sont jugés, comme le fait l'agent Pression.
+        var ids = Object.keys(c.points);
+        if (!ids.some(function (id) { return c.points[id].abonnes; })) { ids.forEach(function (id) { c.points[id].abonnes = true; }); }
+        c.distinct = ids.some(function (id) { return !c.points[id].abonnes; });
         (reseau.links || []).forEach(function (l) {
             if (l.type === 'pump') { poser(l.from, 'aspiration', l.id); poser(l.to, 'refoulement', l.id); }
             else if (l.type === 'valve') { poser(l.from, 'amont_vanne', l.id); poser(l.to, 'aval_vanne', l.id); }
@@ -142,6 +146,32 @@
         var pt = c.points[id];
         if (!pt || pt.abonnes) { return { min: c.min, max: c.max, libelleSeuilMin: 'seuil min', libelleSeuilMax: 'seuil max' }; }
         return { min: 0, max: c.pn ? c.pn.limite_m : Infinity, libelleSeuilMin: 'pression nulle', libelleSeuilMax: c.pn ? 'PN' + c.pn.bar : '' };
+    }
+
+    /* Limites d'un point ; une aspiration à « -0,0 m » n'est pas un défaut. */
+    function limites(c, id) {
+        var pt = c.points[id];
+        return !pt || pt.abonnes ? [c.min, c.max] : [NEGATIF_M, c.pn ? c.pn.limite_m : Infinity];
+    }
+    /* Seul jugement d'un nœud, repris par les compteurs, les plans et les listes : crit, warn, douteux ou ok. */
+    function juger(c, id, min, max) {
+        var l = limites(c, id);
+        return c.douteux[id] ? 'douteux' : min < l[0] ? 'crit' : max > l[1] ? 'warn' : 'ok';
+    }
+    /* Heures sous et au-dessus des limites du point ; NaN pour un seul instant simulé. */
+    function durees(c, id) {
+        var l = limites(c, id), serie = c.pressions[id] || [], h = c.heures;
+        var total = function (test) {
+            return h.length < 2 || serie.length < 2 ? NaN : periodes(serie, h, test).reduce(function (t, p) { return t + p[1] - p[0]; }, 0);
+        };
+        return { sous: total(function (v) { return v < l[0]; }), dessus: total(function (v) { return v > l[1]; }) };
+    }
+    /* Légendes des plans : ce que veulent dire les couleurs pour un abonné et pour un autre point. */
+    function legendes(c) {
+        return {
+            bas: '< ' + court(c.min) + ' m' + (c.distinct ? ' (sans abonné : < 0 m)' : ''),
+            haut: '> ' + court(c.max) + ' m' + (c.distinct ? (c.pn ? ' (sans abonné : > PN' + c.pn.bar + ')' : ' (abonnés)') : '')
+        };
     }
 
     // ---------- Règles communes aux deux grandeurs ----------
@@ -300,7 +330,7 @@
             var pluriels = { aspiration: 'entrée', refoulement: 'sortie', amont_vanne: 'amont', aval_vanne: 'aval', passage: 'nœud' };
             var suites = { aspiration: ' de pompe', refoulement: ' de pompe', amont_vanne: ' de vanne', aval_vanne: ' de vanne', passage: ' de passage' };
             var detail = Object.keys(pluriels).filter(function (k) { return roles[k]; }).map(function (k) { return fr(roles[k]) + ' ' + pluriels[k] + s(roles[k]) + suites[k]; });
-            messages.push({ code: 'seuil_non_applicable', etat: 'info', titre: 'Seuils de pression non applicables.', texte: fr(n.sans) + ' point' + s(n.sans) + ' hors de la plage ' + court(c.min) + ' à ' + court(c.max) + ' m ne desser' + (n.sans > 1 ? 'vent' : 't') + ' aucun abonné (' + enumerer(detail) + ') : ce critère ne les concerne pas. Chez les abonnés, ' + fr(n.abonnesHors) + ' nœud' + s(n.abonnesHors) + ' sur ' + fr(n.abonnes) + ' en sort' + (n.abonnesHors > 1 ? 'ent' : '') + '.' });
+            messages.push({ code: 'seuil_non_applicable', etat: 'info', titre: 'Seuils de pression non applicables.', texte: fr(n.sans) + ' point' + s(n.sans) + ' hors de la plage ' + court(c.min) + ' à ' + court(c.max) + ' m ne desser' + (n.sans > 1 ? 'vent' : 't') + ' aucun abonné (' + enumerer(detail) + ') : ' + (n.sans > 1 ? 'ils ne sont pas comptés' : 'il n\'est pas compté') + ' hors plage. Leur repère est une pression positive' + (c.pn ? ', et PN' + c.pn.bar : '') + '. Chez les abonnés, ' + fr(n.abonnesHors) + ' nœud' + s(n.abonnesHors) + ' sur ' + fr(n.abonnes) + ' en sort' + (n.abonnesHors > 1 ? 'ent' : '') + '.' });
         }
         var folles = [], fermees = 0;
         Object.keys(c.conduites).forEach(function (id) {
@@ -315,7 +345,7 @@
             messages.push({ code: 'vitesse_inhabituelle', etat: 'warn', titre: 'Vitesses inhabituelles.', texte: fr(folles.length) + ' conduite' + s(folles.length) + ' dépasse' + nt(folles.length) + ' ' + VITESSE_INHABITUELLE + ' m/s, jusqu\'à ' + fr(folles[0].v, 1) + ' m/s (' + folles[0].id + ') : vérifiez d\'abord le diamètre dans le modèle.' });
         }
         if (fermees) {
-            messages.push({ code: 'fermees', etat: 'info', titre: 'Conduites fermées.', texte: fr(fermees) + ' conduite' + s(fermees) + ' comptée' + s(fermees) + ' comme trop lente' + s(fermees) + ' ' + (fermees > 1 ? 'sont fermées' : 'est fermée') + ' dans le modèle : le seuil d\'autocurage ne s\'y applique pas.' });
+            messages.push({ code: 'fermees', etat: 'info', titre: 'Conduites fermées.', texte: fr(fermees) + ' conduite' + s(fermees) + ' ' + (fermees > 1 ? 'sont fermées' : 'est fermée') + ' dans le modèle : le seuil d\'autocurage ne s\'y applique pas, ' + (fermees > 1 ? 'elles ne sont pas comptées' : 'elle n\'est pas comptée') + ' comme trop lente' + s(fermees) + '.' });
         }
         var demande = ((c.ouvrages || {}).demande_ls || []).map(Number);
         if (demande.length > 2) {
@@ -341,5 +371,5 @@
     }
     function trier(messages) { return messages.slice().sort(function (a, b) { return RANG[a.etat] - RANG[b.etat]; }); }
 
-    window.HPLecture = { preparer: preparer, pression: pression, vitesse: vitesse, reseau: reseau, role: role, afficher: afficher, trier: trier, heure: heure, sauts: sauts, periodes: periodes };
+    window.HPLecture = { preparer: preparer, juger: juger, durees: durees, legendes: legendes, pression: pression, vitesse: vitesse, reseau: reseau, role: role, afficher: afficher, trier: trier, heure: heure, sauts: sauts, periodes: periodes };
 }());

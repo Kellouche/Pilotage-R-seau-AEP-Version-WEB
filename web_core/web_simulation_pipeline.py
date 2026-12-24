@@ -466,7 +466,7 @@ def _compute_distances_from_sources(wn):
 
 def _safe_epanet_snapshot(inp_path):
     try:
-        from core.inp_parser import unites_modele
+        from core.inp_parser import noeuds_sans_abonne, unites_modele
         unite_modele, unites_us = unites_modele(inp_path)
         wn = charger_reseau(inp_path)
         try:
@@ -510,6 +510,7 @@ def _safe_epanet_snapshot(inp_path):
                 "node_distances_km": node_distances,
                 "source_node_ids": list(as_list(wn.getNodeReservoirNameID()))
                 + list(as_list(wn.getNodeTankNameID())),
+                "sans_abonne_ids": noeuds_sans_abonne(inp_path),
                 "node_avg_velocity": node_avg_velocity,
                 "unites_modele": unite_modele, "unites_us": unites_us, "unites_converties": unites_us,
             }
@@ -555,7 +556,7 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
     # Pression : les jonctions les plus basses d'abord (réservoirs et bâches exclus)
     if pressure_ts:
         fig_p, ax_p, ax_leg_p = create_standard_figure(has_legend=True)
-        selected_nodes = selectionner_noeuds_defavorables(pressure_ts, exclure=sources)
+        selected_nodes = selectionner_noeuds_defavorables(pressure_ts, exclure=sources, sans_abonne=sim_snapshot.get("sans_abonne_ids") or ())
         for rang, node_id in enumerate(selected_nodes):
             series = [float(v) for v in pressure_ts.get(node_id, [])]
             if not series:

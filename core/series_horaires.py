@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-18
+Date de modification : 2026-12-24
 Objet : Sélection des séries horaires à tracer et seuils réellement appliqués au projet.
         Les figures montrent les éléments les plus défavorables (pression minimale la plus
         basse, vitesse maximale la plus haute) et lisent les seuils du calcul
@@ -32,6 +32,9 @@ def _premier_nombre(params: Dict[str, Any], cles: Iterable[str]) -> Optional[flo
     return None
 
 
+PRESSION_NEGATIVE_M = -0.05   # au-dessus, l'affichage donnerait « 0,0 m » (même règle que hp-lecture.js)
+
+
 def seuils_projet(params_used: Optional[Dict[str, Any]]) -> Dict[str, Optional[float]]:
     """Seuils du calcul en cours, lus dans params_used (ou une configuration équivalente).
 
@@ -50,15 +53,21 @@ def selectionner_noeuds_defavorables(
     pression_ts: Optional[Dict[str, List[float]]],
     limite: int = 12,
     exclure: Iterable[str] = (),
+    sans_abonne: Iterable[str] = (),
 ) -> List[str]:
-    """Nœuds triés par pression minimale croissante (le plus défavorable d'abord)."""
-    exclus = set(exclure or ())
+    """Nœuds triés par pression minimale croissante (le plus défavorable d'abord).
+
+    Un point sans abonné (entrée de pompe, nœud de passage…) n'est défavorable que si sa pression est négative.
+    """
+    exclus, sans = set(exclure or ()), set(sans_abonne or ())
     classement = []
     for node_id, serie in (pression_ts or {}).items():
         if node_id in exclus:
             continue
         valeurs = [v for v in (_nombre(x) for x in (serie or [])) if v is not None]
         if not valeurs:
+            continue
+        if node_id in sans and min(valeurs) >= PRESSION_NEGATIVE_M:
             continue
         classement.append((min(valeurs), node_id))
     classement.sort(key=lambda item: (item[0], item[1]))

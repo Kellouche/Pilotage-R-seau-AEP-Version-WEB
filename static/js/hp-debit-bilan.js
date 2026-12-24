@@ -38,8 +38,9 @@
         lignes.push(['Demande du réseau', ls(a.demande), ls(p.demande)]);
         Object.keys(p.sources).forEach(function (id) { lignes.push(['Débit fourni par ' + id, ls(a.sources[id]), ls(p.sources[id])]); });
         lignes.push(['Pression la plus basse', m(a.pression_min) + ' (' + a.noeud_min + ')', m(p.pression_min) + ' (' + p.noeud_min + ')']);
-        lignes.push(['Jonctions sous ' + fr(s.seuil) + ' m', fr(a.jonctions_sous), fr(p.jonctions_sous)]);
-        lignes.push(['Jonctions au-dessus de ' + fr(s.seuil_max) + ' m', fr(a.jonctions_dessus), fr(p.jonctions_dessus)]);
+        var nom = p.desservis === undefined ? 'Jonctions' : 'Nœuds desservis';   // calcul antérieur : tous les nœuds
+        lignes.push([nom + ' sous ' + fr(s.seuil) + ' m', fr(a.jonctions_sous), fr(p.jonctions_sous)]);
+        lignes.push([nom + ' au-dessus de ' + fr(s.seuil_max) + ' m', fr(a.jonctions_dessus), fr(p.jonctions_dessus)]);
         lignes.push(['Conduites hors plage de vitesse', fr(a.conduites_hors), fr(p.conduites_hors)]);
 
         var t = el('table', '', 'hp-debit__tableau'), tete = el('tr'), corps = el('tbody'), thead = el('thead');

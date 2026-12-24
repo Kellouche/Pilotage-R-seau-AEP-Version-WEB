@@ -871,8 +871,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Lecture automatique des graphes horaires de pression et de vitesse, dans les résultats et la note : repère adapté au
       rôle du point, seuil non applicable signalé, pressions négatives, changements brusques rapprochés des pompes et des
       réservoirs, fin de journée différente du début (24/12/2026, [ADR 0015](adr/0015-lecture-automatique-des-graphes.md)).
-- [ ] M Compteurs, plan, verdict et agents : juger aussi les points sans abonné à leur propre repère. Ils restent comptés avec le
-      seuil des abonnés (ky9 : 127 points sur 737) ; change des résultats figés, donc décision du propriétaire et ADR.
+- [x] M Pressions : une seule règle partout. Pages, plans, note, galerie, figures, bilan de débit et CSV ne jugent au seuil que les
+      nœuds desservis, comme le faisaient déjà les agents et le verdict ; points sans abonné et conduites fermées comptés à
+      part (24/12/2026, [ADR 0016](adr/0016-une-seule-regle-pour-juger-une-pression.md)).
 - [ ] S Lecture automatique : l'étendre à la galerie (courbes et enveloppes) et aux scénarios comparés.
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m).
 

@@ -59,25 +59,10 @@
         var s = { min: num(p.seuil, NaN), max: num(p.seuil_max, NaN), vmin: num(p.seuil_vitesse_min, NaN), vmax: num(p.seuil_vitesse_max, NaN) };
         var heures = (sim.time_hours || []).map(Number), totalH = heures.length ? heures[heures.length - 1] - heures[0] : 0;
 
-        // ---------- Dérivations (identiques à la page de résultats) ----------
-        var jonctions = {};
-        (RESEAU.nodes || []).forEach(function (n) { if (n.type === 'junction') { jonctions[String(n.id)] = true; } });
-        var sp = sim.node_pressure_stats || {}, tp = sim.node_pressure_ts || {};
-        var noeuds = Object.keys(sp).filter(function (id) { return jonctions[id] && Array.isArray(tp[id]); }).map(function (id) {
-            return { id: id, min: num(sp[id].min, NaN), max: num(sp[id].max, NaN), h: A.dureeHors(tp[id], heures, function (v) { return v < s.min || v > s.max; }) };
-        });
-        var horsP = noeuds.filter(function (n) { return n.min < s.min || n.max > s.max; });
-        var sousToujours = horsP.filter(function (n) { return n.max < s.min; }).length;
-        var surP = noeuds.filter(function (n) { return n.max > s.max; }).length;
-        var pire = noeuds.slice().sort(function (a, b) { return a.min - b.min; })[0];
-        var heurePire = pire ? heures[tp[pire.id].indexOf(Math.min.apply(null, tp[pire.id]))] : NaN;
-        var maxP = noeuds.length ? Math.max.apply(null, noeuds.map(function (n) { return n.max; })) : NaN;
-        var sv = sim.link_velocity_stats || {}, tv = sim.link_velocity_ts || {};
-        var liens = Object.keys(sv).filter(function (id) { return Array.isArray(tv[id]); }).map(function (id) {
-            return { id: id, max: num(sv[id].max, NaN) };
-        });
-        var surV = liens.filter(function (l) { return l.max > s.vmax; }), sousV = liens.filter(function (l) { return l.max < s.vmin; });
-        var rapide = liens.slice().sort(function (a, b) { return b.max - a.max; })[0];
+        // ---------- Données dérivées : celles de la page de résultats (hp-resultats-donnees.js) ----------
+        var D = window.HPResultatsDonnees.deriver(R, RESEAU, A, [['', 'I', '', '']]), lecture = D.lecture;
+        var tp = D.seriesP, noeuds = D.noeuds, abonnes = D.abonnes, nomsP = D.nomsP, sousToujours = D.sousToujours;
+        var pire = D.pire, heurePire = D.heurePire, liens = D.liens, surV = D.surV, sousV = D.sousV, rapide = D.rapide;
         var chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
         var cheminMax = Object.keys(chemins).sort(function (a, b) { return num(chemins[b].total_head_loss_m, 0) - num(chemins[a].total_head_loss_m, 0); })[0];
         var conf = di.confidence || {}, rd = dr.decision_data_readiness || {}, manque = rd.missing_inputs || [];
@@ -117,8 +102,8 @@
 
         // ---------- 1. Conclusion ----------
         var phrases = [];
-        if (pire && horsP.length) { phrases.push(fr(horsP.length) + ' jonctions sur ' + fr(noeuds.length) + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au moins une heure, dont ' + fr(sousToujours) + ' restent sous ' + fr(s.min) + ' m toute la période ; pression minimale ' + fr(pire.min, 1) + ' m (' + esc(pire.id) + ' à ' + heure(heurePire) + ').'); }
-        else if (noeuds.length) { phrases.push('Les ' + fr(noeuds.length) + ' jonctions restent dans la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m sur toute la période.'); }
+        if (pire && D.horsA.length) { phrases.push(fr(D.horsA.length) + ' ' + nomsP + ' sur ' + fr(abonnes.length) + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m au moins une heure, dont ' + fr(sousToujours) + ' restent sous ' + fr(s.min) + ' m toute la période ; pression minimale ' + fr(pire.min, 1) + ' m (' + esc(pire.id) + (pire.abonne ? '' : ', ' + L.role(lecture, pire.id)) + ' à ' + heure(heurePire) + ').'); }
+        else if (abonnes.length) { phrases.push('Les ' + fr(abonnes.length) + ' ' + nomsP + ' restent dans la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m sur toute la période.'); }
         if (sousV.length || surV.length) { phrases.push(fr(sousV.length) + ' conduites ne dépassent jamais ' + fr(s.vmin, 1) + ' m/s (stagnation) et ' + fr(surV.length) + ' dépassent ' + fr(s.vmax, 1) + ' m/s au moins une heure.'); }
         var debit = (R.simulation_metadata || {}).modification_debit;
         if (debit) { phrases.push('Débit modifié pour ce calcul : ' + esc(window.HPDebitBilan.resume(debit)) + '.'); }
@@ -127,7 +112,6 @@
         $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
             + '<p class="note-conclusion__chiffre"><strong>' + fr(nbImmediat) + '</strong><span>' + pluriel(nbImmediat, 'action immédiate', 'actions immédiates') + '</span></p>';
         var lim = R.limites_pression, AV = window.HPAvertissements;
-        var lecture = L.preparer(RESEAU, R);
         AV.remplirListe($('noteAvertissementsListe'), $('noteAvertissements'), L.trier(AV.messages(R).concat(L.reseau(lecture))));
         var decision = String((dr.agent_conference || {}).coordinator_decision || '').replace(/^\[[^\]]*\]\s*/, '');
         $('noteDecision').innerHTML = decision ? '« ' + esc(decision) + ' »<cite>Décision du coordinateur des agents</cite>' : '';
@@ -142,16 +126,17 @@
         var lignes = '';
         if (pire) {
             // Le minimum du réseau est jugé au repère de ce point ; celui des abonnés, au seuil du projet.
-            var lp = L.pression(lecture, pire.id), rolePire = L.role(lecture, pire.id), bas = rolePire ? lp.repere.min : s.min;
-            var abonne = rolePire ? noeuds.filter(function (x) { return !L.role(lecture, x.id); }).sort(function (a, b) { return a.min - b.min; })[0] : null;
-            var e0 = etatN(abonne && abonne.min < s.min), e1 = etatN(pire.min < bas), e2 = etatN(maxP > s.max, 'warn'), e3 = etatN(horsP.length), e4 = etatN(sousToujours), e5 = etatN(surP, 'warn');
-            lignes += groupe('Pressions', fr(noeuds.length) + ' jonctions')
+            var lp = L.pression(lecture, pire.id), rolePire = L.role(lecture, pire.id), bas = rolePire && lp ? lp.repere.min : s.min;
+            var abonne = rolePire ? D.pireA : null;
+            var e0 = etatN(abonne && abonne.min < s.min), e1 = etatN(pire.min < bas), e2 = etatN(D.maxP > s.max, 'warn'), e3 = etatN(D.horsA.length), e4 = etatN(sousToujours), e5 = etatN(D.surP, 'warn'), e8 = etatN(D.autresP.length);
+            lignes += groupe('Pressions', fr(noeuds.length) + ' jonctions' + (D.distinct ? ', dont ' + fr(abonnes.length) + ' desservies' : ''))
                 + ligne('Pression minimale · ' + esc(pire.id) + ' à ' + heure(heurePire) + (rolePire ? ' (' + rolePire + ', sans abonné)' : ''), fr(pire.min, 1) + ' m', '≥ ' + fr(bas) + ' m', e1[0], e1[1])
                 + (abonne ? ligne('Pression minimale chez les abonnés · ' + esc(abonne.id), fr(abonne.min, 1) + ' m', '≥ ' + fr(s.min) + ' m', e0[0], e0[1]) : '')
-                + (lim && lim.desservis_max ? '' : ligne('Pression maximale', fr(maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1]))
-                + ligne('Jonctions hors plage au moins une heure', fr(horsP.length) + ' / ' + fr(noeuds.length), '0', e3[0], e3[1])
-                + ligne('Jonctions sous ' + fr(s.min) + ' m toute la période', fr(sousToujours) + ' / ' + fr(noeuds.length), '0', e4[0], e4[1])
-                + (lim && lim.desservis_max ? lignesLimites(lim, ligne, etatN) : ligne('Jonctions en surpression', fr(surP) + ' / ' + fr(noeuds.length), '0', e5[0], e5[1]));
+                + (lim && lim.desservis_max ? '' : ligne('Pression maximale' + (D.distinct ? ' chez les abonnés' : ''), fr(D.maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1]))
+                + ligne((D.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage au moins une heure', fr(D.horsA.length) + ' / ' + fr(abonnes.length), '0', e3[0], e3[1])
+                + ligne((D.distinct ? 'Nœuds desservis' : 'Jonctions') + ' sous ' + fr(s.min) + ' m toute la période', fr(sousToujours) + ' / ' + fr(abonnes.length), '0', e4[0], e4[1])
+                + (D.distinct ? ligne('Points sans abonné en défaut (pression négative' + ((lim || {}).pn ? ' ou PN dépassée' : '') + ')', fr(D.autresP.length) + ' / ' + fr(noeuds.filter(function (x) { return !x.abonne; }).length), '0', e8[0], e8[1]) : '')
+                + (lim && lim.desservis_max ? lignesLimites(lim, ligne, etatN) : ligne((D.distinct ? 'Nœuds desservis' : 'Jonctions') + ' en surpression', fr(D.surP) + ' / ' + fr(abonnes.length), '0', e5[0], e5[1]));
         }
         if (rapide) {
             var e6 = etatN(rapide.max > s.vmax), e7 = etatN(surV.length);
@@ -205,8 +190,8 @@
             window.HPPlanOutils.orner(svgPapier, unitePlan);
             var entreesLegende = [
                 { libelle: 'Conforme', couleur: window.HPPlans.jeton('--hp-carte-ok') },
-                { libelle: 'Sous le seuil', couleur: window.HPPlans.jeton('--hp-carte-crit') },
-                { libelle: 'Au-delà du seuil', couleur: window.HPPlans.jeton('--hp-carte-warn') },
+                { libelle: modele.seuils.bas, couleur: window.HPPlans.jeton('--hp-carte-crit') },
+                { libelle: modele.seuils.haut, couleur: window.HPPlans.jeton('--hp-carte-warn') },
                 { libelle: 'Réservoir, bâche', couleur: window.HPPlans.jeton('--hp-carte-reservoir'), forme: 'carre' }
             ];
             var notesPression = window.HPPlans && window.HPPlans.notesPression
@@ -217,15 +202,15 @@
             });
             window.HPPlans.legende(scenePlan, entreesLegende);
         }
-        legende(f1, 'Pression la plus défavorable de chaque nœud ' + (totalH > 0 ? 'sur ' + fr(totalH) + ' h' : "à l'instant simulé") + ' — rouge sous ' + fr(s.min) + ' m, orange au-delà de ' + fr(s.max) + ' m, bleu dans la plage ; carrés : réservoirs et bâches.'
+        legende(f1, 'Pression la plus défavorable de chaque nœud ' + (totalH > 0 ? 'sur ' + fr(totalH) + ' h' : "à l'instant simulé") + ' — rouge ' + modele.seuils.bas + ', orange ' + modele.seuils.haut + ', bleu : conforme ; carrés : réservoirs et bâches.'
             + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
         var f2 = figure('note-figure--large', '<svg role="img" aria-label="Enveloppe horaire des pressions du réseau"></svg>');
-        var env = A.enveloppe(f2.querySelector('svg'), noeuds.map(function (x) { return tp[x.id]; }), heures, s.min, s.max, 'm');
+        var env = A.enveloppe(f2.querySelector('svg'), abonnes.map(function (x) { return tp[x.id]; }), heures, s.min, s.max, 'm');
         legende(f2, env ? (env.permanent
-            ? 'Régime permanent (un seul instant simulé) : ' + fr(env.total) + ' jonctions, minimum ' + fr(env.minCritique, 1) + ' m, médiane ' + fr(env.medianeCritique, 1) + ' m, maximum ' + fr(env.maxCritique, 1) + ' m ; ' + fr(env.horsCritique) + ' hors plage.'
-            : 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
+            ? 'Régime permanent (un seul instant simulé) : ' + fr(env.total) + ' ' + nomsP + ', minimum ' + fr(env.minCritique, 1) + ' m, médiane ' + fr(env.medianeCritique, 1) + ' m, maximum ' + fr(env.maxCritique, 1) + ' m ; ' + fr(env.horsCritique) + ' hors plage.'
+            : 'Pression minimale (rouge), médiane et maximale des ' + fr(abonnes.length) + ' ' + nomsP + ' à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' ' + nomsP + ' hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
         var fausses = ((R.limites_pression || {}).altitudes || {}).noeuds || [];
-        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', (fausses.length ? ' Le maximum peut être faussé par ' + esc(fausses.slice(0, 3).join(', ')) + (fausses.length > 3 ? '…' : '') + ' (altitude à vérifier).' : '')
+        f2.querySelector('figcaption').insertAdjacentHTML('beforeend', (fausses.length ? ' Non compris : ' + esc(fausses.slice(0, 3).join(', ')) + (fausses.length > 3 ? '…' : '') + ' (altitude à vérifier).' : '')
             + ' Source : calcul EPANET.' + noteUnites);
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
@@ -251,16 +236,12 @@
                 var svg4 = scene4.querySelector('[data-role="plan"]');
                 var durees4 = {};
                 noeuds.forEach(function (x) {
-                    durees4[x.id] = {
-                        sous: A.dureeHors(tp[x.id], heures, function (v) { return v < s.min; }),
-                        dessus: A.dureeHors(tp[x.id], heures, function (v) { return v > s.max; }),
-                        min: x.min, max: x.max
-                    };
+                    durees4[x.id] = { sous: x.sous, dessus: x.dessus, min: x.min, max: x.max };
                 });
                 var res4 = A.carteDurees(svg4, RESEAU, durees4, { min: s.min, max: s.max }, { total: totalH, unite: 'm' });
                 window.HPPlans.legende(scene4, res4 ? res4.legende : []);
                 if (window.HPPlanOutils) { window.HPPlanOutils.equiper(scene4, svg4, window.HPPlans.cadre(RESEAU), unitePlan); }
-                legende(f4, 'Heures passées sous ' + fr(s.min) + ' m, par jonction ; anneau rouge : dépassement de ' + fr(s.max) + ' m.'
+                legende(f4, 'Heures passées ' + modele.seuils.bas + ', par jonction ; anneau rouge : dépassement ' + modele.seuils.haut + '.'
                     + (unitePlan !== 'm' ? ' Coordonnées sans unité vérifiée : échelle et orientation non garanties.' : ''));
             } else {
                 f4.remove();

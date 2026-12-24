@@ -50,6 +50,11 @@
         p.setAttribute('aria-label', ETATS[etat] || ETATS.neutre);
         a.querySelector('.hp-res-nav__chiffre').innerHTML = valeur || '';
     }
+    /* Statut du calcul, couleur et mot ensemble ; « Vigilance » s'il est conforme mais qu'un élément est en défaut. */
+    function etatCalcul(code, defauts) {
+        var st = statut(code);
+        return defauts && st[0] === 'ok' ? STATUT.ALERTE : st;
+    }
     function etatTheme(sec, etat, libelle) { var e = role(sec, 'etat'); e.dataset.etat = etat; e.textContent = libelle; }
 
     // Geste principal d'une action immédiate, pour distinguer deux priorités sur le même problème.
@@ -223,35 +228,31 @@
 
     function themePressions(d, modele) {
         var sec = $('theme-pressions'), s = d.s, nb = d.noeuds.length, lim = d.r.limites_pression;
-        var etat = d.horsP.some(function (n) { return n.min < s.min; }) ? 'crit' : (d.surP ? 'warn' : 'ok');
+        var st = etatCalcul(d.summary.pressure_status, d.horsP.length), etat = st[0];
+        nb = d.abonnes.length;
         var periode = d.totalH > 0 ? 'au cours de la période' : "à l'instant simulé";
         var pendant = d.totalH > 0 ? 'pendant toute la période' : "à l'instant simulé";
-        etatTheme(sec, etat, statut(d.summary.pressure_status)[1]);
-        role(sec, 'phrase').textContent = d.horsP.length
-            ? 'Sous-pression ' + (d.horsP.length / (nb || 1) > 0.5 ? 'étendue' : 'localisée') + ' : ' + majorite(d.horsP.length / (nb || 1)) + ' jonctions sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m ' + periode + (d.surP ? ', certaines par surpression.' : ' ; aucune ne dépasse ' + fr(s.max) + ' m.')
-            : 'Toutes les jonctions restent entre ' + fr(s.min) + ' et ' + fr(s.max) + ' m ' + periode + '.';
+        etatTheme(sec, etat, st[1]);
+        var part = d.horsA.length / (nb || 1), k = d.autresP.length, negatifs = d.autresP.filter(function (n) { return n.etat === 'crit'; }).length;
+        role(sec, 'phrase').textContent = (d.horsA.length
+            ? (d.surP > d.sousA ? 'Surpression ' : 'Sous-pression ') + (part > 0.5 ? 'étendue' : 'localisée') + ' : ' + majorite(part) + ' ' + d.nomsP + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m ' + periode + ' (' + fr(d.sousA) + ' en dessous, ' + fr(d.surP) + ' au-dessus).'
+            : 'Les ' + d.nomsP + ' restent entre ' + fr(s.min) + ' et ' + fr(s.max) + ' m ' + periode + '.')
+            + (k ? ' ' + fr(k) + ' ' + pluriel(k, 'point') + ' sans abonné ' + pluriel(k, 'est', 'sont') + ' aussi en défaut' + (negatifs ? ', dont ' + fr(negatifs) + ' en pression négative.' : '.') : '');
         role(sec, 'chiffres').innerHTML = d.pire
-            ? chiffre(fr(d.pire.min, 1), ' m', 'pression minimale · ' + esc(d.pire.id) + (isFinite(d.heurePire) ? ' à ' + fr(d.heurePire) + ' h' : ''), d.pire.min < s.min ? 'crit' : 'ok')
-              + chiffre(fr(d.sousToujours), '', 'jonctions sous ' + fr(s.min) + ' m ' + pendant, d.sousToujours ? 'crit' : 'ok')
+            ? chiffre(fr(d.pire.min, 1), ' m', 'pression minimale · ' + esc(d.pire.id) + (d.pire.abonne ? '' : ' (' + window.HPLecture.role(d.lecture, d.pire.id) + ')') + (isFinite(d.heurePire) ? ' à ' + heure(d.heurePire) : ''), d.pire.etat === 'crit' ? 'crit' : 'ok')
+              + chiffre(fr(d.sousToujours), '', d.nomsP + ' sous ' + fr(s.min) + ' m ' + pendant, d.sousToujours ? 'crit' : 'ok')
               + (lim && lim.desservis_max ? chiffre(fr(lim.desservis_max.max_m, 1), ' m', 'pression maximale chez les abonnés · ' + esc(lim.desservis_max.id) + (lim.desservis_dessus ? ' · ' + fr(lim.desservis_dessus) + ' au-dessus de ' + fr(s.max) + ' m' : ''), lim.desservis_dessus ? 'warn' : 'ok')
                 : chiffre(fr(d.maxP, 1), ' m', d.surP ? 'pression maximale · ' + fr(d.surP) + ' en surpression' : 'pression maximale · aucune surpression', d.surP ? 'warn' : 'ok'))
             : '';
-        nav('theme-pressions', etat, fr(d.horsP.length) + '<small> / ' + fr(nb) + '</small>');
+        nav('theme-pressions', etat, fr(d.horsA.length) + '<small> / ' + fr(nb) + '</small>');
         var svg = preparerPlan(sec, 'pressions', modele, { mode: 'pression', rayon: 3.5, epaisseur: 2.2 });
-        legende(role(sec, 'legende'), [['ok', 'Conforme'], ['crit', '< ' + fr(s.min) + ' m'], ['warn', '> ' + fr(s.max) + ' m'], ['reservoir', 'Réservoir, bâche']]);
-        A.histogramme(role(sec, 'graphe'), d.noeuds.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
+        legende(role(sec, 'legende'), [['ok', 'Conforme'], ['crit', modele.seuils.bas], ['warn', modele.seuils.haut], ['reservoir', 'Réservoir, bâche']]);
+        A.histogramme(role(sec, 'graphe'), d.abonnes.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
             [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
-        vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible ' + periode + '.');
-        // Sans abonné, la durée est comptée au repère du point ; « sans objet » s'il est respecté.
-        var horsPlage = function (n, r) {
-            if (!r) { return A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit'); }
-            var ref = window.HPLecture.pression(d.lecture, n.id).repere;
-            return n.min >= ref.min && n.max <= ref.max ? '<span class="hp-lecture__role">sans objet</span>'
-                : A.barreDuree(A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < ref.min || v > ref.max; }), d.totalH, 'crit');
-        };
+        vide(sec, d.horsP.length ? '' : 'Aucun nœud ne sort de ses limites de pression ' + periode + '.');
         var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
-            var r = window.HPLecture.role(d.lecture, n.id);
-            return '<td><strong>' + esc(n.id) + '</strong>' + (r ? '<small class="hp-lecture__role">' + r + '</small>' : '') + '</td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + horsPlage(n, r) + '</td>';
+            var r = n.etat === 'douteux' ? 'altitude à vérifier' : window.HPLecture.role(d.lecture, n.id);
+            return '<td><strong>' + esc(n.id) + '</strong>' + (r ? '<small class="hp-lecture__role">' + r + '</small>' : '') + '</td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + A.barreDuree(n.h, d.totalH, n.etat === 'crit' ? 'crit' : 'warn') + '</td>';
         }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg, { note: noteUnites(d) }); });
         brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + (isFinite(n.h) ? fr(n.h) + ' h hors plage' : "hors plage à l'instant simulé"); });
         implications(sec, d, 'pressions');
@@ -259,8 +260,8 @@
 
     function themeVitesses(d, modele) {
         var sec = $('theme-vitesses'), s = d.s, nb = d.liens.length;
-        var etat = d.surV.length ? 'crit' : (d.sousV.length ? 'warn' : 'ok');
-        etatTheme(sec, etat, statut(d.summary.velocity_status)[1]);
+        var st = etatCalcul(d.summary.velocity_status, d.horsV.length), etat = st[0];
+        etatTheme(sec, etat, st[1]);
         role(sec, 'phrase').textContent = d.horsV.length
             ? (d.sousV.length ? 'Eau trop lente dans ' + majorite(d.sousV.length / (nb || 1)) + ' conduites : vitesse de pointe journalière sous le seuil d\'autocurage' : 'Vitesses suffisantes partout')
               + (d.surV.length ? ' ; ' + (d.surV.length / (nb || 1) > 0.1 ? 'des' : 'quelques') + ' tronçons dépassent le seuil haut.' : '.')
@@ -714,7 +715,6 @@
         rendu = true;
         var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS), modele = C.preparer(reseau, resultats);
         derniers = d;
-        d.lecture = window.HPLecture.preparer(reseau, resultats);
         preparerCadre(d);
         rendreEntete(d);
         rendreScreening(d);
