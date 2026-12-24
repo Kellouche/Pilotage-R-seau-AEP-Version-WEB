@@ -513,6 +513,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) `docker-compose.yml` complet pour dev/staging : web, worker (`core.worker`), postgres, redis,
       minio (S3 local), mailpit (SMTP local) ; validé via `docker-compose config`.
 - [x] S Config gunicorn (workers, threads, timeouts) et healthcheck des conteneurs (`/health` et `/ready`).
+- [ ] S `app.py` : port 5000 écrit en dur, la variable `PORT` est ignorée quand on lance l'application directement.
 
 **4.2 CI/CD (extension de `.github/workflows/tests.yml`)**
 - [ ] M (M) Job de tests sur `ubuntu-latest` avec services Postgres/Redis ; matrice sur la
@@ -665,6 +666,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       fonctionnement normal) et le panneau de lecture l'indique ; plus de mélange des deux scénarios (19/12/2026).
 - [ ] L Scénario de secours : choisir la ou les sources arrêtées et la période, puis verdict, chemins, tronçon
       limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
+- [ ] M « Arrêter un ouvrage » (pompe, réservoir, conduite) depuis l'atelier et comparer au fonctionnement normal :
+      maquette à préparer et à faire valider par le propriétaire avant de coder. Proche du scénario de secours ci-dessus.
 - [ ] M Session de vérification des calculs : unifier les deux analyses de chemins critiques (figures et CSV
       par `core/profils_critiques.py` / rapport texte et page de résultats par
       `core/hydraulic_path_analysis.py`, source et heure choisies différemment) ; examiner les pressions très
@@ -696,6 +699,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       des ouvrages, le détail de chacun et les points à vérifier sur le terrain. Calcul à relancer pour le voir (24/12/2026).
 - [ ] M Tests : une partie de la suite écrit dans la base locale de développement (1 174 organisations le 24/12/2026).
       Donner aux tests leur propre base, puis soumettre la liste à nettoyer au propriétaire avant toute suppression.
+- [ ] S Page des projets (`/projects`) lente : environ 2,5 s mesurées en local le 24/12/2026, cause à chercher.
 - [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
       Fait le 23/12/2026 : message exact, entrepôt réservé à PostgreSQL ; en production, plus de repli sur SQLite.
@@ -773,6 +777,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
       Fait le 23/12/2026 : fichier absent, illisible ou vide d'exigences → les exigences livrées s'appliquent.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
+- [ ] S Ancienne route `POST /run_web_simulation` : ignore la durée choisie et n'est plus appelée par l'interface ;
+      à corriger ou à retirer, décision du propriétaire.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
 - [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
@@ -998,6 +1004,7 @@ Contenu actuel de `projects/<project_id>/` et destination après migration :
 ## Annexe D — Checklist de mise en service (go-live)
 
 - [ ] Aucun secret en clair ; rotation effectuée ; `.env` de prod versionné dans un gestionnaire de secrets.
+- [ ] Mot de passe administrateur changé sur tout site mis en ligne avant le 23/12/2026 (l'ancien était écrit dans le dépôt).
 - [ ] HTTPS forcé, HSTS, cookies sécurisés vérifiés.
 - [ ] Sauvegardes actives **et** restauration testée.
 - [ ] Sentry + alertes actives ; `/health` intégré au monitoring d'uptime.
