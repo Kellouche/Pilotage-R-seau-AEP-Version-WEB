@@ -30,7 +30,7 @@
         var autres = textes.length - 1;
         return textes[0] + ' — et ' + fr(autres) + ' ' + pluriel(autres, 'cas semblable', 'cas semblables') + '.';
     };
-    var heure = function (h) { return fr(h, h % 1 ? 2 : 0) + ' h'; };
+    var L = window.HPLecture, heure = L.heure;
     var dateFr = function (ts) { ts = String(ts || ''); return ts.length >= 16 ? ts.slice(8, 10) + '/' + ts.slice(5, 7) + '/' + ts.slice(0, 4) + ' ' + ts.slice(11, 16) : ''; };
     var lire = function (url) { return fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
 
@@ -127,7 +127,8 @@
         $('noteConclusion').innerHTML = '<p class="note-conclusion__mot">' + st[1] + '</p><p class="note-conclusion__texte">' + phrases.join(' ') + '</p>'
             + '<p class="note-conclusion__chiffre"><strong>' + fr(nbImmediat) + '</strong><span>' + pluriel(nbImmediat, 'action immédiate', 'actions immédiates') + '</span></p>';
         var lim = R.limites_pression, AV = window.HPAvertissements;
-        AV.remplirListe($('noteAvertissementsListe'), $('noteAvertissements'), AV.messages(R));
+        var lecture = L.preparer(RESEAU, R);
+        AV.remplirListe($('noteAvertissementsListe'), $('noteAvertissements'), L.trier(AV.messages(R).concat(L.reseau(lecture))));
         var decision = String((dr.agent_conference || {}).coordinator_decision || '').replace(/^\[[^\]]*\]\s*/, '');
         $('noteDecision').innerHTML = decision ? '« ' + esc(decision) + ' »<cite>Décision du coordinateur des agents</cite>' : '';
         $('noteDecision').hidden = !decision;
@@ -140,9 +141,13 @@
         var groupe = function (titre, detail) { return '<tr class="note-table__groupe"><th colspan="4">' + titre + '<small>' + detail + '</small></th></tr>'; };
         var lignes = '';
         if (pire) {
-            var e1 = etatN(pire.min < s.min), e2 = etatN(maxP > s.max, 'warn'), e3 = etatN(horsP.length), e4 = etatN(sousToujours), e5 = etatN(surP, 'warn');
+            // Le minimum du réseau est jugé au repère de ce point ; celui des abonnés, au seuil du projet.
+            var lp = L.pression(lecture, pire.id), rolePire = L.role(lecture, pire.id), bas = rolePire ? lp.repere.min : s.min;
+            var abonne = rolePire ? noeuds.filter(function (x) { return !L.role(lecture, x.id); }).sort(function (a, b) { return a.min - b.min; })[0] : null;
+            var e0 = etatN(abonne && abonne.min < s.min), e1 = etatN(pire.min < bas), e2 = etatN(maxP > s.max, 'warn'), e3 = etatN(horsP.length), e4 = etatN(sousToujours), e5 = etatN(surP, 'warn');
             lignes += groupe('Pressions', fr(noeuds.length) + ' jonctions')
-                + ligne('Pression minimale · ' + esc(pire.id) + ' à ' + heure(heurePire), fr(pire.min, 1) + ' m', '≥ ' + fr(s.min) + ' m', e1[0], e1[1])
+                + ligne('Pression minimale · ' + esc(pire.id) + ' à ' + heure(heurePire) + (rolePire ? ' (' + rolePire + ', sans abonné)' : ''), fr(pire.min, 1) + ' m', '≥ ' + fr(bas) + ' m', e1[0], e1[1])
+                + (abonne ? ligne('Pression minimale chez les abonnés · ' + esc(abonne.id), fr(abonne.min, 1) + ' m', '≥ ' + fr(s.min) + ' m', e0[0], e0[1]) : '')
                 + (lim && lim.desservis_max ? '' : ligne('Pression maximale', fr(maxP, 1) + ' m', '≤ ' + fr(s.max) + ' m', e2[0], e2[1]))
                 + ligne('Jonctions hors plage au moins une heure', fr(horsP.length) + ' / ' + fr(noeuds.length), '0', e3[0], e3[1])
                 + ligne('Jonctions sous ' + fr(s.min) + ' m toute la période', fr(sousToujours) + ' / ' + fr(noeuds.length), '0', e4[0], e4[1])
@@ -221,14 +226,19 @@
             : 'Pression minimale (rouge), médiane et maximale des ' + fr(noeuds.length) + ' jonctions à chaque heure ; plage admise en vert. Heure la plus chargée : ' + heure(env.heureCritique) + ', ' + fr(env.horsCritique) + ' jonctions hors plage, médiane ' + fr(env.medianeCritique, 1) + ' m.') : 'Séries horaires indisponibles.');
         var fausses = ((R.limites_pression || {}).altitudes || {}).noeuds || [];
         f2.querySelector('figcaption').insertAdjacentHTML('beforeend', (fausses.length ? ' Le maximum peut être faussé par ' + esc(fausses.slice(0, 3).join(', ')) + (fausses.length > 3 ? '…' : '') + ' (altitude à vérifier).' : '')
-            + ' Source : second calcul du .inp, sans scénario.' + noteUnites);
+            + ' Source : calcul EPANET.' + noteUnites);
         if (pire) {
             var f3 = figure('note-figure--large', '<svg role="img" aria-label="Pression horaire du nœud le plus défavorable"></svg>');
-            var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, s.min, s.max, 'm');
+            var l3 = L.pression(lecture, pire.id), r3 = l3 ? l3.repere : s;
+            var m3 = A.courbe(f3.querySelector('svg'), tp[pire.id], heures, r3.min, r3.max, 'm', r3);
             legende(f3, m3 ? (m3.permanent
                 ? 'Régime permanent : ' + fr(m3.min, 1) + ' m pour ' + esc(pire.id) + ' (un seul instant simulé).'
-                : 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax) + ' ; seuil ' + fr(s.min) + ' m en pointillés.') : 'Série horaire indisponible.');
-            f3.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : second calcul du .inp, sans scénario.' + noteUnites);
+                : 'Pression horaire du nœud le plus défavorable, ' + esc(pire.id) + ' : ' + (fr(m3.min, 1) === fr(m3.max, 1) ? fr(m3.min, 1) + ' m toute la période' : 'de ' + fr(m3.min, 1) + ' m à ' + heure(m3.heureMin) + ' à ' + fr(m3.max, 1) + ' m à ' + heure(m3.heureMax)) + ' ; ' + (r3.libelleSeuilMin || 'seuil') + ' (' + fr(r3.min) + ' m) en pointillés.') : 'Série horaire indisponible.');
+            f3.querySelector('figcaption').insertAdjacentHTML('beforeend', ' Source : calcul EPANET.' + noteUnites);
+            var bloc3 = document.createElement('div');
+            bloc3.className = 'hp-lecture hp-lecture--note';
+            L.afficher(bloc3, l3);
+            f3.appendChild(bloc3);
         }
         if (noeuds.length && heures.length > 1) {
             var f4 = figure('note-figure--large', '', true);

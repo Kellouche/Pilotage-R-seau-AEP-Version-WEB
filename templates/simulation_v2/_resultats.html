@@ -54,6 +54,7 @@
             <p class="hp-res-courbe__tete">{{ titre_courbe }} <span data-role="choisi"></span></p><p class="hp-res-courbe__sous">{{ sous_courbe }}</p>
             <svg data-role="courbe" role="img" aria-label="{{ titre_courbe }}"></svg>
             <p class="hp-res-courbe__resume" data-role="resume" aria-live="polite"></p>
+            <div class="hp-lecture" data-role="lecture" aria-live="polite" hidden></div>
         </div>
     </div>
     {% endcall %}
@@ -131,7 +132,7 @@
                     <a href="{{ url_for('simulation.simulation', project_id=project_id) }}">Relancer le calcul sur 24 h</a></span></p>
                 <p class="hp-res-instant" id="resPas" role="note" hidden><i class="fas fa-stopwatch" aria-hidden="true"></i><span id="resPasTexte"></span></p>
                 <section class="hp-avertissements" id="resAvertissements" aria-labelledby="resAvertissementsTitre" hidden>
-                    <div class="hp-avertissements__tete"><h3 id="resAvertissementsTitre">Avertissements sur les pressions</h3>
+                    <div class="hp-avertissements__tete"><h3 id="resAvertissementsTitre">Avertissements</h3>
                         <a href="{{ url_for('simulation.simulation', project_id=project_id) }}">Modifier les paramètres</a></div>
                     <ul class="hp-avis" id="resAvertissementsListe"></ul>
                 </section>
@@ -154,11 +155,11 @@
                 {{ theme('pressions', 'Pressions', 'pression la plus défavorable de chaque nœud', ['Plan des pressions', 'Répartition des jonctions'],
                          'pression la plus défavorable, par classe de 10 m · seuils en pointillés',
                          '<th scope="col">Nœud</th><th scope="col" class="hp-col-num">Min (m)</th><th scope="col" class="hp-col-num">Max (m)</th><th scope="col">Hors plage</th>',
-                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, seuil en pointillés · source : second calcul du .inp, sans scénario', 'Nœud à examiner') }}
+                         'Pression horaire du nœud', 'échelle ajustée au nœud · plage admissible en vert, limite en pointillés · source : calcul EPANET', 'Nœud à examiner') }}
                 {{ theme('vitesses', 'Vitesses', 'vitesse de pointe de chaque conduite', ['Plan des vitesses', 'Répartition du linéaire'],
                          'km, pourcentage et effectif par classe de vitesse de pointe · seuils du projet',
                          '<th scope="col">Conduite</th><th scope="col" class="hp-col-num">Pointe (m/s)</th><th scope="col" class="hp-col-num">Moy. (m/s)</th><th scope="col" class="hp-col-num">Longueur (m)</th><th scope="col" class="hp-col-num">Diamètre (mm)</th><th scope="col">Sous autocurage</th><th scope="col">Au-dessus du seuil haut</th><th scope="col">Classe</th>',
-                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés · source : second calcul du .inp, sans scénario', 'Conduite à examiner') }}
+                         'Vitesse horaire de la conduite', 'échelle ajustée à la conduite · plage admissible en vert, seuils en pointillés · source : calcul EPANET', 'Conduite à examiner') }}
                 {{ theme('chemins', 'Chemins critiques', 'tronçons des chemins et conduites goulots', ['Plan des chemins critiques', "Où l'eau perd sa charge"],
                          'les conduites qui perdent le plus, en mètres · à droite, le nombre de chemins qui les traversent · goulots en rouge',
                          '<th scope="col">Goulot</th><th scope="col">Diamètre</th><th scope="col" class="hp-col-num">Chemins</th><th scope="col">Causes</th>',

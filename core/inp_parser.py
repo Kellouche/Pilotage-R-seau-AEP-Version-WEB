@@ -29,6 +29,14 @@ def find_inp_file(project_id):
     return f'{data_dir}/{inp_files[0]}'
 
 
+def _non_nul(mot) -> bool:
+    """Vrai pour une demande lue non nulle ; faux pour un mot absent ou un commentaire."""
+    try:
+        return float(mot) != 0
+    except ValueError:
+        return False
+
+
 def parse_inp_file(inp_path):
     """Parse un fichier INP EPANET et retourne les éléments du réseau, en unités métriques (m, mm).
 
@@ -37,14 +45,15 @@ def parse_inp_file(inp_path):
 
     Returns:
         tuple: (nodes, links, coordinates)
-            - nodes: liste de dicts {id, type, x, y, ...}
-            - links: liste de dicts {id, from, to, type}
+            - nodes: liste de dicts {id, type, x, y, ...} ; `desservi` pour une jonction qui a une demande
+            - links: liste de dicts {id, from, to, type} ; `ferme` pour une conduite fermée dans le modèle
             - coordinates: dict {node_id: {x, y}}
     """
     nodes = []
     links = []
     coordinates = {}
     longueur, diametre = (0.3048, 25.4) if unites_modele(inp_path)[1] else (1.0, 1.0)   # pieds, pouces
+    demandes, fermes = {}, set()   # [DEMANDS] remplace la demande de [JUNCTIONS] ; [STATUS] peut fermer une conduite
 
     with open(inp_path, 'r', encoding='utf-8') as f:
         section = None
@@ -67,7 +76,8 @@ def parse_inp_file(inp_path):
                         'elevation': elevation,
                         'x': 0,
                         'y': 0,
-                        'type': 'junction'
+                        'type': 'junction',
+                        'desservi': len(parts) > 2 and _non_nul(parts[2])
                     })
 
             elif section == 'RESERVOIRS':
@@ -111,6 +121,8 @@ def parse_inp_file(inp_path):
                         lien['diameter'] = float(parts[4]) * diametre
                     except (IndexError, ValueError):
                         pass
+                    if 'CLOSED' in (mot.upper() for mot in line.split(';', 1)[0].split()[6:]):
+                        fermes.add(link_id)
                     links.append(lien)
 
             elif section == 'PUMPS':
@@ -136,6 +148,16 @@ def parse_inp_file(inp_path):
                         'type': 'valve'
                     })
 
+            elif section == 'DEMANDS':
+                parts = line.split()
+                if len(parts) >= 2:
+                    demandes[parts[0]] = demandes.get(parts[0], False) or _non_nul(parts[1])
+
+            elif section == 'STATUS':
+                parts = line.split()
+                if len(parts) >= 2:
+                    (fermes.add if parts[1].upper() == 'CLOSED' else fermes.discard)(parts[0])
+
             elif section == 'COORDINATES':
                 parts = line.split()
                 if len(parts) >= 3:
@@ -149,6 +171,11 @@ def parse_inp_file(inp_path):
         point = coordinates.get(node['id'])
         if point:
             node['x'], node['y'] = point['x'], point['y']
+        if node['type'] == 'junction' and node['id'] in demandes:
+            node['desservi'] = demandes[node['id']]
+    for lien in links:
+        if lien['type'] == 'pipe' and lien['id'] in fermes:
+            lien['ferme'] = True
 
     return nodes, links, coordinates
 

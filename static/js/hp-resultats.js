@@ -162,22 +162,27 @@
         for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) { return false; } }
         return true;
     }
-    function heure(h) { return fr(h, h % 1 ? 2 : 0) + ' h'; }
+    var heure = window.HPLecture.heure;
     /* Unité du modèle : conversion toujours annoncée ; un calcul antérieur à la conversion est à relancer. */
     function noteUnites(d) {
         if (!d || !d.unitesUs) { return ''; }
-        return d.unitesConverties ? ' Modèle en unités américaines, converti en unités métriques.'
-            : ' Calcul ancien en unités américaines (pieds, psi), non converti : relancez le calcul.';
+        return d.unitesConverties ? '. Modèle en unités américaines, converti en unités métriques.'
+            : '. Calcul ancien en unités américaines (pieds, psi), non converti : relancez le calcul.';
     }
     function dureeTexte(v) { return isFinite(v) ? fr(v) + ' h' : 'régime permanent'; }
     function montrerElement(sec, theme, e, series, liste, lo, hi, unite, svg, options) {
-        var dec = unite === 'm' ? 1 : 2;
+        var dec = unite === 'm' ? 1 : 2, L = window.HPLecture;
         role(sec, 'choisi').textContent = e.id;
+        // Repère applicable à cet élément : le seuil des abonnés ne vaut pas partout (hp-lecture.js).
+        var lecture = theme === 'pressions' ? L.pression(derniers.lecture, e.id) : L.vitesse(derniers.lecture, e.id);
+        if (lecture) { lo = lecture.repere.min; hi = lecture.repere.max; options = Object.assign({}, options, { libelleSeuilMin: lecture.repere.libelleSeuilMin, libelleSeuilMax: lecture.repere.libelleSeuilMax }); }
+        L.afficher(role(sec, 'lecture'), lecture);
         var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite, options);
         var jumeaux = liste.filter(function (x) { return x !== e && memeSerie(series[x.id], series[e.id]); }).map(function (x) { return x.id; });
         role(sec, 'resume').innerHTML = m
             ? (m.permanent
                 ? 'régime permanent : <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> (un seul instant simulé)'
+                : fr(m.min, dec) === fr(m.max, dec) ? 'constante : <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> toute la période'
                 : 'min <strong>' + fr(m.min, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMin) + ' · max <strong>' + fr(m.max, dec) + ' ' + unite + '</strong> à ' + heure(m.heureMax))
               + (options && options.note ? options.note : '')
               + (jumeaux.length ? '<span class="hp-res-courbe__jumeaux">Même série horaire que ' + esc(jumeaux.slice(0, 3).join(', ')) + (jumeaux.length > 3 ? ' et ' + fr(jumeaux.length - 3) + ' autres' : '') + '</span>' : '')
@@ -237,8 +242,16 @@
         A.histogramme(role(sec, 'graphe'), d.noeuds.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
             [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
         vide(sec, d.horsP.length ? '' : 'Toutes les jonctions restent dans la plage admissible ' + periode + '.');
+        // Sans abonné, la durée est comptée au repère du point ; « sans objet » s'il est respecté.
+        var horsPlage = function (n, r) {
+            if (!r) { return A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit'); }
+            var ref = window.HPLecture.pression(d.lecture, n.id).repere;
+            return n.min >= ref.min && n.max <= ref.max ? '<span class="hp-lecture__role">sans objet</span>'
+                : A.barreDuree(A.dureeHors(d.seriesP[n.id], d.heures, function (v) { return v < ref.min || v > ref.max; }), d.totalH, 'crit');
+        };
         var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
-            return '<td><strong>' + esc(n.id) + '</strong></td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + A.barreDuree(n.h, d.totalH, n.min >= s.min ? 'warn' : 'crit') + '</td>';
+            var r = window.HPLecture.role(d.lecture, n.id);
+            return '<td><strong>' + esc(n.id) + '</strong>' + (r ? '<small class="hp-lecture__role">' + r + '</small>' : '') + '</td><td class="hp-col-num">' + fr(n.min, 1) + '</td><td class="hp-col-num">' + fr(n.max, 1) + '</td><td>' + horsPlage(n, r) + '</td>';
         }, function (n) { montrerElement(sec, 'pressions', n, d.seriesP, d.horsP, s.min, s.max, 'm', svg, { note: noteUnites(d) }); });
         brancherChoix('pressions', d.horsP, api, pluriel(d.horsP.length, 'nœud'), function (n) { return 'min ' + fr(n.min, 1) + ' m · ' + (isFinite(n.h) ? fr(n.h) + ' h hors plage' : "hors plage à l'instant simulé"); });
         implications(sec, d, 'pressions');
@@ -701,13 +714,14 @@
         rendu = true;
         var d = window.HPResultatsDonnees.deriver(resultats, reseau, A, HORIZONS), modele = C.preparer(reseau, resultats);
         derniers = d;
+        d.lecture = window.HPLecture.preparer(reseau, resultats);
         preparerCadre(d);
         rendreEntete(d);
         rendreScreening(d);
         rendreDecision(d);
         window.HPDebitBilan.rendre($('resDebit'), (d.r.simulation_metadata || {}).modification_debit);
         window.HPResultatsReleves.rendre($('resReleves'), (d.r.simulation_metadata || {}).releves_terrain);
-        window.HPAvertissements.rendreResultats(d.r);
+        window.HPAvertissements.rendreResultats(d.r, window.HPLecture.reseau(d.lecture));
         themePressions(d, modele);
         themeVitesses(d, modele);
         themeChemins(d, modele);

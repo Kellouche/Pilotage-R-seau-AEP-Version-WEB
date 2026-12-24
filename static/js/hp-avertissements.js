@@ -3,7 +3,7 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
  * Date de modification : 2026-12-24
- * Objet : Avertissements sur les pressions (window.HPAvertissements), communs à l'atelier, aux résultats, à la
+ * Objet : Avertissements du calcul (window.HPAvertissements), communs à l'atelier, aux résultats, à la
  *         note et à la galerie. Les textes et les valeurs viennent du calcul (core/limites_pression.py) : une
  *         seule rédaction. Deux limites distinctes : service (abonné) et pression nominale (conduite).
  */
@@ -54,9 +54,11 @@
             }).join('') + '</ol>' + (total > EN_LISTE ? '<p class="hp-limites__suite">et ' + fr(total - EN_LISTE) + ' autre' + (total - EN_LISTE > 1 ? 's' : '') + '</p>' : '') : '')
             + '</div>';
     }
-    function rendreResultats(resultats) {
+    /* « lecture » : anomalies relevées par hp-lecture.js, à la suite de celles du calcul. */
+    function rendreResultats(resultats, lecture) {
         // Tout sauf une bonne nouvelle : une PN inconnue doit aussi se voir en tête de page.
-        remplirListe($('resAvertissementsListe'), $('resAvertissements'), messages(resultats).filter(function (m) { return m.etat !== 'ok'; }));
+        var tous = messages(resultats).filter(function (m) { return m.etat !== 'ok'; }).concat(lecture || []);
+        remplirListe($('resAvertissementsListe'), $('resAvertissements'), window.HPLecture ? window.HPLecture.trier(tous) : tous);
         var bloc = resultats.limites_pression, zone = $('resLimites');
         zone.closest('.hp-res-etape').hidden = !bloc;
         if (!bloc) { return; }

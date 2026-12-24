@@ -177,7 +177,11 @@
         if (isFinite(lo) && vmin >= lo) { horsCadre.push(nomsSeuils.min + ' ' + valeurCourte(lo) + ' ' + unite); }
         if (isFinite(hi) && vmax <= hi) { horsCadre.push(nomsSeuils.max + ' ' + valeurCourte(hi) + ' ' + unite); }
         if (horsCadre.length) {
-            var texteHors = etiquette(svg, g + 4, H - b - 6, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre);
+            // À gauche, à la hauteur la plus éloignée de la courbe et des lignes de seuil.
+            var genes = vals.slice(0, Math.max(2, Math.ceil(n * 0.45))).map(Y).concat([lo, hi].filter(function (x) { return x >= bas && x <= haut; }).map(Y));
+            var libre = function (y) { return Math.min.apply(null, genes.map(function (z) { return Math.abs(z - (y - 4)); })); };
+            var yHors = [H - b - 6, t + 14, (t + H - b) / 2, t + 34, H - b - 26].reduce(function (m, y) { return libre(y) > libre(m) + 4 ? y : m; });
+            var texteHors = etiquette(svg, g + 4, yHors, horsCadre.join(' · ') + ', hors cadre', 'start', c.encre);
             var boHors = texteHors.getBBox();
             svg.insertBefore(el('rect', { x: boHors.x - 2, y: boHors.y - 1, width: boHors.width + 4, height: boHors.height + 2, rx: 2, fill: c.fond, opacity: 0.9 }), texteHors);
         }

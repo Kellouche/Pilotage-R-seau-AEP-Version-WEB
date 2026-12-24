@@ -171,7 +171,7 @@ def controler_pressions(inp_path, seuil_max_m, pn_bar=None) -> dict:
         'seuil_max_m': float(seuil_max_m), 'desservis': len(desservis), 'desservis_dessus': len(dessus),
         'desservis_max': fiche(max(desservis, key=lambda i: maxima[i])) if desservis else None,
         'plus_fortes': [fiche(i) for i in dessus[:LISTE_MAX]],
-        'nb_sans_abonne': len(sans),
+        'nb_sans_abonne': len(sans), 'non_desservis': [noeuds[i] for i in jonctions if demandes[i] <= DEMANDE_NULLE_LS],
         'sans_abonne': [{**fiche(i), 'role': roles.get(i, 'passage')} for i in sans[:LISTE_MAX]],
         'altitudes': altitudes, 'altitudes_pressions': pressions_douteuses, 'pn': pn,
     }
