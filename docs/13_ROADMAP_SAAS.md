@@ -513,7 +513,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) `docker-compose.yml` complet pour dev/staging : web, worker (`core.worker`), postgres, redis,
       minio (S3 local), mailpit (SMTP local) ; validé via `docker-compose config`.
 - [x] S Config gunicorn (workers, threads, timeouts) et healthcheck des conteneurs (`/health` et `/ready`).
-- [ ] S `app.py` : port 5000 écrit en dur, la variable `PORT` est ignorée quand on lance l'application directement.
+- [x] S `app.py` : la variable `PORT` est lue quand on lance l'application directement ; 5000 sans elle (24/12/2026).
 
 **4.2 CI/CD (extension de `.github/workflows/tests.yml`)**
 - [ ] M (M) Job de tests sur `ubuntu-latest` avec services Postgres/Redis ; matrice sur la
@@ -679,7 +679,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Galerie : profil de perte de charge interactif (19/12/2026) — un chemin à la fois choisi dans le panneau,
       pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
       séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.
-- [ ] S Galerie : étiquettes de nœuds qui se chevauchent sur la carte des chemins critiques.
+- [x] S Galerie : étiquettes de nœuds qui se chevauchaient sur la carte des chemins critiques. Mesuré sur 14 cartes : 19 chevauchements
+      sur téléphone, aucun sur bureau ; plus aucun depuis le 24/12/2026, zoom compris. Image exportée : échelle et nord dégagés.
 - [x] S Chemins critiques : avertissements EPANET conservés par scénario (`profils_bilan_epanet.json`) ; sous la
       pression de vapeur, la galerie écrit « demande non satisfaite » au lieu d'une pression non physique (19/12/2026).
 - [ ] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25 —
@@ -829,8 +830,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
 - [x] S En-tête global : le menu utilisateur dépassait du cadre en tablette pour un projet de démonstration ; nom de
       l'utilisateur et libellé du bouton de copie masqués sous 992 et 1 200 px (24/12/2026).
-- [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
-      quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
+- [x] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrivait dans `#criticalPathsContent` absent
+      quand le volet des chemins critiques n'est pas affiché. Vérifié le 24/12/2026 : la fonction s'arrête si le volet manque.
 
 ### Session de vérification des calculs (après la refonte UI, décision du 18/12/2026)
 
@@ -887,8 +888,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Durée d'une simulation, suite : l'analyse « une source seule » devient une option, décochée ; un calcul n'attend plus
       PostgreSQL quand le serveur s'est replié sur SQLite. ky9, 24 h, poste au repos : 90 s → 37 s, résultats identiques
       (24/12/2026, [ADR 0017](adr/0017-sources-seules-a-la-demande.md)).
-- [ ] S Pression minimale et exposant du fichier EPANET (`MINIMUM PRESSURE`, `PRESSURE EXPONENT`) : le scénario « source seule »
-      emploie encore 0 m et 0,5 (ADR 0009) — les reprendre du modèle demande un nouvel ADR.
+- [x] S Pression minimale et exposant du fichier EPANET (`MINIMUM PRESSURE`, `PRESSURE EXPONENT`) repris par le scénario « source
+      seule » ([ADR 0019](adr/0019-parametres-pda-du-modele.md)). Corrigé en même temps : avec un seuil de projet sous 0,1 m, EPANET
+      refusait le mode et restait en demande imposée sans que HydroPilot le dise (24/12/2026).
 - [x] S Lecture automatique étendue à la galerie (courbes et enveloppes), à l'enveloppe de la note et aux scénarios comparés :
       étendue du défaut, plus mauvais moment, écart entre scénarios, courbes confondues (24/12/2026, ADR 0015).
 - [x] S Galerie : « Pressions horaires », « Nœud le plus défavorable » et « Vitesses horaires » toujours proposées, dessinées
@@ -899,7 +901,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       source et de l'heure (maquette validée par le propriétaire, 24/12/2026, [ADR 0018](adr/0018-ligne-piezometrique-charges-epanet.md)).
 - [x] S Réglages enregistrés de l'atelier : seuls le scénario et l'option « source seule » étaient gardés, les autres
       paramètres étaient perdus sans avertissement ; tous sont enregistrés et rechargés à l'identique (24/12/2026).
-- [ ] S Réglages enregistrés : y joindre la modification de débit (ADR 0011), aujourd'hui signalée comme non comprise.
+- [x] S Réglages enregistrés : la modification de débit (ADR 0011) en fait partie ; une saisie incomplète bloque l'enregistrement
+      avec sa raison (24/12/2026).
 - [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m). Peu urgent : mesuré le
       24/12/2026 sur ky9 (−9,85 m), SC2026-Base (−9,93 m) et demo-model (−9,90 m), aucun nœud ne change de classement.
 

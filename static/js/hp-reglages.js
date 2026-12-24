@@ -35,6 +35,7 @@
             else if (c[2] === 'nombre') { var n = parseFloat(champ.value); if (isFinite(n)) { config[c[0]] = n; } }
             else { config[c[0]] = champ.value; }
         });
+        if (window.HPDebit) { config.modification_debit = window.HPDebit.lire(); }   // null : aucune modification
         return config;
     }
 
@@ -53,6 +54,7 @@
             champ.value = valeur;
             if (c[2] === 'liste') { champ.dispatchEvent(new Event('change', { bubbles: true })); }
         });
+        if (window.HPDebit && config.modification_debit !== undefined) { window.HPDebit.poser(config.modification_debit); }
         document.dispatchEvent(new CustomEvent('hp:reglages'));
         return refuses;
     }
@@ -65,6 +67,8 @@
     }
 
     async function enregistrer() {
+        var faute = window.HPDebit && window.HPDebit.erreur();
+        if (faute) { alert('Réglages non enregistrés. Modification de débit à corriger : ' + faute.message); return; }
         var saisie = await window.hpAtelier.demanderReglages();
         if (!saisie) { return; }
         try {
@@ -72,8 +76,7 @@
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.assign({ name: saisie.nom, description: saisie.description || '' }, lire()))
             });
-            var debit = window.HPDebit && window.HPDebit.lire();
-            alert('Réglages « ' + saisie.nom + ' » enregistrés.' + (debit ? ' La modification de débit n\'en fait pas partie.' : ''));
+            alert('Réglages « ' + saisie.nom + ' » enregistrés.');
         } catch (erreur) {
             alert('Réglages non enregistrés : ' + erreur.message);
         }
@@ -91,11 +94,13 @@
             });
             var choisi = nom && liste.filter(function (x) { return x.name === nom; })[0];
             if (!choisi) { return; }
-            var config = choisi.config || {}, refuses = poser(config);
+            var config = choisi.config || {}, refuses = poser(config), debit = window.HPDebit;
             window.hpAtelier.rafraichir();
-            alert(config.pressure_min === undefined
+            var suite = debit && debit.erreur() ? ' Modification de débit à corriger : ' + debit.erreur().message
+                : debit && config.modification_debit === undefined && debit.lire() ? ' Ils ne disent rien du débit : la modification affichée est conservée.' : '';
+            alert((config.pressure_min === undefined
                 ? 'Réglages « ' + nom + ' » incomplets : ils datent d\'une version qui n\'enregistrait pas tous les paramètres. Vérifiez-les, puis enregistrez-les de nouveau.'
-                : 'Réglages « ' + nom + ' » chargés.' + (refuses.length ? ' Choix qui n\'existent plus, laissés inchangés : ' + refuses.join(', ') + '.' : ''));
+                : 'Réglages « ' + nom + ' » chargés.' + (refuses.length ? ' Choix qui n\'existent plus, laissés inchangés : ' + refuses.join(', ') + '.' : '')) + suite);
         } catch (erreur) {
             alert('Réglages non chargés : ' + erreur.message);
         }

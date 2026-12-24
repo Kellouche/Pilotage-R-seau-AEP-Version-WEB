@@ -55,7 +55,7 @@ def log_debug(msg):
 if __name__ == '__main__':
     logger.info("Démarrage de HydroPilot Web Dashboard (SaaS App Factory)")
     host = '0.0.0.0'
-    port = 5000
+    port = int(os.environ.get('PORT') or 5000)
     debug_mode = app.config.get('DEBUG', False)
     logger.info("Accès : http://localhost:%s (debug=%s)", port, debug_mode)
     app.run(debug=debug_mode, host=host, port=port)

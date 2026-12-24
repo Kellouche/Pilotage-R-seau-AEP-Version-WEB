@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-19
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Infobulles du plan selon le mode de coloration (pression, vitesse, topologie) dans
         hp-carte.js (exécuté par node quand il est disponible) et libellé « Topologie » du bouton
         de bascule de l'atelier (/simulation/<projet>).
@@ -200,3 +200,31 @@ def test_galerie_reconnait_toute_source_dans_le_nom_de_la_carte():
     }
     """
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_etiquettes_des_chemins_sans_chevauchement():
+    """Dix terminaux serrés, écran étroit puis large puis zoom : dans la vue, sans chevauchement, à 11 px."""
+    script = """
+global.window = {}; const crees = [];
+global.document = { createElementNS: (ns, nom) => { const e = { nom, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, remove() {} }; crees.push(e); return e; } };
+require(%s);
+const textes = Array.from({ length: 10 }, (_, i) => ({ dataset: { tx: 400 + 12 * (i %% 5), ty: 300 + 15 * Math.floor(i / 5) }, textContent: 'BD220' + i + ' 10,4 m', attrs: { fill: 'x' },
+    parentNode: { appendChild() {} }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, removeAttribute(k) { delete this.attrs[k]; },
+    getComputedTextLength() { return this.textContent.length * 0.55 * this.attrs['font-size']; } }));
+const sortie = [];
+[[334, 377, [-30, -30, 1060, 860]], [900, 700, [-30, -30, 1060, 860]], [334, 377, [380, 290, 200, 160]]].forEach(([l, h, v]) => {
+    const u = 1 / Math.min(l / v[2], h / v[3]);
+    window.HPCarte.placerEtiquettes({ viewBox: { baseVal: { x: v[0], y: v[1], width: v[2], height: v[3] } }, getBoundingClientRect: () => ({ width: l, height: h }),
+        querySelectorAll: s => s.startsWith('text') ? textes : [] });
+    const vues = textes.filter(t => t.attrs.display !== 'none').map(t => { const w = t.getComputedTextLength(), a = { start: 0, middle: 0.5, end: 1 }[t.attrs['text-anchor']]; return [t.attrs.x - a * w, t.attrs.y - 11 * u, w, 13 * u]; });
+    let chocs = 0, hors = 0;
+    vues.forEach((a, i) => { if (a[0] < v[0] - (l * u - v[2]) / 2 || a[0] + a[2] > v[0] + v[2] + (l * u - v[2]) / 2) { hors++; }
+        vues.slice(i + 1).forEach(b => { if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) { chocs++; } }); });
+    sortie.push([vues.length, chocs, hors, Math.round(textes[0].attrs['font-size'] / u)]);
+});
+console.log(JSON.stringify({ sortie, rappels: crees.filter(e => e.attrs['data-rappel']).length }));
+""" % json.dumps(str(RACINE / "static" / "js" / "hp-carte.js"))
+    r = json.loads(subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8", timeout=30).stdout)
+    assert [s[1:] for s in r["sortie"]] == [[0, 0, 11]] * 3
+    assert all(s[0] >= 8 for s in r["sortie"]) and r["rappels"] > 0

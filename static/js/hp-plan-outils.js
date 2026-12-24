@@ -89,6 +89,7 @@
             grille.textContent = '';
             var ppu = pixelsParUnite();
             if (!ppu) { return; }
+            window.HPCarte.placerEtiquettes(svg);   // suivent la vue et la taille du plan, comme la grille
             var parPixel = 1 / ppu, police = 10.5 * parPixel;
             var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
             // Vue étroite : écarter les graduations pour que les libellés ne se chevauchent pas (borné).
@@ -136,13 +137,6 @@
                 e.style.transformBox = 'fill-box';
                 e.style.transformOrigin = 'center';
                 e.style.transform = 'scale(' + (1 / f) + ')' + (e.dataset.losange ? ' rotate(45deg)' : '');
-            });
-            // Étiquettes des terminaux : au moins 11 px à l'écran, quel que soit le zoom.
-            var ppu = pixelsParUnite();
-            if (!ppu) { return; }
-            svg.querySelectorAll('text[data-etiquette]').forEach(function (e) {
-                e.setAttribute('font-size', 11 / ppu);
-                e.setAttribute('stroke-width', 3 / ppu);
             });
         }
         function appliquer() {

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-23
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Réglage « Modifier le débit » de l'atelier (window.HPDebit, ADR 0011) : portée, choix du nœud
  *         sur le plan, débit ajouté ou retiré, effet calculé par EPANET côté serveur. Le blocage du
  *         lancement passe par hp-atelier.js, l'envoi par getSimulationConfig() (_scripts.html).
@@ -24,6 +24,16 @@
     function lire() {
         if (portee() === 'aucun') { return null; }
         return { noeud: portee() === 'noeud' ? noeud() : null, debit_ls: debit() * Number($('debitSens').value) };
+    }
+
+    /* Repose une modification enregistrée ({ noeud ou null, debit_ls }) ; null remet « Non ». */
+    function poser(modification) {
+        var valeur = modification ? Number(modification.debit_ls) : 0;
+        $('debitPortee').value = !valeur ? 'aucun' : modification.noeud ? 'noeud' : 'reseau';
+        $('debitNoeud').value = (valeur && modification.noeud) || '';
+        $('debitSens').value = valeur < 0 ? '-1' : '1';
+        $('debitValeur').value = valeur ? Math.abs(valeur) : '';
+        [$('debitPortee'), $('debitSens')].forEach(function (champ) { champ.dispatchEvent(new Event('change', { bubbles: true })); });
     }
 
     /* Première erreur, au format des règles de hp-atelier.js ; null si le réglage est utilisable. */
@@ -140,5 +150,5 @@
         actualiser();
     });
 
-    window.HPDebit = { lire: lire, erreur: erreur };
+    window.HPDebit = { lire: lire, poser: poser, erreur: erreur };
 }());

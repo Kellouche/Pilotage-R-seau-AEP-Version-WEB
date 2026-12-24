@@ -161,15 +161,20 @@
             if (carte) {
                 var clair = jeton('--hp-carte-texte');
                 g.fillStyle = clair; g.strokeStyle = clair; g.lineWidth = 5;
-                // Nord : les ordonnées du modèle croissent vers le haut du plan.
-                var nx = marge + utile - 80, ny = hTete + 60;
+                // Nord, sous le texte de la grille : les ordonnées du modèle croissent vers le haut du plan.
+                var nx = marge + utile - 80, ny = hTete + Math.round(17 * utile / boite.width) + 10;
                 g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + 24, ny + 70); g.lineTo(nx, ny + 52); g.lineTo(nx - 24, ny + 70); g.closePath(); g.fill();
                 g.font = police(44, true); g.textAlign = 'center'; g.fillText('N', nx, ny + 122); g.textAlign = 'start';
                 var long = trait ? trait.getBoundingClientRect().width * utile / boite.width : 0;
                 if (long && echelle.textContent.trim()) {
-                    var ey = hTete + hFigure - 40, ex = marge + 40;
+                    // Au-dessus des coordonnées de la grille, écrites au bas du plan ; le fond garde l'échelle lisible.
+                    var ey = hTete + hFigure - Math.round(17 * utile / boite.width) - 24, ex = marge + 40;
+                    g.font = police(38);
+                    g.fillStyle = jeton('--hp-carte-fond');
+                    g.fillRect(ex - 20, ey - 44, long + g.measureText(echelle.textContent.trim()).width + 64, 62);
+                    g.fillStyle = clair;
                     g.beginPath(); g.moveTo(ex, ey - 18); g.lineTo(ex, ey); g.lineTo(ex + long, ey); g.lineTo(ex + long, ey - 18); g.stroke();
-                    g.font = police(38); g.fillText(echelle.textContent.trim(), ex + long + 24, ey);
+                    g.fillText(echelle.textContent.trim(), ex + long + 24, ey);
                 }
             }
             var y = hTete + hFigure + 40;

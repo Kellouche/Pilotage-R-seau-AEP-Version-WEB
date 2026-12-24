@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Galerie des sorties — profil de perte de charge interactif, à la place des images
  *         profil_pdc_*. Un seul chemin à la fois (choisi dans le panneau de lecture), un seul axe :
  *         pression au nœud selon la distance depuis la source, seuils du projet, tronçon qui perd
@@ -41,8 +41,10 @@
         if (!d) { return ''; }
         if (d.mode === 'PDA') {
             if (!estNombre(d.pmin) || !estNombre(d.preq) || !estNombre(d.pexp)) { return ''; }
-            return 'Calcul EPANET en demande dépendante de la pression : pression minimale ' + vc(d.pmin)
-                + ' m, pression requise ' + vc(d.preq) + ' m (pression minimale choisie dans les paramètres), exposant ' + vc(d.pexp) + '.';
+            var origine = function (cle) { return (d.du_modele || []).indexOf(cle) >= 0 ? ' (fichier EPANET)' : ''; };
+            return 'Calcul EPANET en demande dépendante de la pression : pression minimale ' + vc(d.pmin) + ' m' + origine('pmin')
+                + ', pression requise ' + vc(d.preq) + ' m' + (d.preq > 0.1 ? ' (pression minimale choisie dans les paramètres)' : '')
+                + ', exposant ' + vc(d.pexp) + origine('pexp') + '.' + (d.note ? ' ' + d.note : '');
         }
         return d.raison ? 'Seuil de pression du projet non défini : calcul en demande imposée.' : '';
     }

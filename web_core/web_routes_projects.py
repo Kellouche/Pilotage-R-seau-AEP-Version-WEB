@@ -446,7 +446,7 @@ CLES_REGLAGES = (
     'start_setpoint', 'max_iterations', 'time_step', 'initial_state', 'pump_mode', 'threshold_pressure', 'threshold_energy',
     'threshold_velocity', 'threshold_non_conformity', 'comparative_scope', 'ignore_curves', 'sources_seules',
     'ignore_hydraulic_audit', 'compact_console', 'skip_pdf_reports', 'skip_pressure_profiles',
-    'generer_graphiques_haute_resolution',
+    'generer_graphiques_haute_resolution', 'modification_debit',
     'pressureMin', 'pressureMax', 'pressionNominale', 'velocityMin', 'velocityMax', 'consigneStart', 'maxRounds', 'timeStep',
     'etatStart', 'pumpMode', 'seuilRecurrencePression', 'seuilRecurrenceEnergie', 'seuilRecurrenceVitesse',
     'seuilListingNonConformites', 'comparatifScope', 'skipCourbes', 'skipAuditHydraulique', 'consoleCompact', 'selectedProfile',

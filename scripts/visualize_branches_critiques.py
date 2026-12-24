@@ -38,6 +38,7 @@ import pandas as pd
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.carte_habillage import coin_le_plus_libre, placer_etiquette
 from core.donnees_terrain import inp_du_projet
+from core.limites_pression import parametres_pda
 from core.plot_layout import (
     apply_standard_layout,
     create_standard_figure,
@@ -477,7 +478,7 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
         to_open = _links_touching_reservoirs(inp_base, {src})
         demande_pression = None
         if seuil_service is not None:
-            demande_pression = {"pmin": 0.0, "preq": float(seuil_service), "pexp": 0.5}
+            demande_pression = parametres_pda(inp_base, seuil_service)
         bilan_src = bilans_epanet.setdefault(f"source_only:{src}", {})
         with tempfile.TemporaryDirectory(prefix="hydropilot_src_") as td:
             inp_case = Path(td) / f"{_safe_name(inp_base.stem)}_{_safe_name(src)}_only.inp"

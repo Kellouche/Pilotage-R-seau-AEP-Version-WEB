@@ -22,6 +22,7 @@ PN_BARS = (6, 10, 16, 20, 25)
 M_PAR_BAR = 10.197             # hauteur d'eau équivalente à 1 bar
 UNITES_PRESSION = {'PSI': (0.70307, 'psi'), 'KPA': (0.10197, 'kPa'), 'BAR': (M_PAR_BAR, 'bar'), 'FEET': (0.3048, 'pieds'), 'METERS': (1.0, 'm')}
 PRESSION_REQUISE_MIN_M = 1.0   # EPANET écrit 0,1 quand l'auteur du modèle n'a rien choisi : ce n'est pas une pression de service
+ECART_PDA_M = 0.1              # écart minimal entre pressions minimale et requise admis par EPANET (erreur 208 en dessous)
 DEMANDE_NULLE_LS = 1e-6
 ALTITUDE_VOISINE_MIN_M = 20.0  # un nœud à 0 m n'est douteux que si le reste du réseau est nettement plus haut
 PART_CONSEIL = 0.10            # à partir de cette part de nœuds desservis, la limite elle-même est à revoir
@@ -45,15 +46,47 @@ def lire_pn(valeur) -> int | None:
     return int(pn) if pn in PN_BARS else None
 
 
-def pression_requise_du_modele(inp_path) -> dict | None:
-    """Pression requise écrite dans le fichier (REQUIRED PRESSURE, EPANET 2.2) : {metres, texte} ; None si elle est absente."""
-    unite, requise = 'PSI' if unites_modele(inp_path)[1] else 'METERS', None
+def _options_pression(inp_path) -> tuple[str, dict]:
+    """(unité de pression du fichier, {REQUIRED, MINIMUM, EXPONENT}) lus dans [OPTIONS] ; clés absentes du fichier omises."""
+    unite, lues = 'PSI' if unites_modele(inp_path)[1] else 'METERS', {}
     for mots in sections_inp(inp_path).get('OPTIONS', []):
         cle = [m.upper() for m in mots]
         if cle[0] == 'PRESSURE' and len(cle) > 1 and cle[1] in UNITES_PRESSION:
             unite = cle[1]
-        elif cle[:2] == ['REQUIRED', 'PRESSURE'] and len(cle) > 2:
-            requise = nombre(mots[2])
+        elif len(cle) > 2 and (cle[1] == 'PRESSURE' and cle[0] in ('REQUIRED', 'MINIMUM') or cle[:2] == ['PRESSURE', 'EXPONENT']):
+            valeur = nombre(mots[2])
+            if valeur is not None:
+                lues['EXPONENT' if cle[1] == 'EXPONENT' else cle[0]] = valeur
+    return unite, lues
+
+
+def parametres_pda(inp_path, seuil_service) -> dict:
+    """Demande dépendante de la pression d'un scénario « source seule » : {pmin, preq, pexp, du_modele, note} (ADR 0019).
+
+    Preq est la pression minimale du projet. Pmin et l'exposant sont ceux du fichier, à défaut ceux d'EPANET (0 m et 0,5).
+    EPANET refuse (erreur 208) un Preq qui ne dépasse pas Pmin d'au moins 0,1 et resterait alors en demande imposée.
+    """
+    unite, lues = _options_pression(inp_path)
+    preq, pmin, pexp, du_modele, note = float(seuil_service), 0.0, 0.5, [], None
+    minimum = round(lues.get('MINIMUM', 0) * UNITES_PRESSION[unite][0], 2)
+    if minimum > 0 and preq >= minimum + ECART_PDA_M:
+        pmin = minimum
+        du_modele.append('pmin')
+    elif minimum > 0:
+        note = f'La pression minimale du fichier EPANET ({_fr(minimum, 1)} m) atteint celle du projet : 0 m est retenu.'
+    if lues.get('EXPONENT', 0) > 0:
+        pexp = lues['EXPONENT']
+        du_modele.append('pexp')
+    if preq < ECART_PDA_M:
+        preq = ECART_PDA_M
+        note = 'Pression requise de 0,1 m : le plus petit écart admis par EPANET.'
+    return {'pmin': pmin, 'preq': preq, 'pexp': pexp, 'du_modele': du_modele, 'note': note}
+
+
+def pression_requise_du_modele(inp_path) -> dict | None:
+    """Pression requise écrite dans le fichier (REQUIRED PRESSURE, EPANET 2.2) : {metres, texte} ; None si elle est absente."""
+    unite, lues = _options_pression(inp_path)
+    requise = lues.get('REQUIRED')
     facteur, symbole = UNITES_PRESSION[unite]
     metres = round((requise or 0) * facteur, 1)
     if metres < PRESSION_REQUISE_MIN_M:

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Préparation des profils critiques à partir du modèle EPANET (lecture des tronçons,
         simulation source seule ou ensemble, choix des profils les plus défavorables et export CSV).
         Extrait de scripts/visualize_branches_critiques.py sans changement de comportement.
@@ -244,6 +244,8 @@ def _bilan_demande(wn, results: dict, demande_pression: dict | None) -> dict:
         "pmin": pmin,
         "preq": preq,
         "pexp": pexp,
+        "du_modele": (demande_pression or {}).get("du_modele") or [],
+        "note": (demande_pression or {}).get("note"),
         "instant_h": instant_h,
         "debit_demande": debit_demande,
         "debit_livre": debit_livre,
@@ -265,7 +267,7 @@ def _simulate_profiles_for_sources(
     """Profils des sources actives ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul.
 
     « demande_pression » (facultatif) bascule le calcul en PDA avec les paramètres fournis
-    (pmin, preq, pexp). Sans lui, le calcul reste en demande imposée (DDA), comportement inchangé.
+    (pmin, preq, pexp). Sans lui, le calcul garde le mode du fichier : demande imposée (DDA) par défaut.
     """
     wn = charger_reseau(str(inp_path))
     try:
@@ -276,6 +278,13 @@ def _simulate_profiles_for_sources(
                 float(demande_pression["preq"]),
                 float(demande_pression["pexp"]),
             )
+            # Un réglage refusé n'est qu'un avertissement d'EPANET, qui garderait la demande imposée sans le dire.
+            if wn.getDemandModel().DemandModelType != "PDA":
+                raise ValueError(f"EPANET refuse la demande dépendante de la pression : {demande_pression}")
+        elif (moteur := wn.getDemandModel()).DemandModelType == "PDA":
+            # Le fichier demande lui-même ce mode : le bilan dit ce qu'EPANET calcule réellement.
+            demande_pression = {"pmin": moteur.DemandModelPmin, "preq": moteur.DemandModelPreq, "pexp": moteur.DemandModelPexp,
+                                "du_modele": ["pmin", "preq", "pexp"]}
         results = lancer_simulation(wn)
         hours = results.get("time", {}).get("hours", [])
         if bilan is not None:

@@ -252,7 +252,7 @@
         var px = function (x) { return (x - cadre.minX) / cadre.etendueX * cadre.L; };
         var py = function (y) { return cadre.H - (y - cadre.minY) / cadre.etendueY * cadre.H; };
         var couche = el('g', { class: 'hp-carte-chemins' }, svg);
-        var places = [], legendes = [];
+        var legendes = [];
         var couleurs = ['#ff6b5e', '#ffb547', '#35c3cf', '#c084fc', '#8fa7be', '#f472b6', '#a3e635', '#fb923c',
             '#60a5fa', '#34d399', '#facc15', '#e879f9', '#f87171', '#22d3ee', '#a78bfa', '#4ade80'];
 
@@ -269,39 +269,63 @@
             infobulleSerie.textContent = serie.libelle || serie.id;
 
             var terminal = points[points.length - 1];
-            var texte = serie.etiquette || serie.id;
-            // Taille écran minimale de 11 px : le facteur compense la réduction du plan.
-            var rectSvg = svg.getBoundingClientRect();
-            var ppu = rectSvg.width ? Math.min(rectSvg.width / cadre.L, rectSvg.height / cadre.H) : 1;
-            var facteur = ppu > 0 ? Math.max(1, 1 / ppu) : 1;
-            var largeur = texte.length * 6.2 * facteur, hauteur = 13 * facteur;
-            var tx = px(pos[terminal].x), ty = py(pos[terminal].y);
-            var candidats = [[8, -8], [8, 10], [-largeur - 8, -8], [-largeur - 8, 10], [8, -22], [8, 24], [-largeur - 8, -22], [-largeur - 8, 24], [8, 0], [-largeur - 8, 0]].map(function (c) {
-                return [c[0] * facteur, c[1] * facteur];
-            });
-            var place = null;
-            for (var k = 0; k < candidats.length; k++) {
-                var x = Math.min(Math.max(2, tx + candidats[k][0]), cadre.L - largeur - 2);
-                var y = Math.min(Math.max(12, ty + candidats[k][1]), cadre.H - 4);
-                var rect = { x: x, y: y, w: largeur, h: hauteur };
-                var libre = !places.some(function (r) {
-                    return !(rect.x + rect.w < r.x || rect.x > r.x + r.w || rect.y + rect.h < r.y || rect.y > r.y + r.h);
-                });
-                if (libre) { place = rect; break; }
-            }
-            if (!place) { place = { x: Math.min(Math.max(2, tx + 8), cadre.L - largeur - 2), y: Math.min(Math.max(12, ty - 8), cadre.H - 4), w: largeur, h: hauteur }; }
-            places.push(place);
             var etiquette = el('text', {
-                x: place.x, y: place.y + 10 * facteur, 'font-size': 11 * facteur, 'font-weight': 600,
-                'data-etiquette': '1',
-                fill: options.couleurTexte || '#e5e7eb', stroke: options.couleurHalo || '#0b1220',
-                'stroke-width': 3 * facteur, 'paint-order': 'stroke'
+                'data-etiquette': '1', 'data-tx': px(pos[terminal].x), 'data-ty': py(pos[terminal].y), 'font-weight': 600,
+                fill: options.couleurTexte || '#e5e7eb', stroke: options.couleurHalo || '#0b1220', 'paint-order': 'stroke'
             }, couche);
-            etiquette.textContent = texte;
+            etiquette.textContent = serie.etiquette || serie.id;
 
             legendes.push({ id: serie.id, couleur: couleur, libelle: serie.libelle || serie.id });
         });
+        placerEtiquettes(svg);
         return legendes;
+    }
+
+    /* Étiquettes des terminaux : 11 px à l'écran quel que soit le zoom, dans la partie visible, sans chevauchement ; un trait
+       les relie au terminal quand elles s'en éloignent. Sans place libre, l'étiquette est masquée : la légende nomme le chemin.
+       Rappelé par hp-plan-outils.js à chaque changement de vue ou de taille du plan. */
+    function placerEtiquettes(svg) {
+        var textes = Array.prototype.slice.call(svg.querySelectorAll('text[data-etiquette]')), vue = svg.viewBox.baseVal, cadre = svg.getBoundingClientRect();
+        svg.querySelectorAll('line[data-rappel]').forEach(function (l) { l.remove(); });
+        if (!textes.length || !cadre.width || !vue || !vue.width) { return; }
+        var u = 1 / Math.min(cadre.width / vue.width, cadre.height / vue.height);   // un pixel, en unités du plan
+        var mx = (cadre.width * u - vue.width) / 2, my = (cadre.height * u - vue.height) / 2, bord = 3 * u;
+        var x0 = vue.x - mx + bord, x1 = vue.x + vue.width + mx - bord, y0 = vue.y - my + bord, y1 = vue.y + vue.height + my - bord;
+        var bouts = textes.map(function (e) { return { x: Number(e.dataset.tx), y: Number(e.dataset.ty) }; }), places = [];
+        textes.forEach(function (e, i) {
+            var t = bouts[i], h = 14 * u, place = null, ecart = 2 * u;
+            e.removeAttribute('display');
+            e.setAttribute('font-size', 11 * u);
+            e.setAttribute('stroke-width', 3 * u);
+            var w = e.getComputedTextLength() || e.textContent.length * 6.4 * u;
+            var libre = function (b, strict) {
+                return b.x >= x0 && b.x + w <= x1 && b.y >= y0 && b.y + h <= y1
+                    && !places.some(function (r) { return b.x < r.x + r.w + ecart && b.x + w + ecart > r.x && b.y < r.y + h + ecart && b.y + h + ecart > r.y; })
+                    && !(strict && bouts.some(function (q) { return q.x > b.x - ecart && q.x < b.x + w + ecart && q.y > b.y - ecart && q.y < b.y + h + ecart; }));
+            };
+            // Terminal hors de la vue : rien à nommer. Sinon, cercles de plus en plus larges autour de lui.
+            if (t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) {
+                [true, false].some(function (strict) {
+                    for (var d = 8; d <= 120 && !place; d += 14) {
+                        var r = d * u, haut = t.y - r - h, bas = t.y + r, mi = t.y - h / 2, droite = t.x + r, gauche = t.x - r - w, centre = t.x - w / 2;
+                        place = [[droite, mi], [gauche, mi], [droite, haut], [droite, bas], [gauche, haut], [gauche, bas], [centre, haut], [centre, bas]]
+                            .map(function (c) { return { x: c[0], y: c[1], w: w }; }).filter(function (b) { return libre(b, strict); })[0] || null;
+                    }
+                    return place;
+                });
+            }
+            if (!place) { e.setAttribute('display', 'none'); return; }
+            places.push(place);
+            // Ancrée du côté du terminal : dans une image exportée, la police peut être plus étroite.
+            var cote = place.x + w <= t.x ? 1 : place.x >= t.x ? 0 : 0.5;
+            e.setAttribute('text-anchor', cote === 1 ? 'end' : cote ? 'middle' : 'start');
+            e.setAttribute('x', place.x + cote * w);
+            e.setAttribute('y', place.y + 11 * u);
+            var ax = Math.max(place.x, Math.min(place.x + w, t.x)), ay = Math.max(place.y, Math.min(place.y + h, t.y));
+            if (Math.hypot(ax - t.x, ay - t.y) > 14 * u) {
+                el('line', { 'data-rappel': '1', x1: t.x, y1: t.y, x2: ax, y2: ay, stroke: e.getAttribute('fill'), 'stroke-width': u, 'stroke-opacity': 0.7 }, e.parentNode);
+            }
+        });
     }
 
     /* Surligne des conduites du plan : etats = { id: 'crit' | 'warn' }, actifs = { id: true } (les
@@ -377,5 +401,5 @@
         });
     }
 
-    window.HPCarte = { preparer: preparer, dessiner: dessiner, superposer: superposer, courbe: courbe, surligner: surligner, cibler: cibler, marquer: marquer, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
+    window.HPCarte = { preparer: preparer, dessiner: dessiner, superposer: superposer, placerEtiquettes: placerEtiquettes, courbe: courbe, surligner: surligner, cibler: cibler, marquer: marquer, fr: fr, etatNoeud: etatNoeud, etatLien: etatLien };
 }());

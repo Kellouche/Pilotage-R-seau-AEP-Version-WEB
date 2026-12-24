@@ -10,8 +10,13 @@ Objet : Tests de la demande dépendante de la pression (PDA, ADR 0009) pour les 
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
+
+from core.limites_pression import parametres_pda
 from core.profils_critiques import _simulate_profiles_for_sources, _write_inp_with_closed_links
 from scripts.visualize_branches_critiques import create_map
 
@@ -180,3 +185,58 @@ def test_sources_seules_a_la_demande(tmp_path):
     assert list(bilan) == ["ensemble"]
     # L'analyse du réseau complet ne change pas.
     assert (courbes / "profils_chute_pression_ensemble.csv").read_text(encoding="utf-8") == ensemble
+
+
+@pytest.mark.parametrize('options, seuil, attendu', [
+    (' Units LPS', 20, (0, 20, 0.5, [], '')),
+    (' Units LPS\n Minimum Pressure 5\n Pressure Exponent 0.6', 20, (5, 20, 0.6, ['pmin', 'pexp'], '')),
+    (' Units GPM\n MINIMUM PRESSURE 10', 20, (7.03, 20, 0.5, ['pmin'], '')),          # psi
+    (' Units LPS\n Minimum Pressure 20', 20, (0, 20, 0.5, [], 'atteint celle du projet')),
+    (' Units LPS', 0, (0, 0.1, 0.5, [], 'plus petit écart admis par EPANET')),
+])
+def test_parametres_du_fichier_ou_d_epanet(tmp_path, options, seuil, attendu):
+    """ADR 0019 : Pmin et exposant du fichier, sinon ceux d'EPANET ; jamais un couple qu'il refuserait."""
+    inp = tmp_path / 'm.inp'
+    inp.write_text(f'[JUNCTIONS]\n J1 10 5\n[OPTIONS]\n{options}\n[END]\n', encoding='utf-8')
+    p = parametres_pda(inp, seuil)
+    assert (p['pmin'], p['preq'], p['pexp'], p['du_modele']) == attendu[:4]
+    assert attendu[4] in (p['note'] or '') and bool(p['note']) == bool(attendu[4])
+    assert p['preq'] - p['pmin'] >= 0.1
+
+
+def _livre(faible, parametres):
+    bilan: dict = {}
+    _simulate_profiles_for_sources(faible, ['R2'], bilan=bilan, demande_pression=parametres)
+    return bilan['demande']
+
+
+def test_les_parametres_agissent_dans_epanet(tmp_path):
+    faible = _reseau_source_faible(tmp_path, _ecrire_reseau(tmp_path))
+    base, zero = _livre(faible, PDA_PARAMS), _livre(faible, parametres_pda(faible, 0))
+    assert zero['mode'] == 'PDA' and zero['debit_livre'] < zero['debit_demande']   # seuil 0 : plus de repli muet en demande imposée
+    assert _livre(faible, {**PDA_PARAMS, 'pmin': 10.0})['debit_livre'] < base['debit_livre']
+    with pytest.raises(ValueError, match='EPANET refuse'), pytest.warns(UserWarning, match='208'):
+        _livre(faible, {**PDA_PARAMS, 'preq': 0.0})
+
+
+def test_mode_demande_par_le_fichier_lui_meme(tmp_path):
+    faible = _reseau_source_faible(tmp_path, _ecrire_reseau(tmp_path))
+    faible.write_text(faible.read_text(encoding='utf-8').replace(' Headloss  H-W', ' Headloss  H-W\n Demand Model PDA\n Required Pressure 15'), encoding='utf-8')
+    demande = _livre(faible, None)
+    assert demande['mode'] == 'PDA' and round(demande['preq'], 3) == 15 and demande['deficit'] > 0
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_origine_des_parametres_affichee():
+    js = Path(__file__).resolve().parents[1] / 'static' / 'js'
+    demande = {'mode': 'PDA', 'pmin': 5, 'preq': 20, 'pexp': 0.6, 'du_modele': ['pmin', 'pexp'], 'note': None}
+    script = f"""
+global.window = {{ HPPlans: {{}}, HPCarte: {{}} }};
+require({json.dumps(str(js / 'hp-analyse.js'))}); require({json.dumps(str(js / 'hp-galerie-profil.js'))});
+const T = window.HPGalerieProfil.texteDemande, d = {json.dumps(demande)};
+console.log(JSON.stringify([T(d), T({{ ...d, du_modele: [], note: 'Remarque.' }}), T({{ mode: 'PDA', pmin: 0, preq: 20, pexp: 0.5 }})]));
+"""
+    textes = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True, encoding='utf-8', timeout=30).stdout)
+    assert textes[0].count('(fichier EPANET)') == 2 and 'Remarque' not in textes[0]
+    assert textes[1].endswith('Remarque.') and '(fichier EPANET)' not in textes[1]
+    assert '(fichier EPANET)' not in textes[2]      # bilan d'un calcul antérieur
