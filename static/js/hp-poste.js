@@ -2,11 +2,12 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Poste de pilotage de l'atelier (lecture seule, aucune logique de calcul) :
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
- *         - légende de la topologie : jonction, conduite, pompe, réservoir ou bâche ;
+ *         - outils du plan (hp-plan-outils.js) et infobulles des éléments (hp-infobulle.js) ;
+ *         - légende de la topologie, limitée aux ouvrages présents dans le modèle ;
  *         - carte « Dernier calcul » et lien vers la page de résultats ;
  *         - publication du réseau (« hp:reseau ») pour la vue résultats (hp-resultats.js) ;
  *         - frise des phases du calcul, pilotée par le pourcentage réel renvoyé par le serveur.
@@ -123,10 +124,13 @@
 
     function legende(liste, mode, s) {
         var items = mode === 'vitesse'
-            ? [['ok', 'Vitesse max ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'], ['crit', '> ' + fr(s.vmax, 1) + ' m/s'], ['faible', '< ' + fr(s.vmin, 1) + ' m/s'], ['pompe', 'Pompe']]
+            ? [['ok', 'Vitesse max ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'], ['crit', '> ' + fr(s.vmax, 1) + ' m/s'], ['faible', '< ' + fr(s.vmin, 1) + ' m/s'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]
             : mode === 'pression'
-                ? [['ok', 'Conforme'], ['warn', 'Pression max > ' + fr(s.max) + ' m'], ['crit', 'Pression min < ' + fr(s.min) + ' m'], ['reservoir', 'Réservoir, bâche']]
-                : [['noeud', 'Nœud de jonction'], ['lien', 'Conduite'], ['pompe', 'Pompe'], ['reservoir', 'Réservoir ou bâche']];
+                ? [['ok', 'Conforme'], ['warn', 'Pression max > ' + fr(s.max) + ' m'], ['crit', 'Pression min < ' + fr(s.min) + ' m'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]
+                : [['noeud', 'Nœud de jonction'], ['lien', 'Conduite'], ['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']];
+        var presents = {};
+        reseau.nodes.concat(reseau.links).forEach(function (e) { presents[{ tank: 'reservoir', reservoir: 'bache', pump: 'pompe', valve: 'vanne' }[e.type]] = true; });
+        items = items.filter(function (it) { return ['pompe', 'vanne', 'reservoir', 'bache'].indexOf(it[0]) < 0 || presents[it[0]]; });
         liste.textContent = '';
         items.forEach(function (it) {
             var li = document.createElement('li');
@@ -154,13 +158,28 @@
     }
 
     // ---------- Vue atelier ----------
-    var modeAtelier = 'pression';
+    var modeAtelier = 'pression', outils = null, bulle = null;
+
+    /* Barre d'outils posée au premier dessin, puis conservée (zoom et position) d'un mode à l'autre. */
+    function equiperPlan(modele) {
+        if (!window.HPPlanOutils || !window.HPPlans) { return; }
+        if (outils) { outils.reprendre(); } else {
+            var segments = reseau.links.map(function (l) { return { pipe_id: l.id, length_m: l.length }; });
+            var unite = window.HPPlanOutils.unite(reseau.coordinates, reseau.links, segments, reseau.unites_us);
+            outils = window.HPPlanOutils.equiper(document.querySelector('.hp-scene'), $('planReseau'), window.HPPlans.cadre(reseau), unite);
+        }
+        if (window.HPInfobulle) {
+            bulle = bulle || window.HPInfobulle.brancher($('vuePlan'), $('planReseau'), $('infobullePlan'));
+            bulle.actualiser(reseau, modele);
+        }
+    }
 
     function rendreAtelier() {
         if (!reseau) { return; }
         var modele = window.HPCarte.preparer(reseau, resultats);
         var mode = modele.avecResultats ? modeAtelier : 'neutre';
-        window.HPCarte.dessiner($('planReseau'), modele, { mode: mode, rayon: 5, epaisseur: 2.2, marquer: true });
+        window.HPCarte.dessiner($('planReseau'), modele, { mode: mode, rayon: 5, epaisseur: 2.2, marquer: true, symboles: true });
+        equiperPlan(modele);
         document.dispatchEvent(new CustomEvent('hp:plan'));
         $('sceneSous').textContent = modele.avecResultats
             ? (mode === 'vitesse' ? 'vitesses maximales du dernier calcul' : mode === 'pression' ? 'pressions extrêmes du dernier calcul' : 'topologie')

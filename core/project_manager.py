@@ -1,5 +1,6 @@
 import json
 import shutil
+import tempfile
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -234,12 +235,27 @@ def _generate_initial_network_map(project_dir, inp_path):
     return str(map_path)
 
 
+def deposer_carte_initiale(project_dir):
+    """Dessine le plan initial hors du projet puis l'y dépose ; None si le projet a disparu entre-temps."""
+    project_dir = Path(project_dir)
+    modeles = sorted((project_dir / "data").glob("*.inp"))
+    if not modeles:
+        return None
+    with tempfile.TemporaryDirectory(prefix="hp_plan_") as travail:
+        image = Path(_generate_initial_network_map(Path(travail), modeles[0]))
+        cible = project_dir / "outputs" / "cartes" / image.name
+        if not cible.parent.is_dir():
+            return None
+        shutil.copyfile(image, cible)
+    return str(cible)
+
+
 def list_projects():
     PROJECTS_ROOT.mkdir(parents=True, exist_ok=True)
     return sorted([p for p in PROJECTS_ROOT.iterdir() if p.is_dir()], key=lambda p: p.name.lower())
 
 
-def create_project(project_name, inp_source, dossier_reserve=False):
+def create_project(project_name, inp_source, dossier_reserve=False, carte_initiale=True):
     PROJECTS_ROOT.mkdir(parents=True, exist_ok=True)
     safe = _safe_project_name(project_name)
     project_dir = PROJECTS_ROOT / safe
@@ -274,7 +290,8 @@ def create_project(project_name, inp_source, dossier_reserve=False):
     )
     ensure_units_reference(project_dir, inp_target)
     _generate_project_jsons(project_dir, inp_target)
-    _generate_initial_network_map(project_dir, inp_target)
+    if carte_initiale:
+        _generate_initial_network_map(project_dir, inp_target)
     return project_dir
 
 

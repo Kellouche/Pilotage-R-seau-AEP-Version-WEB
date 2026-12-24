@@ -46,3 +46,24 @@
 .hp-res-pastille-carte[data-carte="pompe"] { background: var(--hp-carte-pompe); border-radius: 2px; }
 .hp-res-pastille-carte[data-carte="reservoir"] { background: var(--hp-carte-reservoir); border-radius: 2px; }
 .hp-res-pastille-carte[data-carte="lien"] { background: var(--hp-carte-lien); }
+.hp-plan-barre__aide { color: var(--hp-rail-text-muted); }
+@media (max-width: 991.98px) { .hp-plan-barre__aide { display: none; } }
+
+/* Barres de défilement du plan zoomé (curseur = part visible, --hp-pouce posé par hp-plan-outils.js) */
+.hp-defil { position: absolute; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; border-radius: 5px; background: var(--hp-ink-800); cursor: pointer; }
+.hp-defil:disabled { opacity: 0.45; cursor: default; }
+.hp-defil--x { left: 0; bottom: 0; width: calc(100% - 14px); height: 10px; }
+.hp-defil--y { top: 0; right: 0; width: 10px; height: calc(100% - 14px); writing-mode: vertical-lr; }
+.hp-defil::-webkit-slider-runnable-track { width: 100%; height: 100%; }
+.hp-defil::-webkit-slider-thumb { -webkit-appearance: none; border: 0; border-radius: 5px; background: var(--hp-carte-lien); }
+.hp-defil--x::-webkit-slider-thumb { width: var(--hp-pouce, 100%); height: 10px; }
+.hp-defil--y::-webkit-slider-thumb { width: 10px; height: var(--hp-pouce, 100%); }
+.hp-defil::-moz-range-thumb { border: 0; border-radius: 5px; background: var(--hp-carte-lien); }
+.hp-defil--x::-moz-range-thumb { width: var(--hp-pouce, 100%); height: 10px; }
+.hp-defil--y::-moz-range-thumb { width: 10px; height: var(--hp-pouce, 100%); }
+.hp-defil:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 1px; }
+
+/* Infobulle d'un élément du plan (hp-infobulle.js) */
+.hp-infobulle { position: absolute; z-index: 4; max-width: 260px; padding: var(--hp-space-2) var(--hp-space-3); border: 1px solid var(--hp-rail-border); border-radius: var(--hp-radius); background: var(--hp-ink-800); color: var(--hp-carte-texte); font-size: var(--hp-fs-xs); line-height: 1.5; pointer-events: none; }
+.hp-infobulle strong { display: block; color: var(--hp-rail-text-strong); font-size: var(--hp-fs-sm); }
+.hp-infobulle span { display: block; }

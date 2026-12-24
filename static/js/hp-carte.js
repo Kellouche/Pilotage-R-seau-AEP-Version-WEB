@@ -2,11 +2,12 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-20
+ * Date de modification : 2026-12-24
  * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
  *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats ; infobulles
  *         des éléments selon le mode du plan (pression, vitesse, topologie) et couleur distincte
- *         des jonctions en topologie.
+ *         des jonctions en topologie ; réservoir carré, bâche en losange ; repères des pompes et
+ *         des vannes sur demande (options.symboles).
  *         Lecture seule : coordonnées de /network_data/<projet>, statistiques et séries de
  *         /get_project_results/<projet>, seuils = paramètres réellement utilisés par le calcul.
  *         Couleurs : jetons --hp-carte-* (ou --hp-carte-papier-* à l'impression) et --hp-chart-*. Aucune valeur inventée :
@@ -96,6 +97,18 @@
         return 'ok';
     }
 
+    /* Repère au milieu d'un ouvrage trop court pour être vu : pompe (triangle), vanne (nœud papillon). */
+    function symbole(parent, type, x, y, r, couleur, fond) {
+        var t = r * 1.7;
+        var points = type === 'pump' ? [[-t, -t], [t, 0], [-t, t]] : [[-t, -t * 0.7], [t, t * 0.7], [t, -t * 0.7], [-t, t * 0.7]];
+        var forme = el('polygon', {
+            class: 'hp-carte-symbole', fill: couleur, stroke: fond, 'stroke-width': 1.2,
+            points: points.map(function (p) { return (x + p[0]).toFixed(2) + ',' + (y + p[1]).toFixed(2); }).join(' ')
+        }, parent);
+        forme.style.transformBox = 'fill-box';
+        forme.style.transformOrigin = 'center';
+    }
+
     /* Plan du réseau. options.mode : 'pression' | 'vitesse' | 'neutre'. */
     function dessiner(svg, modele, options) {
         options = options || {};
@@ -107,7 +120,7 @@
             fond: jeton(p + 'fond'), lien: jeton(p + 'lien'), noeud: jeton(p + 'noeud'),
             jonction: jeton(p + 'jonction'),
             ok: jeton(p + 'ok'), warn: jeton(p + 'warn'), crit: jeton(p + 'crit'),
-            faible: jeton(p + 'faible'), pompe: jeton(p + 'pompe'), reservoir: jeton(p + 'reservoir')
+            faible: jeton(p + 'faible'), pompe: jeton(p + 'pompe'), vanne: jeton(p + 'vanne'), reservoir: jeton(p + 'reservoir')
         };
         var s = modele.seuils;
         var rayon = options.rayon || 5;
@@ -129,7 +142,7 @@
         var px = function (x) { return (x - minX) / etendueX * L; };
         var py = function (y) { return H - (y - minY) / etendueY * H; };
 
-        var gl = el('g', {}, svg), gn = el('g', {}, svg);
+        var gl = el('g', {}, svg), gn = el('g', {}, svg), gs = el('g', { 'pointer-events': 'none' }, svg);
         var compte = { surpression: 0, souspression: 0, vitesse: 0 };
 
         modele.liens.forEach(function (l) {
@@ -145,9 +158,12 @@
                 'stroke-linecap': 'round',
                 'stroke-dasharray': e === 'faible' ? '4 5' : ''
             }, gl);
-            var texte = (l.t === 'pump' ? 'Pompe ' : 'Conduite ') + l.id;
+            var texte = ({ pump: 'Pompe ', valve: 'Vanne ' }[l.t] || 'Conduite ') + l.id;
             if (mode === 'vitesse' && l.v && l.t !== 'pump') { texte += ' · vitesse max ' + fr(l.v.max, 2) + ' m/s'; }
             infobulle(trait, texte);
+            if (options.symboles && (l.t === 'pump' || l.t === 'valve')) {
+                symbole(gs, l.t, (px(a.x) + px(b.x)) / 2, (py(a.y) + py(b.y)) / 2, rayon, l.t === 'pump' ? c.pompe : c.vanne, c.fond);
+            }
         });
 
         modele.noeuds.forEach(function (n) {
@@ -155,7 +171,8 @@
             if (n.t !== 'junction') {
                 var r = rayon * 2.6;
                 var bloc = el('rect', { 'data-id': n.id, x: x - r / 2, y: y - r / 2, width: r, height: r, rx: 2, fill: c.reservoir, stroke: c.fond, 'stroke-width': 2 }, gn);
-                infobulle(bloc, (n.t === 'tank' ? 'Réservoir ' : 'Bâche ') + n.id);
+                if (n.t === 'reservoir') { bloc.setAttribute('data-losange', '1'); bloc.style.transformBox = 'fill-box'; bloc.style.transformOrigin = 'center'; bloc.style.transform = 'rotate(45deg)'; }
+            infobulle(bloc, (n.t === 'tank' ? 'Réservoir ' : 'Bâche ') + n.id);
                 return;
             }
             var etat = etatNoeud(n, s);

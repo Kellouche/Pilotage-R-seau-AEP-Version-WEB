@@ -231,6 +231,8 @@
 /* ---------- Scène : plan du réseau sur fond encre ---------- */
 .hp-scene {
     position: relative;
+    display: flex;
+    flex-direction: column;
     min-height: 460px;
     overflow: hidden;
     border-radius: var(--hp-radius-md);
@@ -241,8 +243,6 @@
 }
 
 .hp-scene__hud {
-    position: absolute;
-    inset: 0 0 auto 0;
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
@@ -286,12 +286,11 @@
 .hp-bascule > button.is-actif { background: var(--hp-rail-active-bg); color: var(--hp-rail-active-text); }
 .hp-bascule > button:focus-visible { outline: 2px solid var(--hp-rail-active-text); outline-offset: 1px; }
 
-.hp-scene__plan {
-    position: absolute;
-    inset: 56px 16px 64px;
-    width: calc(100% - 32px);
-    height: calc(100% - 120px);
-}
+/* Plan et ses barres de défilement ; la barre d'outils et la légende suivent dessous */
+.hp-scene__vue { position: relative; flex: 1 1 260px; min-height: 260px; margin: 0 var(--hp-space-4) var(--hp-space-2); }
+.hp-scene__plan { position: absolute; inset: 0 14px 14px 0; width: calc(100% - 14px); height: calc(100% - 14px); user-select: none; -webkit-user-select: none; }
+.hp-scene__plan.is-zoome { cursor: grab; }
+.hp-scene__plan.is-glisse { cursor: grabbing; }
 
 /* Carte « Dernier calcul » */
 .hp-dernier {
@@ -341,15 +340,11 @@
 
 /* Légende et données terrain (pied de la scène) */
 .hp-legende {
-    position: absolute;
-    left: var(--hp-space-5);
-    bottom: 52px;
-    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     gap: var(--hp-space-1) var(--hp-space-4);
     margin: 0;
-    padding: 0;
+    padding: var(--hp-space-2) var(--hp-space-5);
     list-style: none;
     font-size: var(--hp-fs-xs);
     color: var(--hp-rail-text);
@@ -363,13 +358,12 @@
 .hp-legende__pastille--faible { background: var(--hp-carte-faible); }
 .hp-legende__pastille--noeud { background: var(--hp-carte-jonction); }
 .hp-legende__pastille--lien { width: 16px; height: 3px; border-radius: 2px; background: var(--hp-carte-lien); }
-.hp-legende__pastille--pompe { width: 16px; height: 5px; border-radius: 2px; background: var(--hp-carte-pompe); }
+.hp-legende__pastille--pompe { border-radius: 0; background: var(--hp-carte-pompe); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hp-legende__pastille--vanne { width: 14px; border-radius: 0; background: var(--hp-carte-vanne); clip-path: polygon(0 0, 100% 100%, 100% 0, 0 100%); }
+.hp-legende__pastille--bache { background: var(--hp-carte-reservoir); border-radius: 1px; transform: rotate(45deg) scale(0.85); }
 .hp-legende__pastille--reservoir { background: var(--hp-carte-reservoir); border-radius: 2px; }
 
 .hp-scene__donnees {
-    position: absolute;
-    inset: auto 0 0 0;
-    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -390,7 +384,7 @@
 
 @media (min-width: 992px) {
     /* Le plan laisse la place à la carte « Dernier calcul » */
-    .hp-scene:has(.hp-dernier:not([hidden])) .hp-scene__plan { width: calc(100% - 312px); }
+    .hp-scene:has(.hp-dernier:not([hidden])) .hp-scene__vue { margin-right: 296px; }
 }
 
 /* ---------- Page de résultats ---------- */
@@ -479,8 +473,6 @@
 .hp-synthese__deux { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--hp-space-5); }
 .hp-synthese__pile { display: grid; gap: var(--hp-space-5); align-content: start; }
 .hp-scene--compacte { min-height: 440px; }
-.hp-scene--compacte .hp-scene__plan { inset: 56px 16px 44px; height: calc(100% - 100px); }
-.hp-scene--compacte .hp-legende { bottom: var(--hp-space-4); }
 
 .hp-panel--pad { padding: var(--hp-space-5); }
 .hp-synthese__titre { margin: 0; font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); }
@@ -527,10 +519,8 @@
     .hp-poste__reglages { order: 2; }
     .hp-scene { min-height: 380px; }
     .hp-dernier { position: static; width: auto; margin: 0 var(--hp-space-4) var(--hp-space-4); }
-    .hp-scene:has(.hp-dernier:not([hidden])) { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 340px; }
-    .hp-scene:has(.hp-dernier:not([hidden])) .hp-scene__plan { height: 260px; inset: 56px 16px auto; }
-    .hp-scene:has(.hp-dernier:not([hidden])) .hp-legende { position: static; padding: 0 var(--hp-space-4) var(--hp-space-3); }
-    .hp-scene:has(.hp-dernier:not([hidden])) .hp-scene__donnees { position: static; }
+    .hp-dernier { order: 1; }
+    .hp-scene__donnees { order: 2; }
     .hp-poste__lancer { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -6px 16px rgba(14, 26, 40, 0.08); }
     .hp-bandeau { grid-template-columns: auto 1fr; }
     .hp-bandeau__confiance { grid-column: 1 / -1; padding: var(--hp-space-4) 0 0; border-left: 0; border-top: 1px solid var(--hp-border-subtle); }

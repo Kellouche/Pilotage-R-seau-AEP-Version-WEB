@@ -2,12 +2,12 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-24
 Objet : Création commune d'un projet à partir d'un fichier EPANET (.inp) :
         contrôle des quotas (taille du réseau, nombre de projets), réservation
         atomique de l'identifiant par mkdir(exist_ok=False) sous projects/,
         préparation isolée EPANET / matplotlib via core.processus_epanet
-        (un seul sous-processus par import), écriture dans l'ArtifactStore et
+        (un seul sous-processus, le plan initial étant dessiné ensuite), écriture dans l'ArtifactStore et
         enregistrement en base. Nettoyage strict du seul dossier réservé par
         la requête en cas d'échec, sans fuite de détail SQL ni technique.
 """
@@ -17,9 +17,11 @@ from __future__ import annotations
 import logging
 import secrets
 import shutil
+import threading
 from pathlib import Path
 from typing import Any
 
+from flask import current_app, has_app_context
 from sqlalchemy import select
 
 from core.acces_projet import IdentifiantDejaUtilise, resoudre_identifiant_import
@@ -71,6 +73,20 @@ def _reserver_identifiant(nom_base: str, org: Any, racine: Path = Path('projects
             continue
     logger.warning("Impossible de réserver un identifiant libre après %s essais pour %s", MAX_ESSAIS_RESERVATION, nom_base)
     raise ErreurCreationProjet(MSG_SERVEUR_OCCUPE, 503)
+
+
+def _dessiner_carte_initiale(dossier: Path) -> None:
+    try:
+        executer('carte_initiale', {'dossier': str(dossier)}, attente_max_s=300.0)
+    except Exception as exc:  # image de confort : son échec ne remet pas l'import en cause
+        logger.warning("Plan initial non dessiné pour %s : %s", dossier.name, exc)
+
+
+def _lancer_carte_initiale(dossier: Path) -> None:
+    """Dessine le plan initial en arrière-plan, une fois le projet créé (sauf en test automatisé)."""
+    if has_app_context() and current_app.config.get('TESTING'):
+        return
+    threading.Thread(target=_dessiner_carte_initiale, args=(dossier.resolve(),), daemon=True).start()
 
 
 def creer_projet_depuis_inp(
@@ -166,6 +182,7 @@ def creer_projet_depuis_inp(
             project_id = str(prep.get('project_id') or project_id)
 
         reussi = True
+        _lancer_carte_initiale(dossier_projet)
         return project_id, nom_projet
     except ErreurCreationProjet:
         raise

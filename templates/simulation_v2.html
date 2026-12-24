@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-23
+  Date de modification : 2026-12-24
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
           atelier-resultats.css (ancien volet), resultats.css (vue résultats), terrain.css (données terrain) ; interface :
-          js/hp-carte.js, hp-plan-outils.js, hp-atelier.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-resultats.js, hp-retour-terrain.js, hp-terrain-graphes.js, hp-terrain.js,
+          js/hp-carte.js, hp-plan-outils.js, hp-plans.js, hp-infobulle.js, hp-atelier.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-analyse-piezometrie.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-resultats.js, hp-retour-terrain.js, hp-terrain-graphes.js, hp-terrain.js,
           chargés avant le script historique simulation_v2/_scripts.html.
 #}
 {% set hp_menu = 'poste' %}
@@ -52,6 +52,8 @@
 {% if vue != 'resultats' %}<script src="{{ url_for('static', filename='js/hp-terrain-graphes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-terrain.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-debit.js') }}"></script>{% endif %}
+{% if vue != 'resultats' %}<script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-infobulle.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-donnees.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-resultats-releves.js') }}"></script>

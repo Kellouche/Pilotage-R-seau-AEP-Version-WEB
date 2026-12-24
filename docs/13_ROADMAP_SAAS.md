@@ -684,6 +684,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `web_core/web_routes_auth.py`) ; à programmer : lien à durée limitée, page de nouveau mot de passe, lien
       consigné dans le journal en local.
       Fait (constaté le 23/12/2026) : lien d'une heure à usage unique, page de nouveau mot de passe, tests (`tests/test_auth.py`).
+- [x] M Réservoirs `[TANKS]` absents du plan, avec les conduites qui y arrivent, et du nombre de nœuds
+      (ky9 : 15 réservoirs ; 23 des 34 réseaux d'exemple concernés). Lus depuis le 24/12/2026.
+- [x] M Import lent : modèle ouvert trois fois par EPANET, puis image du plan dessinée avant la réponse. Une seule
+      ouverture, image dessinée ensuite en arrière-plan (ky9 : plus de 10 s, puis 6 à 7 s mesurées).
+- [x] M Plan de l'atelier : grille en coordonnées, échelle graphique, zoom, déplacement, barres de défilement,
+      infobulles et symboles des pompes, vannes, réservoirs et bâches. Coordonnées en pieds : échelle en mètres.
+- [ ] M Tests : une partie de la suite écrit dans la base locale de développement (1 174 organisations le 24/12/2026).
+      Donner aux tests leur propre base, puis soumettre la liste à nettoyer au propriétaire avant toute suppression.
 - [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
       Fait le 23/12/2026 : message exact, entrepôt réservé à PostgreSQL ; en production, plus de repli sur SQLite.

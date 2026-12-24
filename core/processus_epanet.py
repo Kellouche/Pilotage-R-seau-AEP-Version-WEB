@@ -119,7 +119,7 @@ def _tache_apercu_debit(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
-    """Prépare un projet (profils réseau + dossier disque et carte initiale) dans un seul processus."""
+    """Prépare un projet (dossier disque et profils réseau) en ouvrant le modèle une seule fois."""
     inp_source = Path(arguments['inp_source'])
     project_id = arguments.get('project_id')
     creer_disque = bool(arguments.get('creer_disque', True))
@@ -133,7 +133,20 @@ def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
         'avertissement_disque': None,
     }
 
-    if generer_profils:
+    if creer_disque and project_id:
+        try:
+            from core.project_manager import create_project
+            # Le plan initial est dessiné ensuite (carte_initiale) : l'utilisateur ne l'attend pas.
+            dossier = create_project(project_id, str(inp_source), dossier_reserve=True, carte_initiale=False)
+            resultat['project_id'] = dossier.name
+            if generer_profils:
+                config = dossier / 'config'
+                resultat['network_profile'] = json.loads((config / 'network_profile.json').read_text(encoding='utf-8'))
+                resultat['mapping'] = json.loads((config / 'mapping.json').read_text(encoding='utf-8'))
+        except Exception as exc:
+            resultat['avertissement_disque'] = f"{type(exc).__name__}: {exc}"
+
+    elif generer_profils:
         try:
             from core.project_manager_saas import ProjectManagerSaaS
             gestionnaire = ProjectManagerSaaS.__new__(ProjectManagerSaaS)
@@ -143,15 +156,12 @@ def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
         except Exception as exc:
             resultat['avertissement_profils'] = f"{type(exc).__name__}: {exc}"
 
-    if creer_disque and project_id:
-        try:
-            from core.project_manager import create_project
-            dossier = create_project(project_id, str(inp_source), dossier_reserve=True)
-            resultat['project_id'] = dossier.name
-        except Exception as exc:
-            resultat['avertissement_disque'] = f"{type(exc).__name__}: {exc}"
-
     return resultat
+
+
+def _tache_carte_initiale(arguments: dict[str, Any]) -> dict[str, Any]:
+    from core.project_manager import deposer_carte_initiale
+    return {'image': deposer_carte_initiale(arguments['dossier'])}
 
 
 def _tache_simulation(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
@@ -187,6 +197,7 @@ TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
     'apercu_debit': _tache_apercu_debit,
     'preparer_projet': _tache_preparer_projet,
+    'carte_initiale': _tache_carte_initiale,
     'figure_avec_style': _tache_figure('figure_avec_style'),
     'figures_300_dpi': _tache_figure('figures_300_dpi'),
     'profils_perte_de_charge': _tache_figure('profils_perte_de_charge'),

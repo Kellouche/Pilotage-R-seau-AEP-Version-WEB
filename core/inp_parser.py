@@ -83,6 +83,17 @@ def parse_inp_file(inp_path):
                         'type': 'reservoir'
                     })
 
+            elif section == 'TANKS':
+                parts = line.split()
+                if len(parts) >= 2:
+                    nodes.append({
+                        'id': parts[0],
+                        'elevation': float(parts[1]) * longueur,
+                        'x': 0,
+                        'y': 0,
+                        'type': 'tank'
+                    })
+
             elif section == 'PIPES':
                 parts = line.split()
                 if len(parts) >= 3:
@@ -132,11 +143,12 @@ def parse_inp_file(inp_path):
                     x = float(parts[1])
                     y = float(parts[2])
                     coordinates[node_id] = {'x': x, 'y': y}
-                    for node in nodes:
-                        if node['id'] == node_id:
-                            node['x'] = x
-                            node['y'] = y
-                            break
+
+    # Après lecture complète : [COORDINATES] peut précéder les sections de nœuds.
+    for node in nodes:
+        point = coordinates.get(node['id'])
+        if point:
+            node['x'], node['y'] = point['x'], point['y']
 
     return nodes, links, coordinates
 
@@ -159,7 +171,7 @@ def normalize_coordinates(nodes, coordinates, canvas_width=1200, canvas_height=5
     """
     if not coordinates:
         # Auto layout
-        reservoirs = [n for n in nodes if n['type'] == 'reservoir']
+        reservoirs = [n for n in nodes if n['type'] in ('reservoir', 'tank')]
         junctions = [n for n in nodes if n['type'] == 'junction']
         for index, node in enumerate(reservoirs):
             node['x'] = 50
@@ -233,14 +245,16 @@ def get_network_stats(nodes, links):
         links: Liste de liens.
 
     Returns:
-        dict: Statistiques {total_nodes, junctions, reservoirs, pipes, pumps}
+        dict: Statistiques {total_nodes, junctions, reservoirs, tanks, pipes, pumps, valves}
     """
     return {
         'total_nodes': len(nodes),
         'junctions': len([n for n in nodes if n['type'] == 'junction']),
         'reservoirs': len([n for n in nodes if n['type'] == 'reservoir']),
-        'pipes': len([l for l in links if l['type'] == 'pipe']),
-        'pumps': len([l for l in links if l['type'] == 'pump'])
+        'tanks': len([n for n in nodes if n['type'] == 'tank']),
+        'pipes': len([lien for lien in links if lien['type'] == 'pipe']),
+        'pumps': len([lien for lien in links if lien['type'] == 'pump']),
+        'valves': len([lien for lien in links if lien['type'] == 'valve'])
     }
 
 UNITES_US = {"CFS", "GPM", "MGD", "IMGD", "AFD"}

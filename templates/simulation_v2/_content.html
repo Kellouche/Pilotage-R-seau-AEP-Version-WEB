@@ -111,7 +111,23 @@
                     <button type="button" data-mode="neutre" aria-pressed="false">Topologie</button>
                 </div>
             </div>
-            <svg class="hp-scene__plan" id="planReseau" role="img" aria-labelledby="sceneTitre sceneSous"></svg>
+            <div class="hp-scene__vue" id="vuePlan">
+                <svg class="hp-scene__plan" id="planReseau" role="img" aria-labelledby="sceneTitre sceneSous"></svg>
+                <input type="range" class="hp-defil hp-defil--x" data-role="defil-x" min="0" max="1000" step="1" value="0" disabled aria-label="Déplacer le plan horizontalement">
+                <input type="range" class="hp-defil hp-defil--y" data-role="defil-y" min="0" max="1000" step="1" value="0" disabled aria-label="Déplacer le plan verticalement">
+                <div class="hp-infobulle" id="infobullePlan" role="status" hidden></div>
+            </div>
+            {% if vue != 'resultats' %}<div class="hp-plan-barre" data-role="barre" role="toolbar" aria-label="Outils du plan">
+                <div class="hp-plan-barre__zoom">
+                    <button type="button" data-zoom="moins" title="Zoom arrière" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                    <output data-role="zoom" aria-label="Niveau de zoom">×1</output>
+                    <button type="button" data-zoom="plus" title="Zoom avant (ou Ctrl + molette)" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                    <button type="button" data-zoom="ajuster" title="Vue d'ensemble" aria-label="Revenir à la vue d'ensemble"><i class="fas fa-expand" aria-hidden="true"></i></button>
+                </div>
+                <div class="hp-plan-echelle" title="Échelle graphique"><span class="hp-plan-echelle__trait" data-role="echelle-trait"></span><output data-role="echelle"></output></div>
+                <span class="hp-plan-barre__aide">Ctrl + molette : zoom ; glisser : déplacer</span>
+                <output class="hp-plan-curseur" data-role="curseur" aria-label="Position du curseur">x — · y —</output>
+            </div>{% endif %}
 
             <aside class="hp-dernier" id="carteDernier" hidden aria-labelledby="dernierTitre">
                 <p class="hp-dernier__tete"><span id="dernierTitre">Dernier calcul</span> <span id="dernierDate"></span></p>

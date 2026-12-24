@@ -2,18 +2,20 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-24
  * Objet : Outils des plans de la vue résultats (window.HPPlanOutils) : grille graduée en
  *         coordonnées du modèle (axes x et y), barre d'outils (zoom avant, zoom arrière, vue
  *         d'ensemble, échelle graphique, position du curseur en x et y), déplacement du plan à la
  *         souris (glisser) et zoom Ctrl + molette centré sur le curseur. Le plan est dessiné par
  *         hp-carte.js (svg.hpRepere) ; les coordonnées affichées sont celles du fichier .inp.
+ *         Coordonnées en pieds (modèle américain) : axes en pieds, échelle graphique en mètres.
+ *         Barres de défilement facultatives : [data-role="defil-x"] et [data-role="defil-y"].
  */
 (function () {
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    var ZOOM_MAX = 40, PAS = 1.5;
+    var ZOOM_MAX = 40, PAS = 1.5, PIED = 0.3048;
 
     function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
     function fr(v, n) { return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }); }
@@ -32,8 +34,9 @@
 
     /* Règle d'unité : rapport médian longueur de conduite / distance sur le plan ≈ 1 → « m ».
        Même règle que core.plot_layout.unite_plan. coordonnees = { id: {x, y} },
-       liens = [{ id, from, to }], segments = [{ pipe_id, length_m }]. */
-    function unite(coordonnees, liens, segments) {
+       liens = [{ id, from, to }], segments = [{ pipe_id, length_m }]. unitesUs : modèle en pieds, dont les
+       longueurs sont déjà converties en mètres → « pi » si le rapport vaut 0,3048 à 10 % près. */
+    function unite(coordonnees, liens, segments, unitesUs) {
         var co = coordonnees || {}, parId = {};
         (liens || []).forEach(function (l) { parId[String(l.id)] = l; });
         var rapports = [];
@@ -45,6 +48,7 @@
         });
         rapports.sort(function (a, b) { return a - b; });
         var med = rapports.length ? rapports[Math.floor(rapports.length / 2)] : NaN;
+        if (unitesUs && med > 0.9 * PIED && med < 1.1 * PIED) { return 'pi'; }
         return med > 0.9 && med < 1.1 ? 'm' : '';
     }
 
@@ -89,7 +93,10 @@
             var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
             // Vue étroite : écarter les graduations pour que les libellés ne se chevauchent pas (borné).
             for (var essai = 0; essai < 12 && pas / rep.k * ppu < 90; essai++) { pas = pasRond(pas * 3); dec = decimales(pas); }
-            var x0 = vue[0], y0 = vue[1], x1 = vue[0] + vue[2], y1 = vue[1] + vue[3];
+            // Partie réellement visible : le cadre peut être plus large ou plus haut que la vue.
+            var cadre = svg.getBoundingClientRect();
+            var mx = Math.max(0, (cadre.width / ppu - vue[2]) / 2), my = Math.max(0, (cadre.height / ppu - vue[3]) / 2);
+            var x0 = vue[0] - mx, y0 = vue[1] - my, x1 = vue[0] + vue[2] + mx, y1 = vue[1] + vue[3] + my;
             var depart = Math.ceil(rep.x(x0) / pas) * pas;
             for (var vx = depart; (vx - rep.x(0)) / rep.k <= x1; vx += pas) {
                 var u = (vx - rep.x(0)) / rep.k;
@@ -111,11 +118,12 @@
                 el('text', { x: x0 + 4 * parPixel, y: v - 3 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vy, dec);
             }
             el('text', { x: x1 - 4 * parPixel, y: y0 + 12 * parPixel, 'font-size': police, 'text-anchor': 'end', fill: c.texte }, grille)
-                .textContent = 'x, y' + (rep.unite ? ' (' + rep.unite + ')' : ' (unités du plan)') + ' · maille ' + fr(pas, dec) + (rep.unite ? ' ' + rep.unite : '');
+                .textContent = 'x, y' + (rep.unite ? ' (' + (rep.unite === 'pi' ? 'pieds' : rep.unite) + ')' : ' (unités du plan)') + ' · maille ' + fr(pas, dec) + (rep.unite ? ' ' + rep.unite : '');
             // Échelle graphique : longueur ronde proche de 80 px.
-            var longueur = pasRond(rep.k * 80 * parPixel);
-            traitEchelle.style.width = (longueur / rep.k * ppu).toFixed(1) + 'px';
-            sortieEchelle.textContent = longueur >= 1000 && rep.unite === 'm' ? fr(longueur / 1000, decimales(longueur / 1000)) + ' km' : fr(longueur, decimales(longueur)) + (rep.unite ? ' ' + rep.unite : ' u.');
+            var enMetres = rep.unite === 'pi' ? PIED : 1, uniteEchelle = rep.unite === 'pi' ? 'm' : rep.unite;
+            var longueur = pasRond(rep.k * enMetres * 80 * parPixel);
+            traitEchelle.style.width = (longueur / enMetres / rep.k * ppu).toFixed(1) + 'px';
+            sortieEchelle.textContent = longueur >= 1000 && uniteEchelle === 'm' ? fr(longueur / 1000, decimales(longueur / 1000)) + ' km' : fr(longueur, decimales(longueur)) + (uniteEchelle ? ' ' + uniteEchelle : ' u.');
         }
         /* Taille des symboles : grossit moins vite que le zoom, pour garder un plan lisible. */
         function symboles(z) {
@@ -123,6 +131,11 @@
             svg.querySelectorAll('line[data-id], circle').forEach(function (e) {
                 if (e.tagName === 'line') { e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 2) / f; }
                 else { e.style.r = (parseFloat(e.getAttribute('r')) || 3) / f; e.style.strokeWidth = (parseFloat(e.getAttribute('stroke-width')) || 1) / f; }
+            });
+            svg.querySelectorAll('rect[data-id], .hp-carte-symbole').forEach(function (e) {
+                e.style.transformBox = 'fill-box';
+                e.style.transformOrigin = 'center';
+                e.style.transform = 'scale(' + (1 / f) + ')' + (e.dataset.losange ? ' rotate(45deg)' : '');
             });
             // Étiquettes des terminaux : au moins 11 px à l'écran, quel que soit le zoom.
             var ppu = pixelsParUnite();
@@ -140,6 +153,32 @@
             sortieZoom.textContent = '×' + fr(z, z < 10 ? 1 : 0);
             svg.style.touchAction = z > 1.01 ? 'none' : '';
             svg.classList.toggle('is-zoome', z > 1.01);
+            regler();
+        }
+        /* Barres de défilement : position de la vue dans l'étendue du plan, longueur du curseur = part visible. */
+        var barres = [['x', 0, 2], ['y', 1, 3]].map(function (a) {
+            var champ = scene.querySelector('[data-role="defil-' + a[0] + '"]');
+            if (champ) {
+                champ.addEventListener('input', function () {
+                    vue[a[1]] = base[a[1]] + champ.value / 1000 * (base[a[2]] - vue[a[2]]);
+                    svg.setAttribute('viewBox', vue.join(' '));
+                    dessinerGrille();
+                });
+            }
+            return { champ: champ, o: a[1], t: a[2] };
+        });
+        function regler() {
+            barres.forEach(function (b) {
+                if (!b.champ) { return; }
+                var libre = base[b.t] - vue[b.t];
+                b.champ.disabled = libre < 1e-6 * base[b.t];
+                b.champ.value = b.champ.disabled ? 0 : Math.max(0, Math.min(1000, (vue[b.o] - base[b.o]) / libre * 1000));
+                b.champ.style.setProperty('--hp-pouce', Math.max(8, vue[b.t] / base[b.t] * 100) + '%');
+            });
+        }
+        /* Le plan reste accroché à son cadre : on ne peut pas le perdre hors de l'écran. */
+        function borner() {
+            [[0, 2], [1, 3]].forEach(function (a) { vue[a[0]] = Math.max(base[a[0]], Math.min(base[a[0]] + base[a[1]] - vue[a[1]], vue[a[0]])); });
         }
         function zoomer(facteur, cx, cy) {
             var z = base[2] / (vue[2] / facteur);
@@ -147,6 +186,7 @@
             if (z < 1) { vue = base.slice(); appliquer(); return; }
             if (cx === undefined) { cx = vue[0] + vue[2] / 2; cy = vue[1] + vue[3] / 2; }
             vue = [cx - (cx - vue[0]) / facteur, cy - (cy - vue[1]) / facteur, vue[2] / facteur, vue[3] / facteur];
+            borner();
             appliquer();
         }
         function versPlan(ev) {
@@ -181,8 +221,10 @@
             if (glisse) {
                 vue[0] = glisse.vue[0] - (ev.clientX - glisse.x) / glisse.ppu;
                 vue[1] = glisse.vue[1] - (ev.clientY - glisse.y) / glisse.ppu;
+                borner();
                 svg.setAttribute('viewBox', vue.join(' '));
                 dessinerGrille();
+                regler();
             }
             var p = versPlan(ev), dec = decimales(rep.k / pixelsParUnite());
             sortieCurseur.textContent = 'x ' + fr(rep.x(p.x), dec) + ' · y ' + fr(rep.y(p.y), dec) + (rep.unite ? ' ' + rep.unite : '');
@@ -194,7 +236,11 @@
         if (window.ResizeObserver) { new ResizeObserver(function () { dessinerGrille(); }).observe(svg); }
 
         appliquer();
-        return { rafraichir: function () { symboles(base[2] / vue[2]); } };
+        return {
+            rafraichir: function () { symboles(base[2] / vue[2]); },
+            /* Après un nouveau dessin dans le même svg : grille, zoom et position conservés. */
+            reprendre: function () { svg.insertBefore(grille, svg.firstChild); appliquer(); }
+        };
     }
 
     /* Échelle graphique et flèche du nord sur un plan exporté (version papier de la note).

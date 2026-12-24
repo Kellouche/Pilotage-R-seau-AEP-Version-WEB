@@ -104,13 +104,13 @@ def test_bouton_topologie_dans_atelier():
     assert ">Neutre<" not in source
 
 
-def test_legende_topologie_quatre_objets():
+def test_legende_topologie_distingue_chaque_ouvrage():
     poste = (RACINE / "static" / "js" / "hp-poste.js").read_text(encoding="utf-8")
     assert ("['noeud', 'Nœud de jonction'], ['lien', 'Conduite'], "
-            "['pompe', 'Pompe'], ['reservoir', 'Réservoir ou bâche']") in poste
+            "['pompe', 'Pompe'], ['vanne', 'Vanne'], ['reservoir', 'Réservoir'], ['bache', 'Bâche']]") in poste
     css = (RACINE / "static" / "css" / "hp" / "poste.css").read_text(encoding="utf-8")
     assert ".hp-legende__pastille--lien { width: 16px; height: 3px;" in css
-    assert ".hp-legende__pastille--pompe { width: 16px; height: 5px;" in css
+    assert ".hp-legende__pastille--pompe { border-radius: 0; background: var(--hp-carte-pompe);" in css
     tokens = (RACINE / "static" / "css" / "hp" / "tokens.css").read_text(encoding="utf-8")
     assert "--hp-carte-jonction: var(--hp-eau-400);" in tokens
     assert "--hp-carte-pompe: #ffd166;" in tokens
