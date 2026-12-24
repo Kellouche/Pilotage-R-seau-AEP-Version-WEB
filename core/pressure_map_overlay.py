@@ -2,21 +2,11 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-24
 Objet : Superposition des profils de pression sur les cartes réseau (profils de chute de pression).
         Les cartes pression/distance et chemin critique biaxial ont été supprimées (phase 6c).
+        Chaque trajet est celui de l'eau d'après EPANET, à l'heure la plus défavorable (ADR 0018, 0021).
 """
-import logging
-
-logging.basicConfig(
-    level=logging.WARNING,
-    format='%(asctime)s %(levelname)s %(message)s',
-    handlers=[
-        logging.FileHandler('debug_simulation.log'),
-    ]
-)
-logger = logging.getLogger(__name__)
-
 from pathlib import Path
 from typing import List, Optional
 
@@ -43,8 +33,9 @@ from core.plot_layout import (
     tighten_axes,
 )
 from core.network_map import _build_network_geometry, _plot_base_network, _apply_fixed_extent
+from core.inp_parser import parse_inp_file
 from core.pressure_profiles import extract_pressure_profiles
-from core.performance_curves import _build_topology_with_lengths, _shortest_path
+from core.trajet_eau import Trajets
 from core.epanet_interface import charger_reseau, lancer_simulation
 
 # Configuration matplotlib
@@ -70,36 +61,6 @@ def _get_path_coordinates(geometry, path_nodes):
         if node_id in geometry['node_coords']:
             coords.append(geometry['node_coords'][node_id])
     return coords
-
-
-def _find_real_path(inp_path, source_node, target_node):
-    """
-    Trouve le chemin réel entre deux nœuds en suivant la topologie du réseau.
-    
-    Args:
-        inp_path: Chemin vers le fichier EPANET .inp
-        source_node: Nœud de départ
-        target_node: Nœud d'arrivée
-    
-    Returns:
-        Liste ordonnée des nœuds formant le chemin (incluant source et target)
-    """
-    wn = charger_reseau(inp_path)
-    try:
-        # Construire la topologie avec longueurs
-        topo_adj, _ = _build_topology_with_lengths(wn)
-        
-        # Trouver le plus court chemin
-        path_data = _shortest_path(topo_adj, source_node, target_node)
-        
-        if not path_data:
-            return [source_node, target_node]  # Fallback: ligne droite
-        
-        # Extraire les nœuds du chemin
-        path_nodes = [item['node'] for item in path_data]
-        return path_nodes
-    finally:
-        wn.unload()
 
 
 def create_pressure_gradient_colormap():
@@ -182,39 +143,24 @@ def export_pressure_drop_map(
     if not all_drops:
         raise ValueError("Aucun noeud cible trouvé")
     
-    # Récupérer les données de simulation pour calculer PDC par segment
+    # Trajet de l'eau vers chaque cible, à l'heure de sa pression la plus basse : charges et vitesses d'EPANET
     wn_sim = charger_reseau(inp_path)
-    sim_results = None
-    try:
-        sim_results = lancer_simulation(wn_sim)
-    except:
-        pass
-    
-    # Extraire les pressions par nœud (utiliser la dernière valeur de la série temporelle)
-    node_pressure = {}
-    if sim_results and 'node' in sim_results:
-        node_pressure_ts = sim_results.get('node', {}).get('pressure_ts', {})
-        for node_id, pressures in node_pressure_ts.items():
-            if pressures:
-                node_pressure[node_id] = pressures[-1]  # Dernière valeur
-    
-    # Calculer les PDC de segments basées sur les pressions des nœuds
-    # Pour chaque lien, approximer la PDC par la différence de pression entre ses nœuds
-    link_pdc = {}
-    if node_pressure and 'link' in sim_results:
-        link_nodes = {}
-        try:
-            for link_id in wn_sim.getLinkNameID():
-                link_obj = wn_sim.getLink(link_id)
-                link_nodes[link_id] = (link_obj.start_node, link_obj.end_node)
-        except:
-            pass
-        
-        for link_id, (node1, node2) in link_nodes.items():
-            p1 = node_pressure.get(str(node1), 0)
-            p2 = node_pressure.get(str(node2), 0)
-            # PDC = différence de pression (valeur absolue)
-            link_pdc[link_id] = abs(p1 - p2)
+    sim_results = lancer_simulation(wn_sim)
+    noeuds, liens, _ = parse_inp_file(str(inp_path))
+    pressions = sim_results.get('node', {}).get('pressure_ts', {})
+    reseau = Trajets(noeuds, liens, {
+        'time_hours': sim_results.get('time', {}).get('hours', []),
+        'node_pressure_ts': pressions,
+        'link_velocity_ts': sim_results.get('link', {}).get('velocity_ts', {}),
+    })
+    trajets = {}
+    for target_id, _ in all_drops:
+        serie = pressions.get(target_id) or []
+        trajet = reseau.trajet(target_id, min(range(len(serie)), key=lambda k: serie[k])) if serie else None
+        # Une cible que cette source n'alimente pas à cette heure n'a rien à faire sur sa carte.
+        if trajet and trajet['source'] == source_node:
+            trajets[target_id] = trajet['points']
+    all_drops = [d for d in all_drops if d[0] in trajets]
     
     # Altitude de la source : pour un réservoir EPANET, la cote EST la charge
     source_elevation = None
@@ -224,8 +170,9 @@ def export_pressure_drop_map(
         source_elevation = None
     
     # Décharger le réseau de simulation
-    if wn_sim:
-        wn_sim.unload()
+    wn_sim.unload()
+    if not all_drops:
+        raise ValueError(f"Aucun nœud cible alimenté par {source_node} à son heure la plus défavorable")
     
     etiquettes_placees = []
     for target_id, target_pressure in all_drops:
@@ -233,32 +180,17 @@ def export_pressure_drop_map(
         if not target_coords:
             continue
         
-        target_data = data['profiles'].get(target_id, {})
-        
-        # Trouver le chemin réel avec les infos de liens
-        from core.performance_curves import _build_topology_with_lengths, _shortest_path
-        wn = charger_reseau(inp_path)
-        try:
-            topo_adj, link_meta = _build_topology_with_lengths(wn)
-            path_data = _shortest_path(topo_adj, source_node, target_id)
-        finally:
-            wn.unload()
-        
-        path_coords = _get_path_coordinates(geometry, [item['node'] for item in path_data])
+        points = trajets[target_id]
+        path_coords = _get_path_coordinates(geometry, [p['noeud'] for p in points])
         
         if len(path_coords) < 2:
             continue
         
-        # Trouver le segment le plus défavorable (max PDC)
-        max_seg_pdc = 0
-        worst_segment = ""
-        for item in path_data:
-            link_id = item.get('link_in', '')
-            if link_id and link_id in link_pdc:
-                pdc = link_pdc[link_id]
-                if pdc > max_seg_pdc:
-                    max_seg_pdc = pdc
-                    worst_segment = link_id
+        # Conduite qui perd le plus de charge ; pompes et vannes la changent par réglage, elles ne comptent pas
+        max_seg_pdc, worst_segment = max(
+            ((a['charge'] - b['charge'], b['lien']) for a, b in zip(points, points[1:]) if b['type_lien'] == 'pipe'),
+            default=(0.0, ''),
+        )
         
         # Couleur de la pression terminale sur l'échelle du projet (rouge sous le seuil)
         path_color = cmap(norm(target_pressure))

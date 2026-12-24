@@ -378,21 +378,36 @@ def mode_resimulate(project: str, keep: bool) -> int:
     if not inp_path.exists():
         sys.exit(f"ERREUR: réseau introuvable dans la copie : {inp_path}")
 
+    shutil.rmtree(tmp_dir / "outputs", ignore_errors=True)   # projet neuf : rien d'un calcul antérieur
+
     print(f"2/4 Rejoue la simulation complète (scénario {run.get('scenario')}) — cela peut prendre plusieurs minutes…")
     sys.path.insert(0, str(REPO_ROOT))
     try:
+        from core.epanet_patterns import PROFIL_MODELE
         from web_core.web_simulation_pipeline import run_web_simulation
+        # La photo date d'avant le 23/12/2026 : le profil demandé y était noté, mais le calcul suivait celui du
+        # fichier .inp (d'où « pattern_id » = BASE). Depuis, le profil demandé est appliqué : pour refaire le même
+        # calcul, il faut donc demander celui du fichier. Seuls ces deux noms sont repris de la photo.
+        figees = reference["metrics"]
+        recette = dict(run.get("config_overrides") or {})
+        ancienne = figees["metadata"].get("pattern_id") != recette.get("profile")
+        if ancienne:
+            recette["profile"] = PROFIL_MODELE
         run_web_simulation(
             project_id=tmp_id,
             inp_path=str(inp_path),
             scenario=run.get("scenario", "normal"),
-            config_overrides=dict(run.get("config_overrides") or {}),
+            config_overrides=recette,
         )
-    finally:
-        pass
+    except Exception:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        raise
 
     print("3/4 Comparaison des nouveaux résultats avec la photo de référence…")
     new_metrics = extract_metrics(load_results_core(tmp_dir))
+    if ancienne and new_metrics["params_used"].get("profile") == PROFIL_MODELE == new_metrics["metadata"].get("pattern_id"):
+        new_metrics["params_used"]["profile"] = figees["params_used"]["profile"]
+        new_metrics["metadata"]["pattern_id"] = figees["metadata"]["pattern_id"]
     checks = compare(reference, new_metrics, load_tolerances())
     ok = print_report(checks, f"re-simulation complète sur copie — projet {project}")
 

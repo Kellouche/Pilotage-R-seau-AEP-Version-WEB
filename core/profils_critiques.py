@@ -5,7 +5,7 @@ Date de création : 2026-12-18
 Date de modification : 2026-12-24
 Objet : Préparation des profils critiques à partir du modèle EPANET (lecture des tronçons,
         simulation source seule ou ensemble, choix des profils les plus défavorables et export CSV).
-        Extrait de scripts/visualize_branches_critiques.py sans changement de comportement.
+        Chaque profil suit le trajet réel de l'eau (core/trajet_eau.py, ADR 0021).
         Bilan des avertissements EPANET par scénario (pressions négatives) conservé à côté des
         profils, pour que l'affichage ne présente pas une pression non physique comme une mesure.
         Demande dépendante de la pression (ADR 0009) pour les scénarios source seule : débit livré,
@@ -21,13 +21,11 @@ from collections import Counter
 from pathlib import Path
 
 from core.epanet_interface import calculer_series, charger_reseau, lancer_simulation
+from core.inp_parser import parse_inp_file
 from core.network_inventory import demand_junction_ids
-from core.performance_curves import (
-    _assign_nodes_to_sources,
-    _build_topology_with_lengths,
-    _distribution_active_indices_by_source,
-    _shortest_path,
-)
+from core.trajet_eau import Trajets
+
+SOURCES_MAX = 5   # sources présentées, les plus pénalisées d'abord (ADR 0021)
 
 
 def _safe_name(name: str) -> str:
@@ -260,11 +258,10 @@ def _bilan_demande(wn, results: dict, demande_pression: dict | None) -> dict:
 
 def _simulate_profiles_for_sources(
     inp_path: Path,
-    active_sources: list[str],
     bilan: dict | None = None,
     demande_pression: dict | None = None,
 ):
-    """Profils des sources actives ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul.
+    """Profils des extrémités du réseau, par source ; « bilan » (facultatif) reçoit les avertissements EPANET du calcul.
 
     « demande_pression » (facultatif) bascule le calcul en PDA avec les paramètres fournis
     (pmin, preq, pexp). Sans lui, le calcul garde le mode du fichier : demande imposée (DDA) par défaut.
@@ -292,180 +289,54 @@ def _simulate_profiles_for_sources(
             bilan["avertissements"] = dict(Counter(results.get("warnings", []) or []))
             bilan["unite_debit"] = wn.getFlowUnits()
             bilan["demande"] = _bilan_demande(wn, results, demande_pression)
-        pressure_ts = results.get("node", {}).get("pressure_ts", {})
-        flow_ts = results.get("link", {}).get("flowrate_ts", {})
-        topo_adj, link_meta = _build_topology_with_lengths(wn)
-        all_nodes = [str(x) for x in wn.getNodeNameID()]
-        all_junctions = list(wn.getNodeJunctionNameID())
         demand_nodes = demand_junction_ids(wn)
-        target_nodes = demand_nodes if demand_nodes else all_junctions
-        elevations = [float(x) for x in wn.getNodeElevations()]
-        elev_by_node = {all_nodes[i]: elevations[i] for i in range(min(len(all_nodes), len(elevations)))}
+        target_nodes = [str(n) for n in (demand_nodes or wn.getNodeJunctionNameID())]
     finally:
         wn.unload()
 
-    def _series_for_link(link_id):
-        if link_id in flow_ts:
-            return flow_ts.get(link_id) or []
-        lid = str(link_id)
-        if lid in flow_ts:
-            return flow_ts.get(lid) or []
-        try:
-            lid_i = int(float(lid))
-            if lid_i in flow_ts:
-                return flow_ts.get(lid_i) or []
-            if str(lid_i) in flow_ts:
-                return flow_ts.get(str(lid_i)) or []
-        except Exception:
-            pass
-        return []
+    noeuds, liens, _ = parse_inp_file(str(inp_path))
+    reseau = Trajets(noeuds, liens, {
+        "time_hours": hours,
+        "node_pressure_ts": results.get("node", {}).get("pressure_ts", {}),
+        "link_velocity_ts": results.get("link", {}).get("velocity_ts", {}),
+    })
+    return _branches(reseau, target_nodes)
 
-    def _flow_at(link_id, idx):
-        series = _series_for_link(link_id)
-        if not series or idx >= len(series):
-            return None
-        try:
-            return float(series[idx])
-        except Exception:
-            return None
 
-    active_links = set()
-    for lid, series in (flow_ts or {}).items():
-        has_flow = False
-        for v in (series or []):
-            try:
-                fv = float(v)
-            except Exception:
-                continue
-            if math.isfinite(fv) and abs(fv) > 1e-9:
-                has_flow = True
-                break
-        if has_flow:
-            active_links.add(str(lid))
+def _branches(reseau: Trajets, cibles: list[str]) -> dict:
+    """Profil de chaque extrémité desservie, le long du trajet réel de l'eau (ADR 0018, 0021), à l'heure de sa pression la plus basse.
 
-    topo_adj_active = {}
-    if active_links:
-        for node, edges in topo_adj.items():
-            kept = [e for e in edges if str(e.get("link_id", "")) in active_links]
-            if kept:
-                topo_adj_active[node] = kept
-    else:
-        topo_adj_active = topo_adj
-
-    source_owner = _assign_nodes_to_sources(topo_adj_active, active_sources)
-    active_idx_by_source = _distribution_active_indices_by_source(
-        reservoirs=active_sources,
-        topo_adj=topo_adj_active,
-        link_meta=link_meta,
-        flow_ts=flow_ts,
-        time_steps=len(hours),
-    )
-
-    # Filtrer les terminaux non accessibles dans la topologie active
-    reachable = set()
-    if topo_adj_active:
-        queue = [str(s) for s in active_sources if str(s) in topo_adj_active]
-        visited = set(queue)
-        while queue:
-            node = queue.pop(0)
-            reachable.add(node)
-            for edge in topo_adj_active.get(node, []):
-                nxt = str(edge.get("node"))
-                if nxt and nxt not in visited:
-                    visited.add(nxt)
-                    queue.append(nxt)
-    if reachable:
-        target_nodes = [n for n in target_nodes if str(n) in reachable]
-
-    degree_map = {node: len(topo_adj_active.get(node, [])) for node in topo_adj_active.keys()}
-    terminals = [n for n in set(target_nodes) if degree_map.get(n, 0) <= 1]
-
+    La source est celle dont l'eau arrive vraiment, réservoir compris. La perte cumulée ne compte que les conduites, comme la
+    page de résultats : une pompe relève la charge sans effacer les pertes, une vanne la réduit par réglage.
+    """
     branches = {}
-    for terminal in sorted(terminals):
-        src = source_owner.get(terminal)
-        if not src:
+    for cible in sorted(set(cibles) & set(reseau.noeuds)):
+        # Bout de réseau : un seul tronçon où l'eau circule.
+        actifs = [lien for lien, _ in reseau.voisins[cible] if any(abs(float(v)) > 1e-9 for v in reseau.vitesses.get(lien) or [])]
+        valides = [(float(v), i) for i, v in enumerate(reseau.pressions.get(cible) or []) if _valid_p(v)]
+        if len(actifs) != 1 or not valides:
             continue
-        path = _shortest_path(topo_adj_active, src, terminal)
-        if not path:
+        trajet = reseau.trajet(cible, min(valides)[1])
+        if trajet is None or len(trajet["points"]) < 3:
             continue
-        p_src = pressure_ts.get(src, [])
-        p_term = pressure_ts.get(terminal, [])
-        m = min(len(p_src), len(p_term))
-        if m <= 0:
-            continue
-        active_idx = [i for i in (active_idx_by_source.get(src, []) or []) if i < m]
-        valid_idx = [i for i in active_idx if _valid_p(p_src[i]) and _valid_p(p_term[i])]
-        if not valid_idx:
-            valid_idx = [i for i in range(m) if _valid_p(p_src[i]) and _valid_p(p_term[i])]
-        if not valid_idx:
-            continue
-        elev_src = float(elev_by_node.get(str(src), 0.0))
-        elev_term = float(elev_by_node.get(str(terminal), 0.0))
-        worst_i = max(
-            valid_idx,
-            key=lambda i: (float(p_src[i]) + elev_src) - (float(p_term[i]) + elev_term),
-        )
-
-        # Build branch profile at worst hour, then use the first downstream
-        # distribution node as pressure reference (not the reservoir).
-        path_rows = []
-        cumulative_m = 0.0
-        invalid_path = False
-        for idx, step in enumerate(path):
-            node = step["node"]
-            link_name = None
-            if idx > 0:
-                lid = step["link_in"]
-                link_name = lid
-                flow_val = _flow_at(link_name, worst_i)
-                if flow_val is None or not math.isfinite(flow_val) or abs(flow_val) <= 1e-9:
-                    invalid_path = True
-                    break
-                cumulative_m += float(link_meta.get(lid, {}).get("length", 0.0))
-            pn = float(pressure_ts.get(node, [float("nan")])[worst_i])
-            if not _valid_p(pn):
-                continue
-            hn = float(pn) + float(elev_by_node.get(str(node), 0.0))
-            path_rows.append(
-                {
-                    "source": src,
-                    "cible": terminal,
-                    "heure_h": float(hours[worst_i]) if worst_i < len(hours) else 0.0,
-                    "noeud": node,
-                    "segment": link_name or node,
-                    "distance_km": cumulative_m / 1000.0,
-                    "pression_m": pn,
-                    "charge_m": hn,
-                    "chute_pression_m": 0.0,
-                }
-            )
-        if invalid_path:
-            continue
-        if path_rows:
-            start_idx = None
-            for i, r in enumerate(path_rows):
-                if str(r.get("noeud")) != str(src):
-                    start_idx = i
-                    break
-            if start_idx is None:
-                continue
-            rows = path_rows[start_idx:]
-            h0 = float(rows[0]["charge_m"])
-            for r in rows:
-                r["chute_pression_m"] = max(0.0, h0 - float(r["charge_m"]))
-            h_end = float(rows[-1]["charge_m"]) if rows else h0
-            max_drop = max(r["chute_pression_m"] for r in rows) if rows else 0.0
-            length_km = max(r["distance_km"] for r in rows) if rows else 0.0
-            branches[terminal] = {
-                "source": src,
-                "rows": rows,
-                "head_start_m": h0,
-                "head_end_m": h_end,
-                "delta_h_total_m": max(0.0, h0 - h_end),
-                "max_drop": max_drop,
-                "length_km": length_km,
-            }
-    return branches
+        points, rows, perte = trajet["points"][1:], [], 0.0   # référence : premier nœud en aval de la source
+        for k, p in enumerate(points):
+            if k and p["type_lien"] == "pipe":
+                perte += max(0.0, points[k - 1]["charge"] - p["charge"])
+            rows.append({
+                "source": trajet["source"], "cible": cible, "heure_h": trajet["heure"], "noeud": p["noeud"],
+                "segment": p["lien"], "distance_km": p["x"] / 1000.0, "pression_m": p["pression"], "charge_m": p["charge"],
+                "chute_pression_m": perte,
+            })
+        branches[cible] = {
+            "source": trajet["source"], "rows": rows, "head_start_m": rows[0]["charge_m"], "head_end_m": rows[-1]["charge_m"],
+            "delta_h_total_m": max(0.0, rows[0]["charge_m"] - rows[-1]["charge_m"]), "max_drop": perte, "length_km": rows[-1]["distance_km"],
+        }
+    pires = {}
+    for b in branches.values():
+        pires[b["source"]] = max(b["max_drop"], pires.get(b["source"], 0.0))
+    retenues = sorted(pires, key=pires.get, reverse=True)[:SOURCES_MAX]
+    return {cible: b for cible, b in branches.items() if b["source"] in retenues}
 
 
 def _valid_p(v):
@@ -553,6 +424,21 @@ def _export_profile_csv(csv_path: Path, branches: dict, scenario_name: str):
         )
         writer.writeheader()
         writer.writerows(filtered_rows)
+
+
+def ecrire_profils_ensemble(projet: Path, inp_path: Path | str) -> tuple[dict, dict]:
+    """Profils du modèle calculé maintenant, écrits avant l'analyse des tronçons critiques qui les relit.
+
+    Sans cela, le premier calcul d'un projet n'en trouvait aucun et les suivants lisaient ceux du calcul précédent.
+    Rend (profils, bilan EPANET), que les cartes reprennent au lieu de tout recalculer.
+    """
+    chemin = Path(projet) / "outputs" / "courbes" / "pression_vitesse" / "profils_chute_pression_ensemble.csv"
+    chemin.unlink(missing_ok=True)   # en cas d'échec, mieux vaut aucun profil que ceux d'un autre calcul
+    bilan: dict = {}
+    branches = _simulate_profiles_for_sources(Path(inp_path), bilan=bilan)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    _export_profile_csv(chemin, branches, scenario_name="ensemble")
+    return branches, bilan
 
 
 def ecrire_bilan_epanet(chemin: Path, bilans: dict) -> Path:

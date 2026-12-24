@@ -36,7 +36,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
-from core.carte_habillage import coin_le_plus_libre, placer_etiquette
+from core.carte_habillage import placer_etiquette
 from core.donnees_terrain import inp_du_projet
 from core.limites_pression import parametres_pda
 from core.plot_layout import (
@@ -180,7 +180,7 @@ def _draw_map(
             fit_x.extend(rx)
             fit_y.extend(ry)
             h = ax.scatter(rx, ry, marker="s", c="#0f766e", s=100, edgecolors="#134e4a", linewidth=1.0, zorder=7)
-            legend_handles.append(h); legend_labels.append("Réservoirs")
+            legend_handles.append(h); legend_labels.append("Bâches")
     if tanks:
         tx = [coordinates[n][0] for n in tanks if n in coordinates]
         ty = [coordinates[n][1] for n in tanks if n in coordinates]
@@ -188,7 +188,7 @@ def _draw_map(
             fit_x.extend(tx)
             fit_y.extend(ty)
             h = ax.scatter(tx, ty, marker="D", c="#0369a1", s=90, edgecolors="#164e63", linewidth=1.0, zorder=7)
-            legend_handles.append(h); legend_labels.append("Bâches")
+            legend_handles.append(h); legend_labels.append("Réservoirs")
     pump_x, pump_y = [], []
     for _, n1, n2 in pumps:
         if n1 in coordinates and n2 in coordinates:
@@ -234,9 +234,8 @@ def _draw_map(
                 continue
             fit_x.extend(xs)
             fit_y.extend(ys)
-            label = "Critical profiles" if not prof_legend else None
             prof_legend = True
-            ax.plot(xs, ys, color=color, linewidth=2.0, alpha=0.9, zorder=6, label=label)
+            ax.plot(xs, ys, color=color, linewidth=2.0, alpha=0.9, zorder=6)
             ex, ey = xs[-1], ys[-1]
             ax.scatter(ex, ey, c=color, s=80, marker="*", edgecolors="white", linewidth=0.8, zorder=8)
             try:
@@ -257,32 +256,9 @@ def _draw_map(
     legend_handles.insert(0, h_full); legend_labels.insert(0, "Réseau complet")
     h_nodes = ax.scatter([], [], c="#6b7280", s=7, alpha=0.45)
     legend_handles.insert(1, h_nodes); legend_labels.insert(1, "Autres jonctions")
-    if prof_legend and not source_legend_handles:
-        h_prof = ax.plot([], [], color=zone_colors[0], linewidth=2.0)[0]
-        legend_handles.append(h_prof); legend_labels.append("Profils critiques")
     if source_legend_handles:
         legend_handles.extend(source_legend_handles)
         legend_labels.extend(source_legend_labels)
-    coin_legende = coin_le_plus_libre((coordinates or {}).values())
-    ancrage = {
-        "bas-gauche": (0.02, 0.02), "bas-droite": (0.98, 0.02),
-        "haut-gauche": (0.02, 0.98), "haut-droite": (0.98, 0.98),
-    }[coin_legende]
-    ax.legend(
-        legend_handles,
-        legend_labels,
-        loc={"bas-gauche": "lower left", "bas-droite": "lower right",
-             "haut-gauche": "upper left", "haut-droite": "upper right"}[coin_legende],
-        bbox_to_anchor=ancrage,
-        ncol=min(3, max(1, len(legend_labels))),
-        borderaxespad=0.3,
-        fontsize=LEGEND_FONTSIZE,
-        framealpha=0.95,
-        fancybox=False,
-        edgecolor="#cccccc",
-        shadow=False,
-    )
-
     if fit_x and fit_y:
         xmin, xmax = min(fit_x), max(fit_x)
         ymin, ymax = min(fit_y), max(fit_y)
@@ -351,7 +327,7 @@ def _draw_map(
             except (TypeError, ValueError):
                 _longueur = None
             segments_unite.append({
-                "link_id": _avant.get("segment"),
+                "link_id": _apres.get("segment"),
                 "from": _avant.get("noeud"),
                 "to": _apres.get("noeud"),
                 "length_m": _longueur,
@@ -359,7 +335,6 @@ def _draw_map(
     habiller_carte(
         ax,
         reseau={"node_coords": coordinates or {}, "segments": segments_unite},
-        coins_reserves=(coin_legende,),
     )
     ax.set_xlabel("X (m)")
     ax.set_ylabel("Y (m)")
@@ -369,6 +344,12 @@ def _draw_map(
         spine.set_color("#64748b")
     # Branding standardisé au-dessus du cadre (à l'extérieur)
     apply_standard_layout(fig)
+    # Légende sous le plan : dans un coin du cadre, elle recouvrait le réseau.
+    fig.subplots_adjust(bottom=0.2)
+    fig.legend(
+        legend_handles, legend_labels, loc="lower center", bbox_to_anchor=(0.51, 0.055), ncol=min(6, len(legend_labels)),
+        fontsize=LEGEND_FONTSIZE, framealpha=0.95, fancybox=False, edgecolor="#cccccc", shadow=False,
+    )
     note_negative = "\n".join(notes_pression_negatives(pressions_negatives)) or None
     habiller_figure(fig, _wrap_title(title_txt) if add_title else None, note_pied=note_negative, signature=add_branding)
     sauvegarder_figure(fig, output_png, dpi=300, bbox_inches=None)
@@ -426,7 +407,7 @@ def _retirer_sources_seules(cartes: Path, courbes: Path, projet: str) -> None:
         fichier.unlink(missing_ok=True)
 
 
-def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None, inp_path: Path | str | None = None, sources_seules: bool = True) -> bool:
+def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None, inp_path: Path | str | None = None, sources_seules: bool = True, ensemble: tuple[dict, dict] | None = None) -> bool:
     """
     Procedure generique pour tout projet:
     - detecte reservoirs,
@@ -440,6 +421,8 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
 
     « sources_seules » à False : seul le réseau complet est analysé, et les fichiers « source seule »
     d'un calcul antérieur sont retirés (ADR 0017).
+
+    « ensemble » (facultatif) : (profils, bilan) du réseau complet déjà calculés sur ce même modèle.
     """
     project_path = Path(project_path)
     output_dir = Path(output_dir)
@@ -484,7 +467,7 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
             inp_case = Path(td) / f"{_safe_name(inp_base.stem)}_{_safe_name(src)}_only.inp"
             _write_inp_with_closed_links(inp_base, inp_case, to_close, links_to_open=to_open)
             branches = _simulate_profiles_for_sources(
-                inp_case, [src], bilan=bilan_src, demande_pression=demande_pression)
+                inp_case, bilan=bilan_src, demande_pression=demande_pression)
         if demande_pression is None:
             bilan_src.setdefault("demande", {})["raison"] = (
                 "seuil de pression du projet non défini"
@@ -534,7 +517,10 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
             print(f"  Avertissement: profil PDC non genere pour {src}: {e}")
 
     # Scenario ensemble
-    branches_all = _simulate_profiles_for_sources(inp_base, reservoirs, bilan=bilans_epanet.setdefault("ensemble", {}))
+    if ensemble is not None:
+        branches_all, bilans_epanet["ensemble"] = ensemble
+    else:
+        branches_all = _simulate_profiles_for_sources(inp_base, bilan=bilans_epanet.setdefault("ensemble", {}))
     generated.append(ecrire_bilan_epanet(profile_dir / "profils_bilan_epanet.json", bilans_epanet))
     selected_all = _select_top(branches_all, top_per_zone=top_per_zone)
     png_all = output_dir / f"branches_critiques_{project_path.name}_ensemble.png"
@@ -561,22 +547,25 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
     # Générer les profils PDC détaillés pour le scénario ensemble
     try:
         pdc_data_all = load_profiles_from_branch_data(branches_all, scenario_name="ensemble")
-        for src in reservoirs:
-            if src in pdc_data_all.get("sources", {}):
-                pdc_png = profile_dir / f"profil_pdc_ensemble_{_safe_name(src)}.png"
-                plot_pressure_loss_profiles(
-                    pdc_data_all,
-                    source_id=src,
-                    output_path=pdc_png,
-                    max_profiles=top_per_zone,
-                    show_pressure=True,
-                    show_segments=True,
-                )
-                generated.append(pdc_png)
-                # Export CSV associé
-                pdc_csv = profile_dir / f"profil_pdc_ensemble_{_safe_name(src)}.csv"
-                export_profiles_csv(pdc_data_all, source_id=src, output_path=pdc_csv, max_profiles=top_per_zone)
-                generated.append(pdc_csv)
+        # Les sources peuvent changer d'un calcul à l'autre : aucun profil d'une source disparue ne doit rester.
+        for motif in ("profil_pdc_ensemble_*", "profil_pdc_profils_chute_pression_ensemble_*"):
+            for perime in profile_dir.glob(motif):
+                perime.unlink(missing_ok=True)
+        for src in pdc_data_all.get("sources", {}):
+            pdc_png = profile_dir / f"profil_pdc_ensemble_{_safe_name(src)}.png"
+            plot_pressure_loss_profiles(
+                pdc_data_all,
+                source_id=src,
+                output_path=pdc_png,
+                max_profiles=top_per_zone,
+                show_pressure=True,
+                show_segments=True,
+            )
+            generated.append(pdc_png)
+            # Export CSV associé
+            pdc_csv = profile_dir / f"profil_pdc_ensemble_{_safe_name(src)}.csv"
+            export_profiles_csv(pdc_data_all, source_id=src, output_path=pdc_csv, max_profiles=top_per_zone)
+            generated.append(pdc_csv)
     except Exception as e:
         print(f"  Avertissement: profils PDC ensemble non generes: {e}")
 

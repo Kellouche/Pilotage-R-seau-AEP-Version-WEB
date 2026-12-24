@@ -1,12 +1,9 @@
 """Test de non-régression hydraulique (photo de référence / golden master).
 
-Vérifie que les résultats actuels du projet de référence restent identiques à la
-photo gelée dans tests/golden_master/. Non destructif : aucune simulation n'est
-relancée ici (comparaison directe des résultats existants).
-
-La preuve complète — re-simulation intégrale sur une copie du projet puis
-comparaison — s'obtient avec le script :
-    python tests/compare_golden_master.py --project SC2026-Base --mode resimulate
+Deux contrôles contre la photo gelée dans tests/golden_master/ :
+1. les résultats enregistrés du projet de référence (aucun calcul relancé) ;
+2. la preuve complète : la simulation est rejouée par EPANET sur une copie du projet, comme pour un projet neuf.
+   Sans elle, une modification du calcul passait inaperçue, puisque le premier contrôle relit un fichier.
 """
 
 import sys
@@ -29,3 +26,10 @@ def test_golden_master_results_unchanged():
     if not (REPO_ROOT / "projects" / PROJECT / "results_core.json").exists():
         pytest.skip(f"Résultats absents pour {PROJECT}")
     assert gm.mode_compare(PROJECT) == 0, "Régression hydraulique détectée : les résultats ont changé."
+
+
+def test_golden_master_simulation_rejouee():
+    """Le code actuel doit recalculer les valeurs de la photo, pas seulement les relire."""
+    if not gm.reference_path(PROJECT).exists():
+        pytest.skip(f"Aucune photo de référence pour {PROJECT}")
+    assert gm.mode_resimulate(PROJECT, keep=False) == 0, "Régression hydraulique : la simulation rejouée diffère de la photo."

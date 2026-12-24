@@ -96,7 +96,7 @@ def test_pda_debit_livre_inferieur_ou_egal_demande(tmp_path):
 
     bilan: dict = {}
     _simulate_profiles_for_sources(
-        faible, ["R2"], bilan=bilan, demande_pression=PDA_PARAMS
+        faible, bilan=bilan, demande_pression=PDA_PARAMS
     )
 
     demande = bilan["demande"]
@@ -114,7 +114,7 @@ def test_source_faible_deficit_pda_et_avertissement_dda(tmp_path):
 
     bilan_pda: dict = {}
     _simulate_profiles_for_sources(
-        faible, ["R2"], bilan=bilan_pda, demande_pression=PDA_PARAMS
+        faible, bilan=bilan_pda, demande_pression=PDA_PARAMS
     )
     assert bilan_pda["demande"]["deficit_pct"] > 0
     assert bilan_pda["demande"]["pmin"] == 0.0
@@ -122,7 +122,7 @@ def test_source_faible_deficit_pda_et_avertissement_dda(tmp_path):
     assert bilan_pda["demande"]["pexp"] == 0.5
 
     bilan_dda: dict = {}
-    _simulate_profiles_for_sources(faible, ["R2"], bilan=bilan_dda)
+    _simulate_profiles_for_sources(faible, bilan=bilan_dda)
     assert any(
         "negative pressures" in message.lower()
         for message in bilan_dda["avertissements"]
@@ -134,7 +134,7 @@ def test_sans_demande_pression_reste_dda(tmp_path):
     faible = _reseau_source_faible(tmp_path, inp)
 
     bilan: dict = {}
-    _simulate_profiles_for_sources(faible, ["R2"], bilan=bilan)
+    _simulate_profiles_for_sources(faible, bilan=bilan)
 
     demande = bilan["demande"]
     assert demande["mode"] == "DDA"
@@ -206,7 +206,7 @@ def test_parametres_du_fichier_ou_d_epanet(tmp_path, options, seuil, attendu):
 
 def _livre(faible, parametres):
     bilan: dict = {}
-    _simulate_profiles_for_sources(faible, ['R2'], bilan=bilan, demande_pression=parametres)
+    _simulate_profiles_for_sources(faible, bilan=bilan, demande_pression=parametres)
     return bilan['demande']
 
 

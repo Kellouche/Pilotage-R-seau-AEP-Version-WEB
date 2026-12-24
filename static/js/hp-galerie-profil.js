@@ -11,6 +11,7 @@
  *         Pressions sous la pression de vapeur (HPPlans.SEUIL_PRESSION_VAPEUR_M) : EPANET impose la
  *         demande que la source ne peut pas fournir ; le chemin est dit « demande non satisfaite »,
  *         sans tracé ni chiffre de pression, avec le bilan des avertissements EPANET du scénario.
+ *         Toutes les sources ouvertes, seule l'arrivée en juge ; un point du trajet sous cette limite est signalé à part.
  *         Bilan de demande (ADR 0009) : en PDA, débit livré, déficit et jonctions non servies en
  *         tête des chiffres clés ; un nœud sous la pression minimale est dit « non servi ».
  */
@@ -125,11 +126,13 @@
                 if (!pire || perte > pire.perte) { pire = { i: i, perte: perte, segment: pts[i].segment, longueur: pts[i].distance_km - pts[i - 1].distance_km }; }
             }
             var dernier = pts[pts.length - 1] || {};
+            var bas = pts.filter(function (p) { return p.pression_m < seuilVapeur(); }).sort(function (a, b) { return a.pression_m - b.pression_m; })[0];
             return {
                 cible: pr.cible, source: pr.source, points: pts, pire: pire,
                 nonSatisfaite: aPmin
                     ? pts.some(function (p) { return p.pression_m <= pmin; })
-                    : pts.some(function (p) { return p.pression_m < seuilVapeur(); }),
+                    : (estSeule ? !!bas : dernier.pression_m < seuilVapeur()),
+                impossible: aPmin ? null : bas || null,
                 pmin: pmin, modePDA: modePDA, demande: modePDA ? d : null,
                 arrivee: dernier.pression_m, perte: dernier.chute_m, longueur: dernier.distance_km,
                 pente: dernier.distance_km > 0 ? dernier.chute_m / dernier.distance_km : NaN
@@ -307,6 +310,10 @@
                 : ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m) : la demande n\'y est pas servie.';
         } else if (isFinite(lo)) {
             phrase += ' Pression à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
+        }
+        if (ch.impossible) {
+            phrase += ' En chemin, EPANET calcule ' + fr(ch.impossible.pression_m, 1) + ' m au nœud ' + ch.impossible.noeud
+                + ' : c\'est impossible en réalité, vérifiez l\'altitude de ce nœud ou l\'aspiration de la pompe.';
         }
         return phrase;
     }

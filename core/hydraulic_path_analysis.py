@@ -1,5 +1,9 @@
 """
-Module d'analyse avancée des chemins hydrauliques critiques.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-24
+Objet : Analyse avancée des chemins hydrauliques critiques.
 
 Ce module identifie non seulement les chemins critiques (source → nœud critique),
 mais aussi les conduites limitantes spécifiques sur chaque chemin qui causent
@@ -14,16 +18,13 @@ Fonctionnalités:
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Dict, List, Tuple, Any, Optional
+from typing import Dict, List, Any, Optional
 import math
 
 from core.epanet_interface import charger_reseau, lancer_simulation
-from core.network_inventory import demand_junction_ids
-from core.performance_curves import (
-    _build_topology_with_lengths,
-    _shortest_path,
-)
+from core.inp_parser import parse_inp_file
+from core.performance_curves import _build_topology_with_lengths
+from core.trajet_eau import Trajets
 
 
 def analyze_critical_hydraulic_paths(
@@ -33,8 +34,6 @@ def analyze_critical_hydraulic_paths(
     sources: List[str],
     time_hours: List[float],
     velocity_results: Optional[Dict[str, List[float]]] = None,
-    flow_results: Optional[Dict[str, List[float]]] = None,
-    quick_mode: bool = False,
 ) -> Dict[str, Any]:
     """
     Analyse les chemins hydrauliques critiques et identifie les conduites limitantes.
@@ -45,8 +44,7 @@ def analyze_critical_hydraulic_paths(
         critical_nodes: Liste des nœuds critiques à analyser
         sources: Liste des sources (réservoirs)
         time_hours: Liste des heures de simulation (peut être vide)
-        velocity_results: Résultats de vitesse par lien {link_id: [vitesses]} (optionnel)
-        flow_results: Résultats de débit par lien {link_id: [débits]} (optionnel)
+        velocity_results: Résultats de vitesse par lien {link_id: [vitesses]} ; absents, le calcul est relancé
     
     Returns:
         Dictionnaire avec analyse détaillée des chemins et conduites limitantes
@@ -84,7 +82,7 @@ def analyze_critical_hydraulic_paths(
     print(f"[DEBUG]   Préparation réseau: {time.time()-t0:.1f}s")
     
     # Si pressure_results est vide, lancer une simulation rapide pour obtenir les données
-    if not pressure_results or not time_hours:
+    if not pressure_results or not time_hours or not velocity_results:
         print("[DEBUG] pressure_results vide, lancement simulation EPANET pour analyse chemins critiques...")
         print(f"[DEBUG]   pressure_results: {bool(pressure_results)}, time_hours: {bool(time_hours)}")
         try:
@@ -96,7 +94,6 @@ def analyze_critical_hydraulic_paths(
                 print(f"[DEBUG] Simulation EPANET terminée en {time.time()-t0:.1f}s")
                 pressure_results = sim_results.get('node', {}).get('pressure_ts', {})
                 velocity_results = sim_results.get('link', {}).get('velocity_ts', {})
-                flow_results = sim_results.get('link', {}).get('flowrate_ts', {})
                 time_hours = sim_results.get('time', {}).get('hours', [])
                 print(f"[DEBUG] Simulation OK: {len(pressure_results)} nœuds, {len(time_hours)} pas de temps")
             finally:
@@ -109,48 +106,40 @@ def analyze_critical_hydraulic_paths(
     else:
         print(f"[DEBUG] Utilisation données cached: {len(pressure_results)} nœuds, {len(time_hours)} pas de temps")
     
-    # Analyse de chaque chemin critique
+    # Trajet réel de l'eau vers chaque nœud, à l'heure de sa pression la plus basse (ADR 0018, 0021)
+    noeuds, liens, _ = parse_inp_file(str(inp_path))
+    reseau = Trajets(noeuds, liens, {'time_hours': time_hours, 'node_pressure_ts': pressure_results, 'link_velocity_ts': velocity_results})
     critical_paths = {}
     print(f"[DEBUG] Début analyse de {len(critical_nodes)} nœuds critiques...")
     
     for i, critical_node in enumerate(critical_nodes):
         print(f"[DEBUG]   Analyse nœud {i+1}/{len(critical_nodes)}: {critical_node}")
-        # Trouver la source la plus proche
-        best_source = None
-        shortest_path = None
-        
-        for source in sources:
-            path = _shortest_path(topo_adj, source, critical_node)
-            if path and (shortest_path is None or len(path) < len(shortest_path)):
-                best_source = source
-                shortest_path = path
- 
-        if not best_source or not shortest_path:
+        serie = pressure_results.get(critical_node)
+        if not serie or critical_node not in reseau.noeuds or critical_node in sources:
             continue
- 
-        # Ignorer les chemins où la source et la cible sont identiques (mêmes terminaux)
-        if best_source == critical_node:
+        instant = min(range(len(serie)), key=lambda k: serie[k])
+        trajet = reseau.trajet(critical_node, instant)
+        if trajet is None:
             continue
  
         # Analyser le chemin
         try:
             path_analysis = _analyze_path_segments(
-                path=shortest_path,
+                path=[{'node': p['noeud'], 'link_in': p['lien']} for p in trajet['points']],
+                instant=instant,
                 link_meta=link_meta,
                 pipe_properties=pipe_properties,
                 pressure_results=pressure_results,
                 elev_by_node=elev_by_node,
-                time_hours=time_hours,
                 velocity_results=velocity_results,
-                flow_results=flow_results,
-                quick_mode=quick_mode,
             )
         except Exception as exc:
             print(f"[WARN] Chemin critique ignoré (nœud {i+1}/{len(critical_nodes)}) : {exc}")
             continue
         
         critical_paths[critical_node] = {
-            'source': best_source,
+            'source': trajet['source'],
+            'hour': trajet['heure'],
             'target': critical_node,
             'path_length_m': path_analysis['total_length_m'],
             'total_head_loss_m': path_analysis['total_head_loss_m'],
@@ -224,13 +213,11 @@ def _analyze_path_segments(
     pipe_properties: Dict[str, Dict[str, Any]],
     pressure_results: Dict[str, List[float]],
     elev_by_node: Dict[str, float],
-    time_hours: List[float],
+    instant: int,
     velocity_results: Optional[Dict[str, List[float]]] = None,
-    flow_results: Optional[Dict[str, List[float]]] = None,
-    quick_mode: bool = False,
 ) -> Dict[str, Any]:
     """
-    Analyse détaillée des segments d'un chemin hydraulique.
+    Analyse détaillée des segments d'un chemin hydraulique, à l'instant donné.
     """
     segments = []
     total_length_m = 0.0
@@ -240,17 +227,6 @@ def _analyze_path_segments(
     bottleneck_reason = None
     max_bottleneck_score = -1.0
     max_head_loss_seen = -1.0
-    
-    target_node = path[-1]['node'] if path else None
-    worst_time_idx = 0
-    
-    if target_node and target_node in pressure_results:
-        pressures = pressure_results[target_node]
-        if pressures:
-            if quick_mode:
-                worst_time_idx = len(pressures) - 1
-            else:
-                worst_time_idx = min(range(len(pressures)), key=lambda i: pressures[i])
     
     for idx in range(1, len(path)):
         prev_step = path[idx - 1]
@@ -270,8 +246,8 @@ def _analyze_path_segments(
         
         total_length_m += length_m
         
-        p_from = pressure_results.get(node_from, [0])[worst_time_idx] if node_from in pressure_results else 0
-        p_to = pressure_results.get(node_to, [0])[worst_time_idx] if node_to in pressure_results else 0
+        p_from = pressure_results.get(node_from, [0])[instant] if node_from in pressure_results else 0
+        p_to = pressure_results.get(node_to, [0])[instant] if node_to in pressure_results else 0
         
         elev_from = elev_by_node.get(node_from, 0)
         elev_to = elev_by_node.get(node_to, 0)
@@ -284,8 +260,8 @@ def _analyze_path_segments(
         
         velocity = 0.0
         velocity_status = "normal"
-        if velocity_results and link_id in velocity_results and worst_time_idx < len(velocity_results[link_id]):
-            velocity = velocity_results[link_id][worst_time_idx]
+        if velocity_results and link_id in velocity_results and instant < len(velocity_results[link_id]):
+            velocity = velocity_results[link_id][instant]
             if velocity > 2.0:
                 velocity_status = "excessive"
             elif velocity < 0.3:
@@ -559,6 +535,8 @@ def format_critical_paths_summary(critical_paths: Dict[str, Any]) -> List[str]:
         reason = path_data.get('bottleneck_reason', '')
         
         lines.append(f"\n{idx}. Chemin: {source} → {target_node}")
+        if path_data.get('hour') is not None:
+            lines.append(f"   Heure la plus défavorable: {path_data['hour']:.2f} h")
         lines.append(f"   Longueur totale: {length_km:.2f} km")
         lines.append(f"   Perte de charge totale: {total_loss:.2f} m")
         lines.append(f"   Conduite limitante: {bottleneck}")

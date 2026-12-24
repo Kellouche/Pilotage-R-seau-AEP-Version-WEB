@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Résultats publiés dans l'espace de l'organisation avant l'annonce de la fin du calcul : la page
         ne doit jamais ouvrir le résultat du calcul précédent (simulation simple et comparaison).
 """
@@ -15,7 +15,7 @@ from test_simulation_isolee import _creer_projet, espace  # noqa: F401
 
 from core.etat_calcul import ecrire_etat, lire_etat
 from core.project_manager_saas import ProjectManagerSaaS
-from core.publication_resultats import organisation_du_projet, publier_resultats
+from core.publication_resultats import organisation_du_projet, publier_annexes, publier_resultats
 from core.storage import LocalStore
 from core.tasks import simulation_tasks, workflow_tasks
 
@@ -103,3 +103,24 @@ def test_series_d_un_autre_calcul_retirees(projet):
 
 def test_projet_sans_organisation_reste_local(espace):  # noqa: F811
     assert publier_resultats('inconnu', Path('projects/inconnu')) is False
+
+
+def test_les_sorties_d_une_source_disparue_sont_retirees(projet):
+    """La galerie lit la copie de l'organisation : une source absente du calcul n'y laisse aucune figure."""
+    _, dossier, lire = projet
+    profils, org = 'outputs/courbes/pression_vitesse/', organisation_du_projet('essai')
+    anciennes = [profils + 'profil_pdc_ensemble_R-3.png', profils + 'profils_chute_pression_source_R-3.csv',
+                 'outputs/cartes/branches_critiques_essai_source_R-3.png', 'outputs/cartes/carte_profils_chute_pression_R-3.png']
+    gardees = ['outputs/reseaux_futurs/futur.inp', 'outputs/cartes/branches_critiques_essai_ensemble.png', 'data/essai.inp']
+    for chemin in anciennes + gardees:
+        lire.gestionnaire.put_project_artifact(org, 'essai', chemin, b'ancien')
+
+    (dossier / profils).mkdir(parents=True)
+    publier_annexes('essai', dossier)   # calcul sans profils : rien ne prouve que ces figures sont périmées
+    assert all(lire.existe(c) for c in anciennes + gardees)
+
+    for nom in ('profils_chute_pression_ensemble.csv', 'profil_pdc_ensemble_T-13.png'):
+        (dossier / profils / nom).write_bytes(b'nouveau')
+    publier_annexes('essai', dossier)
+    assert not any(lire.existe(c) for c in anciennes)
+    assert all(lire.existe(c) for c in gardees + [profils + 'profil_pdc_ensemble_T-13.png'])

@@ -247,7 +247,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `compare` (non destructif), `resimulate` (re-simulation complète sur copie = preuve
       intégrale), `refreeze` (regelage explicite). Tolérances modifiables dans
       `tests/golden_master/tolerances.json` ; mode d'emploi dans `tests/golden_master/README.md`.
-- [x] S Contrôle branché dans la suite pytest (`tests/test_golden_master.py`, < 1 s) — il
+- [x] S Contrôle branché dans la suite pytest (`tests/test_golden_master.py`) — il
       tourne à chaque `pytest`, donc dans la CI existante.
 - **Preuve du 2026-10-25** : re-simulation complète sur copie → PASS 4 232/4 232 points, 0 écart.
 - **Découverte à retenir pour les phases SaaS** : le toolkit EPANET (code C) ne sait pas ouvrir
@@ -678,10 +678,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
 - [ ] M « Arrêter un ouvrage » (pompe, réservoir, conduite) depuis l'atelier et comparer au fonctionnement normal :
       maquette à préparer et à faire valider par le propriétaire avant de coder. Proche du scénario de secours ci-dessus.
-- [ ] M Session de vérification des calculs : unifier les deux analyses de chemins critiques (figures et CSV
-      par `core/profils_critiques.py` / rapport texte et page de résultats par
-      `core/hydraulic_path_analysis.py`, source et heure choisies différemment) ; examiner les pressions très
-      négatives du scénario source seule quand la source ne peut pas alimenter seule (ex. −2 162 m, wNode_7).
+- [x] M Session de vérification des calculs : unifier les deux analyses de chemins critiques. Fait le 24/12/2026 : cartes,
+      profils, CSV et rapport texte suivent le trajet réel de l'eau ([ADR 0021](adr/0021-chemins-critiques-trajet-reel.md)).
+      Les pressions très négatives du scénario source seule sont traitées par les ADR 0009 et 0019.
+- [x] M Tronçons critiques : l'analyse lisait les profils du calcul précédent (aucun au premier calcul). Corrigé le 24/12/2026.
+- [x] S Golden Master : la suite relisait seulement des résultats enregistrés ; elle rejoue aussi la simulation depuis le 24/12/2026
+      (le rejeu échouait depuis le 23/12/2026 sans être vu, sa recette nommant un profil qui n'était pas appliqué).
+- [x] S Galerie : figures d'une source disparue retirées de l'espace de l'organisation au calcul suivant (24/12/2026).
+- [ ] S Rapports texte : `core/network_inventory.py` (l. 17-22, 284-285) inverse « réservoir » et « bâche » par rapport à l'interface.
+- [ ] S Tronçons critiques : les séries horaires viennent du premier .inp du dossier `data`, sans le scénario ni la durée choisis
+      (`core/critical_crossing.py`, `inp_files[0]`) ; même famille que le second calcul du .inp brut signalé plus bas.
 - [x] M Galerie : profil de perte de charge interactif (19/12/2026) — un chemin à la fois choisi dans le panneau,
       pression au nœud selon la distance, seuils du projet, tronçon qui perd le plus de charge, phrase de lecture ;
       séries temporelles anglaises (12 courbes indiscernables, doublons des enveloppes) retirées de la galerie.

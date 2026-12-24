@@ -37,6 +37,13 @@ python tests/compare_golden_master.py --project SC2026-Base --mode refreeze
 Remplace la photo par les résultats actuels. Le script affiche combien de points ont changé
 par rapport à la photo précédente — c'est le procès-verbal du changement.
 
+Cette preuve est aussi un test de la suite (`tests/test_golden_master.py`, environ 10 s) : la commande 1 relit des
+résultats enregistrés et ne voit donc pas une modification du calcul.
+
+La photo date du 25/10/2026. Son profil est noté `DOMESTIQUE`, mais le calcul suivait alors celui du fichier `.inp`
+(`pattern_id` = `BASE`). Le rejeu demande donc le profil du fichier ; seuls ces deux noms sont repris de la photo, toutes
+les valeurs sont comparées.
+
 ## Règles de comparaison
 
 - **Pressions** : marge de ±0,01 m de colonne d'eau (1 cm).

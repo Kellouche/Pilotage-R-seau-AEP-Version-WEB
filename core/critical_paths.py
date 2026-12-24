@@ -67,35 +67,9 @@ def find_critical_paths(project_id):
 
         # Garder seulement le pire chemin par conduite goulot
         if pipe_id not in bottlenecks or total_head_loss > bottlenecks[pipe_id]['total_head_loss']:
-            node_path = []
-            link_path = []
-            if source in adj and leaf in adj:
-                visited = {source: None}
-                queue = deque([source])
-                found = False
-                while queue:
-                    cur = queue.popleft()
-                    if cur == leaf:
-                        found = True
-                        break
-                    for neigh, link_id in adj[cur]:
-                        if neigh not in visited:
-                            visited[neigh] = (cur, link_id)
-                            queue.append(neigh)
-                if found:
-                    node_path = []
-                    link_path = []
-                    cur = leaf
-                    while cur is not None:
-                        node_path.append(cur)
-                        prev = visited[cur]
-                        if prev is None:
-                            break
-                        prev_node, link_id = prev
-                        link_path.append(link_id)
-                        cur = prev_node
-                    node_path.reverse()
-                    link_path.reverse()
+            # Trajet de l'eau déjà établi par l'analyse (core/hydraulic_path_analysis.py)
+            node_path = [segments[0]['node_from']] + [s['node_to'] for s in segments]
+            link_path = [s['pipe_id'] for s in segments]
 
             bottlenecks[pipe_id] = {
                 'source': source,

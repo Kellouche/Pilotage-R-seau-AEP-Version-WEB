@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-22
+Date de modification : 2026-12-24
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
         Profils critiques des scénarios source seule calculés en demande dépendante de la pression
@@ -40,6 +40,7 @@ from core.decision_intelligence import (
 from core.network_map import export_non_conformity_map, export_recommended_map
 from core.orchestrator import run_dialogue, select_best_round
 from core.pressure_map_overlay import export_pressure_drop_map
+from core.profils_critiques import ecrire_profils_ensemble
 from core.reporting import (
     actions_exploitation,
     actions_techniques,
@@ -524,6 +525,7 @@ def execute_simulation(args, progress_cb=None):
 
     # Analyse de croisement pression/vitesse
     crossing_analysis = None
+    profils_ensemble = None
     print("[DEBUG] === Début run_critical_crossing_analysis ===")
     import time
     t_crossing_start = time.time()
@@ -533,6 +535,10 @@ def execute_simulation(args, progress_cb=None):
             # Vérifier si le réseau a une pompe pilotable
             has_pump = (bool(assets.get("has_pump", False)) and bool(args.pump_id)) or bool(assets.get("has_external_pumping", False))
             
+            try:
+                profils_ensemble = ecrire_profils_ensemble(Path(project_dir), args.inp)
+            except Exception as e:
+                print(f"[WARN] Profils critiques non écrits avant l'analyse : {e}")
             print("[DEBUG] Appels run_critical_crossing_analysis avec run_simulation=True")
             crossing_analysis = run_critical_crossing_analysis(
                 project_dir,
@@ -909,7 +915,7 @@ def execute_simulation(args, progress_cb=None):
                     if create_critical_profiles_map(
                         project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name,
                         seuil_service=args.seuil, inp_path=args.inp,
-                        sources_seules=getattr(args, "sources_seules", True),
+                        sources_seules=getattr(args, "sources_seules", True), ensemble=profils_ensemble,
                     ):
                         critical_branches_map_path = str(
                             outputs_dir / "cartes" / f"branches_critiques_{project_root.name}.png"
@@ -979,7 +985,6 @@ def execute_simulation(args, progress_cb=None):
                 sources=sources,
                 time_hours=cached_time_hours if cached_time_hours else [],
                 velocity_results=cached_velocity_results if cached_velocity_results else None,
-                quick_mode=True,
             )
             
             print(f"[DEBUG] Résultat analyse: {len(critical_paths_analysis) if critical_paths_analysis else 0} chemins")
