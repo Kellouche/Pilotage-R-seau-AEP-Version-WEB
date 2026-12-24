@@ -164,6 +164,15 @@ def _tache_carte_initiale(arguments: dict[str, Any]) -> dict[str, Any]:
     return {'image': deposer_carte_initiale(arguments['dossier'])}
 
 
+def _en_memoire(tache: Callable[..., Any]) -> Callable[..., Any]:
+    """Un même calcul d'EPANET demandé plusieurs fois par la tâche n'est fait qu'une fois."""
+    def executer(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
+        from core.memoire_calculs import calculs_en_memoire
+        with calculs_en_memoire():
+            return tache(arguments, sur_progression)
+    return executer
+
+
 def _tache_simulation(arguments: dict[str, Any], sur_progression: Callable[[int, str], None]) -> Any:
     from web_core.web_simulation_pipeline import run_web_simulation, set_progress_callback
     set_progress_callback(sur_progression)
@@ -206,9 +215,9 @@ TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
 
 # Tâches longues, réservées à executer_suivi : elles reçoivent en plus la fonction de progression.
 TACHES_SUIVIES: dict[str, Callable[[dict[str, Any], Callable[[int, str], None]], Any]] = {
-    'simulation': _tache_simulation,
-    'comparaison': _tache_comparaison,
-    'calcul_detaille': _tache_calcul_detaille,
+    'simulation': _en_memoire(_tache_simulation),
+    'comparaison': _en_memoire(_tache_comparaison),
+    'calcul_detaille': _en_memoire(_tache_calcul_detaille),
 }
 
 

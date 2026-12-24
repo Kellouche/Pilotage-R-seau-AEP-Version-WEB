@@ -8,6 +8,7 @@ Objet : Ouverture d'un réseau EPANET et calcul hydraulique. Chaque ouverture tr
         Le réseau ouvert est toujours en unités métriques : m, mm, m/s, kW (ADR 0012).
 """
 
+import hashlib
 import os
 import re
 import shutil
@@ -20,6 +21,7 @@ from types import SimpleNamespace
 import numpy as np
 from epyt.epanet import epanet
 
+from core import memoire_calculs
 from core.inp_parser import MARQUE_RESTITUTION, UNITES_US
 
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
@@ -32,7 +34,7 @@ _ERREUR_CALCUL = re.compile(r'\berror (10[1-9]|110|22[3-7]|233|30[1-9])\b', re.I
 
 KW_PAR_CH = 0.7457   # valeur utilisée par EPANET
 # Codes du toolkit EPANET 2.3
-_PUISSANCE_POMPE, _POMPE_A_PUISSANCE, _UNITE_PRESSION, _METRES = 18, 0, 25, 2
+_PUISSANCE_POMPE, _POMPE_A_PUISSANCE, _UNITE_PRESSION, _METRES, _DUREE = 18, 0, 25, 2, 0
 
 
 _RESTITUTION = re.compile(rf'^\s*{MARQUE_RESTITUTION}\s+(\d+)', re.MULTILINE)
@@ -41,6 +43,7 @@ _LECTURES = {   # grandeur EPyT : (nœud ou lien, code du toolkit EPANET 2.3)
     'DemandDeficit': ('noeud', 27), 'DemandRequested': ('noeud', 32), 'DemandDelivered': ('noeud', 31),
     'Flow': ('lien', 8), 'Velocity': ('lien', 9), 'Energy': ('lien', 13),
 }
+_GRANDEURS_COURANTES = ('Pressure', 'Flow', 'Velocity', 'Demand', 'Head', 'DemandRequested', 'DemandDelivered', 'DemandDeficit')
 
 
 class ErreurCalculEpanet(RuntimeError):
@@ -158,6 +161,7 @@ def charger_reseau(fichier_inp: str):
         wn.unload()
         raise
     wn.hp_restitution_s = restitution_du_modele(fichier_inp)
+    wn.hp_modele = hashlib.sha256(Path(fichier_inp).read_bytes()).hexdigest()
     return wn
 
 
@@ -167,11 +171,13 @@ def restitution_du_modele(fichier_inp) -> int:
     return int(trouve.group(1)) if trouve else 0
 
 
-def _series_espacees(wn, grandeurs, espace_s, rangs=None):
+def _series_espacees(wn, grandeurs, espace_s, rangs=None, tout_lire=False):
     """Comme getComputedHydraulicTimeSeries, en ne gardant qu'un instant tous les « espace_s » et le dernier.
 
     « rangs » : {'noeud': …, 'lien': …}, rangs (à partir de 0) des seuls éléments à garder.
+    Seuls les instants gardés sont lus : un calcul à 1 minute en écarte quatorze sur quinze.
     """
+    duree = int(wn.api.ENgettimeparam(_DUREE))
     rangs = {'noeud': slice(None), 'lien': slice(None), **(rangs or {})}
     lecture = {'noeud': wn.api.ENgetnodevalues, 'lien': wn.api.ENgetlinkvalues}
     instants, valeurs = [], {g: [] for g in grandeurs}
@@ -182,18 +188,41 @@ def _series_espacees(wn, grandeurs, espace_s, rangs=None):
         while suite > 0:
             t = wn.api.ENrunH()
             # À lire avant ENnextH, qui avance déjà les réservoirs vers l'instant suivant.
-            lues = {g: np.array(lecture[_LECTURES[g][0]](_LECTURES[g][1]))[rangs[_LECTURES[g][0]]] for g in grandeurs}
+            lues = {g: np.array(lecture[_LECTURES[g][0]](_LECTURES[g][1]))[rangs[_LECTURES[g][0]]]
+                    for g in grandeurs} if tout_lire or t % espace_s == 0 or t >= duree else None
             suite = wn.api.ENnextH()
+            if suite <= 0 and lues is None:
+                break
             if t % espace_s == 0 or suite <= 0:
                 instants.append(t)
                 for g in grandeurs:
                     valeurs[g].append(lues[g])
     finally:
         wn.api.ENcloseH()
+    if lues is None and suite <= 0:   # calcul arrêté avant la fin prévue : son dernier instant n'a pas été lu
+        return _series_espacees(wn, grandeurs, espace_s, rangs, tout_lire=True)
     return SimpleNamespace(Time=np.array(instants), **{g: np.array(v) for g, v in valeurs.items()})
 
 
 def calculer_series(wn, grandeurs, rangs=None):
+    """Comme _calculer, mais un calcul déjà fait sur un modèle identique est rendu depuis la mémoire.
+
+    Active seulement pendant un travail (core.memoire_calculs). Toutes les grandeurs courantes sont alors lues
+    en une fois : la demande livrée et les pressions d'un scénario viennent du même calcul.
+    """
+    if rangs is not None or not memoire_calculs.active():
+        return _calculer(wn, grandeurs, rangs)
+    cle = memoire_calculs.empreinte(wn)
+    garde = memoire_calculs.lire(cle, grandeurs)
+    if garde is None:
+        toutes = list(dict.fromkeys([*_GRANDEURS_COURANTES, *grandeurs]))
+        series, messages = _calculer(wn, toutes)
+        memoire_calculs.garder(cle, {g: np.array(getattr(series, g)) for g in ('Time', *toutes)}, messages)
+        garde = memoire_calculs.lire(cle, grandeurs)
+    return SimpleNamespace(**garde[0]), garde[1]
+
+
+def _calculer(wn, grandeurs, rangs=None):
     """(séries, avertissements) du calcul hydraulique ; ErreurCalculEpanet s'il n'aboutit pas.
 
     EPyT signale une erreur d'EPANET par un simple avertissement et rend quand même des valeurs

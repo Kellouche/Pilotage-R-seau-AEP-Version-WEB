@@ -877,6 +877,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       part (24/12/2026, [ADR 0016](adr/0016-une-seule-regle-pour-juger-une-pression.md)).
 - [x] S Pression requise du fichier EPANET (`REQUIRED PRESSURE`) reprise comme pression minimale des paramètres avec le profil
       « Celui du modèle » ; sans effet si elle est absente (24/12/2026).
+- [x] M Durée d'une simulation : un même calcul d'EPANET n'est fait qu'une fois par simulation et seuls les instants gardés sont
+      lus. ky9, 24 h, sans figures 300 DPI, sur le poste de développement : 135 s → 84 s, résultats identiques (24/12/2026).
+- [ ] M Durée d'une simulation, suite : les scénarios « source seule » (43 s des 84 s avec leurs cartes sur ky9) peuvent être calculés
+      en parallèle ; à borner selon la mémoire du serveur de production.
 - [ ] S Pression minimale et exposant du fichier EPANET (`MINIMUM PRESSURE`, `PRESSURE EXPONENT`) : le scénario « source seule »
       emploie encore 0 m et 0,5 (ADR 0009) — les reprendre du modèle demande un nouvel ADR.
 - [ ] S Lecture automatique : l'étendre à la galerie (courbes et enveloppes) et aux scénarios comparés.
