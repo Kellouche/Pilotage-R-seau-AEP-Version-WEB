@@ -34,7 +34,7 @@
 
     function sourceDe(f) {
         var nom = nomFichier(f && f.chemin);
-        var m = nom.match(/_source_(\w+)$/) || nom.match(/^carte_profils_chute_pression_(\w+)/);
+        var m = nom.match(/_source_(.+)$/) || nom.match(/^carte_profils_chute_pression_(.+)$/);
         return m ? m[1] : null;
     }
 
@@ -129,10 +129,12 @@
             }
             if (type === 'non_conformites') {
                 C.dessiner(svg, modele, { mode: 'pression', rayon: 3, epaisseur: 1.4 });
+                var lu = ctx.donnees(), leg = lu && lu.lecture ? window.HPLecture.legendes(lu.lecture)
+                    : { bas: 'Sous le seuil', haut: 'Au-delà du seuil' };
                 items = [
                     { libelle: 'Conforme', couleur: jeton('--hp-carte-ok') },
-                    { libelle: 'Sous le seuil', couleur: jeton('--hp-carte-crit') },
-                    { libelle: 'Au-delà du seuil', couleur: jeton('--hp-carte-warn') },
+                    { libelle: leg.bas, couleur: jeton('--hp-carte-crit') },
+                    { libelle: leg.haut, couleur: jeton('--hp-carte-warn') },
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
                 ];
             } else if (type === 'recommandations') {

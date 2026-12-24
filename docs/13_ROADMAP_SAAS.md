@@ -822,7 +822,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Fait le 23/12/2026 : règle unique `decision_acces_projet` (démonstrations, base, projets locaux d'une organisation autorisée).
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
-- [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) — ajuster.
+- [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) et de 42 px à 820 px
+      pour un projet de démonstration (bouton « Copier dans mon organisation ») — ajuster.
 - [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
       quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
 

@@ -185,3 +185,18 @@ e2.ecouteurs.click();
 verifier(!e2.getAttribute('aria-pressed') && t2.attrs['stroke-width'] === '3.4', 5);
 """ % {"module": MODULE_PLANS}
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+
+def test_galerie_reconnait_toute_source_dans_le_nom_de_la_carte():
+    """Un identifiant avec tiret, point ou espace donnait « Scénario : null » et une carte vide."""
+    script = r"""
+    const fs = require('fs'), assert = require('assert');
+    global.window = { HPAnalyse: {}, HPCarte: {}, HPPlans: {}, HPPlanOutils: {}, HPGalerieProfil: { demandeScenario: () => null, texteDemande: () => '', noteEpanet: () => '' } };
+    eval(fs.readFileSync('static/js/hp-galerie-plans.js', 'utf8'));
+    const g = window.HPGaleriePlans.creer({ plans: () => ({}), donnees: () => null });
+    for (const id of ['R-1', 'RV800', 'wNode_4', 'Bâche.2 nord']) {
+        assert.ok(g.scenario({ chemin: `cartes/branches_critiques_P_1_source_${id}.png` }).startsWith(`Scénario : ${id} seule`), id);
+        assert.ok(g.scenario({ chemin: `cartes/carte_profils_chute_pression_${id}.png` }).includes(`alimentés par ${id}.`), id);
+    }
+    """
+    subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)

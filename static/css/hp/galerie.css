@@ -62,8 +62,9 @@
 .gal-courbe__note { margin: var(--hp-space-2) 0 0; font-size: var(--hp-fs-sm); color: var(--hp-text-tertiary); }
 .gal-scene .hp-plan-message { margin: auto; color: var(--hp-text-secondary); }
 .gal-scene .hp-res-scene { position: relative; }
-/* Légende superposée en bas de la carte, au-dessus de la barre d'outils (comme /simulation/model). */
-.gal-scene .hp-res-scene .hp-res-scene__legende { position: absolute; left: var(--hp-space-4); right: var(--hp-space-4); bottom: 46px; z-index: 3; display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); margin: 0; padding: 0; font-size: var(--hp-fs-xs); color: var(--hp-carte-texte); pointer-events: none; }
+/* Légende entre le dessin et la barre d'outils, sur sa propre ligne : elle ne recouvre pas les coordonnées. */
+.gal-scene .hp-res-scene .hp-res-scene__legende { order: 1; display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); margin: 0; padding: var(--hp-space-2) var(--hp-space-4); font-size: var(--hp-fs-xs); color: var(--hp-carte-texte); }
+.gal-scene .hp-res-scene .hp-plan-barre { order: 2; }
 .gal-scene .hp-res-scene .hp-res-scene__legende li { display: inline-flex; align-items: center; gap: 0.375rem; }
 .gal-scene .hp-res-scene .hp-res-scene__legende:empty { display: none; }
 /* Légende de la figure : sous le graphique ou la carte, sous l'axe des x, hors du panneau. */
