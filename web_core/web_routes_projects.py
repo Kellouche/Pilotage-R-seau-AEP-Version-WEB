@@ -174,7 +174,7 @@ def _fetch_projects_for_actor():
                 status = getattr(p, 'status', 'NEW') or 'NEW'
                 date = p.created_at.strftime('%Y-%m-%d %H:%M:%S') if p.created_at else ''
                 try:
-                    results = results_manager.load_results(org_id=str(org.id), project_id=project_id, load_export=False)
+                    results = results_manager.load_results_summary(org_id=str(org.id), project_id=project_id)
                     status = results.get('summary', {}).get('overall_status', status)
                     date = results.get('project_info', {}).get('timestamp', date)
                 except ResultsNotFoundError:

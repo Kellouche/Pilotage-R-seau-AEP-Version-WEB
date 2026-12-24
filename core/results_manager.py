@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 RESULTS_CORE_FILE = "results_core.json"
 RESULTS_EXPORT_FILE = "results_export.json"
+TAILLE_DEBUT = 65536   # octets lus pour le résumé d'un projet
 
 EXPORT_KEYS = {
     "pressures",
@@ -164,6 +165,49 @@ def load_results_core(project_path: Path) -> Dict[str, Any]:
         
     except json.JSONDecodeError as e:
         raise ResultsFormatError(f"JSON invalide dans {core_path}: {e}") from e
+
+
+def resume_du_debut(texte: str) -> Dict[str, Any] | None:
+    """« project_info » et « summary » lus au début d'un fichier de résultats, sans lire la suite.
+
+    Ils sont écrits en tête d'un fichier de plusieurs dizaines de Mo. None si le début ne suffit pas :
+    l'appelant lit alors le fichier entier.
+    """
+    decodeur, blancs, trouve = json.JSONDecoder(), " \t\r\n", {}
+
+    def passer(i: int, attendu: str) -> int:
+        while texte[i] in blancs:
+            i += 1
+        if texte[i] != attendu:
+            raise ValueError(attendu)
+        i += 1
+        while texte[i] in blancs:
+            i += 1
+        return i
+
+    try:
+        i = passer(0, "{")
+        while True:
+            cle, i = decodeur.raw_decode(texte, i)
+            valeur, i = decodeur.raw_decode(texte, passer(i, ":"))
+            if cle in ("project_info", "summary"):
+                trouve[cle] = valeur
+                if len(trouve) == 2:
+                    return trouve
+            i = passer(i, ",")
+    except (ValueError, IndexError):
+        return None
+
+
+def load_results_summary(project_path: Path) -> Dict[str, Any]:
+    """« project_info » et « summary » d'un projet, pour les listes ; mêmes erreurs que load_results."""
+    fichier = next((f for f in (project_path / RESULTS_CORE_FILE, project_path / "results.json") if f.exists()), None)
+    if fichier:
+        with fichier.open("rb") as f:
+            resume = resume_du_debut(f.read(TAILLE_DEBUT).decode("utf-8", errors="ignore"))
+        if resume:
+            return resume
+    return load_results(project_path, load_export=False)
 
 
 def load_results_export(project_path: Path) -> Dict[str, Any]:

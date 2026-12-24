@@ -61,6 +61,10 @@ class ArtifactStore(abc.ABC):
         """Récupère le contenu binaire d'un artefact."""
         pass
 
+    def get_head(self, key: str, taille: int) -> bytes:
+        """Premiers octets d'un artefact."""
+        return self.get_bytes(key)[:taille]
+
     @abc.abstractmethod
     def get_file(self, key: str, destination_path: Union[str, Path]) -> Path:
         """Télécharge un artefact vers un chemin local."""
@@ -130,6 +134,13 @@ class LocalStore(ArtifactStore):
         if not target.exists() or not target.is_file():
             raise StorageNotFoundError(f"Artefact introuvable : {key}")
         return target.read_bytes()
+
+    def get_head(self, key: str, taille: int) -> bytes:
+        target = self._resolve(key)
+        if not target.exists() or not target.is_file():
+            raise StorageNotFoundError(f"Artefact introuvable : {key}")
+        with target.open("rb") as f:
+            return f.read(taille)
 
     def get_file(self, key: str, destination_path: Union[str, Path]) -> Path:
         target = self._resolve(key)
@@ -264,6 +275,16 @@ class S3Store(ArtifactStore):
         clean_key = str(key).replace("\\", "/").lstrip("/")
         try:
             resp = self.client.get_object(Bucket=self.bucket_name, Key=clean_key)
+            return resp["Body"].read()
+        except self.client.exceptions.NoSuchKey:
+            raise StorageNotFoundError(f"Artefact S3 introuvable : {key}")
+        except Exception as e:
+            raise StorageError(f"Erreur lecture S3 ({clean_key}) : {e}") from e
+
+    def get_head(self, key: str, taille: int) -> bytes:
+        clean_key = str(key).replace("\\", "/").lstrip("/")
+        try:
+            resp = self.client.get_object(Bucket=self.bucket_name, Key=clean_key, Range=f"bytes=0-{taille - 1}")
             return resp["Body"].read()
         except self.client.exceptions.NoSuchKey:
             raise StorageNotFoundError(f"Artefact S3 introuvable : {key}")

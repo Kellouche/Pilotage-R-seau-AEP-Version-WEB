@@ -20,7 +20,9 @@ from core.results_manager import (
     ResultsNotFoundError,
     ResultsFormatError,
     split_results,
+    resume_du_debut,
     EXPORT_KEYS,
+    TAILLE_DEBUT,
 )
 
 logger = logging.getLogger(__name__)
@@ -149,6 +151,15 @@ class ResultsManagerSaaS:
 
         logger.info(f"Chargé: {core_key}")
         return data
+
+    def load_results_summary(self, org_id: str, project_id: str) -> Dict[str, Any]:
+        """« project_info » et « summary », pour les listes ; mêmes erreurs que load_results_core."""
+        try:
+            debut = self.storage.get_head(self._build_results_key(org_id, project_id, RESULTS_CORE_FILE), TAILLE_DEBUT)
+            resume = resume_du_debut(debut.decode("utf-8", errors="ignore"))
+        except StorageNotFoundError:
+            resume = None
+        return resume or self.load_results_core(org_id, project_id)
 
     def load_results_export(self, org_id: str, project_id: str) -> Dict[str, Any]:
         """

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-24
 Objet : Catalogue des projets de démonstration (noms affichés et fichiers modèles),
         comptage en mémoire des nœuds et conduites (invalide si le fichier change),
         lecture tolérante du dernier résultat et nommage des copies par organisation.
@@ -21,7 +21,7 @@ from core.acces_projet import PROJETS_DEMONSTRATION
 from core.database import get_db_session
 from core.inp_parser import parse_inp_file
 from core.models import Project
-from core.results_manager import ResultsNotFoundError, load_results
+from core.results_manager import ResultsNotFoundError, load_results_summary
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,7 @@ def compter_composants_modele(chemin_inp: Path) -> tuple[int, int]:
 def _lire_resume_resultats(dossier: Path) -> tuple[str, str]:
     """Lit le statut et la date du dernier calcul ; « non simulé » si absent ou illisible."""
     try:
-        results = load_results(dossier, load_export=False)
+        results = load_results_summary(dossier)
         status = results.get('summary', {}).get('overall_status', 'NEW') or 'NEW'
         date = results.get('project_info', {}).get('timestamp', '') or ''
         return str(status), str(date)
