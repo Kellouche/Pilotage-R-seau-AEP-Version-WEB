@@ -324,18 +324,41 @@ def test_proforma_live_preview_stream(client, test_user_and_org):
 
     client.post("/login", data={"email": email, "password": password})
     # Streaming devis
-    resp_devis = client.get(f"/admin/proforma/stream?doc_type=devis&org_id={org_id}&target_plan=bet&duration_months=12")
+    resp_devis = client.post("/admin/proforma/stream", data={
+        "doc_type": "devis", "org_id": org_id, "target_plan": "bet", "duration_months": "12"})
     assert resp_devis.status_code == 200
     assert resp_devis.content_type == "application/pdf"
     assert resp_devis.data.startswith(b"%PDF")
     assert len(resp_devis.data) > 2000
 
     # Streaming proforma
-    resp_proforma = client.get(f"/admin/proforma/stream?doc_type=proforma&custom_org_name=ADE+Direction+Generale&target_plan=exploitation&duration_months=24")
+    resp_proforma = client.post("/admin/proforma/stream", data={
+        "doc_type": "proforma", "custom_org_name": "Régie autonome des eaux",
+        "target_plan": "exploitation", "duration_months": "24"})
     assert resp_proforma.status_code == 200
     assert resp_proforma.content_type == "application/pdf"
     assert resp_proforma.data.startswith(b"%PDF")
     assert len(resp_proforma.data) > 2000
+    assert resp_proforma.headers["Content-Disposition"].startswith("inline")
+
+
+def test_devis_jamais_par_l_adresse(client, test_user_and_org):
+    """Nom, contact et courriel ne passent pas dans l'adresse : elle finirait dans les journaux du serveur."""
+    user_id, org_id, email, password, slug = test_user_and_org
+    with get_db_session() as session:
+        session.get(User, user_id).is_superadmin = True
+        session.commit()
+    client.post("/login", data={"email": email, "password": password})
+    adresse = "?doc_type=devis&contact_name=Nom+Contact&contact_email=direction.technique%40regie-eaux.dz"
+    for route in ("/admin/proforma/stream", "/admin/proforma/generate"):
+        assert client.get(route + adresse).status_code == 405
+    telechargement = client.post("/admin/proforma/generate", data={"doc_type": "devis", "target_plan": "bet"})
+    assert telechargement.status_code == 200
+    assert telechargement.headers["Content-Disposition"].startswith("attachment")
+
+    page = client.get("/admin/cockpit").get_data(as_text=True)
+    assert "contact_email=$" not in page and "contact_name=$" not in page
+    assert 'name="docPreviewFrame"' in page
 
 
 def test_send_proforma_email_route(client, test_user_and_org):

@@ -618,8 +618,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       actions semblables regroupées, éléments visés cliquables. ky9 : 20 propositions en 11 actions (24/12/2026).
 - [x] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit générait
       l'aperçu PDF pro forma (WeasyPrint). Il n'est plus produit qu'à l'ouverture de la fenêtre d'envoi (24/12/2026).
-- [ ] S Console opérateur : l'aperçu et le téléchargement des devis passent le nom et l'adresse du contact dans l'adresse de la
+- [x] S Console opérateur : l'aperçu et le téléchargement des devis passent le nom et l'adresse du contact dans l'adresse de la
       page (`/admin/proforma/…`), donc dans les journaux du serveur : passer en envoi de formulaire (relevé le 24/12/2026).
+      Fait le 24/12/2026 : les deux routes n'acceptent plus que le formulaire (POST) ; une adresse qui porte ces données est refusée.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
       avec `_navbar_user.html`, `static/css/style.css`, `static/js/upload.js` — remplacé par
       `hp-import.js` dans l'espace projets — et `simulation_v2/_scripts.html.bak|.restore`) :

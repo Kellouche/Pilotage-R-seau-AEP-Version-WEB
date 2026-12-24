@@ -266,29 +266,29 @@ def quick_approve_license(order_id):
     return redirect(request.referrer or url_for("admin.cockpit"))
 
 
-@bp_admin.route("/proforma/stream", methods=["GET"])
-@require_superadmin
-def stream_proforma_pdf():
-    """Prévisualisation interactive en direct du Devis ou de la Facture Proforma."""
-    org_id = request.args.get("org_id", "").strip()
-    custom_org_name = request.args.get("custom_org_name", "").strip()
-    contact_name = request.args.get("contact_name", "").strip()
-    contact_email = request.args.get("contact_email", "").strip()
-    target_plan = request.args.get("target_plan", "bet").strip().lower()
-    doc_type = request.args.get("doc_type", "devis").strip().lower()
+def _pdf_devis(formulaire, en_piece_jointe: bool):
+    """Devis ou proforma à partir des champs d'un formulaire envoyé (POST).
+
+    Le nom de l'organisme, le contact et son courriel ne passent jamais dans l'adresse de la page :
+    ils finiraient dans les journaux du serveur et l'historique du navigateur.
+    """
+    org_id = formulaire.get("org_id", "").strip()
+    org_name = formulaire.get("custom_org_name", "").strip()
+    contact_name = formulaire.get("contact_name", "").strip()
+    contact_email = formulaire.get("contact_email", "").strip()
+    target_plan = formulaire.get("target_plan", "bet").strip().lower()
+    doc_type = formulaire.get("doc_type", "proforma").strip().lower()
     try:
-        duration_months = int(request.args.get("duration_months", 12))
+        duration_months = int(formulaire.get("duration_months", 12))
     except (TypeError, ValueError):
         duration_months = 12
-    proforma_ref = request.args.get("proforma_ref", "").strip()
+    proforma_ref = formulaire.get("proforma_ref", "").strip()
 
-    org_name = custom_org_name
     if org_id:
         with get_db_session() as session:
             org = session.get(Organization, org_id)
             if org:
                 org_name = org.name
-
     if not org_name:
         org_name = "Client / Organisme Souscripteur B2B"
 
@@ -306,14 +306,19 @@ def stream_proforma_pdf():
         proforma_ref=ref,
         doc_type=doc_type,
     )
-
-    filename = f"{prefix}_{ref}_{target_plan.upper()}.pdf"
     return send_file(
         io.BytesIO(pdf_bytes),
         mimetype="application/pdf",
-        as_attachment=False,
-        download_name=filename,
+        as_attachment=en_piece_jointe,
+        download_name=f"{prefix}_{ref}_{target_plan.upper()}.pdf",
     )
+
+
+@bp_admin.route("/proforma/stream", methods=["POST"])
+@require_superadmin
+def stream_proforma_pdf():
+    """Aperçu en direct du devis ou de la facture proforma, affiché dans la console."""
+    return _pdf_devis(request.form, en_piece_jointe=False)
 
 
 @bp_admin.route("/proforma/send-email", methods=["POST"])
@@ -520,61 +525,11 @@ def download_order_document(order_id):
         abort(404)
 
 
-@bp_admin.route("/proforma/generate", methods=["GET", "POST"])
+@bp_admin.route("/proforma/generate", methods=["POST"])
 @require_superadmin
 def generate_admin_proforma():
     """Génération instantanée d'une Facture Proforma / Devis officiel par le SuperAdmin."""
-    if request.method == "POST":
-        org_id = request.form.get("org_id", "").strip()
-        custom_org_name = request.form.get("custom_org_name", "").strip()
-        contact_name = request.form.get("contact_name", "").strip()
-        contact_email = request.form.get("contact_email", "").strip()
-        target_plan = request.form.get("target_plan", "bet").strip().lower()
-        duration_months = int(request.form.get("duration_months", 12))
-        proforma_ref = request.form.get("proforma_ref", "").strip()
-        doc_type = request.form.get("doc_type", "proforma").strip().lower()
-    else:
-        org_id = request.args.get("org_id", "").strip()
-        custom_org_name = request.args.get("custom_org_name", "").strip()
-        contact_name = request.args.get("contact_name", "").strip()
-        contact_email = request.args.get("contact_email", "").strip()
-        target_plan = request.args.get("target_plan", "bet").strip().lower()
-        duration_months = int(request.args.get("duration_months", 12))
-        proforma_ref = request.args.get("proforma_ref", "").strip()
-        doc_type = request.args.get("doc_type", "proforma").strip().lower()
-
-    org_name = custom_org_name
-    if org_id:
-        with get_db_session() as session:
-            org = session.get(Organization, org_id)
-            if org:
-                org_name = org.name
-
-    if not org_name:
-        org_name = "Client / Organisme Souscripteur B2B"
-
-    from core.proforma_generator import generate_proforma_pdf
-    now = datetime.now()
-    prefix = "DEV" if "devis" in doc_type else "PROFORMA"
-    ref = proforma_ref or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
-
-    pdf_bytes = generate_proforma_pdf(
-        org_name=org_name,
-        contact_name=contact_name or "Direction Technique / Marchés",
-        contact_email=contact_email or "contact@client.dz",
-        plan=target_plan,
-        duration_months=duration_months,
-        proforma_ref=ref,
-        doc_type=doc_type,
-    )
-
-    filename = f"{prefix}_{ref}_{target_plan.upper()}.pdf"
-    return send_file(
-        io.BytesIO(pdf_bytes),
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=filename,
-    )
+    return _pdf_devis(request.form, en_piece_jointe=True)
 
 
 @bp_admin.route("/licenses/create-token", methods=["POST"])

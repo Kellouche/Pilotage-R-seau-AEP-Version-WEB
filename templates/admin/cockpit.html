@@ -650,7 +650,7 @@
                             </button>
                         </div>
                         <div class="position-relative rounded-3 overflow-hidden border" style="height: 590px; background: #525659;">
-                            <iframe id="docPreviewFrame" src="about:blank" style="width: 100%; height: 100%; border: none;"></iframe>
+                            <iframe id="docPreviewFrame" name="docPreviewFrame" src="about:blank" style="width: 100%; height: 100%; border: none;"></iframe>
                             <div id="previewLoader" class="position-absolute top-50 start-50 translate-middle text-center text-white d-none">
                                 <div class="spinner-border spinner-border-sm text-info mb-2" role="status"></div>
                                 <div class="small">Génération du rendu PDF...</div>
@@ -896,43 +896,54 @@ contact@hydropilot.local`;
         document.getElementById('modal_email_body').value = bodyText;
     }
 
+    // Le nom de l'organisme, le contact et son courriel partent dans le corps d'un formulaire (POST),
+    // jamais dans l'adresse : elle finirait dans les journaux du serveur et l'historique du navigateur.
+    function champsDevis() {
+        const isDevis = document.getElementById('modal_doc_type_devis').checked;
+        return {
+            doc_type: isDevis ? 'devis' : 'proforma',
+            org_id: document.getElementById('modal_org_id').value,
+            custom_org_name: document.getElementById('modal_org_name').value || '',
+            contact_name: document.getElementById('modal_contact_name').value || '',
+            contact_email: document.getElementById('modal_to_email').value || '',
+            target_plan: document.getElementById('modal_target_plan').value,
+            duration_months: document.getElementById('modal_duration_months').value,
+        };
+    }
+
+    function envoyerDevis(action, cible) {
+        const formulaire = document.createElement('form');
+        formulaire.method = 'POST';
+        formulaire.action = action;
+        formulaire.target = cible;
+        formulaire.hidden = true;
+        Object.entries(champsDevis()).forEach(([nom, valeur]) => {
+            const champ = document.createElement('input');
+            champ.type = 'hidden';
+            champ.name = nom;
+            champ.value = valeur;
+            formulaire.appendChild(champ);
+        });
+        document.body.appendChild(formulaire);
+        formulaire.submit();
+        formulaire.remove();
+    }
+
     function updateDocPreview() {
         clearTimeout(previewDebounceTimer);
         previewDebounceTimer = setTimeout(() => {
-            const isDevis = document.getElementById('modal_doc_type_devis').checked;
-            const docType = isDevis ? 'devis' : 'proforma';
-            const orgId = document.getElementById('modal_org_id').value;
-            const orgName = encodeURIComponent(document.getElementById('modal_org_name').value || '');
-            const contactName = encodeURIComponent(document.getElementById('modal_contact_name').value || '');
-            const contactEmail = encodeURIComponent(document.getElementById('modal_to_email').value || '');
-            const plan = document.getElementById('modal_target_plan').value;
-            const duration = document.getElementById('modal_duration_months').value;
-
-            const streamUrl = `/admin/proforma/stream?doc_type=${docType}&org_id=${orgId}&custom_org_name=${orgName}&contact_name=${contactName}&contact_email=${contactEmail}&target_plan=${plan}&duration_months=${duration}&_t=${Date.now()}`;
-
             const frame = document.getElementById('docPreviewFrame');
             const loader = document.getElementById('previewLoader');
             if (loader) loader.classList.remove('d-none');
-
-            frame.src = streamUrl;
             frame.onload = function() {
                 if (loader) loader.classList.add('d-none');
             };
+            envoyerDevis('{{ url_for("admin.stream_proforma_pdf") }}', 'docPreviewFrame');
         }, 300);
     }
 
     function downloadPdfDirectly() {
-        const isDevis = document.getElementById('modal_doc_type_devis').checked;
-        const docType = isDevis ? 'devis' : 'proforma';
-        const orgId = document.getElementById('modal_org_id').value;
-        const orgName = encodeURIComponent(document.getElementById('modal_org_name').value || '');
-        const contactName = encodeURIComponent(document.getElementById('modal_contact_name').value || '');
-        const contactEmail = encodeURIComponent(document.getElementById('modal_to_email').value || '');
-        const plan = document.getElementById('modal_target_plan').value;
-        const duration = document.getElementById('modal_duration_months').value;
-
-        const downloadUrl = `/admin/proforma/generate?doc_type=${docType}&org_id=${orgId}&custom_org_name=${orgName}&contact_name=${contactName}&contact_email=${contactEmail}&target_plan=${plan}&duration_months=${duration}`;
-        window.open(downloadUrl, '_blank');
+        envoyerDevis('{{ url_for("admin.generate_admin_proforma") }}', '_blank');
     }
 
     function openCommercialModal(orgId, orgName, email, initialType) {
