@@ -10,7 +10,7 @@
 {% if lecture %}
 <span class="hp-status hp-status--info d-none d-md-inline-flex">{{ 'Démonstration' if lecture.motif == 'demonstration' else 'Lecture seule' }}</span>
 {% if lecture.peut_copier %}
-<button type="button" class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex" data-copier="{{ project_id }}">Copier dans mon organisation</button>
+<button type="button" class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex" data-copier="{{ project_id }}" aria-label="Copier dans mon organisation" title="Copier dans mon organisation"><i class="fas fa-copy" aria-hidden="true"></i><span class="d-none d-xl-inline ms-1">Copier dans mon organisation</span></button>
 {% endif %}
 <script src="{{ url_for('static', filename='js/hp-demonstrations.js') }}" defer></script>
 {% endif %}

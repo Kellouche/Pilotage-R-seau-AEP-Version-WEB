@@ -20,7 +20,6 @@
     var HORIZONS = [['immediat_0_24h', 'Immédiat', '0 à 24 h'], ['court_terme_1_7j', 'Court terme', '1 à 7 jours'], ['structurel_plus_7j', 'Structurel', 'au-delà de 7 jours']];
     var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var EFFICACITE = { efficace: 'efficace', partiellement_efficace: 'partiellement efficace', inefficace: 'inefficace' };
-    var RE = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
     var pluriel = function (n, m, mp) { return n > 1 ? (mp || m + 's') : m; };
     var statut = function (c) { return STATUT[String(c || '').toUpperCase()] || ['neutre', 'Non évalué']; };
     // Plusieurs propositions de même modèle : « sur 4 éléments » s'il n'y a qu'un élément par phrase,
@@ -76,10 +75,10 @@
             ((di.actions_by_horizon || {})[h[0]] || []).forEach(function (a) {
                 var t = String((a && a.action) || a || '').trim(); if (!t) { return; }
                 nbProp += 1;
-                var m = t.replace(RE, '{}'), ag = (a && a.agent_source) || '', k = m + '|' + ag;
+                var lu = D.gabarit(t), m = lu.modele, ag = (a && a.agent_source) || '', k = m + '|' + ag;
                 if (!idx[k]) { idx[k] = { modele: m, elements: [], agent: ag, textes: [] }; liste.push(idx[k]); }
                 idx[k].textes.push(t);
-                (t.match(RE) || []).forEach(function (e) { if (idx[k].elements.indexOf(e) < 0) { idx[k].elements.push(e); } });
+                lu.elements.forEach(function (e) { if (idx[k].elements.indexOf(e) < 0) { idx[k].elements.push(e); } });
             });
             groupes[h[0]] = liste;
         });
@@ -319,14 +318,14 @@
         // ---------- Annexe ----------
         var trace = {}, ordre = [];
         (di.traceable_actions || []).forEach(function (t) {
-            var k = String(t.action || '').replace(RE, '{}') + '|' + (t.expected_impact || '');
-            if (!trace[k]) { trace[k] = { t: t, elements: [], n: 0, textes: [] }; ordre.push(k); }
+            var lu = D.gabarit(String(t.action || '')), k = lu.modele + '|' + (t.expected_impact || '');
+            if (!trace[k]) { trace[k] = { t: t, modele: lu.modele, elements: [], n: 0, textes: [] }; ordre.push(k); }
             trace[k].n += 1;
             trace[k].textes.push(String(t.action || ''));
-            (String(t.action || '').match(RE) || []).forEach(function (e) { if (trace[k].elements.indexOf(e) < 0) { trace[k].elements.push(e); } });
+            lu.elements.forEach(function (e) { if (trace[k].elements.indexOf(e) < 0) { trace[k].elements.push(e); } });
         });
         $('noteTrace').innerHTML = ordre.map(function (k) {
-            var x = trace[k], t = x.t, txt = x.n === 1 ? String(t.action || '') : resumer(String(t.action || '').replace(RE, '{}'), x.elements.length, x.textes);
+            var x = trace[k], t = x.t, txt = x.n === 1 ? String(t.action || '') : resumer(x.modele, x.elements.length, x.textes);
             return '<tr><td>' + esc(txt) + '<span class="note-elements">' + esc(t.agent_source || '') + (x.elements.length > 1 ? ' · ' + esc(x.elements.join(', ')) : '') + '</span></td><td>' + esc(t.expected_impact || '') + '</td><td>' + esc((t.evidence || []).join(' · ')) + '</td></tr>';
         }).join('') || '<tr><td colspan="3">Aucune action tracée.</td></tr>';
         var nbTrace = (di.traceable_actions || []).length;

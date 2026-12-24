@@ -395,7 +395,7 @@ body.hp {
 }
 
 @media (max-width: 991.98px) {
-    .hp-topbar { padding: 0 var(--hp-space-4); }
+    .hp-topbar { gap: var(--hp-space-2); padding: 0 var(--hp-space-3); }
     .hp-content { padding: var(--hp-space-4); }
 }
 

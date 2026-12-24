@@ -11,7 +11,6 @@
 (function () {
     'use strict';
 
-    var RE_ELEMENT = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
     var NB_PERTES = 8;   // conduites montrées dans « Où l'eau perd sa charge », jamais la liste complète
 
     // ---------- Données dérivées (aucune valeur inventée) ----------
@@ -145,6 +144,7 @@
         d.actions = []; d.parHorizon = {}; d.nbPropositions = 0;
         var connus = {};
         [].concat((reseau || {}).nodes || [], (reseau || {}).links || []).forEach(function (e) { connus['#' + e.id] = true; });
+        d.gabarit = function (texte) { return gabarit(texte, connus); };
         HORIZONS.forEach(function (h) {
             var groupes = [], index = {};
             var liste = (di.actions_by_horizon || {})[h[0]] || [];
@@ -152,17 +152,19 @@
             liste.forEach(function (a) {
                 var texte = String((a && a.action) || a || '').trim();
                 if (!texte) { return; }
-                var modele = texte.replace(RE_ELEMENT, '{}'), agent = (a && a.agent_source) || '';
+                var lu = d.gabarit(texte), modele = lu.modele, agent = (a && a.agent_source) || '';
                 var cle = modele + '|' + agent;
-                if (!index[cle]) { index[cle] = { modele: modele, elements: [], cites: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
-                (texte.match(RE_ELEMENT) || []).forEach(function (e) { if (index[cle].elements.indexOf(e) < 0) { index[cle].elements.push(e); } });
-                elementsCites(texte, connus).forEach(function (e) { if (index[cle].cites.indexOf(e) < 0) { index[cle].cites.push(e); } });
+                if (!index[cle]) { index[cle] = { modele: modele, elements: [], textes: [], agent: agent, theme: themeAction(texte, agent) }; groupes.push(index[cle]); }
+                index[cle].textes.push(texte);
+                lu.elements.forEach(function (e) { if (index[cle].elements.indexOf(e) < 0) { index[cle].elements.push(e); } });
             });
             groupes.forEach(function (g, i) {
                 g.code = h[1] + (i + 1);
                 g.libelle = h[2] + ' ' + (i + 1);
                 g.horizon = h[1];
-                g.texte = g.elements.length > 1 ? g.modele.replace('{}', g.elements.join(', ')).replace(/\{\}/g, '…') : g.modele.replace(/\{\}/g, g.elements[0] || '…');
+                var semblables = g.textes.length - 1, places = (g.modele.match(/\{\}/g) || []).length;
+                g.texte = !semblables ? g.textes[0] : places === 1 ? g.modele.replace('{}', function () { return g.elements.join(', '); })
+                    : g.textes[0] + ' — et ' + semblables + (semblables > 1 ? ' cas semblables.' : ' cas semblable.');
                 d.actions.push(g);
             });
             d.parHorizon[h[1]] = groupes;
@@ -170,18 +172,20 @@
         d.priorites = d.parHorizon.I.slice(0, 3);
         return d;
     }
-    /* Éléments du modèle cités par une action, quelle que soit leur écriture (J-592, GD1097, 3_512).
-       Un simple nombre ou un mot n'est retenu qu'à la place d'un identifiant (« sur 12: »). */
-    function elementsCites(texte, connus) {
-        var re = /[^\s:,;→()«»]+/g, m, liste = [];
-        while ((m = re.exec(texte))) {
-            var id = m[0].replace(/\.$/, '');
-            if (!connus['#' + id] || liste.indexOf(id) >= 0) { continue; }
+    /* Phrase d'un agent : ses éléments du modèle, quelle que soit leur écriture (J-592, GD1097, 3_512), et le
+       modèle de phrase où chacun est remplacé par {}. Un simple nombre ou un mot n'est retenu qu'à la place
+       d'un identifiant (« sur 12: »). */
+    function gabarit(texte, connus) {
+        var elements = [], modele = texte.replace(/[^\s:,;→()«»]+/g, function (mot, debut) {
+            var id = mot.replace(/\.$/, '');
+            if (!connus['#' + id]) { return mot; }
             var franc = /\d/.test(id) && /[^\d.]/.test(id);
-            var place = /(?:^|→|\bsur |\bcouloir (?:de )?)$/i.test(texte.slice(0, m.index)) && /^(?::|→)/.test(texte.slice(m.index + id.length));
-            if (franc || place) { liste.push(id); }
-        }
-        return liste;
+            var place = /(?:^|→|\bsur |\bcouloir (?:de )?)$/i.test(texte.slice(0, debut)) && /^(?::|→)/.test(texte.slice(debut + id.length));
+            if (!franc && !place) { return mot; }
+            if (elements.indexOf(id) < 0) { elements.push(id); }
+            return '{}' + mot.slice(id.length);
+        });
+        return { modele: modele, elements: elements };
     }
     function themeAction(texte, agent) {
         if (/sous-pression|surpression|fuite|zone basse|pression\/énergie/i.test(texte)) { return 'pressions'; }

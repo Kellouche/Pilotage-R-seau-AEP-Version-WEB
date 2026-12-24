@@ -31,7 +31,6 @@
     var THEMES = { pressions: 'Pressions', vitesses: 'Vitesses', chemins: 'Chemins critiques' };
     var DONNEES = { releves_concordants: 'Accord entre relevés et calcul (tolérances CWMAG)', inp_model: 'Modèle EPANET (.inp)', pressure_timeseries_min_3_points: 'Série de pression mesurée (au moins 3 points)', inlet_flow_timeseries: 'Série de débit entrant', hourly_demand_pattern: 'Profil horaire de demande' };
     var ICONES = { 'Agent Pression': 'fa-gauge', 'Agent Énergie': 'fa-bolt', 'Agent Hydraulicien': 'fa-water', 'Coordinateur': 'fa-scale-balanced' };
-    var RE_ELEMENT = /\b(?:BD|wLink_|wNode_|N|J|P)\d+\b/g;
 
     function nettoyer(t) { return String(t || '').replace(/^\[[^\]]*\]\s*/, '').trim(); }
     function pluriel(n, mot, motPl) { return n > 1 ? (motPl || mot + 's') : mot; }
@@ -71,17 +70,17 @@
     function boutonRetour(a) {
         var etat = '<span class="hp-res-retour-etat" data-code="' + a.code + '"></span>';
         return lectureSeule ? etat : etat + '<a class="btn btn-outline-secondary btn-sm" data-retour="' + a.code + '" href="' + esc(poste.dataset.urlAtelier + '#donnees'
-            + (a.cites.length ? '=' + a.cites.map(encodeURIComponent).join(',') : '')) + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</a>';
+            + (a.elements.length ? '=' + a.elements.map(encodeURIComponent).join(',') : '')) + '"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Retour terrain</a>';
     }
     /* Relevés enregistrés pour les éléments de chaque action. */
     function lireReleves() {
         fetch('/donnees_terrain/' + encodeURIComponent(poste.dataset.projet)).then(function (r) { return r.ok ? r.json() : null; }).then(function (recu) {
             if (!recu || !recu.success || !derniers) { return; }
             derniers.actions.forEach(function (a) {
-                var n = recu.mesures.filter(function (m) { return a.cites.indexOf(String(m.element)) >= 0; }).length;
+                var n = recu.mesures.filter(function (m) { return a.elements.indexOf(String(m.element)) >= 0; }).length;
                 racine.querySelectorAll('.hp-res-retour-etat[data-code="' + a.code + '"]').forEach(function (x) {
                     x.dataset.etat = n ? 'ok' : '';
-                    x.textContent = n ? fr(n) + ' ' + pluriel(n, 'relevé enregistré', 'relevés enregistrés') : (a.cites.length ? 'Aucun relevé' : '');
+                    x.textContent = n ? fr(n) + ' ' + pluriel(n, 'relevé enregistré', 'relevés enregistrés') : (a.elements.length ? 'Aucun relevé' : '');
                 });
             });
         }).catch(function () { /* l'état des relevés reste vide ; le bouton fonctionne */ });

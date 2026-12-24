@@ -603,8 +603,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Fait (constaté le 23/12/2026) : formulaire `hp-retour-terrain.js`, remplacé le 24/12/2026 (ligne suivante).
 - [x] S Retour terrain : un seul écran de saisie. Le bouton d'une action (résultats) ouvre « Données terrain » de l'atelier
       sur l'élément visé ; ancien formulaire retiré, comptes rendus déjà enregistrés conservés dans la note (24/12/2026).
-- [ ] S Résultats et note : les identifiants comme `J-592` ou `GD1097` ne sont pas reconnus (`RE_ELEMENT`) : actions
-      semblables non regroupées, éléments visés non cliquables. Le bouton « Retour terrain », lui, les reconnaît.
+- [x] S Résultats et note : tout identifiant du modèle (`J-592`, `GD1097`, `3_512`) est reconnu dans les actions des agents ;
+      actions semblables regroupées, éléments visés cliquables. ky9 : 20 propositions en 11 actions (24/12/2026).
 - [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
       l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
@@ -703,7 +703,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       des ouvrages, le détail de chacun et les points à vérifier sur le terrain. Calcul à relancer pour le voir (24/12/2026).
 - [ ] M Tests : une partie de la suite écrit dans la base locale de développement (1 174 organisations le 24/12/2026).
       Donner aux tests leur propre base, puis soumettre la liste à nettoyer au propriétaire avant toute suppression.
-- [ ] S Page des projets (`/projects`) lente : environ 2,5 s mesurées en local le 24/12/2026, cause à chercher.
+- [x] S Page des projets (`/projects`) lente : chaque fichier de résultats était lu en entier pour un statut et une date ; seul
+      son début l'est désormais (24/12/2026). 13 projets, poste de développement : 1 967 ms → 75 ms de lecture.
 - [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
       persistant) ; l'export vers l'entrepôt (schéma en étoile) échoue sur SQLite (« syntax error »).
       Fait le 23/12/2026 : message exact, entrepôt réservé à PostgreSQL ; en production, plus de repli sur SQLite.
@@ -826,8 +827,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Fait le 23/12/2026 : règle unique `decision_acces_projet` (démonstrations, base, projets locaux d'une organisation autorisée).
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
 - [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
-- [ ] S En-tête global : le menu utilisateur dépasse de 2 px du cadre à 390 px de large (galerie) et de 42 px à 820 px
-      pour un projet de démonstration (bouton « Copier dans mon organisation ») — ajuster.
+- [x] S En-tête global : le menu utilisateur dépassait du cadre en tablette pour un projet de démonstration ; nom de
+      l'utilisateur et libellé du bouton de copie masqués sous 992 et 1 200 px (24/12/2026).
 - [ ] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrit dans `#criticalPathsContent` absent
       quand le volet des chemins critiques n'est pas affiché (compte non autorisé ou anonyme).
 

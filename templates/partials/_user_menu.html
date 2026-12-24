@@ -2,15 +2,15 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-24
   Objet : Menu utilisateur de la barre haute (application et console opérateur).
 #}
 {% set nom_affiche = current_user.full_name or current_user.email %}
 <div class="dropdown">
     <button class="btn btn-ghost btn-sm hp-user-btn" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu utilisateur">
         <span class="hp-avatar" aria-hidden="true">{{ (nom_affiche or '?')[:1]|upper }}</span>
-        <span class="hp-user-btn__name d-none d-md-inline">{{ nom_affiche }}</span>
-        <i class="fas fa-chevron-down hp-text-tertiary small" aria-hidden="true"></i>
+        <span class="hp-user-btn__name d-none d-lg-inline">{{ nom_affiche }}</span>
+        <i class="fas fa-chevron-down hp-text-tertiary small d-none d-lg-inline" aria-hidden="true"></i>
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
         <li><span class="dropdown-item-text hp-text-secondary small"><i class="fas fa-envelope me-2" aria-hidden="true"></i>{{ current_user.email }}</span></li>

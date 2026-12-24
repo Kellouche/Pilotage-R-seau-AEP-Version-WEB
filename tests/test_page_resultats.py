@@ -175,7 +175,7 @@ def test_un_seul_ecran_de_retour_terrain(client):
     assert "retourTerrain" not in page and "hp-retour-terrain.js" not in page
     assert 'data-url-atelier="/simulation/reseau-a"' in page
     resultats = (RACINE / "static/js/hp-resultats.js").read_text(encoding="utf-8")
-    assert "poste.dataset.urlAtelier + '#donnees'" in resultats and "a.cites.map(encodeURIComponent)" in resultats
+    assert "poste.dataset.urlAtelier + '#donnees'" in resultats and "a.elements.map(encodeURIComponent)" in resultats
     terrain = (RACINE / "static/js/hp-terrain.js").read_text(encoding="utf-8")
     assert "/^#donnees=(.+)$/" in terrain and "ouvrir(attendus[0], true)" in terrain
     atelier = client.get("/simulation/reseau-a").get_data(as_text=True)
@@ -186,17 +186,18 @@ def test_un_seul_ecran_de_retour_terrain(client):
 def test_elements_cites_par_une_action():
     """Toute écriture d'identifiant est reconnue ; un nombre du texte n'est pas pris pour un élément."""
     source = (RACINE / "static/js/hp-resultats-donnees.js").read_text(encoding="utf-8")
-    fonction = source[source.index("    function elementsCites("):source.index("    function themeAction(")]
-    cas = [["Sous-pression sur J-592: lancer recherche de fuite.", ["J-592"]],
-           ["Couloir RV800→GD3557: chute 26.02 m, requalifier.", ["RV800", "GD3557"]],
-           ["Stagnation instantanée sur 3_512: lancer une purge.", ["3_512"]],
-           ["Couloir de 12: excès 24 m, recalage.", ["12"]],
-           ["Vérifier le réglage des PRV du secteur.", []]]
+    fonction = source[source.index("    function gabarit("):source.index("    function themeAction(")]
+    cas = [["Sous-pression sur J-592: lancer recherche de fuite.", ["J-592"], "Sous-pression sur {}: lancer recherche de fuite."],
+           ["Couloir RV800→GD3557: chute 26.02 m, requalifier.", ["RV800", "GD3557"], "Couloir {}→{}: chute 26.02 m, requalifier."],
+           ["Stagnation instantanée sur 3_512: lancer une purge.", ["3_512"], "Stagnation instantanée sur {}: lancer une purge."],
+           ["Couloir de 12: excès 24 m, recalage.", ["12"], "Couloir de {}: excès 24 m, recalage."],
+           ["Vérifier J-592.", ["J-592"], "Vérifier {}."],
+           ["Vérifier le réglage des PRV du secteur.", [], "Vérifier le réglage des PRV du secteur."]]
     ids = ["J-592", "RV800", "GD3557", "3_512", "12", "24", "PRV", "secteur"]
     script = (fonction + "const c={};" + json.dumps(ids) + ".forEach(i=>c['#'+i]=true);"
-              "console.log(JSON.stringify(" + json.dumps([c[0] for c in cas]) + ".map(t=>elementsCites(t,c))))")
+              "console.log(JSON.stringify(" + json.dumps([c[0] for c in cas]) + ".map(t=>[gabarit(t,c).elements,gabarit(t,c).modele])))")
     sortie = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    assert json.loads(sortie) == [c[1] for c in cas]
+    assert json.loads(sortie) == [[c[1], c[2]] for c in cas]
 
 
 def test_atelier_sans_vue_resultats(client):
