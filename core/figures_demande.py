@@ -84,6 +84,12 @@ def _contenu_figure(nom: str, sim: dict, seuils: dict) -> dict | None:
     return None
 
 
+def adopter_limite_physique(arguments: dict[str, Any]) -> None:
+    """Les notes des figures emploient la limite de pression du modèle calculé (ADR 0020)."""
+    from core.pression_vapeur import adopter
+    adopter(modele_du_calcul(_projet(arguments)))
+
+
 def figure_avec_style(arguments: dict[str, Any]) -> dict[str, Any]:
     """Retrace une figure avec le style reçu ; « regeneree » est faux si elle ne peut pas l'être."""
     from core.high_res_output import _generate_high_res_curve

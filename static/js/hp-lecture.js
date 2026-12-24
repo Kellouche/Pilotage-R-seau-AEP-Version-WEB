@@ -13,7 +13,7 @@
 
     var PRESSION = { unite: 'm', dec: 1, saut: 5 }, VITESSE = { unite: 'm/s', dec: 2, saut: 0.3 };
     var NEGATIF_M = -0.05;          // au-dessus, la page afficherait « 0,0 m »
-    var VAPEUR_M = -10;             // en dessous, l'eau se vaporise (core/plot_layout.py)
+    var VAPEUR_M = -10;             // en dessous, l'eau se vaporise ; sinon limite du réseau (core/pression_vapeur.py)
     var VITESSE_NULLE = 0.001;
     var VITESSE_INHABITUELLE = 5;   // m/s : au-delà, un diamètre faux est plus probable qu'un vrai écoulement
     var PART_AMPLITUDE = 0.15, FOIS_MEDIANE = 4, SAUTS_MAX = 4;
@@ -103,6 +103,7 @@
         reseau = reseau || {}; resultats = resultats || {};
         var sim = resultats.simulation || {}, p = resultats.params_used || {}, lim = resultats.limites_pression || {};
         var c = {
+            vapeur: reseau.pression_vapeur_m < 0 ? reseau.pression_vapeur_m : VAPEUR_M,
             heures: (sim.time_hours || []).map(Number), pressions: sim.node_pressure_ts || {}, vitesses: sim.link_velocity_ts || {},
             min: parseFloat(p.seuil), max: parseFloat(p.seuil_max), vmin: parseFloat(p.seuil_vitesse_min), vmax: parseFloat(p.seuil_vitesse_max),
             pn: lim.pn || null, douteux: {}, points: {}, conduites: {}, ouvrages: resultats.ouvrages || null
@@ -247,8 +248,8 @@
                         : 'de l\'air peut entrer dans la conduite. À vérifier : les pertes de charge en amont et l\'altitude du nœud.';
             titre = marche ? 'Alimentation de la pompe insuffisante' : pt.abonnes ? 'Abonnés non alimentés' : 'Pression négative';
             constats.push({ code: 'negative', etat: 'crit', texte: 'Pression négative ' + periode(function (v) { return v < NEGATIF_M; }) + ' (minimum ' + fr(x.min, 1) + ' m' + moment(x.hMin) + ') : ' + cause });
-            if (x.min < VAPEUR_M) {
-                constats.push({ code: 'vapeur', etat: 'crit', texte: 'Sous ' + fr(VAPEUR_M) + ' m, ce fonctionnement est impossible en réalité : EPANET montre que le modèle demande plus que le réseau ne peut fournir.' });
+            if (x.min < c.vapeur) {
+                constats.push({ code: 'vapeur', etat: 'crit', texte: 'Sous ' + fr(c.vapeur, 1) + ' m, ce fonctionnement est impossible en réalité : EPANET montre que le modèle demande plus que le réseau ne peut fournir.' });
             }
         } else if (pt.abonnes && x.min < c.min) {
             titre = 'Pression insuffisante';

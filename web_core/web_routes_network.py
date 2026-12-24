@@ -18,6 +18,7 @@ from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
 from core.auth_decorators import resolve_actor, require_feature, require_project_access
+from core.pression_vapeur import seuil_du_modele
 from core.project_manager_saas import get_project_manager_saas
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ def get_network_data(project_id):
         normalize_coordinates(nodes, coordinates)
         stats = get_network_stats(nodes, links)
         unite_modele, unites_us = unites_modele(inp_path)
+        vapeur = seuil_du_modele(inp_path)
 
         # Nettoyer le fichier temporaire si créé
         if temp_inp_path and temp_inp_path.exists():
@@ -83,7 +85,8 @@ def get_network_data(project_id):
             'coordinates': coordinates,
             'stats': stats,
             'unites_modele': unite_modele,
-            'unites_us': unites_us
+            'unites_us': unites_us,
+            'pression_vapeur_m': vapeur,
         })
 
     except Exception as e:

@@ -14,7 +14,7 @@ from core.donnees_terrain import nombre, sections_inp
 from core.epanet_interface import calculer_series, charger_reseau
 from core.inp_parser import unites_modele
 from core.modele_inp import UNITES_PAR_LS
-from core.plot_layout import SEUIL_PRESSION_VAPEUR_M
+from core.pression_vapeur import seuil_du_modele
 
 DEBIT_NUL_LS = 0.003          # débit en dessous duquel une pompe est considérée à l'arrêt
 TOLERANCE_NIVEAU_M = 0.02
@@ -107,6 +107,7 @@ def calculer_ouvrages(inp_path) -> dict | None:
     finally:
         wn.unload()
 
+    vapeur = seuil_du_modele(inp_path)
     heures = [float(t) / 3600 for t in series.Time]
     pas = np.diff(heures)
 
@@ -138,7 +139,7 @@ def calculer_ouvrages(inp_path) -> dict | None:
         duree = cumul(marche)
         energie = cumul(np.where(marche, series.Energy[:, c], 0.0))
         minimum = float(aspiration[marche].min()) if marche.any() else None
-        etats = [None if not m else 'crit' if p < SEUIL_PRESSION_VAPEUR_M else 'warn' if p < ASPIRATION_NEGATIVE_M else 'ok'
+        etats = [None if not m else 'crit' if p < vapeur else 'warn' if p < ASPIRATION_NEGATIVE_M else 'ok'
                  for m, p in zip(marche, aspiration, strict=True)]
         liste_pompes.append({
             'id': liens[k], 'amont': noeuds[amont], 'aval': noeuds[aval],
@@ -178,7 +179,7 @@ def calculer_ouvrages(inp_path) -> dict | None:
     return {
         'heures': [round(h, 4) for h, g in zip(heures, gardes, strict=True) if g],
         'duree_h': round(heures[-1], 4), 'demande_ls': _liste(demande[gardes]), 'demande_m3': round(cumul(demande) * 3.6, 1),
-        'pression_vapeur_m': SEUIL_PRESSION_VAPEUR_M,
+        'pression_vapeur_m': vapeur,
         'rendement_pct': round(rendement, 1),
         'rendement_defaut': not any(m[0].upper() in ('GLOBAL', 'PUMP') and len(m) > 2 and 'EFFIC' in ' '.join(m).upper()
                                     for m in sections.get('ENERGY', [])),

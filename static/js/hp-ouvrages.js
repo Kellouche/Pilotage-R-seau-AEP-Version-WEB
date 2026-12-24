@@ -25,7 +25,7 @@
         if (!present) { return; }
 
         o = o || {};
-        var T = o.heures, total = o.duree_h, limite = fr(o.pression_vapeur_m).replace('-', '−') + ' m', choisi = null, onglet = pompes.length ? 'pompes' : 'reservoirs', tout = false;
+        var T = o.heures, total = o.duree_h, vapeur = outils.vapeur || o.pression_vapeur_m, limite = fr(vapeur, 1).replace('-', '−') + ' m', choisi = null, onglet = pompes.length ? 'pompes' : 'reservoirs', tout = false;
         var parEtat = function (a, b) { return ORDRE[a.etat] - ORDRE[b.etat]; };
         var parNom = function (a, b) { return String(a.id).localeCompare(String(b.id), 'fr', { numeric: true }); };
         pompes = pompes.slice().sort(function (a, b) { return parEtat(a, b) || b.energie_kwh - a.energie_kwh || parNom(a, b); });
@@ -251,7 +251,7 @@
                 courbe('Débit de la pompe', p.id, 'l/s' + (p.puissance_kw === null ? '' : ' · ' + fr(p.puissance_kw, 1) + ' kW absorbés en moyenne') + ' · ' + fr(p.volume_m3) + ' m³ relevés', p.marche_h > 0 ? p.debit_ls : [null], { zero: true, escalier: true });
                 if (cuve) { courbe('Réservoir qui la commande', cuve.id, 'Niveau en m · la pompe démarre et s\'arrête à ces seuils', cuve.niveau_m, { reperes: reperesCuve(cuve, p) }); }
                 courbe('Pression à l\'aspiration', p.amont, 'm, pendant la marche' + (cuve ? '' : ' · ' + (com ? COMMANDES[com.type] || 'commandée par le niveau d\'un réservoir' : 'aucune commande dans le modèle')), p.aspiration_m,
-                    { zero: true, escalier: true, reperes: p.aspiration_min_m !== null && p.aspiration_min_m < 0 ? [[o.pression_vapeur_m, 'limite physique ' + limite, '--hp-crit-mark', 'droite']] : [] });
+                    { zero: true, escalier: true, reperes: p.aspiration_min_m !== null && p.aspiration_min_m < 0 ? [[vapeur, 'limite physique ' + limite, '--hp-crit-mark', 'droite']] : [] });
             } else {
                 var c = choisi, liees = pompes.filter(function (x) { return x.commande && x.commande.reservoir === c.id; });
                 courbe('Niveau du réservoir', c.id, 'm au-dessus du radier · ' + (liees.length ? 'commande ' + liees.map(function (x) { return x.id; }).join(', ') : 'ne commande aucune pompe'), c.niveau_m, { reperes: reperesCuve(c, liees[0]) });

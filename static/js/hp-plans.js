@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-24
  * Objet : Outils communs des plans interactifs de la galerie et de la note
  *         (window.HPPlans) : clonage du partiel de scène, légende fidèle,
  *         mise en évidence d'un chemin au survol ou au clic, message d'absence,
@@ -13,7 +13,7 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    // Limite physique de l'eau (pression de vapeur), à affiner selon l'altitude du projet en session calculs.
+    // Limite physique de l'eau (pression de vapeur) quand l'altitude du réseau est inconnue ; adopter() pose celle du projet.
     var SEUIL_PRESSION_VAPEUR_M = -10.0;
     var NOTE_DEPRESSION = 'Dépression : la demande n\'est pas servie en ce nœud ; risque d\'intrusion par les joints et les fuites.';
     var NOTE_DEMANDE_NON_SATISFAITE = 'Pression impossible en réalité (sous la pression de vapeur de l\'eau) : le calcul impose la demande, alors que le réseau ne peut pas la fournir dans ce scénario.';
@@ -26,7 +26,7 @@
     /* Qualifie une pression négative : dépression ou demande non satisfaite. */
     function libellePression(valeur) {
         if (!isFinite(valeur)) { return ''; }
-        if (valeur < SEUIL_PRESSION_VAPEUR_M) { return 'demande non satisfaite'; }
+        if (valeur < window.HPPlans.SEUIL_PRESSION_VAPEUR_M) { return 'demande non satisfaite'; }
         if (valeur < 0) { return 'dépression ' + fr(valeur, 1) + ' m'; }
         return '';
     }
@@ -38,7 +38,7 @@
 
     function notePression(valeur) {
         if (!isFinite(valeur)) { return ''; }
-        if (valeur < SEUIL_PRESSION_VAPEUR_M) { return NOTE_DEMANDE_NON_SATISFAITE; }
+        if (valeur < window.HPPlans.SEUIL_PRESSION_VAPEUR_M) { return NOTE_DEMANDE_NON_SATISFAITE; }
         if (valeur < 0) { return NOTE_DEPRESSION; }
         return '';
     }
@@ -141,5 +141,11 @@
         return window.HPPlanOutils.unite(reseau.coordinates || {}, reseau.links || [], segments || []);
     }
 
-    window.HPPlans = { fr: fr, SEUIL_PRESSION_VAPEUR_M: SEUIL_PRESSION_VAPEUR_M, NOTE_DEPRESSION: NOTE_DEPRESSION, NOTE_DEMANDE_NON_SATISFAITE: NOTE_DEMANDE_NON_SATISFAITE, libellePression: libellePression, etiquettePression: etiquettePression, notePression: notePression, notesPression: notesPression, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
+    /* Limite calculée par le serveur selon l'altitude du réseau (core/pression_vapeur.py, /network_data). */
+    function adopter(reseau) {
+        var limite = Number((reseau || {}).pression_vapeur_m);
+        window.HPPlans.SEUIL_PRESSION_VAPEUR_M = limite < 0 ? limite : SEUIL_PRESSION_VAPEUR_M;
+    }
+
+    window.HPPlans = { fr: fr, adopter: adopter, SEUIL_PRESSION_VAPEUR_M: SEUIL_PRESSION_VAPEUR_M, NOTE_DEPRESSION: NOTE_DEPRESSION, NOTE_DEMANDE_NON_SATISFAITE: NOTE_DEMANDE_NON_SATISFAITE, libellePression: libellePression, etiquettePression: etiquettePression, notePression: notePression, notesPression: notesPression, jeton: function (nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }, scene: scene, message: message, legende: legende, brancherLegende: brancherLegende, cadre: cadre, unite: unite };
 }());

@@ -12,17 +12,18 @@ Objet : Affichage des pressions négatives et casse des scénarios : deux niveau
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use('Agg')
 
 import core.pressure_loss_profiles as plp
 from core.plot_layout import (
     NOTE_DEMANDE_NON_SATISFAITE,
     NOTE_DEPRESSION,
-    SEUIL_PRESSION_VAPEUR_M,
     formater_scenario,
     libelle_pression_negative,
     notes_pression_negatives,
 )
+from core.pression_vapeur import SEUIL_DEFAUT_M, seuil_courant
 
 
 def test_formater_scenario_casse_de_phrase_et_source_seule():
@@ -35,7 +36,7 @@ def test_formater_scenario_casse_de_phrase_et_source_seule():
 
 
 def test_notes_pression_negative_exactes_et_seuil():
-    assert SEUIL_PRESSION_VAPEUR_M == -10.0
+    assert seuil_courant() == SEUIL_DEFAUT_M == -10.0
     assert NOTE_DEPRESSION == (
         "Dépression : la demande n'est pas servie en ce nœud ; "
         "risque d'intrusion par les joints et les fuites."

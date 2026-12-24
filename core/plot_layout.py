@@ -21,7 +21,7 @@ from matplotlib.ticker import FuncFormatter
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 from core.carte_habillage import ajouter_echelle, ajouter_nord, grille_coordonnees, habiller_carte  # noqa: F401 (réexport)
-
+from core.pression_vapeur import seuil_courant
 
 # --- THÈME UNIQUE DES FIGURES DU CALCUL ---
 THEME_FIGURE: Dict[str, Any] = {
@@ -85,9 +85,6 @@ def formater_nombre(valeur: Any, decimales: int = 1) -> str:
     return signe + entier + ("," + decimale if decimale else "")
 
 
-# Limite physique de l'eau (pression de vapeur), à affiner selon l'altitude du projet en session calculs.
-SEUIL_PRESSION_VAPEUR_M = -10.0
-
 NOTE_DEPRESSION = (
     "Dépression : la demande n'est pas servie en ce nœud ; "
     "risque d'intrusion par les joints et les fuites."
@@ -104,7 +101,7 @@ def libelle_pression_negative(valeur: Any) -> str:
         pression = float(valeur)
     except (TypeError, ValueError):
         return ""
-    if pression < SEUIL_PRESSION_VAPEUR_M:
+    if pression < seuil_courant():
         return "demande non satisfaite"
     if pression < 0:
         return f"dépression {formater_nombre(pression)} m"
@@ -119,7 +116,7 @@ def notes_pression_negatives(pressions: Any) -> list[str]:
             pression = float(valeur)
         except (TypeError, ValueError):
             continue
-        if pression < SEUIL_PRESSION_VAPEUR_M:
+        if pression < seuil_courant():
             presentes.add(NOTE_DEMANDE_NON_SATISFAITE)
         elif pression < 0:
             presentes.add(NOTE_DEPRESSION)

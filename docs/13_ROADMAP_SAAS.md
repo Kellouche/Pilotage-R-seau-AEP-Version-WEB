@@ -915,8 +915,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       paramètres étaient perdus sans avertissement ; tous sont enregistrés et rechargés à l'identique (24/12/2026).
 - [x] S Réglages enregistrés : la modification de débit (ADR 0011) en fait partie ; une saisie incomplète bloque l'enregistrement
       avec sa raison (24/12/2026).
-- [ ] S Seuil de pression de vapeur (−10 m) à corriger selon l'altitude du projet (environ −9 m à 800 m). Peu urgent : mesuré le
-      24/12/2026 sur ky9 (−9,85 m), SC2026-Base (−9,93 m) et demo-model (−9,90 m), aucun nœud ne change de classement.
+- [x] S Seuil de pression de vapeur (−10 m) corrigé selon l'altitude du projet ([ADR 0020](adr/0020-pression-de-vapeur-selon-altitude.md)) : −9,2 m à 800 m.
+      Mesuré le 24/12/2026 sur ky9 (−9,85 m), SC2026-Base (−9,93 m) et demo-model (−9,90 m), aucun nœud ne change de classement.
 
 ---
 

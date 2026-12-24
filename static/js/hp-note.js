@@ -52,6 +52,7 @@
     });
 
     function remplir(R, RESEAU, GALERIE) {
+        if (window.HPPlans) { window.HPPlans.adopter(RESEAU); }
         var noteUnites = !RESEAU.unites_us ? '' : ((R.simulation || {}).unites_converties
             ? ' Modèle en unités américaines, converti en unités métriques.'
             : ' Calcul ancien en unités américaines (pieds, psi), non converti : relancez le calcul.');

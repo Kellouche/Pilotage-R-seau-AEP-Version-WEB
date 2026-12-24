@@ -197,6 +197,7 @@ def _tache_calcul_detaille(arguments: dict[str, Any], sur_progression: Callable[
 def _tache_figure(nom: str) -> Callable[[dict[str, Any]], Any]:
     def executer_figure(arguments: dict[str, Any]) -> Any:
         from core import figures_demande
+        figures_demande.adopter_limite_physique(arguments)
         return getattr(figures_demande, nom)(arguments)
     return executer_figure
 
@@ -551,6 +552,12 @@ def _ecrire_progression(fichier: Path) -> Callable[[int, str], None]:
     return ecrire
 
 
+def _adopter_limite_physique(arguments: dict[str, Any]) -> None:
+    if arguments.get('inp_path'):
+        from core.pression_vapeur import adopter
+        adopter(arguments['inp_path'])
+
+
 def _main() -> int:
     parser = argparse.ArgumentParser(description="Exécution isolée d'une tâche EPANET.")
     parser.add_argument('tache')
@@ -569,9 +576,11 @@ def _main() -> int:
             fonction_suivie = _obtenir_tache_suivie(opts.tache)
             if fonction_suivie is None:
                 raise ValueError(f"Tâche inconnue : {opts.tache}")
+            _adopter_limite_physique(arguments)
             resultat = fonction_suivie(arguments, _ecrire_progression(Path(opts.progression)))
         else:
             arguments = json.loads(sys.stdin.buffer.read().decode('utf-8') or '{}')
+            _adopter_limite_physique(arguments)
             resultat = _obtenir_tache(opts.tache)(arguments)
         payload = {'ok': True, 'resultat': resultat}
     except BaseException as exc:

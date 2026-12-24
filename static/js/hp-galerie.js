@@ -49,6 +49,7 @@
     ]).then(function (r) {
         if (!r[0]) { $('galResume').textContent = 'Les figures de ce projet ne peuvent pas être lues pour le moment.'; return; }
         plansDonnees = { reseau: r[1], resultats: r[2], plans: r[3] };
+        window.HPPlans.adopter(r[1]);
         initialiser(r[0]);
     });
 
