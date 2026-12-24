@@ -463,7 +463,7 @@ def save_scenario(project_id):
             'seuilListingNonConformites', 'comparatifScope', 'skipCourbes',
             'skipAuditHydraulique', 'consoleCompact', 'selectedProfile', 'selectedScenario',
             'timeVariation', 'scenario', 'genererGraphiquesHauteResolution',
-            'skipPdfReports', 'skipPressureProfiles'
+            'skipPdfReports', 'skipPressureProfiles', 'sources_seules'
         ]
         config = {}
         for k in config_keys:

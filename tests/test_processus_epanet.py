@@ -376,3 +376,14 @@ def test_h_parite_apercu_et_apercu_isole(tmp_path):
     direct = apercu(inp, donnees)
     isole = apercu_isole(inp, donnees)
     assert isole == direct
+
+
+def test_le_calcul_reprend_la_base_de_repli(monkeypatch):
+    """Serveur replié sur SQLite : le calcul n'attend pas PostgreSQL à son tour. Sinon, rien n'est changé."""
+    from core import database
+    from core.processus_epanet import _env_sous_processus
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://hote-injoignable/base')
+    monkeypatch.setattr(database, '_current_db_url', 'sqlite:///hydropilot_local.db')
+    assert _env_sous_processus()['DATABASE_URL'] == 'sqlite:///hydropilot_local.db'
+    monkeypatch.setattr(database, '_current_db_url', 'postgresql://hote/base')
+    assert _env_sous_processus()['DATABASE_URL'] == 'postgresql://hote-injoignable/base'

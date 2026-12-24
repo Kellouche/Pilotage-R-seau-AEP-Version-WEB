@@ -227,3 +227,9 @@ def test_scenario_retenu_hors_comparaison_refuse(client, projet, monkeypatch):
     accord = client.post('/run_auto_workflow_continue', json={'project_id': identifiant, 'selected_scenario': 'pointe'})
     assert accord.status_code == 200, accord.get_json()
     assert lances[0]['scenario'] == 'POINTE'
+
+
+def test_sources_seules_decochees_par_defaut():
+    """Une simulation normale ne relance pas EPANET source par source (ADR 0017)."""
+    assert construire_config({})['sources_seules'] is False
+    assert construire_config({'sources_seules': True})['sources_seules'] is True

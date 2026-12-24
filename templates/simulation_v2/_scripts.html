@@ -1950,6 +1950,7 @@
                 etatStart: document.getElementById('initialState').value === 'Marche' ? 1 : 0,
                 comparatifScope: document.getElementById('comparativeScope').value,
                 skipCourbes: document.getElementById('ignoreCurves').checked,
+                sources_seules: document.getElementById('sourcesSeules').checked,
                 skipAuditHydraulique: document.getElementById('ignoreHydraulicAudit').checked,
                 consoleCompact: document.getElementById('compactConsole').checked,
                 genererGraphiquesHauteResolution: document.getElementById('generateHighRes').checked || false,
@@ -2440,6 +2441,7 @@
                     threshold_non_conformity: parseFloat(document.getElementById('thresholdNonConformity').value),
                     comparative_scope: document.getElementById('comparativeScope').value,
                     ignore_curves: document.getElementById('ignoreCurves').checked,
+                    sources_seules: document.getElementById('sourcesSeules').checked,
                     ignore_hydraulic_audit: document.getElementById('ignoreHydraulicAudit').checked,
                     compact_console: document.getElementById('compactConsole').checked,
                     skip_pdf_reports: document.getElementById('skipPdfReports').checked || false,
@@ -2520,6 +2522,7 @@
                 if (config.threshold_non_conformity) document.getElementById('thresholdNonConformity').value = config.threshold_non_conformity;
                 if (config.comparative_scope) document.getElementById('comparativeScope').value = config.comparative_scope;
                 if (config.ignore_curves !== undefined) document.getElementById('ignoreCurves').checked = config.ignore_curves;
+                if (config.sources_seules !== undefined) document.getElementById('sourcesSeules').checked = config.sources_seules;
                 if (config.ignore_hydraulic_audit !== undefined) document.getElementById('ignoreHydraulicAudit').checked = config.ignore_hydraulic_audit;
                 if (config.compact_console !== undefined) document.getElementById('compactConsole').checked = config.compact_console;
                 if (config.generer_graphiques_haute_resolution !== undefined) document.getElementById('generateHighRes').checked = config.generer_graphiques_haute_resolution;

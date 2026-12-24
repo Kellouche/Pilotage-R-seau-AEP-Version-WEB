@@ -281,6 +281,10 @@ def _env_sous_processus() -> dict[str, str]:
     racine = str(Path(__file__).resolve().parent.parent)
     existant = env.get('PYTHONPATH', '')
     env['PYTHONPATH'] = racine if not existant else f"{racine}{os.pathsep}{existant}"
+    base = sys.modules.get('core.database')   # déjà chargé par le serveur ; ne pas l'importer pour un simple calcul
+    repli = base.url_de_repli() if base else None
+    if repli:
+        env['DATABASE_URL'] = repli
     return env
 
 

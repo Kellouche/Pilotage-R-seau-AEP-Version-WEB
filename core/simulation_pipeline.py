@@ -908,7 +908,8 @@ def execute_simulation(args, progress_cb=None):
                 if outputs_dir.exists():
                     if create_critical_profiles_map(
                         project_root, outputs_dir / "cartes", top_per_zone=5, scenario_name=scenario_name,
-                        seuil_service=args.seuil, inp_path=args.inp
+                        seuil_service=args.seuil, inp_path=args.inp,
+                        sources_seules=getattr(args, "sources_seules", True),
                     ):
                         critical_branches_map_path = str(
                             outputs_dir / "cartes" / f"branches_critiques_{project_root.name}.png"

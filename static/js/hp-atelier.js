@@ -253,6 +253,7 @@
             seuils: 'Pression ' + $('thresholdPressure').value + ' % · Énergie ' + $('thresholdEnergy').value + ' % · Vitesse '
                 + $('thresholdVelocity').value + ' % · Non-conformités ' + $('thresholdNonConformity').value + ' %',
             options: [texteOption('comparativeScope'),
+                $('sourcesSeules').checked ? 'chaque source seule' : '',
                 $('ignoreCurves').checked ? 'sans courbes' : '',
                 $('ignoreHydraulicAudit').checked ? "sans audit" : '',
                 $('skipPdfReports').checked ? 'sans PDF' : 'avec PDF'].filter(Boolean).join(' · ')

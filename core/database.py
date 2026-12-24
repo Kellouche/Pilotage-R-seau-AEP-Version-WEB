@@ -40,6 +40,12 @@ def reset_db_engine() -> None:
     _current_db_url = None
 
 
+def url_de_repli() -> Optional[str]:
+    """Adresse SQLite si le serveur s'est replié dessus, sinon None. Transmise aux processus de calcul,
+    pour qu'ils n'attendent pas à leur tour une base PostgreSQL déjà reconnue injoignable."""
+    return _current_db_url if (_current_db_url or "").startswith("sqlite") else None
+
+
 def get_db_engine(url_override: Optional[str] = None, echo: bool = False) -> Engine:
     """
     Retourne le moteur SQLAlchemy (singleton réutilisable).

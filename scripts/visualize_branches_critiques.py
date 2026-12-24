@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Cartes des profils critiques (simulation source seule ou ensemble) et génération
         des profils de perte de charge qui leur sont associés.
         Préparation des données extraite dans core/profils_critiques.py.
@@ -412,7 +412,20 @@ def _draw_map(
             f.write("\n")
 
 
-def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None, inp_path: Path | str | None = None) -> bool:
+def _retirer_sources_seules(cartes: Path, courbes: Path, projet: str) -> None:
+    """Sorties « source seule » d'un calcul antérieur : elles ne correspondent plus au calcul affiché."""
+    perimes = [
+        *cartes.glob(f"branches_critiques_{projet}_source_*"),
+        *cartes.glob("carte_profils_chute_pression_*.png"),
+        *courbes.glob("profils_chute_pression_source_*.csv"),
+        *courbes.glob("profil_pdc_source_*"),
+        *courbes.glob("profil_pdc_profils_chute_pression_source_*"),
+    ]
+    for fichier in perimes:
+        fichier.unlink(missing_ok=True)
+
+
+def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scenario_name: str | None = None, add_title: bool = True, add_branding: bool = True, seuil_service: float | None = None, inp_path: Path | str | None = None, sources_seules: bool = True) -> bool:
     """
     Procedure generique pour tout projet:
     - detecte reservoirs,
@@ -423,6 +436,9 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
     « seuil_service » (facultatif) est la pression de service minimale du projet. Quand elle est
     fournie, les scénarios « source seule » sont calculés en demande dépendante de la pression
     (PDA, ADR 0009). Sans elle, ils restent en demande imposée (DDA) et le bilan l'indique.
+
+    « sources_seules » à False : seul le réseau complet est analysé, et les fichiers « source seule »
+    d'un calcul antérieur sont retirés (ADR 0017).
     """
     project_path = Path(project_path)
     output_dir = Path(output_dir)
@@ -450,8 +466,11 @@ def create_map(project_path: Path, output_dir: Path, top_per_zone: int = 5, scen
     generated = []
     bilans_epanet: dict = {}
 
+    if not sources_seules:
+        _retirer_sources_seules(output_dir, profile_dir, project_path.name)
+
     # Scenarios source seule
-    for src in reservoirs:
+    for src in reservoirs if sources_seules else []:
         inactive = sorted(all_res_set - {src})
         to_close = _links_touching_reservoirs(inp_base, set(inactive))
         # Ensure active source is not accidentally isolated if its link was closed in the base INP.

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-19
-Date de modification : 2026-12-19
+Date de modification : 2026-12-24
 Objet : Tests de la demande dépendante de la pression (PDA, ADR 0009) pour les scénarios
         source seule : débit livré, déficit, mode DDA/PDA et raison sans seuil de projet.
 """
@@ -158,3 +158,25 @@ def test_create_map_sans_seuil_indique_dda(tmp_path):
         assert entree["demande"]["mode"] == "DDA"
         assert entree["demande"]["raison"] == "seuil de pression du projet non défini"
     assert bilan["ensemble"]["demande"]["mode"] == "DDA"
+
+
+def test_sources_seules_a_la_demande(tmp_path):
+    """Sans l'option (ADR 0017), seul le réseau complet est analysé et les anciennes cartes par source sont retirées."""
+    project_path = tmp_path / "projet"
+    (project_path / "data").mkdir(parents=True)
+    (project_path / "data" / "reseau.inp").write_text(RESEAU_INP, encoding="utf-8")
+    cartes = project_path / "outputs" / "cartes"
+    courbes = project_path / "outputs" / "courbes" / "pression_vitesse"
+
+    assert create_map(project_path, cartes, seuil_service=20.0)
+    assert (cartes / "branches_critiques_projet_source_R1.png").exists()
+    ensemble = (courbes / "profils_chute_pression_ensemble.csv").read_text(encoding="utf-8")
+    (cartes / "carte_profils_chute_pression_R1.png").write_bytes(b"ancienne")
+
+    assert create_map(project_path, cartes, seuil_service=20.0, sources_seules=False)
+    assert not list(cartes.glob("*source_*")) and not list(cartes.glob("carte_profils_*"))
+    assert not list(courbes.glob("*source_*"))
+    bilan = json.loads((courbes / "profils_bilan_epanet.json").read_text(encoding="utf-8"))
+    assert list(bilan) == ["ensemble"]
+    # L'analyse du réseau complet ne change pas.
+    assert (courbes / "profils_chute_pression_ensemble.csv").read_text(encoding="utf-8") == ensemble

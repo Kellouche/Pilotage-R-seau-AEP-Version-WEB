@@ -1179,6 +1179,7 @@ class WebSimulationPipeline:
         """Tout le calcul et toutes ses sorties partent du même modèle EPANET effectif."""
         inp_effectif = modele.chemin
         args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
+        args.sources_seules = bool((config_overrides or {}).get('sources_seules'))   # à la demande (ADR 0017)
         args.time_step_s = float(modele.pas['pas_s'])   # pas réellement calculé, repris dans les rapports
         if not getattr(args, "skip_db_write", False):
             try:

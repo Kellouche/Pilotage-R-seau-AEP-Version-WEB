@@ -88,6 +88,7 @@ def construire_config(payload) -> dict:
         'seuil_listing_non_conformites': nombre(['seuilListingNonConformites', 'seuil_listing_non_conformites'], 5),
         'comparatif_scope': _premier(reglages, ['comparatifScope', 'comparatif_scope'], 'all'),
         'skip_courbes': booleen(['skipCourbes', 'skip_courbes']),
+        'sources_seules': booleen(['sourcesSeules', 'sources_seules']),   # une source ouverte à la fois (ADR 0017)
         'skip_audit_hydraulique': booleen(['skipAuditHydraulique', 'skip_audit_hydraulique']),
         'console_compact': booleen(['consoleCompact', 'console_compact', 'compact_console'], True),
         'etat_start': int(_premier(reglages, ['etatStart', 'etat_start', 'initial_state'], 1)),
