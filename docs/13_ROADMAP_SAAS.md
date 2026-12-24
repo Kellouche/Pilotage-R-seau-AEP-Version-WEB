@@ -638,8 +638,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Réglé dans l'atelier et les résultats par la refonte, dans la note et la galerie le 24/12/2026.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
       la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
-- [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
-      seul) : dépendance d'ordre ou de fichiers `projects/` à isoler.
+- [x] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
+      seul) : dépendance d'ordre ou de fichiers `projects/` à isoler. Fait le 24/12/2026 : les tests de la route
+      ont leur propre projet ; la route rend 404 « variante introuvable » au lieu d'une erreur 500 quand le dernier
+      calcul n'a pas la variante demandée (cause de l'échec quand d'autres tests avaient recalculé `projects/Test`).
 - [x] S Page de résultats : l'analyse détaillée (script historique) répète le verdict et des
       indicateurs de la synthèse — refondue en phase 6a : vue lue comme une décision (barre latérale
       sommaire et tableau de bord ; Décision, Diagnostic, Leviers, Fiabilité ; grammaire constat → preuve →

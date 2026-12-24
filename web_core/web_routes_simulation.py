@@ -379,16 +379,23 @@ def apply_variant():
         project_path = Path(f'projects/{project_id}')
         results = load_results(project_path, load_export=False)
 
-        if 'variants' in results:
-            results['variants']['selected'] = variant_key
-            write_split_results(project_path, results, write_export=False)
-            from core.publication_resultats import publier_resultats
-            publier_resultats(project_id, project_path)
+        # Variante du dernier calcul : « variant_<rang> ». Absente (calcul sans variante, rang hors liste) :
+        # 404 explicite et rien n'est écrit, au lieu d'une erreur 500.
+        variantes = results.get('variants') if isinstance(results.get('variants'), dict) else {}
+        liste = variantes.get('variants') or []
+        rang = str(variant_key or '').removeprefix('variant_')
+        if not (str(variant_key or '').startswith('variant_') and rang.isdigit() and 1 <= int(rang) <= len(liste)):
+            return jsonify({'success': False, 'error': 'Variante introuvable dans le dernier calcul de ce projet.'}), 404
+
+        variantes['selected'] = variant_key
+        write_split_results(project_path, results, write_export=False)
+        from core.publication_resultats import publier_resultats
+        publier_resultats(project_id, project_path)
 
         return jsonify({
             'success': True,
             'message': f'Variante {variant_key} appliquée avec succès',
-            'variant': results['variants']['variants'][int(variant_key.replace('variant_', '')) - 1] if variant_key.startswith('variant_') else None
+            'variant': liste[int(rang) - 1],
         })
 
     except Exception as e:

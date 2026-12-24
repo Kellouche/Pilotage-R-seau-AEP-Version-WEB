@@ -522,35 +522,57 @@ class TestRunWebSimulationRoute:
         assert resp.status_code == 404
 
 
+@pytest.fixture
+def projet_variantes():
+    """Projet propre au test, avec deux variantes connues : projects/Test est réécrit par d'autres tests,
+    qui pouvaient lui retirer ses variantes et faire échouer ces tests selon l'ordre de passage."""
+    import uuid
+    identifiant = f"_test_variantes_{uuid.uuid4().hex[:8]}"
+    dossier = Path("projects") / identifiant
+    dossier.mkdir(parents=True)
+    resultats = {
+        "project_info": {"name": identifiant, "scenario": "normal"},
+        "summary": {"overall_status": "ALERTE"},
+        "simulation": {"network": "essai.inp"},
+        "variants": {"variants": [{"name": "Variante 1"}, {"name": "Variante 2"}], "selected": None},
+    }
+    for nom in ("results_core.json", "results.json"):
+        (dossier / nom).write_text(json.dumps(resultats), encoding="utf-8")
+    yield identifiant, dossier
+    shutil.rmtree(dossier, ignore_errors=True)
+
+
 class TestApplyVariantRoute:
     """Tests pour POST /apply_variant."""
 
-    def test_apply_variant_success(self, client):
-        """Appliquer une variante sur le projet Test."""
-        resp = client.post("/apply_variant", json={
-            "project_id": TEST_PROJECT_ID,
-            "variant_key": "variant_1"
-        })
-        print("REPONSE_APPLY_VARIANT", resp.status_code, resp.get_json())
-        assert resp.status_code == 200
+    def test_apply_variant_success(self, client, projet_variantes):
+        """Appliquer une variante existante : elle est retenue et rendue."""
+        identifiant, dossier = projet_variantes
+        resp = client.post("/apply_variant", json={"project_id": identifiant, "variant_key": "variant_2"})
+        assert resp.status_code == 200, resp.get_json()
         data = resp.get_json()
         assert data.get("success") is True
+        assert data["variant"] == {"name": "Variante 2"}
+        retenue = json.loads((dossier / "results_core.json").read_text(encoding="utf-8"))
+        assert retenue["variants"]["selected"] == "variant_2"
 
-    def test_apply_variant_preserves_results(self, client):
+    def test_apply_variant_preserves_results(self, client, projet_variantes):
         """L'application d'une variante ne casse pas les résultats."""
-        # Lire avant
-        with open(f"projects/{TEST_PROJECT_ID}/results.json", 'r', encoding='utf-8') as f:
-            before = json.load(f)
-        # Appliquer variante
-        client.post("/apply_variant", json={
-            "project_id": TEST_PROJECT_ID,
-            "variant_key": "variant_1"
-        })
-        # Lire après
-        with open(f"projects/{TEST_PROJECT_ID}/results.json", 'r', encoding='utf-8') as f:
-            after = json.load(f)
+        identifiant, dossier = projet_variantes
+        client.post("/apply_variant", json={"project_id": identifiant, "variant_key": "variant_1"})
+        after = json.loads((dossier / "results.json").read_text(encoding="utf-8"))
         assert "simulation" in after
         assert "variants" in after
+
+    @pytest.mark.parametrize("cle", ["variant_3", "variant_0", "variant_x", "autre", None])
+    def test_variante_absente_404_sans_ecriture(self, client, projet_variantes, cle):
+        """Variante absente du dernier calcul : 404 explicite, aucun fichier réécrit (plus d'erreur 500)."""
+        identifiant, dossier = projet_variantes
+        avant = (dossier / "results_core.json").read_bytes()
+        resp = client.post("/apply_variant", json={"project_id": identifiant, "variant_key": cle})
+        assert resp.status_code == 404
+        assert resp.get_json()["success"] is False
+        assert (dossier / "results_core.json").read_bytes() == avant
 
 
 # ===========================================================================
