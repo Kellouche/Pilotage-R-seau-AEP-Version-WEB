@@ -895,7 +895,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       par la page avec le dernier calcul, même sans les sorties de publication (demande du propriétaire, 24/12/2026).
 - [x] M Ligne piézométrique : l'ancien tracé soustrayait les pertes de charge sans ajouter la remontée des pompes (ky9 : 15 lignes
       sur 15 fausses, jusqu'à 331 m d'écart avec EPANET). Elle relie maintenant les charges d'EPANET le long du trajet de l'eau, dans
-      les résultats, la galerie et la figure de publication : cinq points les plus défavorables, choix libre du nœud d'arrivée, de la
+      les résultats, la galerie, la note et la figure de publication : cinq points les plus défavorables, choix libre du nœud d'arrivée, de la
       source et de l'heure (maquette validée par le propriétaire, 24/12/2026, [ADR 0018](adr/0018-ligne-piezometrique-charges-epanet.md)).
 - [x] S Réglages enregistrés de l'atelier : seuls le scénario et l'option « source seule » étaient gardés, les autres
       paramètres étaient perdus sans avertissement ; tous sont enregistrés et rechargés à l'identique (24/12/2026).

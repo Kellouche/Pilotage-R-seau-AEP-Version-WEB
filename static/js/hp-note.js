@@ -63,7 +63,7 @@
         var tp = D.seriesP, noeuds = D.noeuds, abonnes = D.abonnes, nomsP = D.nomsP, sousToujours = D.sousToujours;
         var pire = D.pire, heurePire = D.heurePire, liens = D.liens, surV = D.surV, sousV = D.sousV, rapide = D.rapide;
         var chemins = dr.critical_paths_analysis || sim.critical_paths_analysis || {};
-        var cheminMax = Object.keys(chemins).sort(function (a, b) { return num(chemins[b].total_head_loss_m, 0) - num(chemins[a].total_head_loss_m, 0); })[0];
+        var trajets = window.HPChemins.preparer(D, RESEAU);   // mêmes points que la page de résultats (ADR 0018)
         var conf = di.confidence || {}, rd = dr.decision_data_readiness || {}, manque = rd.missing_inputs || [];
         var indicatif = conf.status_data === 'indicatif_uniquement';
         var st = statut(sum.overall_status);
@@ -144,9 +144,9 @@
                 + ligne('Conduites au-delà de ' + fr(s.vmax, 1) + ' m/s au moins une heure', fr(surV.length) + ' / ' + fr(liens.length), '0', e7[0], e7[1])
                 + ligne('Conduites jamais au-dessus de ' + fr(s.vmin, 1) + ' m/s', fr(sousV.length) + ' / ' + fr(liens.length), '0', sousV.length ? 'warn' : 'ok', sousV.length ? 'Stagnation' : 'Conforme');
         }
-        if (cheminMax) {
-            lignes += groupe('Chemins critiques', fr(Object.keys(chemins).length) + ' chemins analysés')
-                + ligne('Perte de charge maximale · vers ' + esc(cheminMax), fr(chemins[cheminMax].total_head_loss_m, 1) + ' m', '—', 'neutre', 'Information');
+        if (trajets) {
+            lignes += groupe('Chemins critiques', 'points les plus défavorables, à leur plus mauvaise heure')
+                + window.HPChemins.indicateurs(trajets, s).map(function (x) { return ligne(esc(x.libelle), x.valeur, x.critere, x.etat, x.mot); }).join('');
         }
         $('noteIndicateurs').innerHTML = lignes;
         $('noteIndicPied').textContent = 'calculés sur ' + fr(heures.length) + ' instants';

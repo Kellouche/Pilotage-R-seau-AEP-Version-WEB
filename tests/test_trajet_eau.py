@@ -92,13 +92,15 @@ def test_meme_trajet_dans_la_page(trajets):
         'simulation': SIM, 'params_used': {'seuil': 20, 'seuil_max': 70, 'seuil_vitesse_min': 0.3, 'seuil_vitesse_max': 2},
         'ouvrages': {'duree_h': 1, 'pompes': [{'id': k, 'plages': v} for k, v in POMPES.items()]}}}
     script = "global.window = {};" + "".join(
-        f"require({json.dumps(str(JS / f))});" for f in ('hp-analyse.js', 'hp-lecture.js', 'hp-trajet.js', 'hp-analyse-piezometrie.js')) + f"const x = {json.dumps(donnees)};" + """
-const T = window.HPTrajet, P = window.HPAnalysePiezo, m = T.preparer(x.reseau, x.r, window.HPLecture.preparer(x.reseau, x.r));
+        f"require({json.dumps(str(JS / f))});" for f in ('hp-analyse.js', 'hp-lecture.js', 'hp-trajet.js', 'hp-analyse-piezometrie.js', 'hp-chemins.js')) + f"const x = {json.dumps(donnees)};" + """
+const T = window.HPTrajet, P = window.HPAnalysePiezo, lecture = window.HPLecture.preparer(x.reseau, x.r), m = T.preparer(x.reseau, x.r, lecture);
+const n = window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [0, 1] }, x.reseau);
 const seuils = { min: 20, max: 70 }, sortie = {};
 ['A', 'B', 'C', 'D'].forEach(c => [0, 1].forEach(i => { const t = T.trajet(m, null, c, i); sortie[c + i] = t && t.points.map(p => [p.id, p.charge]); }));
 const t = T.trajet(m, null, 'C', 0), impose = T.trajet(m, 'T', 'C', 0);
 console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.signe, c.valeur]), pertes: P.pertes(t, 2).map(l => l.id), phrase: P.phrase(m, t, seuils),
-    sources: [0, 1].map(i => T.sources(m, 'C', i).map(s => s.id)), impose: impose.source, top: T.defavorables(m, 5).map(e => [e.id, e.i]), lignes: P.tableau(t).lignes.length }));
+    sources: [0, 1].map(i => T.sources(m, 'C', i).map(s => s.id)), impose: impose.source, top: T.defavorables(m, 5).map(e => [e.id, e.i]), lignes: P.tableau(t).lignes.length,
+    note: window.HPChemins.indicateurs(n, seuils), sansSeries: window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [] }, x.reseau) }));
 """
     r = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True, encoding='utf-8', timeout=30).stdout)
     for cle, points in r['trajets'].items():
@@ -110,3 +112,9 @@ console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.sign
     assert r['phrase']['etat'] == 'crit' and 'sous le minimum de 20 m' in r['phrase']['texte']
     assert r['sources'] == [['R', 'T'], ['T']] and r['impose'] == 'T'
     assert r['top'][0] == ['C', 1] and 'D' not in [e[0] for e in r['top']]
+    # Note : une ligne par point défavorable, puis les pertes du premier trajet ; rien sans séries horaires.
+    assert [e[0] for e in r['top']] == [x['libelle'].split()[2] for x in r['note'][:-1]] and r['sansSeries'] is None
+    premier, pertes = r['note'][0], r['note'][-1]
+    assert premier['libelle'].startswith('Pression · C à 1 h, depuis T')
+    assert (premier['valeur'], premier['critere'], premier['etat'], premier['mot']) == ('12,0 m', '≥ 20 m', 'crit', 'Hors critère')
+    assert pertes['libelle'].startswith('Perte de charge dans les conduites · de T à C, dont ') and pertes['etat'] == 'neutre'

@@ -205,7 +205,9 @@ def test_page_de_la_note(client):
     assert "<style" not in page
     for repere in ('id="noteConclusion"', 'id="noteIndicateurs"', 'id="noteFigures"', 'id="noteAgents"',
                    'id="noteActions"', 'id="noteFiabPhrase"', 'id="noteRetours"', 'id="noteTrace"',
-                   "js/hp-note.js", "css/hp/note.css", 'href="/outputs_viewer/reseau-a"'):
+                   "js/hp-note.js", "css/hp/note.css", 'href="/outputs_viewer/reseau-a"',
+                   # Mêmes points défavorables que la page de résultats (ADR 0018).
+                   "js/hp-trajet.js", "js/hp-analyse-piezometrie.js", "js/hp-chemins.js"):
         assert repere in page
     retours = page.split('id="noteRetoursTerrain">', 1)[1].split("</script>", 1)[0]
     assert json.loads(retours)[0]["action"] == "Purge BD12"
