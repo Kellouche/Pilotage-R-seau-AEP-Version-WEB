@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 
 from core.jobs import calcul_annule, update_job_progress
+from core.journalisation import suivre_travail
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
 from core.publication_resultats import publier_annexes, publier_resultats
 from core.results_manager import load_results
@@ -20,6 +21,7 @@ from core.results_manager import load_results
 logger = logging.getLogger("hydropilot.tasks")
 
 
+@suivre_travail
 def execute_simulation_task(
     job_id: str,
     project_id: str,

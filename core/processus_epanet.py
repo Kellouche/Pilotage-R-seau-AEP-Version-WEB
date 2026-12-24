@@ -285,6 +285,7 @@ def _env_sous_processus() -> dict[str, str]:
     repli = base.url_de_repli() if base else None
     if repli:
         env['DATABASE_URL'] = repli
+    env['HYDROPILOT_ENV_CHARGE'] = '1'   # core/app_config.py ne relit pas .env : il écraserait ces valeurs
     return env
 
 

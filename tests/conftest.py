@@ -2,22 +2,57 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Configuration commune de la suite de tests : aucun envoi réel (email SMTP, WhatsApp
         Twilio) pendant les tests, quel que soit le contenu du fichier .env chargé par
         core/app_config.py. Les fonctions d'envoi passent alors dans leur mode « consigné »
         (core/mailer.py : statut « dev_logged » ; core/whatsapp_notifier.py : non configuré).
+        Base de données propre à la session de tests : la base de développement n'est jamais écrite.
         « connecter » ouvre une vraie session : aucun test ne désactive l'authentification.
 """
 
+import os
+import shutil
 import smtplib
+import tempfile
+from pathlib import Path
 
 import pytest
+
+import core.app_config  # noqa: F401 — lit le fichier .env une fois, avant que la base des tests soit posée
 
 VARIABLES_ENVOI = (
     "MAIL_SERVER", "SMTP_HOST", "MAIL_USERNAME", "SMTP_USER", "MAIL_PASSWORD", "SMTP_PASSWORD",
     "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN",
 )
+
+
+def pytest_configure(config):
+    """Base SQLite neuve pour toute la session, posée avant l'import des tests.
+
+    app.py et les processus de calcul relisent le fichier .env et remettraient la base de développement :
+    HYDROPILOT_ENV_CHARGE leur dit de garder l'environnement reçu.
+    Un test qui veut sa propre base continue de la choisir.
+    """
+    config.dossier_base = Path(tempfile.mkdtemp(prefix="hydropilot_tests_"))
+    config.base_avant = os.environ.get("DATABASE_URL")
+    os.environ["HYDROPILOT_ENV_CHARGE"] = "1"
+    os.environ["DATABASE_URL"] = f"sqlite:///{(config.dossier_base / 'tests.db').as_posix()}"
+    # Tables et super-administrateur présents d'emblée, comme après un démarrage du serveur, quel que soit l'ordre des tests.
+    from core.database import init_db, reset_db_engine
+    init_db()
+    reset_db_engine()
+
+
+def pytest_unconfigure(config):
+    from core.database import reset_db_engine
+    reset_db_engine()
+    os.environ.pop("HYDROPILOT_ENV_CHARGE", None)
+    if config.base_avant is None:
+        os.environ.pop("DATABASE_URL", None)
+    else:
+        os.environ["DATABASE_URL"] = config.base_avant
+    shutil.rmtree(config.dossier_base, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)

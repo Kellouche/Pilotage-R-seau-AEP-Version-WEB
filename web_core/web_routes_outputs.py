@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Routes Flask pour la gestion des outputs (cartes, courbes, rapports) (Blueprint).
 """
 
@@ -22,6 +22,7 @@ import mimetypes
 from sqlalchemy import select
 from core.database import get_db_session
 from core.models import Project
+from web_core.etat_resultats import sans_resultats
 from web_core.web_routes_export import executer_figures
 
 logger = logging.getLogger(__name__)
@@ -400,7 +401,7 @@ def outputs_viewer(project_id):
     if not os.path.exists(project_path):
         return "Projet non trouvé", 404
 
-    return render_template('outputs_viewer.html', project_id=project_id)
+    return render_template('outputs_viewer.html', project_id=project_id, sans_resultats=sans_resultats(project_id))
 
 
 # -----------------------------------------------------------------------

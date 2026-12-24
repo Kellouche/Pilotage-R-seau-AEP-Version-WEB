@@ -8,6 +8,7 @@ Objet : Test de la règle de durée de hp-analyse.js sur une série à un instan
 """
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -133,6 +134,20 @@ A.enveloppe(horaire, [[42, 45], [38, 41], [51, 49]], [0, 1], NaN, NaN, 'm');
 });
 """ % {"module": json.dumps(str(RACINE / "static" / "js" / "hp-analyse.js"))}
     subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30)
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_sens_de_l_indice_de_confiance():
+    """La phrase affichée reprend le barème réel du calcul : points de départ et points retirés."""
+    from core.decision_intelligence import build_decision_confidence
+    for n in (1, 2, 4):
+        indice = build_decision_confidence({"missing_inputs": [f"m{i}" for i in range(n)]}, {}, {}, {})
+        script = ("global.window = {}; global.document = { documentElement: {} };"
+                  f"require({json.dumps(str(RACINE / 'static' / 'js' / 'hp-analyse.js'))});"
+                  f"process.stdout.write(window.HPAnalyse.sensConfiance({json.dumps(indice)}));")
+        phrase = subprocess.run(["node", "-e", script], check=True, cwd=RACINE, timeout=30, capture_output=True, text=True, encoding="utf-8").stdout
+        depart, _, retire = (int(x) for x in re.findall(r"\d+", phrase))
+        assert depart - retire == indice["score"], phrase
+
 
 def test_galerie_sans_seuil_par_defaut():
     # La galerie lit les seuils de params_used, sans valeur de repli, et le dit quand ils manquent.

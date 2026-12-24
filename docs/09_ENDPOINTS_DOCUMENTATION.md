@@ -236,7 +236,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/` | Page d'accueil publique / Landing page avec présentation de l'offre |
 | GET | `/tarifs` (ou `/pricing`) | Grille tarifaire publique en Dinars Algériens (DZD) |
 | GET | `/health` | Healthcheck applicatif pour Docker / Kubernetes / reverse proxy |
-| GET | `/ready` | Endpoint de préparation vérifiant la connexion base de données et stockage |
+| GET | `/ready` | Interroge la base de données et le stockage : 200 si les deux répondent, 503 sinon (`unavailable`, sans détail ; l'erreur exacte est dans le journal du serveur) |
 | GET | `/favicon.ico` | Favicon officiel |
 | GET | `/design` | Référentiel visuel du design system (environnements `development` et `testing` uniquement ; 404 ailleurs) |
 | *Routes legacy redirigées* | `/desktop_dashboard`, `/run_desktop_analysis`, etc. | Redirections transparentes ou codes 410 pour compatibilité |

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-24
 Objet : Routes du rapport (Blueprint) : note de résultats (/report/<projet>), retours terrain,
         export du journal d'audit, rapports texte du calcul. La note lit elle-même les résultats
         (js/hp-note.js) : la route ne transmet que les rapports texte et les retours terrain.
@@ -15,6 +15,7 @@ from pathlib import Path
 from flask import Blueprint, Response, jsonify, redirect, render_template, request, url_for
 
 from core.decision_intelligence import append_field_feedback
+from web_core.etat_resultats import sans_resultats
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,7 @@ def report(project_id):
         project_id=project_id,
         report_files=report_files,
         feedback_items=feedback_items,
+        sans_resultats=sans_resultats(project_id),
     )
 
 

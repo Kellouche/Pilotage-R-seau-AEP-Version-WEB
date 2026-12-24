@@ -33,7 +33,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="note-page" id="note" data-projet="{{ project_id }}">
+<div class="note-page" id="note" data-projet="{{ project_id }}"{% if sans_resultats %} data-sans-resultats{% endif %}>
     <article class="note" aria-labelledby="noteTitre">
         <p class="note__surtitre" id="noteSurtitre">Note de résultats</p>
         <h1 class="note__titre" id="noteTitre">Résultats de simulation <span>— {{ project_id }}</span></h1>

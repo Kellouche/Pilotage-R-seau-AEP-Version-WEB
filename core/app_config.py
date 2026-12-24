@@ -17,9 +17,12 @@ from typing import Dict, Any, Optional
 
 try:
     from dotenv import load_dotenv
-    # Charge le fichier .env si présent à la racine du dépôt
+    # Charge le fichier .env si présent à la racine du dépôt. Un processus de calcul reçoit l'environnement du
+    # serveur, base de repli comprise (core/processus_epanet.py) : relire .env l'écraserait.
     env_path = Path(__file__).resolve().parent.parent / ".env"
-    if env_path.exists():
+    if os.environ.get("HYDROPILOT_ENV_CHARGE") == "1":
+        pass
+    elif env_path.exists():
         load_dotenv(dotenv_path=env_path, override=True)
     else:
         load_dotenv(override=True)

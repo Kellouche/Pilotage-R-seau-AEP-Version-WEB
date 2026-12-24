@@ -35,7 +35,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="gal" id="galerie" data-projet="{{ project_id }}">
+<div class="gal" id="galerie" data-projet="{{ project_id }}"{% if sans_resultats %} data-sans-resultats{% endif %}>
     <aside class="hp-res-nav gal-rail" aria-label="Thèmes et figures">
         <div class="gal-rail__tete">
             <p class="gal-rail__surtitre">Sorties graphiques</p>

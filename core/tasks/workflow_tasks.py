@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Lancement en arrière-plan de la comparaison des 4 scénarios et du calcul détaillé, chacun dans
         son propre processus. Un arrêt ou un échec rend au projet les résultats qu'il avait avant.
 """
@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 from core.app_config import BaseConfig
 from core.etat_calcul import ecrire_etat, lire_etat, remplacer_fichier
+from core.journalisation import suivre_travail
 from core.modele_inp import MODELE_CALCUL
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
 from core.publication_resultats import publier_annexes, publier_resultats
@@ -46,6 +47,7 @@ def _rendre_resultats(sauvegarde: Path, dossier: Path) -> None:
             logger.error("Résultats précédents non rétablis (%s) : %s", dossier / nom, exc)
 
 
+@suivre_travail
 def executer_calcul(
     job_id: str,
     tache: str,
@@ -114,5 +116,6 @@ def lancer_en_arriere_plan(tache: str, project_id: str, message_initial: str, **
         'job_id': job_id, 'status': 'running', 'progress': 0, 'message': message_initial,
         **(options.get('etat_commun') or {}),
     })
+    logger.info("Calcul %s lancé (projet=%s, job=%s)", tache, project_id, job_id)
     threading.Thread(target=executer_calcul, args=(job_id, tache, project_id), kwargs=options, daemon=True).start()
     return job_id

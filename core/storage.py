@@ -1,5 +1,9 @@
 """
-Couche d'abstraction du stockage des artefacts (ArtifactStore) — SaaS Phase 1.2 (ADR-0004).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-10-25
+Date de modification : 2026-12-24
+Objet : Couche d'abstraction du stockage des artefacts (ArtifactStore) — SaaS Phase 1.2 (ADR-0004).
 
 Permet de stocker les artefacts volumineux (fichiers .inp, résultats, graphiques 300 DPI,
 rapports PDF, séries temporelles) indépendamment du système de fichiers local du serveur.
@@ -72,7 +76,12 @@ class ArtifactStore(abc.ABC):
 
     @abc.abstractmethod
     def exists(self, key: str) -> bool:
-        """Indique si une clé existe dans le store."""
+        """Indique si une clé existe dans le store. Lève StorageError si le store ne répond pas : absent n'est pas injoignable."""
+        pass
+
+    @abc.abstractmethod
+    def verifier(self) -> None:
+        """Interroge réellement le store ; lève StorageError s'il est inutilisable."""
         pass
 
     @abc.abstractmethod
@@ -158,6 +167,10 @@ class LocalStore(ArtifactStore):
         except ValueError:
             return False
 
+    def verifier(self) -> None:
+        if not self.root_dir.is_dir() or not os.access(self.root_dir, os.R_OK | os.W_OK):
+            raise StorageError(f"Dossier de stockage inutilisable : {self.root_dir}")
+
     def delete(self, key: str) -> bool:
         try:
             target = self._resolve(key)
@@ -230,14 +243,19 @@ class S3Store(ArtifactStore):
 
         self.bucket_name = bucket_name
         self.endpoint_url = endpoint_url
-        self.client = boto3.client(
-            "s3",
-            endpoint_url=endpoint_url,
-            region_name=region_name,
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            config=Config(signature_version="s3v4"),
-        )
+        def client(**reglages):
+            return boto3.client(
+                "s3",
+                endpoint_url=endpoint_url,
+                region_name=region_name,
+                aws_access_key_id=access_key,
+                aws_secret_access_key=secret_key,
+                config=Config(signature_version="s3v4", **reglages),
+            )
+
+        self.client = client(connect_timeout=5)
+        # Sonde /ready : réponse en moins de 5 s (HEALTHCHECK du Dockerfile), sans nouvelle tentative.
+        self._client_sonde = lambda: client(connect_timeout=2, read_timeout=2, retries={"total_max_attempts": 1})
 
     def put_bytes(self, key: str, data: bytes, content_type: Optional[str] = None) -> str:
         clean_key = str(key).replace("\\", "/").lstrip("/")
@@ -303,8 +321,17 @@ class S3Store(ArtifactStore):
         try:
             self.client.head_object(Bucket=self.bucket_name, Key=clean_key)
             return True
-        except Exception:
-            return False
+        except Exception as e:
+            code = str(((getattr(e, "response", None) or {}).get("Error") or {}).get("Code", ""))
+            if code in ("404", "NoSuchKey", "NotFound"):
+                return False
+            raise StorageError(f"Stockage S3 injoignable ({clean_key}) : {e}") from e
+
+    def verifier(self) -> None:
+        try:
+            self._client_sonde().head_bucket(Bucket=self.bucket_name)
+        except Exception as e:
+            raise StorageError(f"Stockage S3 injoignable ({self.bucket_name}) : {e}") from e
 
     def delete(self, key: str) -> bool:
         clean_key = str(key).replace("\\", "/").lstrip("/")
@@ -368,8 +395,9 @@ def get_storage(backend: Optional[str] = None, root_dir: Optional[str] = None) -
         bucket = os.environ.get("S3_BUCKET_NAME", "hydropilot-artifacts")
         endpoint = os.environ.get("S3_ENDPOINT_URL")
         region = os.environ.get("S3_REGION_NAME", "eu-west-3")
-        access_key = os.environ.get("AWS_ACCESS_KEY_ID")
-        secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY")
+        # Deux noms admis : ceux d'AWS (docker-compose.yml) et ceux de .env.example.
+        access_key = os.environ.get("AWS_ACCESS_KEY_ID") or os.environ.get("S3_ACCESS_KEY_ID")
+        secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY") or os.environ.get("S3_SECRET_ACCESS_KEY")
         return S3Store(
             bucket_name=bucket,
             endpoint_url=endpoint,

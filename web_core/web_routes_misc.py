@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """
-Routes Flask génériques et redirections legacy (Blueprint).
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-24
+Objet : Routes Flask génériques, sondes /health et /ready, redirections historiques (Blueprint).
 """
 
+import logging
 from datetime import datetime, timezone
 
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, url_for
@@ -13,6 +18,7 @@ from core.database import get_db_session
 from core.storage import get_storage
 
 bp_misc = Blueprint('misc', __name__)
+logger = logging.getLogger(__name__)
 
 
 @bp_misc.route('/health')
@@ -27,7 +33,8 @@ def health():
 
 @bp_misc.route('/ready')
 def ready():
-    """Readiness probe : vérifie que la base de données et le stockage sont opérationnels."""
+    """Readiness probe : interroge la base de données et le stockage. Adresse publique : l'erreur exacte
+    (hôte, compte, nom du compartiment) va dans le journal, jamais dans la réponse."""
     checks = {'database': 'unknown', 'storage': 'unknown'}
     is_ready = True
 
@@ -37,15 +44,18 @@ def ready():
             session.execute(text("SELECT 1"))
             checks['database'] = 'connected'
     except Exception as e:
-        checks['database'] = f'error: {str(e)}'
+        logger.error("Sonde /ready, base de données : %s", e)
+        checks['database'] = 'unavailable'
         is_ready = False
 
     # 2. Test Stockage
     try:
         storage = get_storage()
+        storage.verifier()
         checks['storage'] = storage.__class__.__name__
     except Exception as e:
-        checks['storage'] = f'error: {str(e)}'
+        logger.error("Sonde /ready, stockage : %s", e)
+        checks['storage'] = 'unavailable'
         is_ready = False
 
     status_code = 200 if is_ready else 503

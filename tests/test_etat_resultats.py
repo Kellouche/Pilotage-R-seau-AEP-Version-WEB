@@ -36,6 +36,18 @@ def test_projet_jamais_simule(dossier):
     assert decrire_resultats('reseau', 'not_started') == {'resultats_disponibles': False, 'resultats_anterieurs': False}
 
 
+@pytest.mark.parametrize('page', ['report', 'outputs'])
+def test_note_et_galerie_ne_demandent_pas_des_resultats_absents(page, connecter, monkeypatch):
+    """Projet jamais calculé : la page le sait, et n'appelle pas une adresse qui répondrait 404."""
+    from app import app
+    client = connecter(app)
+    repere = 'data-sans-resultats'
+    assert repere not in client.get(f'/{page}/Test').get_data(as_text=True)
+    monkeypatch.setattr(etat_resultats, 'fichier_local', lambda dossier: None)
+    monkeypatch.setattr(etat_resultats, '_presents_dans_le_stockage', lambda project_id: False)
+    assert repere in client.get(f'/{page}/Test').get_data(as_text=True)
+
+
 def test_resultats_sans_fichier_d_etat(dossier):
     _ecrire(dossier, 'results_core.json', 1000)
     assert decrire_resultats('reseau', 'not_started') == {'resultats_disponibles': True, 'resultats_anterieurs': False}

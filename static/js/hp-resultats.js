@@ -434,6 +434,7 @@
             etapes.push('<li>Acquis : séries calculées ' + (cr.is_robust ? 'robustes' : 'à consolider') + '<small>robustesse ' + fr(cr.score_0_100) + ' / 100 · '
                 + (num(conf.conflicts_count, 0) ? fr(conf.conflicts_count) + ' contradiction(s) entre agents' : 'aucune contradiction entre agents') + '</small></li>');
         }
+        $('resConfianceSens').textContent = isFinite(num(conf.score, NaN)) ? A.sensConfiance(conf) : '';
         $('resAmeliorerListe').innerHTML = etapes.join('') || '<li>Aucune donnée manquante : le calcul est en mode décisionnel.</li>';
         nav('resAmeliorer', manque.length ? 'warn' : 'ok', manque.length ? fr(manque.length) + '<small> ' + pluriel(manque.length, 'étape') + '</small>' : '');
     }

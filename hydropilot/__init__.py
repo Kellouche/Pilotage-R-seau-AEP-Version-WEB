@@ -3,7 +3,6 @@ Package hydropilot : Application Factory Flask pour le produit SaaS HydroPilot.
 """
 
 import logging
-import logging.config
 import os
 from pathlib import Path
 from typing import Optional, Union, Dict, Any, Type
@@ -16,6 +15,7 @@ from flask_login import LoginManager
 
 from core.app_config import get_config, BaseConfig
 from core.database import init_db
+from core.journalisation import configurer, installer
 from web_core import ALL_BLUEPRINTS
 
 login_manager = LoginManager()
@@ -40,47 +40,6 @@ def load_user(user_id: str):
         logging.getLogger(__name__).warning("Erreur chargement utilisateur %s : %s", user_id, e)
         return None
 
-LOGGING_CONFIG: Dict[str, Any] = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "standard": {
-            "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-            "datefmt": "%Y-%m-%d %H:%M:%S",
-        },
-        "console": {
-            "format": "[%(levelname)s] %(message)s",
-        },
-    },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "console",
-            "stream": "ext://sys.stdout",
-        },
-    },
-    "root": {
-        "handlers": ["console"],
-        "level": "INFO",
-    },
-    "loggers": {
-        "werkzeug": {
-            "level": "ERROR",
-            "handlers": ["console"],
-            "propagate": False,
-        },
-    },
-}
-
-
-def configure_logging() -> None:
-    """Configure le logging standard de l'application via dictConfig."""
-    try:
-        logging.config.dictConfig(LOGGING_CONFIG)
-    except Exception as e:
-        logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
-        logging.warning("Fallback sur basicConfig pour le logging: %s", e)
-
 
 def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = None) -> Flask:
     """
@@ -93,8 +52,6 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     Returns:
         Instance Flask configurée avec tous ses blueprints enregistrés.
     """
-    configure_logging()
-
     # Déterminer la racine du dépôt pour templates et assets
     repo_root = Path(__file__).resolve().parent.parent
 
@@ -118,6 +75,9 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         app.config.from_mapping(config)
     else:
         app.config.from_object(config)
+
+    configurer(production=app.config.get("ENVIRONMENT") == "production")
+    installer(app)
 
     # Répertoires nécessaires
     upload_folder = app.config.get("UPLOAD_FOLDER", "uploads")
@@ -217,4 +177,4 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     return app
 
 
-__all__ = ["create_app", "configure_logging"]
+__all__ = ["create_app"]

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-24
 Objet : Présence des résultats d'un projet, indépendamment de l'état du dernier calcul. Permet à la
         page de résultats d'afficher les derniers résultats valides quand un calcul a échoué, a été
         interrompu ou n'a pas laissé de fichier d'état. Lecture seule, aucun calcul hydraulique ici.
@@ -34,6 +34,11 @@ def _presents_dans_le_stockage(project_id: str) -> bool:
         gestionnaire.storage.exists(gestionnaire._build_results_key(str(org.id), project_id, nom))
         for nom in FICHIERS_RESULTATS
     )
+
+
+def sans_resultats(project_id: str) -> bool:
+    """Vrai si le projet n'a certainement aucun résultat : la page n'a pas à les demander."""
+    return decrire_resultats(project_id, '')['resultats_disponibles'] is False
 
 
 def decrire_resultats(project_id: str, statut: str) -> dict:

@@ -37,7 +37,8 @@
     brancherAudit();
 
     var SCENARIO = new URLSearchParams(window.location.search).get('scenario');
-    Promise.all([lire('/get_project_results/' + P + (SCENARIO ? '?scenario=' + encodeURIComponent(SCENARIO) : '')), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
+    var vide = 'sansResultats' in $('note').dataset && !SCENARIO;   // projet jamais calculé : rien à demander
+    Promise.all([vide ? null : lire('/get_project_results/' + P + (SCENARIO ? '?scenario=' + encodeURIComponent(SCENARIO) : '')), lire('/network_data/' + P), lire('/galerie/' + P + '/figures')]).then(function (r) {
         var R = r[0] || {}, sim = R.simulation || {};
         if (!sim.node_pressure_stats || !(sim.time_hours || []).length) {
             $('noteEtat').textContent = 'Aucun résultat de calcul pour ce projet : lancez une simulation depuis l\'atelier, puis revenez à la note.';
@@ -280,7 +281,7 @@
 
         // ---------- 6. Fiabilité ----------
         var checks = rd.checks || {}, cles = Object.keys(checks);
-        $('noteFiabPhrase').textContent = (isFinite(num(conf.score, NaN)) ? 'Indice de confiance ' + fr(num(conf.score, NaN)) + ' / 100' + (niveau ? ' (' + niveau + ')' : '') + '. ' : '')
+        $('noteFiabPhrase').textContent = (isFinite(num(conf.score, NaN)) ? 'Indice de confiance ' + fr(num(conf.score, NaN)) + ' / 100' + (niveau ? ' (' + niveau + ')' : '') + '. ' + window.HPAnalyse.sensConfiance(conf) + ' ' : '')
             + (manque.length ? 'Le calcul repose sur le modèle et un profil de demande ; ' + fr(manque.length) + ' ' + pluriel(manque.length, 'série mesurée manque', 'séries mesurées manquent') + ' pour le passer en mode décisionnel.' : 'Toutes les données terrain attendues sont présentes.')
             + (num(conf.conflicts_count, 0) ? '' : ' Aucune contradiction entre agents.');
         $('noteDonnees').innerHTML = cles.map(function (k) {

@@ -14,7 +14,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "matplotlib"))
 
 from dotenv import load_dotenv
-load_dotenv(override=True)
+if os.environ.get("HYDROPILOT_ENV_CHARGE") != "1":
+    load_dotenv(override=True)
 
 import logging
 

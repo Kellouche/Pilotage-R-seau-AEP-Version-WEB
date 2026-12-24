@@ -45,7 +45,7 @@
     };
     Promise.all([
         lire('/galerie/' + P + '/figures'), lire('/network_data/' + P),
-        lire('/get_project_results/' + P), lire('/galerie/' + P + '/plans')
+        'sansResultats' in racine.dataset ? null : lire('/get_project_results/' + P), lire('/galerie/' + P + '/plans')
     ]).then(function (r) {
         if (!r[0]) { $('galResume').textContent = 'Les figures de ce projet ne peuvent pas être lues pour le moment.'; return; }
         plansDonnees = { reseau: r[1], resultats: r[2], plans: r[3] };

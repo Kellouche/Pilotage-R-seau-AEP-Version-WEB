@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-10-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Worker d'arrière-plan autonome pour HydroPilot SaaS.
 Exécute les simulations EPANET et les tâches lourdes dans un conteneur Linux isolé.
 Conforme à la Roadmap SaaS Phase 4.1 (ADR-0003 & Arbitrage Docker avant Celery lourd).
@@ -21,13 +21,11 @@ from typing import Optional
 from sqlalchemy import select, and_
 
 from core.database import get_db_session
+from core.journalisation import configurer
 from core.models import Job, Project
 from core.tasks.simulation_tasks import execute_simulation_task
 
-logging.basicConfig(
-    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
-    format="%(asctime)s [%(levelname)s] [worker] %(message)s",
-)
+configurer(production=(os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production")
 logger = logging.getLogger("hydropilot.worker")
 
 SHUTDOWN_REQUESTED = False

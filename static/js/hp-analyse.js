@@ -470,8 +470,15 @@
                 texte: 'Le niveau de ' + noms + ' oscille sans raison physique : pressions et vitesses sont faussées. Relancez avec le pas « Automatique ».' };
     }
 
+    /* Ce que mesure l'indice de confiance. Barème : build_decision_confidence (core/decision_intelligence.py). */
+    function sensConfiance(conf) {
+        var n = Array.isArray(conf.missing_inputs_count) ? conf.missing_inputs_count.length : 0;
+        return "L'indice de confiance juge les données dont dispose le calcul, pas l'état du réseau."
+            + (n ? ' Il part de 50 ; ' + fr(n) + (n > 1 ? ' données manquantes lui retirent ' : ' donnée manquante lui retire ') + fr(Math.min(25, n * 8)) + ' points.' : '');
+    }
+
     window.HPAnalyse = {
-        pasCalcul: pasCalcul, messagePas: messagePas,
+        pasCalcul: pasCalcul, sensConfiance: sensConfiance, messagePas: messagePas,
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).

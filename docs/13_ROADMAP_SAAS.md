@@ -525,8 +525,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 **4.3 Observabilité**
 - [ ] S Sentry (web + worker) avec release tracking.
-- [ ] M (S) Logs JSON sur stdout avec corrélation `request_id` / `job_id`.
-- [ ] S `/health` (process) et `/ready` (dépendances) ; intégration au reverse proxy.
+- [x] M (S) Logs JSON sur stdout avec corrélation `request_id` / `job_id` : `core/journalisation.py`, JSON en production, texte
+      ailleurs ; numéro rendu au client dans `X-Request-ID` ; chaque réponse 5xx est consignée, sans les paramètres d'adresse (24/12/2026).
+- [ ] S `/health` (process) et `/ready` (dépendances) ; intégration au reverse proxy. Reste le reverse proxy.
+      `/ready` interroge maintenant vraiment le stockage et ne publie plus l'erreur brute de la base, hôte et compte compris (24/12/2026).
+- [x] M Stockage S3 injoignable : il était pris pour un résultat absent (« aucun résultat »). Les deux cas sont distingués ; les clés
+      `S3_ACCESS_KEY_ID` et `S3_SECRET_ACCESS_KEY` de `.env.example`, jusque-là ignorées, sont lues (24/12/2026).
 - [ ] S Métriques métier minimales : simulations lancées/échouées, durée médiane, artefacts
       stockés (export Prometheus ou dashboard simple).
 
@@ -589,7 +593,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S (S) `templates/dashboard.html` : les graphiques « Évolution temporelle » et « Tendances »
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
       uniquement).
-- [ ] S Rapport (`/report/<projet>`) : débordement horizontal en mobile.
+- [x] S Rapport (`/report/<projet>`) : débordement horizontal en mobile. Réglé par la refonte de la note : mesuré le 24/12/2026
+      à 390 px sur trois projets, aucun débordement.
 - [x] M Multi-tenant : `/run_simulation`, `/stop_simulation`, `/simulation_status` (et routes voisines de
       `web_routes_workflow.py`) ne passent pas par `require_project_access` — contrôle par organisation
       (stealth 404, ADR 0002) à ajouter.
@@ -605,15 +610,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sur l'élément visé ; ancien formulaire retiré, comptes rendus déjà enregistrés conservés dans la note (24/12/2026).
 - [x] S Résultats et note : tout identifiant du modèle (`J-592`, `GD1097`, `3_512`) est reconnu dans les actions des agents ;
       actions semblables regroupées, éléments visés cliquables. ky9 : 20 propositions en 11 actions (24/12/2026).
-- [ ] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit génère
-      l'aperçu PDF pro forma (WeasyPrint) dans un iframe — coût à réduire.
+- [x] S Console opérateur : `/admin/licenses` affiche le cockpit ; chaque visite du cockpit générait
+      l'aperçu PDF pro forma (WeasyPrint). Il n'est plus produit qu'à l'ouverture de la fenêtre d'envoi (24/12/2026).
+- [ ] S Console opérateur : l'aperçu et le téléchargement des devis passent le nom et l'adresse du contact dans l'adresse de la
+      page (`/admin/proforma/…`), donc dans les journaux du serveur : passer en envoi de formulaire (relevé le 24/12/2026).
 - [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
       avec `_navbar_user.html`, `static/css/style.css`, `static/js/upload.js` — remplacé par
       `hp-import.js` dans l'espace projets — et `simulation_v2/_scripts.html.bak|.restore`) :
       suppression différée, à confirmer par le propriétaire.
-- [ ] S Atelier de simulation (`/simulation/<projet>`) : sur un projet neuf (jamais simulé),
-      `GET /get_project_results/<projet>` répond 404 et laisse une erreur console — à traiter
-      avec la refonte de l'atelier (phase 5 de la refonte UI).
+- [x] S Projet neuf (jamais simulé) : `GET /get_project_results/<projet>` répondait 404 et laissait une erreur console.
+      Réglé dans l'atelier et les résultats par la refonte, dans la note et la galerie le 24/12/2026.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
       la création de projet par défaut — anomalie préexistante, relevée lors de la refonte de l'atelier.
 - [ ] S Test intermittent `test_apply_variant_success` (échoue parfois en suite complète, passe
@@ -683,8 +689,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sur téléphone, aucun sur bureau ; plus aucun depuis le 24/12/2026, zoom compris. Image exportée : échelle et nord dégagés.
 - [x] S Chemins critiques : avertissements EPANET conservés par scénario (`profils_bilan_epanet.json`) ; sous la
       pression de vapeur, la galerie écrit « demande non satisfaite » au lieu d'une pression non physique (19/12/2026).
-- [ ] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25 —
-      à examiner (session de vérification des calculs).
+- [x] M Fonctionnement normal d'AKID_LOTFI13 : EPANET signale des pressions négatives à 8 instants sur 25.
+      Examiné le 24/12/2026 : le calcul est juste. 15 nœuds (168,7 à 172,1 m d'altitude) dépendent de deux réserves à 180 et 185 m,
+      sans pompe ; leur pression devient négative quand la demande atteint environ 266 m³/h (−3,9 m au pire, BD1339 à 9 h).
 - [x] S Profils source seule : le tronçon le plus pénalisant porte un identifiant de forme « nœud » (BD839) au lieu
       de « wLink_* » — colonne `segment` à vérifier dans `core/profils_critiques.py` (session de vérification des calculs).
       Vérifié le 23/12/2026 : sans défaut. BD839 est une conduite du modèle (BD2270 vers BD1592).
@@ -702,8 +709,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       des pompes ni niveaux des réservoirs. 24 h proposées, raison affichée, avertissement dans les résultats (24/12/2026).
 - [x] M Résultats : thème « Pompes et réservoirs » (débit, hauteur, puissance, heures de marche, niveaux), avec la journée
       des ouvrages, le détail de chacun et les points à vérifier sur le terrain. Calcul à relancer pour le voir (24/12/2026).
-- [ ] M Tests : une partie de la suite écrit dans la base locale de développement (1 174 organisations le 24/12/2026).
-      Donner aux tests leur propre base, puis soumettre la liste à nettoyer au propriétaire avant toute suppression.
+- [x] M Tests : une partie de la suite écrivait dans la base locale de développement (1 174 organisations le 24/12/2026).
+      Chaque session de tests a désormais sa propre base, supprimée à la fin (24/12/2026).
+- [ ] S Base locale : soumettre au propriétaire la liste des organisations de test à nettoyer, avant toute suppression.
+- [x] M Calcul lancé pendant un repli sur SQLite : il relisait `.env` et revenait à la base PostgreSQL injoignable. Il garde
+      maintenant la base transmise par le serveur (24/12/2026).
 - [x] S Page des projets (`/projects`) lente : chaque fichier de résultats était lu en entier pour un statut et une date ; seul
       son début l'est désormais (24/12/2026). 13 projets, poste de développement : 1 967 ms → 75 ms de lecture.
 - [x] S Démarrage : le message « Repli sur SQLite local en mémoire » est faux (fichier `hydropilot_local.db`
@@ -853,7 +863,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] H Pas de calcul : des réservoirs voisins oscillaient artificiellement au pas d'une heure et faussaient les pressions
       (ky8, ky9, ky10, ky13). Pas affiné automatiquement et annoncé dans les résultats (24/12/2026,
       [ADR 0013](adr/0013-pas-de-calcul-affine.md)). Projets concernés à recalculer.
-- [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
+- [x] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : vérifié le 24/12/2026, sans défaut. 50 points au départ, moins 8 pour
+      chacune des deux séries terrain absentes (pression, débit entrant) ; même note sur tout projet sans relevé. Barème inchangé ;
+      les résultats et la note disent maintenant ce que l'indice mesure.
 - [x] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.
       Fait le 23/12/2026 : la carte de l'atelier compte les conduites, comme la page de résultats.
