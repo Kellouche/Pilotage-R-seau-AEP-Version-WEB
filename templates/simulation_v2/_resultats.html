@@ -3,7 +3,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-23
+  Date de modification : 2026-12-24
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -127,6 +127,7 @@
                 <p class="hp-res-instant" id="resInstant" role="note" hidden><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
                     <span><strong>Calcul à un seul instant.</strong> Il ne montre ni l'heure de pointe, ni la marche et l'arrêt des pompes, ni les niveaux des réservoirs.
                     <a href="{{ url_for('simulation.simulation', project_id=project_id) }}">Relancer le calcul sur 24 h</a></span></p>
+                <p class="hp-res-instant" id="resPas" role="note" hidden><i class="fas fa-stopwatch" aria-hidden="true"></i><span id="resPasTexte"></span></p>
 
                 <section class="hp-res-bloc" id="resPriorites" aria-labelledby="resPrioritesTitre">
                     <h3 class="hp-res-bloc__titre" id="resPrioritesTitre">Priorités immédiates <small>0 à 24 h</small></h3>

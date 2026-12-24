@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -447,7 +447,28 @@
         return texte;
     }
 
+    // ---------- Pas de calcul (ADR 0013) ----------
+    function dureePas(s) { return s % 3600 === 0 ? fr(s / 3600) + ' h' : s % 60 === 0 ? fr(s / 60) + ' min' : fr(s) + ' s'; }
+    /* « 1 min (modèle : 1 h) · 97 instants » ; null si le pas n'est pas connu. */
+    function pasCalcul(p, meta, instants) {
+        var s = nombre(p.time_step_s, NaN), modele = nombre((meta.pas_calcul || {}).modele_s, NaN);
+        if (!(s > 0)) { return null; }
+        return dureePas(s) + (isFinite(modele) && modele !== s ? ' (modèle : ' + dureePas(modele) + ')' : '') + (instants ? ' · ' + fr(instants) + (instants > 1 ? ' instants' : ' instant') : '');
+    }
+    /* {etat, titre, texte} si des réservoirs oscillaient artificiellement, sinon null. */
+    function messagePas(pas) {
+        if (!pas || !(pas.reservoirs || []).length) { return null; }
+        var tries = pas.reservoirs.slice().sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+        var noms = tries.length > 4 ? tries.slice(0, 4).join(', ') + '…' : tries.join(', ').replace(/, ([^,]*)$/, ' et $1');
+        return pas.stable
+            ? { etat: 'info', titre: 'Pas de calcul affiné à ' + dureePas(pas.pas_s) + '.',
+                texte: 'Au pas du modèle (' + dureePas(pas.modele_s) + '), le niveau de ' + noms + ' oscillait sans raison physique et faussait les pressions.' }
+            : { etat: 'warn', titre: 'Pas de calcul trop grand (' + dureePas(pas.pas_s) + ').',
+                texte: 'Le niveau de ' + noms + ' oscille sans raison physique : pressions et vitesses sont faussées. Relancez avec le pas « Automatique ».' };
+    }
+
     window.HPAnalyse = {
+        pasCalcul: pasCalcul, messagePas: messagePas,
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).

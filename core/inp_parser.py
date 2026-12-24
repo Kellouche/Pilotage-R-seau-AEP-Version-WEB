@@ -257,6 +257,10 @@ def get_network_stats(nodes, links):
         'valves': len([lien for lien in links if lien['type'] == 'valve'])
     }
 
+# Écrit par HydroPilot dans une copie de modèle calculée avec un pas affiné (ADR 0013) : EPANET calcule
+# tous les pas, seuls les instants espacés de cette durée (en secondes) sont gardés.
+MARQUE_RESTITUTION = ';HP_RESTITUTION_S'
+
 UNITES_US = {"CFS", "GPM", "MGD", "IMGD", "AFD"}
 
 

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Calage sur les données terrain (ADR 0010). Prépare l'unique modèle .inp du calcul (profil
         horaire, gros consommateurs, coefficient de calage, facteur de scénario) et compare les
         relevés au calcul EPANET avec les statistiques du rapport de calage d'EPANET. Par défaut,
@@ -33,10 +33,12 @@ from core.modele_inp import (
     inp_avec_consommateurs,
     inp_avec_duree,
     inp_avec_facteur_demande,
+    inp_avec_pas,
     inp_avec_pattern_horaire,
     options_inp,
 )
 from core.modification_debit import inp_avec_modification
+from core.pas_de_calcul import RESTITUTION_S, etudier_pas
 
 COEFFICIENT_MIN, COEFFICIENT_MAX = 0.1, 3.0
 DELAI_APERCU_S = 90
@@ -189,8 +191,9 @@ def comparer(mesures, sim) -> dict:
 class ModeleTerrain:
     """Modèle .inp effectif du calcul ; à utiliser avec « with » (fichiers temporaires supprimés)."""
 
-    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None, modification=None):
+    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None, modification=None, pas_s=0):
         self.duree_h, self.modification = duree_h, modification
+        self.pas_impose_s, self.pas = pas_s, None   # pas de calcul étudié et retenu (ADR 0013)
         self.avant = self.apres = None   # calculs EPANET sans et avec la modification de débit (ADR 0011)
         self.source, self.donnees, self.facteur = str(inp_path), donnees, float(facteur_scenario)
         self.chemin, self.coefficient, self.reference, self._temporaires = self.source, 1.0, None, []
@@ -200,7 +203,7 @@ class ModeleTerrain:
         self._temporaires.append(self.chemin)
 
     def _appliquer(self, facteur):
-        """Profil, puis facteur de demande, puis gros consommateurs (mesurés : jamais multipliés)."""
+        """Profil, facteur de demande, gros consommateurs (mesurés : jamais multipliés), durée, pas de calcul."""
         self.chemin = self.source
         if self.donnees.get('profil'):
             self._etape(inp_avec_pattern_horaire, self.donnees['profil'])
@@ -208,6 +211,13 @@ class ModeleTerrain:
             self._etape(inp_avec_facteur_demande, facteur)
         if self.donnees.get('consommateurs'):
             self._etape(inp_avec_consommateurs, self.donnees['consommateurs'])
+        if self.duree_h and abs(self.duree_h - duree_du_modele(self.source)) > 1e-9:
+            self._etape(inp_avec_duree, self.duree_h)
+        if self.pas is None:
+            self.pas = etudier_pas(self.chemin, self.pas_impose_s)
+        if self.pas['pas_s'] != self.pas['modele_s']:
+            espace = RESTITUTION_S if self.pas['pas_s'] < min(RESTITUTION_S, self.pas['modele_s']) else 0
+            self._etape(inp_avec_pas, self.pas['pas_s'], espace)
 
     def __enter__(self):
         try:
@@ -216,8 +226,6 @@ class ModeleTerrain:
                 self.reference = simuler(self.chemin)
                 self.coefficient = coefficient_calage(self.donnees['mesures'], self.donnees['consommateurs'], self.reference)
             self._appliquer(self.coefficient * self.facteur)
-            if self.duree_h and abs(self.duree_h - duree_du_modele(self.source)) > 1e-9:
-                self._etape(inp_avec_duree, self.duree_h)
             if self.modification:
                 self.avant = simuler(self.chemin)
                 fixes = {c['noeud'] for c in self.donnees['consommateurs']}

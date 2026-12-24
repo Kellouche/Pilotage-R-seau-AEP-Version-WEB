@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
  *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
  *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
@@ -293,7 +293,7 @@
         $('noteHypotheses').innerHTML = [
             ['Pression admissible', fr(s.min) + ' à ' + fr(s.max) + ' m'],
             ['Vitesse admissible', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
-            ['Pas de calcul', isFinite(num(p.time_step_s, NaN)) ? fr(num(p.time_step_s, 0) / 3600, 2) + ' h · ' + fr(heures.length) + ' instants' : null],
+            ['Pas de calcul', window.HPAnalyse.pasCalcul(p, meta, heures.length)],
             ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
             ['Profil de demande', meta.pattern && meta.pattern.label ? meta.pattern.label : (p.profile ? String(p.profile).toLowerCase() : null)],
             ['Débit modifié', meta.modification_debit ? window.HPDebitBilan.resume(meta.modification_debit) : null],

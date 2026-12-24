@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Traduction des réglages de l'atelier en configuration de calcul, commune à la simulation
         simple et à la comparaison des scénarios.
 """
@@ -41,11 +41,12 @@ def _mode_pompe(valeur) -> str:
 
 
 def _pas_de_temps_s(valeur) -> float:
+    """Pas de calcul imposé, en secondes ; 0 pour le pas automatique (ADR 0013)."""
     brut = as_float(valeur)
     if brut is None or brut <= 0:
         return 0.0
-    # L'atelier envoie des heures (0,25 / 0,5 / 1) ; une grande valeur est déjà en secondes.
-    return brut * 3600.0 if brut <= 24 else brut
+    # L'atelier envoie des heures (0,0833 / 0,25 / 0,5 / 1) ; une grande valeur est déjà en secondes.
+    return float(round(brut * 3600.0 if brut <= 24 else brut))
 
 
 def _duree_h(valeur):

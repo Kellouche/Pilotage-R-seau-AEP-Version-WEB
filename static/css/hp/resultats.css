@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-24
  * Objet : Vue résultats (simulation_v2/_resultats.html), identité « Poste de pilotage » :
  *         barre latérale encre (sommaire et tableau de bord), quatre groupes (décision,
  *         diagnostic, leviers, fiabilité), grammaire constat → preuve → détail → implications,
@@ -85,6 +85,8 @@
 .hp-res-instant { display: flex; gap: var(--hp-space-3); margin: var(--hp-space-4) 0 0; padding: var(--hp-space-3) var(--hp-space-4); border-radius: var(--hp-radius-md); background: var(--hp-warn-bg); color: var(--hp-text); font-size: var(--hp-fs-sm); }
 .hp-res-instant[hidden] { display: none; }
 .hp-res-instant i { margin-top: 0.2rem; color: var(--hp-warn-mark); }
+.hp-res-instant[data-etat="info"] { background: var(--hp-info-bg); }
+.hp-res-instant[data-etat="info"] i { color: var(--hp-info-mark); }
 .hp-res-vide { margin: 0; color: var(--hp-text-tertiary); font-size: var(--hp-fs-sm); }
 
 /* ---------- Groupes et blocs ---------- */

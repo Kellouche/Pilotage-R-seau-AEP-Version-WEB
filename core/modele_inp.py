@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Copies temporaires d'un fichier .inp avec des réglages modifiés : profil horaire, facteur de
         demande, gros consommateurs mesurés, durée simulée. Le fichier d'origine n'est jamais modifié ; chaque
         copie est à supprimer par l'appelant (voir core.calage_terrain.ModeleTerrain).
@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 from core.donnees_terrain import inp_du_projet, nombre, sections_inp
+from core.inp_parser import MARQUE_RESTITUTION
 
 # Unités de débit d'EPANET pour 1 l/s ; GPM est l'unité par défaut d'EPANET.
 UNITES_PAR_LS = {
@@ -191,6 +192,17 @@ def duree_du_modele(inp_path) -> float:
     return _temps_du_modele(inp_path).get('DURATION', 0.0)
 
 
+def pas_du_modele(inp_path) -> tuple[int, int]:
+    """(pas de calcul réellement utilisé, pas des profils), en secondes.
+
+    EPANET ramène lui-même le pas hydraulique sous ceux des profils et du rapport ; une heure par défaut.
+    """
+    temps = _temps_du_modele(inp_path)
+    hydraulique, profils, rapport = (
+        round((temps.get(cle) or 1.0) * 3600) for cle in ('HYDRAULIC TIMESTEP', 'PATTERN TIMESTEP', 'REPORT TIMESTEP'))
+    return min(hydraulique, profils, rapport), profils
+
+
 def duree_proposee(inp_path) -> dict | None:
     """Durée à proposer quand le fichier n'en donne pas (un seul instant) alors que le réseau évolue.
 
@@ -238,14 +250,49 @@ def inp_avec_duree(inp_path, heures) -> str:
     return _temporaire(sortie)
 
 
+def inp_avec_pas(inp_path, pas_s, restitution_s=0) -> str:
+    """Copie temporaire de l'INP avec le pas de calcul hydraulique demandé, en secondes (ADR 0013).
+
+    EPANET ramène le pas hydraulique sous celui du rapport : ce dernier est relevé s'il est plus petit.
+    « restitution_s » : écart entre deux instants gardés, s'il diffère du pas. Copie à supprimer par l'appelant.
+    """
+    def duree(secondes):
+        return f'{secondes // 3600}:{secondes % 3600 // 60:02d}:{secondes % 60:02d}'
+
+    pas_s = int(pas_s)
+    # EPANET s'arrête exactement à chaque instant de rapport, même décalé par une pompe qui démarre.
+    rapport = max(pas_s, int(restitution_s) or round((_temps_du_modele(inp_path).get('REPORT TIMESTEP') or 1.0) * 3600))
+    bloc = [f' Hydraulic Timestep {duree(pas_s)}', f' Report Timestep {duree(rapport)}']
+    if restitution_s:
+        bloc.append(f'{MARQUE_RESTITUTION} {int(restitution_s)}')
+    sortie, section, ecrit = [], '', False
+    for ligne in Path(inp_path).read_text(encoding='utf-8', errors='ignore').splitlines():
+        brut = ligne.strip()
+        if brut.startswith('['):
+            section = brut.upper()
+            sortie.append(ligne)
+            if section == '[TIMES]' and not ecrit:
+                sortie.extend(bloc)
+                ecrit = True
+            continue
+        if section == '[TIMES]' and (' '.join(brut.upper().split()[:2]) in ('HYDRAULIC TIMESTEP', 'REPORT TIMESTEP')
+                                     or brut.startswith(MARQUE_RESTITUTION)):
+            continue
+        sortie.append(ligne)
+    if not ecrit:
+        fin = next((i for i, x in enumerate(sortie) if x.strip().upper() == '[END]'), len(sortie))
+        sortie[fin:fin] = ['[TIMES]', *bloc]
+    return _temporaire(sortie)
+
+
 def _temps_du_modele(inp_path) -> dict:
-    """[TIMES] en heures : DURATION, PATTERN TIMESTEP, PATTERN START, START CLOCKTIME."""
+    """[TIMES] en heures : DURATION, HYDRAULIC TIMESTEP, PATTERN TIMESTEP, PATTERN START, REPORT TIMESTEP, START CLOCKTIME."""
     temps = {}
     for mots in sections_inp(inp_path).get('TIMES', []):
         mots = [m.upper() for m in mots]
         if mots[0] == 'DURATION' and len(mots) > 1:
             temps['DURATION'] = _heures(mots[1:])
-        elif len(mots) > 2 and ' '.join(mots[:2]) in ('PATTERN TIMESTEP', 'PATTERN START', 'START CLOCKTIME'):
+        elif len(mots) > 2 and ' '.join(mots[:2]) in ('HYDRAULIC TIMESTEP', 'PATTERN TIMESTEP', 'PATTERN START', 'REPORT TIMESTEP', 'START CLOCKTIME'):
             valeur = _heures(mots[2:])
             if mots[0] == 'START' and mots[-1] in ('AM', 'PM'):
                 valeur = _heures(mots[2:3]) % 12 + (12 if mots[-1] == 'PM' else 0)

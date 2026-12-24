@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Ouverture d'un réseau EPANET et calcul hydraulique. Chaque ouverture travaille sur une copie
         privée du modèle, et une erreur d'EPANET arrête le calcul au lieu de produire un résultat faux.
         Le réseau ouvert est toujours en unités métriques : m, mm, m/s, kW (ADR 0012).
@@ -15,10 +15,12 @@ import tempfile
 import time
 import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 from epyt.epanet import epanet
 
-from core.inp_parser import UNITES_US
+from core.inp_parser import MARQUE_RESTITUTION, UNITES_US
 
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
 
@@ -31,6 +33,14 @@ _ERREUR_CALCUL = re.compile(r'\berror (10[1-9]|110|22[3-7]|233|30[1-9])\b', re.I
 KW_PAR_CH = 0.7457   # valeur utilisée par EPANET
 # Codes du toolkit EPANET 2.3
 _PUISSANCE_POMPE, _POMPE_A_PUISSANCE, _UNITE_PRESSION, _METRES = 18, 0, 25, 2
+
+
+_RESTITUTION = re.compile(rf'^\s*{MARQUE_RESTITUTION}\s+(\d+)', re.MULTILINE)
+_LECTURES = {   # grandeur EPyT : (nœud ou lien, code du toolkit EPANET 2.3)
+    'Pressure': ('noeud', 11), 'Demand': ('noeud', 9), 'Head': ('noeud', 10),
+    'DemandDeficit': ('noeud', 27), 'DemandRequested': ('noeud', 32), 'DemandDelivered': ('noeud', 31),
+    'Flow': ('lien', 8), 'Velocity': ('lien', 9),
+}
 
 
 class ErreurCalculEpanet(RuntimeError):
@@ -147,7 +157,36 @@ def charger_reseau(fichier_inp: str):
     except BaseException:
         wn.unload()
         raise
+    wn.hp_restitution_s = restitution_du_modele(fichier_inp)
     return wn
+
+
+def restitution_du_modele(fichier_inp) -> int:
+    """Écart entre deux instants gardés, en secondes ; 0 (tout modèle du client) pour les garder tous."""
+    trouve = _RESTITUTION.search(Path(fichier_inp).read_text(encoding='utf-8', errors='ignore'))
+    return int(trouve.group(1)) if trouve else 0
+
+
+def _series_espacees(wn, grandeurs, espace_s):
+    """Comme getComputedHydraulicTimeSeries, en ne gardant qu'un instant tous les « espace_s » et le dernier."""
+    lecture = {'noeud': wn.api.ENgetnodevalues, 'lien': wn.api.ENgetlinkvalues}
+    instants, valeurs = [], {g: [] for g in grandeurs}
+    wn.api.ENopenH()
+    try:
+        wn.api.ENinitH(0)
+        suite = 1
+        while suite > 0:
+            t = wn.api.ENrunH()
+            # À lire avant ENnextH, qui avance déjà les réservoirs vers l'instant suivant.
+            lues = {g: np.array(lecture[_LECTURES[g][0]](_LECTURES[g][1])) for g in grandeurs}
+            suite = wn.api.ENnextH()
+            if t % espace_s == 0 or suite <= 0:
+                instants.append(t)
+                for g in grandeurs:
+                    valeurs[g].append(lues[g])
+    finally:
+        wn.api.ENcloseH()
+    return SimpleNamespace(Time=np.array(instants), **{g: np.array(v) for g, v in valeurs.items()})
 
 
 def calculer_series(wn, grandeurs):
@@ -162,7 +201,8 @@ def calculer_series(wn, grandeurs):
             time.sleep(0.3 * essai)
         with warnings.catch_warnings(record=True) as captures:
             warnings.simplefilter("always")
-            series = wn.getComputedHydraulicTimeSeries(grandeurs)
+            espace_s = getattr(wn, 'hp_restitution_s', 0)
+            series = _series_espacees(wn, grandeurs, espace_s) if espace_s else wn.getComputedHydraulicTimeSeries(grandeurs)
         messages = [str(w.message).strip() for w in captures if str(w.message).strip()]
         # La première erreur est la cause ; les suivantes (103…) en découlent.
         erreurs = list(dict.fromkeys(m for m in messages if _ERREUR_CALCUL.search(m)))

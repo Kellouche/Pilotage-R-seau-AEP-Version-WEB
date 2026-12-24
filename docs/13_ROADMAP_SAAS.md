@@ -836,6 +836,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       ([ADR 0012](adr/0012-unites-metriques-ouverture-epanet.md)).
 - [x] H Pompes définies par leur puissance (`POWER`) : EPANET 2.3 fournit 13,4 kW pour 10 kW déclarés dans un modèle
       métrique, et l'écart augmentait à chaque variante enregistrée. Corrigé à l'ouverture du réseau (23/12/2026, ADR 0012).
+- [x] H Pas de calcul : des réservoirs voisins oscillaient artificiellement au pas d'une heure et faussaient les pressions
+      (ky8, ky9, ky10, ky13). Pas affiné automatiquement et annoncé dans les résultats (24/12/2026,
+      [ADR 0013](adr/0013-pas-de-calcul-affine.md)). Projets concernés à recalculer.
 - [ ] S Indice de confiance de 34 % sur AKID_LOTFI13-Base : composition et pondérations à revérifier.
 - [x] S Résultats : `summary.links_non_conform` (494 sur AKID_LOTFI13-Base) compte en réalité des nœuds
       (`velocity_non_ok_nodes_count`), pas des conduites — carte « Dernier calcul » de l'atelier à corriger.

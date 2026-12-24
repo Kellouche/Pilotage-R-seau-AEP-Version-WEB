@@ -134,10 +134,12 @@
             </div>
             <div class="col-6">
                 <label for="timeStep" class="form-label">Pas de temps</label>
-                <select class="form-select" id="timeStep">
+                <select class="form-select" id="timeStep" aria-describedby="pasAide">
+                    <option value="0">Automatique</option>
                     <option value="1">1 heure</option>
                     <option value="0.5">30 minutes</option>
                     <option value="0.25">15 minutes</option>
+                    <option value="0.0833">5 minutes</option>
                 </select>
             </div>
             <div class="col-6">
@@ -147,6 +149,7 @@
                     <option value="Arrêt">Arrêt</option>
                 </select>
             </div>
+            <div class="col-12 hp-champ__aide mt-1" id="pasAide">Automatique : pas du modèle, affiné seulement si des réservoirs voisins oscillent sans raison physique.</div>
         </div>
     </div>
 </details>

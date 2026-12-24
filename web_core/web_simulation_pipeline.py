@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
+Date de modification : 2026-12-24
 Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
         Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
@@ -1170,12 +1170,13 @@ class WebSimulationPipeline:
             str(self.config_overrides.get('profile')).upper() if donnees['profil'] else PROFIL_MODELE)
         modification = lire_modification(self.config_overrides.get('modification_debit'))
         return ModeleTerrain(self.inp_path, donnees, facteur, duree_h=self.config_overrides.get('duree_h'),
-                             modification=modification), donnees
+                             modification=modification, pas_s=self.config_overrides.get('time_step_s') or 0), donnees
 
     def _calculer(self, modele, scenario, config_overrides):
         """Tout le calcul et toutes ses sorties partent du même modèle EPANET effectif."""
         inp_effectif = modele.chemin
         args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
+        args.time_step_s = float(modele.pas['pas_s'])   # pas réellement calculé, repris dans les rapports
         if not getattr(args, "skip_db_write", False):
             try:
                 from core.database import get_db_engine
@@ -1210,6 +1211,7 @@ class WebSimulationPipeline:
         # Mise à jour progression: Post-traitement (étapes détaillées)
         update_progress(55, "Post-traitement: Préparation du payload...")
         payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
+        payload["simulation_metadata"]["pas_calcul"] = modele.pas
         if self.bilan_releves:
             payload["simulation_metadata"]["releves_terrain"] = self.bilan_releves
         if modele.modification:

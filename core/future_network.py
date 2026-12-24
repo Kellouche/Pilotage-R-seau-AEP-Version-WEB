@@ -2,7 +2,8 @@
 from pathlib import Path
 import re
 
-from core.epanet_interface import charger_reseau
+from core.epanet_interface import charger_reseau, restitution_du_modele
+from core.inp_parser import MARQUE_RESTITUTION
 
 
 def _safe_float(value, default=0.0):
@@ -443,6 +444,12 @@ def build_future_inp(
 
         if rules and bool(design.get("schedule_rules", True)):
             _append_rules_block(str(out), rules)
+
+    # EPANET ne réécrit pas les commentaires : l'écart entre instants gardés suit le modèle (ADR 0013).
+    restitution_s = restitution_du_modele(inp_path)
+    if restitution_s:
+        with out.open('a', encoding='utf-8') as f:
+            f.write(f'\n{MARQUE_RESTITUTION} {restitution_s}\n')
 
     return {
         "future_inp_path": str(out),

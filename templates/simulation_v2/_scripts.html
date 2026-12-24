@@ -835,7 +835,7 @@
 
             const timeStepS = parseFloat(params.time_step_s || 0);
             const timeStepLabel = timeStepS > 0 ?
-                 `${timeStepS.toFixed(0)} s (${(timeStepS / 3600).toFixed(2)} h)`
+                 window.HPAnalyse?.pasCalcul(params, results.simulation_metadata || {}, 0) || `${timeStepS.toFixed(0)} s`
                 : 'INP (pas de temps du modèle)';
 
             const metaCalcul = results.simulation_metadata || {};
@@ -2431,6 +2431,7 @@
                     start_setpoint: parseFloat(document.getElementById('startSetpoint').value),
                     max_iterations: parseInt(document.getElementById('maxIterations').value),
                     time_step: parseFloat(document.getElementById('timeStep').value),
+                    pas_auto: document.getElementById('timeStep').value === '0',
                     initial_state: document.getElementById('initialState').value,
                     pump_mode: document.getElementById('pumpMode').value,
                     threshold_pressure: parseFloat(document.getElementById('thresholdPressure').value),
@@ -2507,7 +2508,8 @@
                 if (config.velocity_max) document.getElementById('velocityMax').value = config.velocity_max;
                 if (config.start_setpoint) document.getElementById('startSetpoint').value = config.start_setpoint;
                 if (config.max_iterations) document.getElementById('maxIterations').value = config.max_iterations;
-                if (config.time_step) document.getElementById('timeStep').value = config.time_step;
+                // Réglages enregistrés avant le pas automatique : 1 heure y était la valeur par défaut, pas un choix.
+                document.getElementById('timeStep').value = config.pas_auto === false && config.time_step ? config.time_step : '0';
                 if (config.initial_state) document.getElementById('initialState').value = config.initial_state;
                 if (config.pump_mode) document.getElementById('pumpMode').value = config.pump_mode;
                 if (config.threshold_pressure) document.getElementById('thresholdPressure').value = config.threshold_pressure;
