@@ -227,7 +227,7 @@ def generate_proforma_pdf(
             ),
             Paragraph(
                 f"Mode : {delivery_mode}<br/>"
-                "Devise : Dinars Algériens (DZD / DA)<br/>"
+                "Devise : dinars algériens (DZD / DA)<br/>"
                 "Délai d'activation : Immédiat à validation administrative",
                 normal_style
             )

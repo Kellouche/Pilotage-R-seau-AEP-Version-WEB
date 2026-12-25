@@ -195,7 +195,7 @@ L'équipe HydroPilot
                     <tr>
                         <td align="center" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 32px 20px;">
                             <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.5px;">HydroPilot</h1>
-                            <p style="color: #e0f2fe; margin: 6px 0 0 0; font-size: 14px;">Optimisation & Pilotage des Réseaux d'Eau Potable</p>
+                            <p style="color: #e0f2fe; margin: 6px 0 0 0; font-size: 14px;">Pilotage des réseaux d'eau potable</p>
                         </td>
                     </tr>
                     <!-- Body -->
@@ -212,7 +212,7 @@ L'équipe HydroPilot
                                 <tr>
                                     <td align="center">
                                         <a href="{activation_url}" target="_blank" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; font-size: 15px; display: inline-block; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);">
-                                            Activer mon compte & mon accès Démo
+                                            Activer mon compte et mon accès démo
                                         </a>
                                     </td>
                                 </tr>
@@ -448,7 +448,7 @@ L'équipe HydroPilot
         </p>
 
         <p style="font-size: 13px; color: #64748b; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
-            HydroPilot Solutions SAS — Service Commercial & Relations Marchés
+            HydroPilot Solutions SAS — Service commercial et relations marchés
         </p>
     </div>
 </body>
@@ -533,7 +533,7 @@ Nous restons à votre entière disposition pour tout complément technique ou fi
 
 Bien cordialement,
 Dr Abdelhakim KELLOUCHE
-HydroPilot Solutions — Direction Commerciale & Relations Marchés
+HydroPilot Solutions — Direction commerciale et relations marchés
 contact@hydropilot.local
 """
     body_text = custom_message.strip() if custom_message and custom_message.strip() else default_body

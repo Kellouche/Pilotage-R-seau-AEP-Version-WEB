@@ -386,7 +386,7 @@ def get_organization_license_summary(session: Session, org: Optional[Organizatio
     if not org:
         return {
             "plan_code": "education",
-            "plan_name": "Académique & Recherche",
+            "plan_name": "Académique et recherche",
             "billing_status": "active",
             "is_trial": False,
             "is_active": True,

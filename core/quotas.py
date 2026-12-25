@@ -4,7 +4,7 @@ Module core.quotas : Gestion et contrôle des quotas et des fonctionnalités par
 Conforme à la Fiche Produit (docs/14_FICHE_PRODUIT_CADRAGE.md) et aux Plans Métier (docs/15_PLANS_TARIFAIRES.md).
 
 Profils métier :
-1. Académique & Recherche (education / academique / decouverte) : Gratuit, lois physiques, export séries brutes, filigrane.
+1. Académique et recherche (education / academique / decouverte) : Gratuit, lois physiques, export séries brutes, filigrane.
 2. Bureau d'Études (bet / pro) : 35 000 DZD/mois, dimensionnement, chemins critiques, rapports sans filigrane.
 3. Régies et exploitants (exploitation / entreprise) : Sur consultation, optimisation énergétique Sonelgaz, variantes d'aménagement, intelligence multi-agents.
 """
@@ -36,7 +36,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
     },
     "education": {
         "code": "education",
-        "name": "Académique & Recherche",
+        "name": "Académique et recherche",
         "max_nodes": 150,
         "max_concurrent_simulations": 1,
         "max_projects": 3,
@@ -64,7 +64,7 @@ PLAN_PROFILES: Dict[str, Dict[str, Any]] = {
     },
     "exploitation": {
         "code": "exploitation",
-        "name": "Régies & Exploitants AEP",
+        "name": "Régies et exploitants AEP",
         "max_nodes": None,  # Illimité
         "max_concurrent_simulations": 10,
         "max_projects": None,  # Illimité
@@ -127,7 +127,7 @@ def get_organization_features(org: Optional[Organization]) -> Dict[str, Any]:
         "can_use_whatsapp_alerts": bool(plan.get("can_use_whatsapp_alerts", False)),
         "official_reports": bool(plan.get("official_reports", False)),
         "plan_code": plan.get("code", "education"),
-        "plan_name": plan.get("name", "Académique & Recherche"),
+        "plan_name": plan.get("name", "Académique et recherche"),
     }
 
 
@@ -267,7 +267,7 @@ def check_projects_count_quota(session: Session, org: Optional[Organization]) ->
         if current_count >= max_projects:
             if plan.get("code") == "education":
                 msg = (
-                    f"Nombre maximum de projets atteint pour l'offre « Académique & Recherche » ({current_count}/{max_projects}). "
+                    f"Nombre maximum de projets atteint pour l'offre « Académique et recherche » ({current_count}/{max_projects}). "
                     f"Veuillez supprimer un projet d'études existant pour en libérer l'emplacement, ou souscrire à l'offre Bureau d'Études (BET)."
                 )
             else:
@@ -347,7 +347,7 @@ def can_access_collaborators(role: str, plan_name: str) -> bool:
     Règle d'invisibilité stricte pour l'espace Collaborateurs :
     - Formule Académique : Jamais (404)
     - Utilisateurs simples (engineer, viewer) : Jamais (404)
-    - Administrateur délégué (admin) : Uniquement si formule Régies & Exploitation
+    - Administrateur délégué (admin) : Uniquement si formule Régies et exploitation
     - Super Administrateur (super_admin / owner) : Bureau d'Études et Régies
     """
     canonical_plan = normalize_plan_name(plan_name)
