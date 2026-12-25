@@ -293,11 +293,7 @@ def _write_kpis_to_database(result_data, args, run_dt):
         
         if engine is None:
             print("❌ ERREUR CRITIQUE: Impossible de se connecter à la base de données")
-            print("   Vérifiez les paramètres dans core/database.py:")
-            print("   - Serveur: localhost:5440")
-            print("   - Base: postgres")
-            print("   - Utilisateur: postgres")
-            print("   - Mot de passe: mysecretpassword")
+            print("   Vérifiez DATABASE_URL (docs/16_RUNBOOK_PLATEFORME.md, § 3).")
             return
         
         # 2. Tester la connexion et vérifier le schéma

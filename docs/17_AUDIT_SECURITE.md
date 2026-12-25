@@ -26,6 +26,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | Haute | Réglages d'un calcul : un utilisateur connecté pouvait, en appelant directement `/run_web_simulation`, faire lire le modèle d'une autre organisation et faire écrire hors de son projet ; un nom de scénario contenant « ../ » écrivait aussi ailleurs | Chemins fixés par le serveur seul, scénario limité au catalogue, noms de fichiers bornés au dossier | `tests/test_reglages_sans_chemin.py` |
 | Haute | Devis, proforma et bon de commande en PDF : une balise image dans le nom d'une organisation faisait ouvrir au serveur le fichier ou l'adresse cités ; un simple « < » empêchait le document de se créer | Textes du client écrits tels quels | `tests/test_pdf_textes_clients.py` |
 | Faible | Données brutes CSV : un identifiant du modèle commençant par « = » devenait une formule à l'ouverture dans un tableur | Apostrophe ajoutée, nombres inchangés | `tests/test_csv_formules.py` |
+| Faible | Adresses de courriel des clients en clair dans le journal de production | Masquées (`p…@domaine`) | `tests/test_journalisation.py` |
 | Faible | En-têtes de sécurité absents | `nosniff`, `SAMEORIGIN`, politique de contenu, HSTS en production sous HTTPS | `tests/test_protections.py` |
 
 ## 2. État par chapitre

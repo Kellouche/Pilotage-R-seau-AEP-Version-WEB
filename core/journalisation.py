@@ -2,10 +2,10 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Journaux du serveur et du worker sur la sortie standard. Chaque ligne porte le numéro de la requête
         web et celui du calcul en cours. Texte en développement, une ligne JSON en production ;
-        LOG_FORMAT (json ou texte) et LOG_LEVEL l'emportent.
+        LOG_FORMAT (json ou texte) et LOG_LEVEL l'emportent. Les adresses de courriel sont masquées en JSON.
 """
 
 import functools
@@ -20,11 +20,17 @@ from datetime import datetime, timezone
 
 ENTETE_REQUETE = 'X-Request-ID'
 NUMERO_VALIDE = re.compile(r'[A-Za-z0-9-]{8,64}')
+ADRESSE = re.compile(r'([\w.+-])[\w.+-]*@([\w-]+(?:\.[\w-]+)+)')
 
 requete: ContextVar[str | None] = ContextVar('requete', default=None)
 travail: ContextVar[str | None] = ContextVar('travail', default=None)
 
 logger = logging.getLogger('hydropilot.requetes')
+
+
+def masquer(texte: str) -> str:
+    """« prenom.nom@regie-eaux.dz » devient « p…@regie-eaux.dz » : assez pour reconnaître un compte, pas pour en dresser la liste."""
+    return ADRESSE.sub(r'\1…@\2', texte)
 
 
 class Contexte(logging.Filter):
@@ -39,13 +45,13 @@ class FormatJson(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         ligne = {
             'date': datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec='milliseconds'),
-            'niveau': record.levelname, 'source': record.name, 'message': record.getMessage(),
+            'niveau': record.levelname, 'source': record.name, 'message': masquer(record.getMessage()),
         }
         for cle in ('request_id', 'job_id'):
             if getattr(record, cle, None):
                 ligne[cle] = getattr(record, cle)
         if record.exc_info:
-            ligne['erreur'] = self.formatException(record.exc_info)
+            ligne['erreur'] = masquer(self.formatException(record.exc_info))
         return json.dumps(ligne, ensure_ascii=False)
 
 

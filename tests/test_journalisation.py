@@ -98,3 +98,19 @@ def test_trace_sur_une_seule_ligne(capsys):
         logging.getLogger('essai').exception('échec')
     ligne, = _lignes(capsys)
     assert 'ZeroDivisionError' in ligne['erreur']
+
+
+def test_adresses_masquees_en_production(capsys):
+    j.configurer(production=True)
+    try:
+        raise ValueError('refusé pour directeur@regie-eaux.dz')
+    except ValueError:
+        logging.getLogger('essai').exception('Échec pour : %s', 'direction.technique@regie-eaux.dz')
+    ligne, = _lignes(capsys)
+    assert ligne['message'] == 'Échec pour : d…@regie-eaux.dz'
+    assert 'd…@regie-eaux.dz' in ligne['erreur'] and 'directeur@' not in ligne['erreur']
+
+
+@pytest.mark.parametrize('texte', ['200 GET /projects', 'N1@J2', 'Q = 3.5 l/s @ 12 h', 'a@b'])
+def test_le_reste_n_est_pas_touche(texte):
+    assert j.masquer(texte) == texte
