@@ -18,8 +18,12 @@ ENTETES = {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 }
-# Les pages gardent des scripts en ligne : ils restent permis ; le reste est limité au site.
-POLITIQUE_PAGE = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+# Les pages gardent des scripts en ligne : ils restent permis. Tout le reste vient du site et n'envoie rien ailleurs.
+POLITIQUE_PAGE = "; ".join((
+    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self' data: blob:", "frame-src 'self' blob:",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+))
 
 
 def installer_protections(app) -> None:

@@ -9,6 +9,7 @@ Objet : Protections du compte et des pages : tentatives limitées, sessions ferm
 
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -150,6 +151,8 @@ def test_ecriture_depuis_un_autre_site_refusee(app):
 def test_entetes_et_cookies(app):
     reponse = app.test_client().get("/login")
     assert reponse.headers["X-Content-Type-Options"] == "nosniff" and reponse.headers["X-Frame-Options"] == "SAMEORIGIN"
+    politique = reponse.headers["Content-Security-Policy"]
+    assert "http" not in politique and "*" not in politique and "connect-src 'self' data: blob:" in politique
     assert "frame-ancestors 'self'" in reponse.headers["Content-Security-Policy"] and "Strict-Transport-Security" not in reponse.headers
     cookies = [c for c in _connecter(app, remember="1")[1].headers.getlist("Set-Cookie") if c.startswith(("session=", "remember_token="))]
     assert len(cookies) == 2 and all("HttpOnly" in c and "SameSite=Lax" in c for c in cookies)
@@ -157,3 +160,20 @@ def test_entetes_et_cookies(app):
     assert not getattr(BaseConfig, "SESSION_COOKIE_SECURE", False)
     app.config.update(ENVIRONMENT="production")
     assert "Strict-Transport-Security" in app.test_client().get("/login", base_url="https://localhost").headers
+
+
+def test_aucune_page_servie_ne_charge_un_script_ou_un_style_d_un_tiers():
+    """Les pages servies et tout ce qu'elles incluent ; les gabarits abandonnés ne comptent pas."""
+    racine = Path(__file__).resolve().parents[1]
+    sources = "".join(p.read_text(encoding="utf-8") for d in ("web_core", "hydropilot", "core") for p in (racine / d).rglob("*.py"))
+    a_lire = set(re.findall(r"""render_template\(\s*['"]([\w/]+\.html)['"]""", sources))
+    vues = set()
+    while a_lire:
+        nom = a_lire.pop()
+        vues.add(nom)
+        texte = (racine / "templates" / nom).read_text(encoding="utf-8")
+        assert not re.findall(r"""<(?:script|link|iframe)[^>]+(?:src|href)=["'](?:https?:)?//[^"']+""", texte), nom
+        a_lire |= set(re.findall(r"""{%-?\s*(?:include|extends|from|import)\s+['"]([\w/]+\.html)['"]""", texte)) - vues
+    assert len(vues) > 20
+    for feuille in (racine / "static" / "css" / "hp").glob("*.css"):
+        assert not re.search(r"@import|url\(['\"]?(?:https?:)?//", feuille.read_text(encoding="utf-8")), feuille.name

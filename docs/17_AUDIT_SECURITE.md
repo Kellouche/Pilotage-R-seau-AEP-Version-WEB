@@ -43,7 +43,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | V11 Logique métier | Partiel | Quotas par offre, durée et montant bornés ; calculs, exports et imports limités par compte (`tests/test_limite_actions.py`). Pas de limite sur les simples lectures |
 | V12 Fichiers | Conforme | Nom nettoyé, taille limitée à 16 Mo, contenu contrôlé, chemins bornés à la racine du stockage |
 | V13 API | Non concerné | Pas encore de clés d'API |
-| V14 Configuration | Partiel | Production refusée avec un secret absent ou publié. Pages d'accueil et de rapport EPANET : styles et scripts chargés depuis un tiers sans empreinte de contrôle |
+| V14 Configuration | Partiel | Production refusée avec un secret absent ou publié. Aucune page servie ne charge de script, de style ou de police chez un tiers, et le navigateur le refuse. Des gabarits abandonnés (`index.html`, `epanet_report_modal.html`, `config_prototype.html`) le font encore, sans être servis |
 
 ## 3. Ce qui reste
 
@@ -60,7 +60,6 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 
 - Sortir les scripts des pages, puis interdire les scripts en ligne.
 - Les compteurs (essais de connexion, calculs, fichiers) sont propres à chaque processus : les partager par Redis si le site tourne sur plusieurs processus.
-- Servir depuis le site les styles et scripts chargés chez un tiers.
 
 ## 4. À régler sur le serveur
 
