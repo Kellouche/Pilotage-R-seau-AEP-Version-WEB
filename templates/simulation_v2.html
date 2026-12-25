@@ -6,7 +6,7 @@
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
           atelier-resultats.css (ancien volet), resultats.css, ouvrages.css et chemins.css (vue résultats), terrain.css (données terrain) ; interface :
-          js/hp-carte.js, hp-plan-outils.js, hp-plans.js, hp-infobulle.js, hp-avertissements.js, hp-atelier.js, hp-reglages.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-ouvrages.js, hp-trajet.js, hp-analyse-piezometrie.js, hp-chemins.js, hp-resultats-chemins.js, hp-resultats.js, hp-terrain-graphes.js, hp-terrain.js,
+          js/hp-carte.js, hp-plan-outils.js, hp-plans.js, hp-infobulle.js, hp-avertissements.js, hp-atelier.js, hp-reglages.js, hp-profil-demande.js, hp-debit-bilan.js, hp-debit.js, hp-analyse.js, hp-analyse-cartes.js, hp-poste.js, hp-resultats-donnees.js, hp-resultats-releves.js, hp-ouvrages.js, hp-trajet.js, hp-analyse-piezometrie.js, hp-chemins.js, hp-resultats-chemins.js, hp-resultats.js, hp-terrain-graphes.js, hp-terrain.js,
           chargés avant le script historique simulation_v2/_scripts.html.
 #}
 {% set hp_menu = 'poste' %}
@@ -50,6 +50,7 @@
 <script src="{{ url_for('static', filename='js/hp-avertissements.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-atelier.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-reglages.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-profil-demande.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-debit-bilan.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>

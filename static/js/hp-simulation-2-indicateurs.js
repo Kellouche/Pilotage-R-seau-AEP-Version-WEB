@@ -39,15 +39,12 @@ function renderKpiDashboard(results) {
         const verdict = service.verdict_global || summary.overall_status || '-';
         const config = results.config || {};
         const paramsUsed = results.params_used || {};
-        const scenario = projectInfo.scenario || config.scenario || paramsUsed.scenario_name || '-';
-        const profile = config.demand_profile || paramsUsed.profile || '-';
         const timestamp = projectInfo.timestamp ?
              new Date(projectInfo.timestamp).toLocaleString('fr-FR')
             : '-';
         metaEl.innerHTML = `
             <span class="kpi-chip">Verdict: ${escapeHtml(verdict)}</span>
-            <span class="kpi-chip">Scénario: ${escapeHtml(scenario)}</span>
-            <span class="kpi-chip">Profil: ${escapeHtml(profile)}</span>
+            <span class="kpi-chip">Profil de demande : ${escapeHtml(window.HPAnalyse.demande(results).libelle)}</span>
             <span class="kpi-chip">Horodatage: ${escapeHtml(timestamp)}</span>
         `;
     }
@@ -396,8 +393,7 @@ function loadParamsUsed(results) {
 
     const metaCalcul = results.simulation_metadata || {};
     const lines = [
-        ['Profil', metaCalcul.pattern?.label || params.profile || 'N/A'],
-        ['Scénario', params.scenario_name || 'N/A'],
+        ['Profil de demande', window.HPAnalyse.demande(results).libelle],
         ['Durée simulée', metaCalcul.time_variation?.label || 'N/A'],
         ['Mode pompe', params.mode_pompe ?? 'N/A'],
         ['Pression min/max', `${params.seuil ?? 'N/A'} / ${params.seuil_max ?? 'N/A'} m`],

@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 from core.erreurs_publiques import detail_public
 from core.results_manager import load_results, ResultsNotFoundError
+from core.profils_demande import DemandeInvalide, demande_ancienne, lire_demande
 from core.project_manager_saas import get_project_manager_saas
 from core.results_manager_saas import get_results_manager_saas
 from core.acces_projet import PROJETS_DEMONSTRATION, decision_acces_projet
@@ -465,7 +466,7 @@ def get_project_results(project_id):
 
 # Réglages enregistrables : ceux de l'atelier (static/js/hp-reglages.js), puis les noms acceptés auparavant par l'API.
 CLES_REGLAGES = (
-    'demand_profile', 'scenario', 'duration', 'pressure_min', 'pressure_max', 'pn_bar', 'velocity_min', 'velocity_max',
+    'demande', 'demand_profile', 'scenario', 'duration', 'pressure_min', 'pressure_max', 'pn_bar', 'velocity_min', 'velocity_max',
     'start_setpoint', 'max_iterations', 'time_step', 'initial_state', 'pump_mode', 'threshold_pressure', 'threshold_energy',
     'threshold_velocity', 'threshold_non_conformity', 'comparative_scope', 'ignore_curves', 'sources_seules',
     'ignore_hydraulic_audit', 'compact_console', 'skip_pdf_reports', 'skip_pressure_profiles',
@@ -494,6 +495,8 @@ def save_scenario(project_id):
         )
 
         config = {k: data[k] for k in CLES_REGLAGES if k in data}
+        if 'demande' in config:
+            config['demande'] = lire_demande(config['demande'])
 
         payload = {
             'name': str(data.get('name') or scenario_name),
@@ -537,6 +540,8 @@ def save_scenario(project_id):
             'message': f'Scénario "{scenario_name}" sauvegardé avec succès'
         })
 
+    except DemandeInvalide as refus:
+        return jsonify({'success': False, 'error': str(refus)}), 400
     except Exception as e:
         return jsonify({
             'success': False,
@@ -612,6 +617,10 @@ def list_scenarios(project_id):
                                 'created_at': os.path.getmtime(scenario_path)
                             })
 
+        for regle in scenarios:   # réglages d'avant l'ADR 0031 : le scénario et le profil type deviennent la même demande
+            config = regle['config']
+            if 'demande' not in config and ('scenario' in config or 'demand_profile' in config):
+                config['demande'] = demande_ancienne(config)
         scenarios.sort(key=lambda x: str(x.get('created_at', '')), reverse=True)
 
         return jsonify(scenarios)

@@ -193,8 +193,9 @@ def comparer(mesures, sim) -> dict:
 class ModeleTerrain:
     """Modèle .inp effectif du calcul ; à utiliser avec « with » (fichiers temporaires supprimés)."""
 
-    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None, modification=None, pas_s=0):
+    def __init__(self, inp_path, donnees, facteur_scenario=1.0, duree_h=None, modification=None, pas_s=0, courbe=None):
         self.duree_h, self.modification = duree_h, modification
+        self.courbe = courbe   # profil choisi pour ce calcul (ADR 0031) : il remplace celui du modèle ou des relevés
         self.pas_impose_s, self.pas = pas_s, None   # pas de calcul étudié et retenu (ADR 0013)
         self.avant = self.apres = None   # calculs EPANET sans et avec la modification de débit (ADR 0011)
         self.source, self.donnees, self.facteur = str(inp_path), donnees, float(facteur_scenario)
@@ -204,11 +205,11 @@ class ModeleTerrain:
         self.chemin = fonction(self.chemin, *args)
         self._temporaires.append(self.chemin)
 
-    def _appliquer(self, facteur):
+    def _appliquer(self, facteur, profil):
         """Profil, facteur de demande, gros consommateurs (mesurés : jamais multipliés), durée, pas de calcul."""
         self.chemin = self.source
-        if self.donnees.get('profil'):
-            self._etape(inp_avec_pattern_horaire, self.donnees['profil'])
+        if profil:
+            self._etape(inp_avec_pattern_horaire, profil)
         if facteur != 1.0:
             self._etape(inp_avec_facteur_demande, facteur)
         if self.donnees.get('consommateurs'):
@@ -223,12 +224,13 @@ class ModeleTerrain:
             self._etape(inp_avec_pas, self.pas['pas_s'], espace)
 
     def __enter__(self):
+        profil = self.donnees.get('profil')
         try:
-            if self.donnees.get('caler'):
-                self._appliquer(1.0)
+            if self.donnees.get('caler'):   # les relevés se comparent à la demande ordinaire, jamais à un profil d'essai
+                self._appliquer(1.0, profil)
                 self.reference = simuler(self.chemin)
                 self.coefficient = coefficient_calage(self.donnees['mesures'], self.donnees['consommateurs'], self.reference)
-            self._appliquer(self.coefficient * self.facteur)
+            self._appliquer(self.coefficient * self.facteur, self.courbe or profil)
             if self.modification:
                 self.avant = simuler(self.chemin)
                 fixes = {c['noeud'] for c in self.donnees['consommateurs']}

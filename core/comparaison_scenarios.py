@@ -2,8 +2,8 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
-Objet : Comparaison des 4 scénarios (normal, jour, nuit, pointe) et classement du plus défavorable au
+Date de modification : 2026-12-25
+Objet : Comparaison de 2 à 4 profils de demande (ADR 0031) et classement du plus défavorable au
         plus favorable. Exécutée dans un processus à part (core/processus_epanet.py) : EPANET ne
         tolère qu'un réseau ouvert par processus.
 """
@@ -15,7 +15,6 @@ from datetime import datetime
 from pathlib import Path
 
 from core.decision_intelligence import indicateurs_scenario
-from core.epanet_patterns import facteur_demande
 from core.modele_inp import MODELE_CALCUL
 from core.results_manager import load_results, write_split_results
 
@@ -56,18 +55,18 @@ def _write_screening_traceability(project_id, project_path, screening_payload):
 
     workflow = screening_payload.get('workflow_auto', {}) or {}
     lines = [
-        '=== WORKFLOW AUTO - SYNTHESE SCREENING 4 SCENARIOS ===',
+        '=== WORKFLOW AUTO - COMPARAISON DE PROFILS DE DEMANDE ===',
         f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
         f"Projet: {project_id}",
-        f"Profil de demande: {workflow.get('selected_profile', 'MODELE')}",
         '',
-        'Classement des scenarios (du plus defavorable au plus favorable):',
+        'Classement des profils (du plus defavorable au plus favorable):',
     ]
+    noms = workflow.get('noms') or {}
     ranked = list(workflow.get('screening_summary', []) or [])
     ranked.sort(key=lambda x: float(x.get('score', 0) or 0), reverse=True)
     for idx, item in enumerate(ranked, start=1):
         lines.append(
-            f"{idx}. {item.get('scenario', 'N/A')} | score={item.get('score', 0):.2f} | "
+            f"{idx}. {item.get('nom') or item.get('scenario', 'N/A')} | score={item.get('score', 0):.2f} | "
             f"status={item.get('overall_status', 'N/A')} | critical_issues={item.get('critical_issues', 0)} | "
             f"warnings={item.get('warnings', 0)} | nodes_non_conform={item.get('nodes_non_conform', 0)} | "
             f"non_conformite_pression={float(item.get('pressure_non_conformity_pct', 0) or 0):.2f}% | "
@@ -76,8 +75,9 @@ def _write_screening_traceability(project_id, project_path, screening_payload):
     lines.append('')
     ex_aequo = list(workflow.get('worst_scenarios_ex_aequo', []) or [])
     if ex_aequo:
-        lines.append(f"Scenarios ex aequo (defavorables): {', '.join(ex_aequo)}")
-    lines.append(f"Scenario defavorable retenu: {workflow.get('worst_scenario', 'N/A')}")
+        lines.append(f"Profils ex aequo (defavorables): {', '.join(noms.get(c, c) for c in ex_aequo)}")
+    pire = workflow.get('worst_scenario', 'N/A')
+    lines.append(f'Profil defavorable retenu: {noms.get(pire, pire)}')
     lines.append('Simulation detaillee non lancee automatiquement (confirmation utilisateur requise).')
 
     txt_path.write_text('\n'.join(lines), encoding='utf-8')
@@ -89,8 +89,17 @@ def _write_screening_traceability(project_id, project_path, screening_payload):
     }
 
 
+def _codes_precedents(project_path) -> list:
+    """Profils de la comparaison enregistrée, que la nouvelle remplace ; seuls des codes sûrs nomment un dossier."""
+    try:
+        ancienne = json.loads((Path(project_path) / 'outputs' / 'workflow_auto.json').read_text(encoding='utf-8'))
+        return [c for c in ancienne.get('screening_scenarios') or [] if isinstance(c, str) and c.isalnum()]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def comparer(arguments, sur_progression):
-    """Calcule les 4 scénarios, enregistre leurs résultats et retourne la synthèse du classement."""
+    """Calcule les profils retenus, enregistre leurs résultats et retourne la synthèse du classement."""
     from web_core.web_simulation_pipeline import run_web_simulation, set_progress_callback
 
     project_id = arguments['project_id']
@@ -99,28 +108,30 @@ def comparer(arguments, sur_progression):
     base_config = dict(arguments['base_config'])
     simulation_mode = arguments.get('simulation_mode')
     readiness_gate = arguments.get('readiness_gate')
-    selected_profile = base_config.get('profile', 'MODELE')
-
-    screening_scenarios = ['NORMAL', 'JOUR', 'NUIT', 'POINTE']
+    # Un « scénario » est ici un profil de demande ; son code (NORMAL, P1…) nomme ses fichiers, jamais son nom.
+    profils = arguments['profils']
+    screening_scenarios = [p['code'] for p in profils]
+    noms = {p['code']: p['nom'] for p in profils}
     screening_results = []
     comparaison = {}
     series_p_brutes, series_v_brutes = {}, {}
     pires_p_ids, pires_v_ids = {}, {}
 
-    # Les scénarios ne remplacent ceux de la comparaison précédente qu'une fois les quatre calculés.
+    # Les scénarios ne remplacent ceux de la comparaison précédente qu'une fois tous calculés.
     provisoire = Path(tempfile.mkdtemp(prefix='scenarios_'))
-    for idx, scenario_name in enumerate(screening_scenarios, start=1):
-        nom, debut = scenario_name.capitalize(), idx - 1
+    for debut, profil in enumerate(profils):
+        scenario_name, nom = profil['code'], profil['nom']
 
         def progression_scenario(progress, message, nom=nom, debut=debut):
             part = (debut + max(0, min(100, progress)) / 100) / len(screening_scenarios)
-            sur_progression(5 + int(90 * part), f'Scénario {nom} ({debut + 1}/{len(screening_scenarios)}) · {message}')
+            sur_progression(5 + int(90 * part), f'Profil « {nom} » ({debut + 1}/{len(screening_scenarios)}) · {message}')
 
         progression_scenario(0, 'Préparation du calcul...')
         set_progress_callback(progression_scenario)
 
         screening_config = dict(base_config)
         screening_config.update({
+            'demande': profil['demande'],
             'max_rounds': int(base_config.get('max_rounds', 10) or 10),  # Utiliser le nombre de tours configuré
             'skip_courbes': False,  # Générer les courbes pour chaque scénario
             'skip_audit_hydraulique': False,  # Faire l'audit complet
@@ -157,6 +168,7 @@ def comparer(arguments, sur_progression):
 
         screening_results.append({
             'scenario': scenario_name,
+            'nom': nom,
             'overall_status': summary.get('overall_status', 'N/A'),
             'critical_issues': summary.get('critical_issues', 0),
             'warnings': summary.get('warnings', 0),
@@ -171,7 +183,7 @@ def comparer(arguments, sur_progression):
         })
 
         comparaison[scenario_name] = {
-            'facteur_demande': facteur_demande(scenario_name),
+            'facteur_demande': (profil['demande'] or {}).get('multiplicateur', 1.0),
             'pression_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_p.items()},
             'vitesse_stats': {k: {'min': v.get('min'), 'max': v.get('max'), 'mean': v.get('mean')} for k, v in stats_v.items()},
             'heures': list(sim.get('time_hours', []) or []),
@@ -194,8 +206,8 @@ def comparer(arguments, sur_progression):
 
     sur_progression(96, 'Classement des scénarios...')
     dossier_scenarios = Path(project_path) / 'outputs' / 'scenarios'
-    for nom in screening_scenarios:
-        shutil.rmtree(dossier_scenarios / nom, ignore_errors=True)
+    for code in {*_codes_precedents(project_path), *screening_scenarios}:
+        shutil.rmtree(dossier_scenarios / code, ignore_errors=True)
     shutil.copytree(provisoire, dossier_scenarios, dirs_exist_ok=True)
 
     ranked_summary = sorted(screening_results, key=lambda x: float(x.get('score', 0) or 0), reverse=True)
@@ -237,13 +249,13 @@ def comparer(arguments, sur_progression):
             'seuil_max': float(base_config.get('seuil_max', 0) or 0),
             'seuil_vitesse_min': float(base_config.get('seuil_vitesse_min', 0) or 0),
             'seuil_vitesse_max': float(base_config.get('seuil_vitesse_max', 0) or 0),
-            'profile': selected_profile,
+            'profile': base_config.get('profile', 'MODELE'),
         },
         'workflow_auto': {
             'enabled': True,
             'phase': 'screening_completed',
-            'selected_profile': selected_profile,
             'screening_scenarios': screening_scenarios,
+            'noms': noms,
             'screening_summary': ranked_summary,
             'worst_scenario': worst_scenario,
             'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
@@ -263,7 +275,7 @@ def comparer(arguments, sur_progression):
         'project_id': project_id,
         'inp_path': inp_path,
         'base_config': base_config,
-        'selected_profile': selected_profile,
+        'profils': profils,
         'worst_scenario': worst_scenario,
         'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,
         'screening_summary': ranked_summary,

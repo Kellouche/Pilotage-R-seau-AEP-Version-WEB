@@ -470,35 +470,13 @@ class TestGetSimulationProfilesRoute:
         assert resp.status_code == 200
         data = resp.get_json()
         assert data.get("success") is True
-        assert "profiles" in data
-        assert "count" in data
+        assert "profils" in data and "demande" in data
 
     def test_profiles_without_project(self, client):
         resp = client.get("/get_simulation_profiles")
         assert resp.status_code == 200
         data = resp.get_json()
         assert data.get("success") is True
-
-
-class TestGetSimulationScenariosRoute:
-    """Tests pour GET /get_simulation_scenarios."""
-
-    def test_scenarios_success(self, client):
-        resp = client.get("/get_simulation_scenarios")
-        assert resp.status_code == 200
-        data = resp.get_json()
-        assert data.get("success") is True
-        assert "scenarios" in data
-        assert "count" in data
-
-    def test_scenarios_structure(self, client):
-        resp = client.get("/get_simulation_scenarios")
-        data = resp.get_json()
-        for sid, sdata in data.get("scenarios", {}).items():
-            assert "id" in sdata
-            assert "demand_factor" in sdata
-            assert "pressure_min" in sdata
-            assert "pressure_max" in sdata
 
 
 class TestGetTimeVariationsRoute:

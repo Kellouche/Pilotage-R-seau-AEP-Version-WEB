@@ -12,6 +12,7 @@ import math
 from core.epanet_patterns import lire_scenario
 from core.limites_pression import lire_pn
 from core.modification_debit import lire_modification
+from core.profils_demande import CODE_SANS_ENREGISTREMENT, lire_demande
 
 DUREE_MAX_H = 168
 
@@ -70,8 +71,10 @@ def construire_config(payload) -> dict:
     def booleen(cles, defaut=False):
         return as_bool(_premier(reglages, cles, defaut), defaut)
 
+    demande = lire_demande(reglages.get('demande'))   # multiplicateur et courbe de l'atelier (ADR 0031)
     return {
-        'scenario': lire_scenario(_premier(reglages, ['scenario', 'scenario_name'], 'normal')),
+        'scenario': CODE_SANS_ENREGISTREMENT if demande else lire_scenario(_premier(reglages, ['scenario', 'scenario_name'], 'normal')),
+        'demande': demande,
         'mode_pompe': _mode_pompe(_premier(reglages, ['pumpMode', 'pump_mode', 'mode_pompe'])),
         'seuil': nombre(['pressureMin', 'pressure_min'], 20),
         'seuil_max': nombre(['pressureMax', 'pressure_max'], 70),

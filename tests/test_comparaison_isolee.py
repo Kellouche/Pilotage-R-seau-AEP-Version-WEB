@@ -3,7 +3,7 @@ Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
 Date de modification : 2026-12-25
-Objet : Comparaison des 4 scénarios et calcul détaillé dans leur propre processus : parcours complet par
+Objet : Comparaison de profils de demande et calcul détaillé dans leur propre processus : parcours complet par
         les routes, arrêt réel, anciens résultats rendus après un arrêt ou un échec, état jamais lu à moitié.
 """
 
@@ -19,12 +19,15 @@ from test_simulation_isolee import ANCIENS, INP, _attendre
 
 import core.processus_epanet as pe
 from core.etat_calcul import ecrire_etat, lire_etat
+from core.profils_demande import creer, supprimer
 from core.tasks import workflow_tasks
 from hydropilot import create_app
 
 RACINE = Path(__file__).resolve().parents[1]
 RAPIDE = {'skipPdfReports': True, 'skipPressureProfiles': True}
-SCENARIOS = {'NORMAL', 'JOUR', 'NUIT', 'POINTE'}
+PROFILS = ({'nom': 'Moitié', 'multiplicateur': 0.5}, {'nom': 'Marché / été'.replace(' /', ','), 'multiplicateur': 1.5, 'courbe': [0.5] * 12 + [1.5] * 12})
+SCENARIOS = {'NORMAL', 'P1', 'P2'}
+COMPARAISON = {**RAPIDE, 'comparer': ['NORMAL', 'P1', 'P2']}
 
 
 @pytest.fixture
@@ -34,6 +37,8 @@ def client(monkeypatch, tmp_path, connecter):
     data = tmp_path / 'projects' / 'essai' / 'data'
     data.mkdir(parents=True)
     (data / 'essai.inp').write_text(INP.format(titre='essai', demande=9), encoding='utf-8')
+    for profil in PROFILS:
+        creer(tmp_path / 'projects' / 'essai', profil)
     return connecter(app)
 
 
@@ -71,7 +76,7 @@ def test_comparaison_puis_calcul_detaille(client):
 
     workflow_tasks.ecrire_etat = espion
     try:
-        assert client.post('/run_auto_workflow', json={'project_id': 'essai', 'config': RAPIDE}).status_code == 200
+        assert client.post('/run_auto_workflow', json={'project_id': 'essai', 'config': COMPARAISON}).status_code == 200
         assert client.post('/run_auto_workflow', json={'project_id': 'essai'}).status_code == 409
         assert _attendre(lambda: lire_etat(_dossier()).get('status') != 'running', 300)
         etat = lire_etat(_dossier())
@@ -79,20 +84,30 @@ def test_comparaison_puis_calcul_detaille(client):
         assert etat['readiness_gate'] and etat['simulation_mode']
         progressions = [p for p, _ in messages]
         assert progressions == sorted(progressions)
-        for nom in ('Normal (1/4)', 'Jour (2/4)', 'Nuit (3/4)', 'Pointe (4/4)'):
+        for nom in ('« Celui du modèle » (1/3)', '« Moitié » (2/3)', '« Marché, été » (3/3)'):
             assert any(nom in m for _, m in messages)
 
         workflow = _lire('results_core.json')['workflow_auto']
         assert workflow['phase'] == 'screening_completed'
         assert {s['scenario'] for s in workflow['screening_summary']} == SCENARIOS
         assert {p.name for p in (_dossier() / 'outputs/scenarios').iterdir()} == SCENARIOS
+        assert workflow['noms'] == {'NORMAL': 'Celui du modèle', 'P1': 'Moitié', 'P2': 'Marché, été'}
+        assert [workflow['comparaison'][c]['facteur_demande'] for c in ('NORMAL', 'P1', 'P2')] == [1, 0.5, 1.5]
+        calcule = _lire('outputs/scenarios/P2/results_core.json')
+        assert calcule['project_info']['scenario'] == 'P2' and calcule['params_used']['scenario_name'] == 'Marché, été'
+        assert calcule['simulation_metadata']['demande']['courbe'] == [0.5] * 12 + [1.5] * 12
+        assert calcule['simulation_metadata']['pattern']['id'] == 'PROFIL'
+        assert _lire('outputs/scenarios/NORMAL/results_core.json')['simulation_metadata']['scenario']['demand_factor'] == 1
+        assert f"{workflow['noms'][workflow['worst_scenario']]}." in etat['message']
+        supprimer(_dossier(), 'P2')   # la comparaison garde les valeurs du profil : le calcul détaillé reste possible
 
-        assert client.post('/run_auto_workflow_continue', json={'project_id': 'essai'}).status_code == 200
+        assert client.post('/run_auto_workflow_continue', json={'project_id': 'essai', 'selected_scenario': 'P2'}).status_code == 200
         assert _attendre(lambda: lire_etat(_dossier()).get('status') != 'running', 200)
         assert lire_etat(_dossier())['status'] == 'completed', lire_etat(_dossier()).get('message')
         detail = _lire('results_core.json')['workflow_auto']
         assert detail['phase'] == 'detailed_completed'
-        assert detail['detailed_simulation_scenario'] == workflow['worst_scenario']
+        assert _lire('results_core.json')['simulation_metadata']['demande']['multiplicateur'] == 1.5
+        assert detail['detailed_simulation_scenario'] == 'P2' and 'Marché, été' in lire_etat(_dossier())['message']
         assert _attendre(lambda: not (_dossier() / 'workflow_auto_pending.json').exists(), 5)
     finally:
         workflow_tasks.ecrire_etat = vrai
@@ -102,8 +117,8 @@ def test_arret_pendant_la_comparaison(client):
     """L'arrêt tue le calcul ; les résultats d'un scénario isolé ne remplacent pas les anciens."""
     (_dossier() / 'results_core.json').write_text(json.dumps(ANCIENS), encoding='utf-8')
     avant = _processus_de_calcul('comparaison')
-    assert client.post('/run_auto_workflow', json={'project_id': 'essai', 'config': RAPIDE}).status_code == 200
-    assert _attendre(lambda: 'Jour' in lire_etat(_dossier()).get('message', ''), 200)
+    assert client.post('/run_auto_workflow', json={'project_id': 'essai', 'config': COMPARAISON}).status_code == 200
+    assert _attendre(lambda: 'Moitié' in lire_etat(_dossier()).get('message', ''), 200)
     assert _lire('results_core.json') != ANCIENS
     assert _processus_de_calcul('comparaison') > avant
     assert client.post('/stop_simulation/essai', json={}).status_code == 200

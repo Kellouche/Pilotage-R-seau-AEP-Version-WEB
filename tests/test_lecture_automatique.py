@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Lecture automatique des graphes (static/js/hp-lecture.js, exécuté par node) : repère adapté au rôle du
         point, seuil non applicable signalé, anomalies de pression et de vitesse, messages du réseau ; champs
         `desservi` et `ferme` fournis par core/inp_parser.py.
@@ -216,14 +216,14 @@ def test_meme_point_dans_plusieurs_scenarios():
     r = ensembles(scenarios={'NORMAL': bloc(normal), 'JOUR': bloc(normal), 'NUIT': bloc([85.0] * 25),
                              'POINTE': bloc([40.0] * 19 + [12.0] + [40.0] * 5, ep=-3.0)})
     a = r['A1']
-    assert a['titre'] == 'Défaut en NUIT et POINTE' and a['etat'] == 'crit'
+    assert a['titre'] == 'Défaut avec NUIT et POINTE' and a['etat'] == 'crit'
     textes = [c['texte'] for c in a['constats']]
     assert textes == ['NUIT : pression trop élevée, maximum 85,0 m.', 'POINTE : pression insuffisante, minimum 12,0 m à 19 h.',
-                      'Plus grand écart entre scénarios : 73,0 m à 19 h (NUIT 85,0, POINTE 12,0).',
+                      'Plus grand écart entre profils : 73,0 m à 19 h (NUIT 85,0, POINTE 12,0).',
                       'NORMAL et JOUR donnent la même courbe : une seule est visible.']
     # L'état des pompes de chaque scénario n'est pas connu : aucune cause n'est avancée.
     assert 'POINTE : pression négative, minimum -3,0 m.' in [c['texte'] for c in r['EP']['constats']] and r['EP']['repere']['min'] == 0
-    assert r['C1']['titre'] == 'Vitesse conforme dans les 4 scénarios' and codes(r['C1']) == ['confondues']
+    assert r['C1']['titre'] == 'Vitesse conforme avec les 4 profils de demande' and codes(r['C1']) == ['confondues']
 
 
 @sans_node

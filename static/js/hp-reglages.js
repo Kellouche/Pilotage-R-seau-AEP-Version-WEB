@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Réglages enregistrés de l'atelier : enregistrer tous les paramètres du calcul sous un nom, puis les
  *         recharger tels quels. Une seule table décrit les champs, pour l'écriture comme pour la lecture ;
  *         le serveur accepte exactement ces clés (CLES_REGLAGES, web_core/web_routes_projects.py).
@@ -11,9 +11,9 @@
     'use strict';
 
     var $ = function (id) { return document.getElementById(id); };
-    // [clé enregistrée, champ de l'écran, nature]. Le profil d'abord : il propose sa propre pression minimale.
+    // [clé enregistrée, champ de l'écran, nature]. La demande et la modification de débit, faites de plusieurs champs, sont lues par leurs propres modules.
     var CHAMPS = [
-        ['demand_profile', 'demandProfile', 'liste'], ['scenario', 'scenario', 'liste'], ['duration', 'simDuration', 'liste'],
+        ['duration', 'simDuration', 'liste'],
         ['pressure_min', 'pressureMin', 'nombre'], ['pressure_max', 'pressureMax', 'nombre'], ['pn_bar', 'pressionNominale', 'facultatif'],
         ['velocity_min', 'velocityMin', 'nombre'], ['velocity_max', 'velocityMax', 'nombre'],
         ['max_iterations', 'maxIterations', 'nombre'], ['time_step', 'timeStep', 'liste'],
@@ -35,6 +35,7 @@
             else if (c[2] === 'nombre') { var n = parseFloat(champ.value); if (isFinite(n)) { config[c[0]] = n; } }
             else { config[c[0]] = champ.value; }
         });
+        config.demande = window.HPDemande.lire();   // null : celle du modèle
         if (window.HPDebit) { config.modification_debit = window.HPDebit.lire(); }   // null : aucune modification
         return config;
     }
@@ -54,6 +55,7 @@
             champ.value = valeur;
             if (c[2] === 'liste') { champ.dispatchEvent(new Event('change', { bubbles: true })); }
         });
+        if (config.demande !== undefined) { window.HPDemande.poser(config.demande); }
         if (window.HPDebit && config.modification_debit !== undefined) { window.HPDebit.poser(config.modification_debit); }
         document.dispatchEvent(new CustomEvent('hp:reglages'));
         return refuses;
@@ -69,6 +71,8 @@
     async function enregistrer() {
         var faute = window.HPDebit && window.HPDebit.erreur();
         if (faute) { alert('Réglages non enregistrés. Modification de débit à corriger : ' + faute.message); return; }
+        faute = window.HPDemande.erreur();
+        if (faute) { alert('Réglages non enregistrés. Profil de demande à corriger : ' + faute.message); return; }
         var saisie = await window.hpAtelier.demanderReglages();
         if (!saisie) { return; }
         try {

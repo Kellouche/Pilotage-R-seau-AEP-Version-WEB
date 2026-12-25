@@ -4,7 +4,7 @@
  * Date de création : 2026-12-24
  * Date de modification : 2026-12-25
  * Objet : Lecture automatique des graphes horaires (window.HPLecture), commune aux résultats, à la note et à la galerie :
- *         un point, une enveloppe ou un même point dans plusieurs scénarios.
+ *         un point, une enveloppe ou un même point dans plusieurs profils de demande.
  *         Règles fixes appliquées aux séries déjà calculées par EPANET, sans aucun nouveau calcul : rôle du
  *         point, repère qui s'y applique vraiment, anomalies constatées et contrôle à faire (ADR 0015).
  */
@@ -425,7 +425,7 @@
         if (!lus.length) { return null; }
         var premier = lus[0].lecture;
         if (lus.length < 2 || (enPression && c.douteux[id])) { return premier; }
-        var constats = [], tous = ' dans les ' + lus.length + ' scénarios';
+        var constats = [], tous = ' avec les ' + lus.length + ' profils de demande';
         lus.forEach(function (x) {
             var negative = x.lecture.constats.some(function (k) { return k.code === 'negative'; });
             x.titre = negative && !pt.abonnes ? 'Pression négative' : x.lecture.titre;
@@ -451,11 +451,11 @@
                 if (b.serie[i] - a.serie[i] > plus.ecart) { plus = { ecart: b.serie[i] - a.serie[i], h: h, bas: a, haut: b, i: i }; }
             });
             if (plus.ecart < invisible) {
-                constats.push({ code: 'confondues', etat: 'info', texte: 'Les courbes se confondent : à cet endroit, changer de scénario ne change rien.' });
+                constats.push({ code: 'confondues', etat: 'info', texte: 'Les courbes se confondent : à cet endroit, changer de profil de demande ne change rien.' });
             } else {
                 constats.push({
                     code: 'ecart', etat: 'info',
-                    texte: 'Plus grand écart entre scénarios : ' + fr(plus.ecart, g.dec) + ' ' + g.unite + (n > 1 ? ' à ' + heure(plus.h) : '')
+                    texte: 'Plus grand écart entre profils : ' + fr(plus.ecart, g.dec) + ' ' + g.unite + (n > 1 ? ' à ' + heure(plus.h) : '')
                         + ' (' + plus.haut.nom + ' ' + fr(plus.haut.serie[plus.i], g.dec) + ', ' + plus.bas.nom + ' ' + fr(plus.bas.serie[plus.i], g.dec) + ').'
                 });
                 var caches = [], vus = {};
@@ -472,7 +472,7 @@
         lus.forEach(function (x) { regle = regle || x.lecture.constats.filter(function (k) { return k.code === 'seuil_non_applicable'; })[0]; });
         if (regle) { constats.push(regle); }
         var identiques = lus.every(function (x) { return x.titre === lus[0].titre; });
-        return conclure(identiques ? lus[0].titre + tous : mauvais.length ? 'Défaut ' + (mauvais.length === lus.length ? tous.slice(1) : 'en ' + enumerer(mauvais.map(function (x) { return x.nom; }))) : 'Aucun défaut' + tous,
+        return conclure(identiques ? lus[0].titre + tous : mauvais.length ? 'Défaut ' + (mauvais.length === lus.length ? tous.slice(1) : 'avec ' + enumerer(mauvais.map(function (x) { return x.nom; }))) : 'Aucun défaut' + tous,
             constats, premier.repere);
     }
 

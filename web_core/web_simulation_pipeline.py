@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Pipeline Web aligné sur le pipeline desktop multi-agents.
         Les figures fictives (heatmap inventée, croisement illisible, comparatif distance) sont supprimées (phase 6c).
 """
@@ -27,6 +27,7 @@ from core.simulation_profiles import apply_profile
 from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list
 from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, lire_scenario, profil_type
+from core.profils_demande import code_demande, lire_demande
 from core.limites_pression import completer_rapports, controler_pressions
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
 from core.ouvrages import calculer_ouvrages
@@ -634,13 +635,16 @@ def _generate_time_series_curves(project_id: str, sim_snapshot: dict, seuils: di
     }
 
 
-def _build_simulation_metadata(inp_path: str, scenario: str, profil=None, inp_simulation=None) -> dict:
+def _build_simulation_metadata(inp_path: str, scenario: str, profil=None, inp_simulation=None, demande=None) -> dict:
     """Scénario, profil et durée réellement appliqués au calcul."""
     profil = profil or PROFIL_MODELE
     meta = build_simulation_metadata(profil, str(scenario or "NORMAL").upper(), "24h", inp_path)
-    meta["pattern"]["label"] = {PROFIL_MODELE: "celui du modèle", "MESURE": "mesuré (données terrain)"}.get(profil, profil.lower())
-    if profil in (PROFIL_MODELE, "MESURE"):
+    meta["pattern"]["label"] = {PROFIL_MODELE: "celui du modèle", "MESURE": "mesuré (données terrain)", "PROFIL": "propre à ce calcul"}.get(profil, profil.lower())
+    if profil in (PROFIL_MODELE, "MESURE", "PROFIL"):
         meta["pattern"].update(description=meta["pattern"]["label"].capitalize(), category="modele", source="projet")
+    if demande:   # profil de demande choisi pour ce calcul (ADR 0031)
+        meta["scenario"].update(description=demande["nom"], category="profil", demand_factor=demande["multiplicateur"])
+        meta["demande"] = demande
     heures = duree_du_modele(inp_simulation or inp_path)
     libelle = f"{heures:g} heures" if heures else "Régime permanent"
     meta["time_variation"] = {"id": f"{heures:g}h", "label": libelle, "hours": heures}
@@ -661,7 +665,8 @@ def _to_web_path(raw_path) -> str:
     return f"/{text}"
 
 
-def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None, inp_simulation=None, profil=None):
+def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_overrides=None, inp_simulation=None, profil=None, demande=None):
+    nom_scenario = demande["nom"] if demande else scenario
     now_iso = datetime.now().isoformat()
     config = dict(config_overrides or {}) if config_overrides else {}
     final_analysis = dict(desktop_result.get("final_analysis", {}) or {})
@@ -932,7 +937,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
                 project_path=project_dir,
                 output_dir=cartes_dir,
                 top_per_zone=5,
-                scenario_name=str(scenario or "").strip() or None,
+                scenario_name=str(nom_scenario or "").strip() or None,
                 seuil_service=params_used.get("seuil"),
                 inp_path=inp_simulation or inp_path,
             )
@@ -999,7 +1004,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
             "inlet_flow_values_valid": inlet_flow_context.get("valid_count", 0),
             "inlet_flow_values_rejected": inlet_flow_context.get("rejected_out_of_bounds", 0),
         },
-        "simulation_metadata": _build_simulation_metadata(inp_path, scenario, profil, inp_simulation),
+        "simulation_metadata": _build_simulation_metadata(inp_path, scenario, profil, inp_simulation, demande),
         "simulation": {
             "pressures": [p.get("pressure_avg", 0) for p in performance_nodes] if performance_nodes else [],
             "velocities": [v.get("avg_velocity", 0) for v in velocity_nodes] if velocity_nodes else [],
@@ -1091,7 +1096,7 @@ def _build_web_payload(project_id, inp_path, scenario, desktop_result, config_ov
         _tsc = (desktop_result.get("crossing_analysis") or {}).get("temporal_spatial_crossing") or {}
         if _tsc:
             _crossing_results = list(_tsc.get("crossing_results") or [])
-        _scenario_name = str(scenario or "sim")
+        _scenario_name = str(nom_scenario or "sim")
         _seuils_export = seuils_projet(params_used)
         _options_seuils = {
             cle: valeur
@@ -1128,7 +1133,8 @@ class WebSimulationPipeline:
         self.project_path = Path("projects") / project_id
 
     def run_web_simulation(self, scenario="normal", config_overrides=None):
-        scenario = lire_scenario(scenario)
+        self.demande = lire_demande((config_overrides or {}).get("demande"))
+        scenario = code_demande(scenario) if self.demande else lire_scenario(scenario)
         from core.high_res_output import set_default_dpi
         set_default_dpi()
         
@@ -1149,6 +1155,7 @@ class WebSimulationPipeline:
     def apercu_debit(self, scenario, config_overrides):
         """Avant et après une modification de débit : deux calculs EPANET, rien n'est enregistré."""
         self.config_overrides = config_overrides or {}
+        self.demande = lire_demande(self.config_overrides.get("demande"))
         with self._modele(scenario)[0] as modele:
             return self._bilan_debit(modele)
 
@@ -1162,10 +1169,8 @@ class WebSimulationPipeline:
     def _modele(self, scenario):
         """(modèle EPANET effectif, données terrain) : un seul modèle pour tout le calcul (agents, séries,
         chemins critiques, aperçu de débit), ADR 0010."""
-        try:
-            facteur = float(self.config_overrides['demand_factor'])
-        except (KeyError, TypeError, ValueError):
-            facteur = facteur_demande(scenario)
+        facteur = self.demande['multiplicateur'] if self.demande else facteur_demande(scenario)
+        courbe = self.demande['courbe'] if self.demande else None
         types = types_elements(self.inp_path) if Path(self.inp_path).exists() else {}
         donnees = lire(self.project_path, types)
         if not donnees['profil'] and self.config_overrides.get('use_hourly_pattern'):
@@ -1173,16 +1178,17 @@ class WebSimulationPipeline:
         profil_mesure = bool(donnees['profil'])
         if not profil_mesure:
             donnees['profil'] = profil_type(self.config_overrides.get('profile'))
-        self.profil_applique = 'MESURE' if profil_mesure else (
+        self.profil_applique = 'PROFIL' if courbe else 'MESURE' if profil_mesure else (
             str(self.config_overrides.get('profile')).upper() if donnees['profil'] else PROFIL_MODELE)
         modification = lire_modification(self.config_overrides.get('modification_debit'))
         return ModeleTerrain(self.inp_path, donnees, facteur, duree_h=self.config_overrides.get('duree_h'),
-                             modification=modification, pas_s=self.config_overrides.get('time_step_s') or 0), donnees
+                             modification=modification, pas_s=self.config_overrides.get('time_step_s') or 0, courbe=courbe), donnees
 
     def _calculer(self, modele, scenario, config_overrides):
         """Tout le calcul et toutes ses sorties partent du même modèle EPANET effectif."""
         inp_effectif = modele.chemin
-        args = _build_args(self.project_id, inp_effectif, scenario, config_overrides)
+        nom_scenario = self.demande["nom"] if self.demande else scenario   # affiché ; « scenario » nomme les fichiers
+        args = _build_args(self.project_id, inp_effectif, nom_scenario, config_overrides)
         args.sources_seules = bool((config_overrides or {}).get('sources_seules'))   # à la demande (ADR 0017)
         args.time_step_s = float(modele.pas['pas_s'])   # pas réellement calculé, repris dans les rapports
         if not getattr(args, "skip_db_write", False):
@@ -1218,7 +1224,7 @@ class WebSimulationPipeline:
 
         # Mise à jour progression: Post-traitement (étapes détaillées)
         update_progress(55, "Post-traitement: Préparation du payload...")
-        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique)
+        payload = _build_web_payload(self.project_id, self.inp_path, scenario, desktop_result, dict(config_overrides or {}), inp_simulation=inp_effectif, profil=self.profil_applique, demande=self.demande)
         payload["simulation_metadata"]["pas_calcul"] = modele.pas
         try:
             payload["ouvrages"] = calculer_ouvrages(inp_effectif)
@@ -1337,7 +1343,7 @@ class WebSimulationPipeline:
                                 output_path=str(map_path1),
                                 pressure_min=_pression_min,
                                 pressure_max=_pression_max,
-                                scenario_name=scenario,
+                                scenario_name=nom_scenario,
                             )
                         else:
                             print(f"[WARN] Carte profils {source_id} non produite : seuils de pression absents du calcul.")

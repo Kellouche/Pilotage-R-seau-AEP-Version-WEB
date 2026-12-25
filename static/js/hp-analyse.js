@@ -477,7 +477,7 @@
         var texte = String(valeur === null || valeur === undefined ? '' : valeur).trim();
         if (!texte) { return ''; }
         var connus = {
-            normal: 'normal', jour: 'jour', nuit: 'nuit', pointe: 'pointe',
+            normal: 'celui du modèle', jour: 'jour', nuit: 'nuit', pointe: 'pointe',
             creuse: 'heures creuses', futur: 'futur', ete: 'été', hiver: 'hiver',
             incendie: 'incendie', panne_pompe: 'panne pompe', futur_10ans: 'futur 10 ans',
             secheresse: 'sécheresse', base: 'base', ensemble: 'ensemble'
@@ -488,8 +488,24 @@
             var source = texte.split(':')[1];
             return source ? 'source ' + source.trim() + ' seule' : 'source seule';
         }
-        if (texte === texte.toUpperCase()) { return texte.toLowerCase().replace(/_/g, ' '); }
+        if (texte === texte.toUpperCase() && texte.indexOf('_') >= 0) { return texte.toLowerCase().replace(/_/g, ' '); }
         return texte;
+    }
+
+    /* Profil de demande d'un calcul (ADR 0031), ou ancien scénario : { nom, libelle, phrase }. */
+    function demande(resultats) {
+        var r = resultats || {}, meta = r.simulation_metadata || {}, code = (r.params_used || {}).scenario_name || (r.project_info || {}).scenario;
+        var nom = meta.demande ? meta.demande.nom : formaterScenario(code), facteur = nombre((meta.scenario || {}).demand_factor, NaN);
+        if (!nom) { return { nom: '', libelle: '—', phrase: '' }; }
+        if (!meta.demande && String(code).toLowerCase() === 'normal') { return { nom: nom, libelle: nom, phrase: 'demande du modèle' }; }
+        var fois = isFinite(facteur) && facteur !== 1 ? ' ×' + fr(facteur, 3).replace(/,?0+$/, '') : '';
+        if (nom === 'Demande modifiée') { return { nom: nom, libelle: nom + fois, phrase: 'demande modifiée' + fois }; }   // valeurs non enregistrées
+        return { nom: nom, libelle: nom + (fois ? ' · demande' + fois : ''), phrase: 'demande « ' + nom + ' »' + fois };
+    }
+    /* Nom d'un profil comparé ; les comparaisons d'avant l'ADR 0031 n'ont que des codes. */
+    function profilCompare(workflow, code) {
+        var nom = ((workflow || {}).noms || {})[code] || formaterScenario(code);
+        return nom.charAt(0).toUpperCase() + nom.slice(1);
     }
 
     // ---------- Pas de calcul (ADR 0013) ----------
@@ -521,7 +537,7 @@
 
     window.HPAnalyse = {
         pasCalcul: pasCalcul, sensConfiance: sensConfiance, messagePas: messagePas,
-        fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
+        fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, demande: demande, profilCompare: profilCompare, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
         profilCharge: profilCharge, barres: barres, ajuster: ajuster, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).
         _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs, largeur: largeur, hauteur: hauteur, pointsEnveloppe: pointsEnveloppe }

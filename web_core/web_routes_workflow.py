@@ -3,7 +3,7 @@ Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
 Date de modification : 2026-12-25
-Objet : Routes du calcul : lancement, comparaison des scénarios puis calcul détaillé, état, arrêt, historique des travaux ;
+Objet : Routes du calcul : lancement, comparaison des profils de demande puis calcul détaillé, état, arrêt, historique des travaux ;
         documents joints et bornes de débit. Règles métier : core/lecture_documents.py, core/bornes_metier.py.
 """
 
@@ -18,7 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 from core.bornes_metier import chemin_bornes, enregistrer_bornes, lire_bornes
 from core.decision_intelligence import build_workflow_readiness_gate
 from core.decision_readiness import evaluate_data_readiness
-from core.epanet_patterns import ScenarioInconnu, lire_scenario
+from core.epanet_patterns import ScenarioInconnu
 from core.erreurs_publiques import detail_public
 from core.etat_calcul import ecrire_etat, lire_etat
 from core.lecture_documents import (
@@ -31,6 +31,7 @@ from core.lecture_documents import (
     texte_du_document,
 )
 from core.modification_debit import ModificationImpossible
+from core.profils_demande import CODE_MODELE, DemandeInvalide, profils_a_comparer
 from core.tasks.workflow_tasks import lancer_en_arriere_plan
 from web_core.config_simulation import construire_config
 from web_core.etat_resultats import decrire_resultats
@@ -39,6 +40,11 @@ from web_core.garde_simulation import MESSAGE_DEJA_EN_COURS, simulation_en_cours
 logger = logging.getLogger(__name__)
 
 bp_workflow = Blueprint('workflow', __name__)
+
+
+def reglages_comparaison(payload):
+    """Codes des profils cochés, qu'ils soient envoyés à plat ou avec les autres réglages."""
+    return (payload.get('config_overrides') or payload).get('comparer')
 
 
 def _refus_calculs_simultanes(project_id):
@@ -208,7 +214,7 @@ def _register_routes_on(app):
                 'document_thresholds_applied': appliquer_seuils_du_document(payload, Path(project_path), construire_config(payload))[1],
             })
 
-        except (ModificationImpossible, ScenarioInconnu) as e:
+        except (ModificationImpossible, ScenarioInconnu, DemandeInvalide) as e:
             return jsonify({'error': str(e)}), 400
         except Exception as e:
             return jsonify({'error': f'Erreur lors du démarrage: {detail_public(e)}'}), 500
@@ -314,7 +320,7 @@ def _register_routes_on(app):
 
     @app.route('/run_auto_workflow', methods=['POST'])
     def run_auto_workflow():
-        """Phase 1: screening multi-scénarios (sans lancer la simulation détaillée)."""
+        """Phase 1 : calcule de 2 à 4 profils de demande et les classe, sans lancer la simulation détaillée."""
         try:
             data = request.get_json() or {}
             project_id = data.get('project_id')
@@ -339,6 +345,8 @@ def _register_routes_on(app):
                 payload = dict(data or {})
 
             base_config, _ = appliquer_seuils_du_document(payload, Path(project_path), construire_config(payload))
+            profils = profils_a_comparer(project_path, reglages_comparaison(payload))
+            base_config.update(scenario=CODE_MODELE.lower(), demande=None)   # chaque calcul reçoit le profil comparé
             etat_commun = {'simulation_mode': simulation_mode, 'readiness_gate': readiness_gate}
             refus = _refus_calculs_simultanes(project_id)
             if refus:
@@ -347,10 +355,10 @@ def _register_routes_on(app):
             lancer_en_arriere_plan(
                 tache='comparaison',
                 project_id=project_id,
-                arguments={'inp_path': str(inp_candidates[0]), 'base_config': base_config, **etat_commun},
-                message_initial='Initialisation de la comparaison des 4 scénarios...',
+                arguments={'inp_path': str(inp_candidates[0]), 'base_config': base_config, 'profils': profils, **etat_commun},
+                message_initial=f'Initialisation de la comparaison de {len(profils)} profils de demande…',
                 etat_commun=etat_commun,
-                nb_calculs=4,
+                nb_calculs=len(profils),
             )
 
             return jsonify({
@@ -362,14 +370,14 @@ def _register_routes_on(app):
                 'readiness_gate': readiness_gate,
                 'workflow': {
                     'phase': 'screening',
-                    'scenarios': ['NORMAL', 'JOUR', 'NUIT', 'POINTE'],
-                    'selected_profile': base_config['profile'],
+                    'scenarios': [p['code'] for p in profils],
+                    'noms': {p['code']: p['nom'] for p in profils},
                     'requires_confirmation': True,
                     'continuation_endpoint': '/run_auto_workflow_continue',
                 },
             })
 
-        except (ModificationImpossible, ScenarioInconnu) as e:
+        except (ModificationImpossible, ScenarioInconnu, DemandeInvalide) as e:
             return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {detail_public(e)}'}), 500
@@ -388,16 +396,15 @@ def _register_routes_on(app):
                 return jsonify({'success': False, 'error': MESSAGE_DEJA_EN_COURS, 'deja_en_cours': True}), 409
             pending_file = f'{project_path}/workflow_auto_pending.json'
             if not os.path.exists(pending_file):
-                return jsonify({'success': False, 'error': "Aucune comparaison de scénarios n'attend votre choix : relancez-la."}), 400
+                return jsonify({'success': False, 'error': "Aucune comparaison de profils n'attend votre choix : relancez-la."}), 400
 
             with open(pending_file, 'r', encoding='utf-8') as f:
                 pending = json.load(f)
 
             scenarios = [str(x.get('scenario', '')).upper() for x in pending.get('screening_summary') or []]
             scenario_retenu = str(data.get('selected_scenario') or pending.get('worst_scenario') or 'NORMAL').upper()
-            lire_scenario(scenario_retenu)
-            if scenarios and scenario_retenu not in scenarios:
-                return jsonify({'success': False, 'error': f"Scénario absent de la comparaison : {scenario_retenu}."}), 400
+            if scenario_retenu not in scenarios:
+                return jsonify({'success': False, 'error': 'Ce profil ne fait pas partie de la comparaison.'}), 400
             refus = _refus_calculs_simultanes(project_id)
             if refus:
                 return refus
@@ -416,8 +423,6 @@ def _register_routes_on(app):
                 'status': 'running',
             })
 
-        except ScenarioInconnu as e:
-            return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du lancement détaillé: {detail_public(e)}'}), 500
 

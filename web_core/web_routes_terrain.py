@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-23
+Date de modification : 2026-12-25
 Objet : Données terrain d'un projet : lecture, aperçu de la comparaison avec EPANET (rien n'est
         enregistré), enregistrement et lecture d'un fichier de relevés. Règles : ADR 0010.
         Aperçu d'une modification de débit (ADR 0011).
@@ -29,6 +29,7 @@ from core.epanet_patterns import ScenarioInconnu
 from core.modele_inp import profil_du_modele
 from core.modification_debit import ModificationImpossible
 from core.processus_epanet import ServeurOccupe, executer
+from core.profils_demande import DemandeInvalide
 from web_core.config_simulation import construire_config
 
 logger = logging.getLogger(__name__)
@@ -137,7 +138,7 @@ def apercu_modification_debit(project_id):
         if not config['modification_debit']:
             raise ModificationImpossible('Saisissez le débit à ajouter ou à retirer, en l/s.')
         recu = executer('apercu_debit', {'project_id': project_id, 'inp': str(inp), 'config': config}, delai_s=DELAI_APERCU_S)
-    except (ModificationImpossible, ScenarioInconnu) as exc:
+    except (ModificationImpossible, ScenarioInconnu, DemandeInvalide) as exc:
         return jsonify({'success': False, 'error': str(exc)}), 400
     except ServeurOccupe:
         return _serveur_occupe()

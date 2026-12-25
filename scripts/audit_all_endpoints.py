@@ -470,7 +470,6 @@ class EndpointAuditor:
         self.run_test(sec, "simulation.simulation_select", "GET", "/simulation", "/simulation", "eng_alpha", [200], notes="Sélecteur projet simulation")
         self.run_test(sec, "simulation.simulation", "GET", "/simulation/<project_id>", f"/simulation/{proj_id}", "eng_alpha", [200], notes="Console configuration simulation")
         self.run_test(sec, "simulation.get_simulation_profiles", "GET", "/get_simulation_profiles", "/get_simulation_profiles", "eng_alpha", [200], notes="Profils journaliers")
-        self.run_test(sec, "simulation.get_simulation_scenarios", "GET", "/get_simulation_scenarios", "/get_simulation_scenarios", "eng_alpha", [200], notes="Scénarios préconfigurés")
         self.run_test(sec, "simulation.get_time_variations", "GET", "/get_time_variations", "/get_time_variations", "eng_alpha", [200], notes="Variations temporelles")
         self.run_test(sec, "simulation.apply_variant", "POST", "/apply_variant", "/apply_variant", "eng_alpha", [200, 400], content_type="application/json", data={"project_id": proj_id, "variant_key": "variant_1"}, notes="Variante hydraulique")
 

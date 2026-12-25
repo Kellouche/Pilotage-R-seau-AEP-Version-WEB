@@ -4,7 +4,7 @@ Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
 Date de modification : 2026-12-25
 Objet : La simulation du cas normal d'un projet peut-elle servir de référence à une comparaison (ADR 0028) ?
-        Elle doit exister, porter sur le scénario normal avec le profil du modèle (ou le profil mesuré), et
+        Elle doit exister, porter sur la demande du modèle, sans multiplicateur ni profil (ou sur le profil mesuré), et
         dater d'après le modèle et les données terrain actuels. Lecture seule.
 """
 
@@ -49,7 +49,7 @@ def _defaut(project_id, resultats, fichier, modele) -> str:
     """Pourquoi ces résultats ne sont pas ceux du cas normal actuel ; vide s'ils conviennent."""
     infos, meta = resultats.get('project_info') or {}, resultats.get('simulation_metadata') or {}
     if str(infos.get('scenario') or 'NORMAL').upper() != 'NORMAL':
-        return 'La dernière simulation porte sur un autre scénario que le cas normal.'
+        return 'La dernière simulation porte sur une autre demande que celle du modèle.'
     if meta.get('modification_debit'):
         return 'La dernière simulation contient une modification de débit.'
     if project_id in PROJETS_DEMONSTRATION:

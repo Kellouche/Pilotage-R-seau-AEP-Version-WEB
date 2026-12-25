@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-21
-Date de modification : 2026-12-23
+Date de modification : 2026-12-25
 Objet : Données terrain (ADR 0010) : routes /donnees_terrain (validation, enregistrement, aperçu,
         import, 404 discret), copies temporaires du .inp et calage physique avec EPANET (coefficient,
         gros consommateur mesuré, un seul modèle pour tout le calcul).
@@ -300,7 +300,7 @@ def test_interpolation_entre_deux_pas():
 
 
 def test_profil_du_modele(inp):
-    assert profil_du_modele(inp) == {'id': '1', 'valeurs': [1, 2, 0.5, 0.5] * 6}
+    assert profil_du_modele(inp) == {'id': '1', 'motifs': 1, 'valeurs': [1, 2, 0.5, 0.5] * 6}
 
 
 def test_lire_pattern_horaire(tmp_path):
@@ -376,6 +376,6 @@ def test_facteur_de_demande_transmis_au_calcul(tmp_path, monkeypatch):
     pipeline = w.WebSimulationPipeline('_test_projet', str(inp))
     pipeline.project_path = tmp_path
     with pytest.raises(RuntimeError):
-        pipeline.run_web_simulation(config_overrides={'demand_factor': 1.5})
+        pipeline.run_web_simulation(config_overrides={'demande': {'nom': 'Essai', 'multiplicateur': 1.5, 'courbe': None}})
     assert vus['inp'] != str(inp)
     assert 'J1 100 6' in vus['texte']

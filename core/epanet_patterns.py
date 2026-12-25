@@ -2,9 +2,9 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-23
-Objet : Profils de demande et scénarios proposés dans l'atelier. Seuls les scénarios réellement
-        traduits dans le modèle EPANET (facteur de demande) sont proposés.
+Date de modification : 2026-12-25
+Objet : Profils types et scénarios proposés avant l'ADR 0031. L'atelier ne les propose plus (core/profils_demande.py) ;
+        ils restent lus pour les résultats et les réglages enregistrés auparavant.
 """
 
 from __future__ import annotations
@@ -53,10 +53,6 @@ DEFAULT_PATTERNS = {
         "category": "tertiaire",
     },
 }
-
-# Pas encore traduits dans EPANET : arrêt de pompe, baisse du plan d'eau, débit d'incendie ajouté en un
-# point. Un simple facteur de demande global ne les représente pas ; ils ne sont donc pas proposés.
-SCENARIOS_NON_MODELISES = {"PANNE_POMPE", "SECHERESSE", "INCENDIE"}
 
 PROFIL_MODELE = "MODELE"
 
@@ -278,16 +274,6 @@ def get_available_patterns(inp_path: str) -> Dict[str, Dict[str, Any]]:
         patterns[pattern_id] = pattern_data
     
     return patterns
-
-
-def get_available_scenarios() -> Dict[str, Dict[str, Any]]:
-    """
-    Retourne les scénarios disponibles.
-    
-    Returns:
-        Dictionnaire des scénarios
-    """
-    return {k: v for k, v in DEFAULT_SCENARIOS.items() if k not in SCENARIOS_NON_MODELISES}
 
 
 class ScenarioInconnu(ValueError):

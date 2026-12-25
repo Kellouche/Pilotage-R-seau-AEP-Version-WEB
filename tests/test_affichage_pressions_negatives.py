@@ -27,8 +27,8 @@ from core.pression_vapeur import SEUIL_DEFAUT_M, seuil_courant
 
 
 def test_formater_scenario_casse_de_phrase_et_source_seule():
-    assert formater_scenario("NORMAL") == "normal"
-    assert formater_scenario("normal") == "normal"
+    assert formater_scenario("NORMAL") == "celui du modèle"
+    assert formater_scenario("normal") == "celui du modèle"
     assert formater_scenario("source_only:wNode_7") == "source wNode_7 seule"
     assert formater_scenario("ENSEMBLE") == "ensemble"
     assert formater_scenario("FUTUR_10ANS") == "futur 10 ans"

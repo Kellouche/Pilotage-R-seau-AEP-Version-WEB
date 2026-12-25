@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-25
 Objet : Calcul détaillé du scénario retenu après la comparaison, avec la synthèse des agents, des gains
         et des cartes. Exécuté dans un processus à part (core/processus_epanet.py) : EPANET ne
         tolère qu'un réseau ouvert par processus.
@@ -392,7 +392,9 @@ def calculer(arguments, sur_progression):
     worst_scenario = str(pending.get('worst_scenario', 'NORMAL')).upper()
     base_config = dict(pending.get('base_config', {}) or {})
     screening_summary = list(pending.get('screening_summary', []) or [])
-    selected_profile = pending.get('selected_profile', 'MODELE')
+    # Les profils comparés sont figés dans la comparaison : un profil modifié depuis ne change pas ce calcul.
+    profils = {str(p['code']).upper(): p for p in pending.get('profils') or []}
+    noms = {code: p['nom'] for code, p in profils.items()}
     traces = dict(pending.get('traceability', {}) or {})
     worst_scenarios_ex_aequo = [str(x).upper() for x in list(pending.get('worst_scenarios_ex_aequo', []) or [])]
 
@@ -405,7 +407,9 @@ def calculer(arguments, sur_progression):
             worst_before = item
             break
 
-    sur_progression(15, f'Lancement du scénario {scenario_retenu.capitalize()}...')
+    sur_progression(15, f'Lancement du profil « {noms.get(scenario_retenu, scenario_retenu.capitalize())} »…')
+    if scenario_retenu in profils:
+        base_config['demande'] = profils[scenario_retenu]['demande']
     set_progress_callback(sur_progression)
     detailed_results = run_web_simulation(
         project_id=project_id,
@@ -505,8 +509,8 @@ def calculer(arguments, sur_progression):
     workflow_payload['workflow_auto'] = {
         'enabled': True,
         'phase': 'detailed_completed',
-        'selected_profile': selected_profile,
-        'screening_scenarios': ['NORMAL', 'JOUR', 'NUIT', 'POINTE'],
+        'screening_scenarios': [str(x.get('scenario', '')).upper() for x in screening_summary],
+        'noms': noms,
         'screening_summary': screening_summary,
         'worst_scenario': worst_scenario,
         'worst_scenarios_ex_aequo': worst_scenarios_ex_aequo,

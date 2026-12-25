@@ -21,6 +21,7 @@ from core.auth import create_user_with_org
 from core.database import get_db_session, init_db
 from core.etat_calcul import DELAI_INACTIVITE_S, FICHIER_ETAT, lire_etat
 from core.models import Job, Project
+from core.profils_demande import creer
 from hydropilot import create_app
 from web_core.garde_simulation import simulation_en_cours
 
@@ -48,6 +49,7 @@ def site(tmp_path, monkeypatch):
     dossier = Path("projects/reseau-a")
     (dossier / "data").mkdir(parents=True)
     (dossier / "data" / "reseau.inp").write_text(MODELE, encoding="utf-8")
+    creer(dossier, {"nom": "Été", "multiplicateur": 1.4})
     app = create_app("testing")
     app.config.update(AUTH_REQUIRED=False)
     init_db()
@@ -134,7 +136,7 @@ def comparaison(site, monkeypatch):
 
 def test_comparaison_puis_calcul_detaille_par_le_worker(comparaison):
     client, dossier, lances = comparaison
-    assert client.post("/run_auto_workflow", json={"project_id": "reseau-a"}).get_json()["success"] is True
+    assert client.post("/run_auto_workflow", json={"project_id": "reseau-a", "comparer": ["NORMAL", "P1"]}).get_json()["success"] is True
     assert lances == [] and lire_etat(dossier)["en_attente"] is True and simulation_en_cours(dossier) is True
 
     assert worker.process_next_job() is True
@@ -147,14 +149,14 @@ def test_comparaison_puis_calcul_detaille_par_le_worker(comparaison):
     client.post("/run_auto_workflow_continue", json={"project_id": "reseau-a"})
     assert worker.process_next_job() is True
     etat = lire_etat(dossier)
-    assert etat["status"] == "completed" and etat["message"] == "Calcul détaillé terminé. Scénario : POINTE."
+    assert etat["status"] == "completed" and etat["message"] == "Calcul détaillé terminé. Profil de demande : POINTE."
     assert [nom for nom, _ in lances] == ["comparaison", "calcul_detaille"] and not attente.exists()
 
 
 def test_comparaison_en_echec(comparaison, monkeypatch):
     client, dossier, _ = comparaison
     monkeypatch.setattr(comparaisons, "executer_suivi", lambda *_, **__: 1 / 0)
-    client.post("/run_auto_workflow", json={"project_id": "reseau-a"})
+    client.post("/run_auto_workflow", json={"project_id": "reseau-a", "comparer": ["NORMAL", "P1"]})
     assert worker.process_next_job() is True
     assert lire_etat(dossier)["status"] == "error" and _statut_en_base() == "failed"
     assert not (dossier / "results_core.json").exists()
@@ -162,7 +164,7 @@ def test_comparaison_en_echec(comparaison, monkeypatch):
 
 def test_comparaison_arretee_avant_le_debut(comparaison):
     client, dossier, lances = comparaison
-    client.post("/run_auto_workflow", json={"project_id": "reseau-a"})
+    client.post("/run_auto_workflow", json={"project_id": "reseau-a", "comparer": ["NORMAL", "P1"]})
     client.post("/stop_simulation/reseau-a", json={})
     assert worker.process_next_job() is False
     assert lances == [] and lire_etat(dossier)["status"] == "cancelled" and _statut_en_base() == "cancelled"
@@ -224,6 +226,6 @@ def test_calculs_simultanes_limites_quel_que_soit_le_lancement(site, route):
         s.add(Job(org_id=projet.org_id, project_id=autre.id, job_type="simulation", status="pending"))
         s.commit()
     (dossier / "workflow_auto_pending.json").write_text('{"screening_summary": [{"scenario": "POINTE"}]}', encoding="utf-8")
-    refus = client.post(route, json={"project_id": "reseau-a", "selected_scenario": "POINTE"})
+    refus = client.post(route, json={"project_id": "reseau-a", "selected_scenario": "POINTE", "comparer": ["NORMAL", "P1"]})
     assert refus.status_code == 429 and refus.get_json()["quota_exceeded"] == "concurrent_simulations"
     assert lances == [] and (dossier / "workflow_auto_pending.json").exists()

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Réglages enregistrés de l'atelier : aucun paramètre du calcul perdu entre l'enregistrement et le chargement
         (static/js/hp-reglages.js et web_core/web_routes_projects.py).
 """
@@ -30,12 +30,12 @@ def champs():
 
 
 def test_le_serveur_accepte_chaque_reglage_de_l_atelier():
-    assert len(champs()) == 23
-    assert [cle for cle, _, _ in champs() if cle not in CLES_REGLAGES] == []
+    assert len(champs()) == 21      # la demande et le débit, lus par leur propre module, s'y ajoutent
+    assert [cle for cle in [c for c, _, _ in champs()] + ['demande', 'modification_debit'] if cle not in CLES_REGLAGES] == []
 
 
 def test_chaque_parametre_du_calcul_est_enregistrable():
-    """Tout champ lu pour lancer un calcul figure dans la table ; le débit passe par HPDebit, testé plus bas."""
+    """Tout champ lu pour lancer un calcul figure dans la table ; la demande et le débit passent par HPDemande et HPDebit, testés plus bas."""
     source = (RACINE / 'static/js/hp-simulation-6-comparaison.js').read_text(encoding='utf-8')
     debut = source.index('function getSimulationConfig()')
     lus = set(re.findall(r"getElementById\('(\w+)'\)", source[debut:source.index('};', debut)]))
@@ -56,6 +56,7 @@ def test_aller_retour_sans_perte(connecter):
 def verifier_aller_retour(client, projet, nom):
     envoyes = {cle: {'case': True, 'nombre': 0, 'facultatif': '', 'liste': '0.25'}[nature] for cle, _, nature in champs()}
     envoyes['modification_debit'] = {'noeud': 'J-10', 'debit_ls': -2.5}
+    envoyes['demande'] = {'nom': 'Jour de marché', 'multiplicateur': 1.5, 'courbe': [0.0] + [1.2] * 23}
     reponse = client.post(f'/save_scenario/{projet}', json={'name': nom, 'inconnu': 1, **envoyes})
     assert reponse.get_json()['success'] is True
     recu = next(x for x in client.get(f'/list_scenarios/{projet}').get_json() if x['name'] == nom)
@@ -63,7 +64,7 @@ def verifier_aller_retour(client, projet, nom):
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
-def test_la_modification_de_debit_suit_les_reglages():
+def test_la_demande_et_le_debit_suivent_les_reglages():
     """Lue, reposée à l'identique ; une saisie incomplète n'est pas enregistrée ; un ancien enregistrement garde l'écran."""
     script = """
 const champs = {}, alertes = [], envois = [], ecouteurs = {};
@@ -78,6 +79,8 @@ global.document = { getElementById: id => champs[id] || null, querySelector: () 
 global.alert = m => alertes.push(m);
 global.fetch = (url, o) => { if (o) { envois.push(JSON.parse(o.body)); } return Promise.resolve({ json: () => Promise.resolve(o ? { success: true } : [{ name: 'ancien', config: { pressure_min: 20 } }]) }); };
 window.hpAtelier = { rafraichir() {}, demanderReglages: () => Promise.resolve({ nom: 'x' }), choisir: () => Promise.resolve('ancien') };
+let demande = null, fauteDemande = null;
+window.HPDemande = { lire: () => demande, poser: d => { demande = d; }, erreur: () => fauteDemande };
 require(%s); require(%s);
 const R = window.HPReglages, D = window.HPDebit, sortie = {};
 (async () => {
@@ -86,9 +89,11 @@ const R = window.HPReglages, D = window.HPDebit, sortie = {};
     sortie.retours = [{ noeud: 'J-10', debit_ls: -2.5 }, { noeud: null, debit_ls: 4 }, null].map(m => { R.poser({ modification_debit: m }); return R.lire().modification_debit; });
     champs.debitPortee.value = 'noeud'; await R.enregistrer();
     sortie.refuse = [envois.length, alertes.pop()];
-    R.poser({ modification_debit: { noeud: 'J-10', debit_ls: 1.5 } }); await R.enregistrer();
-    sortie.envoye = envois[0].modification_debit;
-    await R.charger(); sortie.ancien = [D.lire(), alertes.pop()];
+    R.poser({ modification_debit: { noeud: 'J-10', debit_ls: 1.5 }, demande: { nom: 'Marché', multiplicateur: 2, courbe: null } });
+    fauteDemande = { message: 'multiplicateur impossible' }; await R.enregistrer(); sortie.demandeRefusee = [envois.length, alertes.pop()]; fauteDemande = null;
+    await R.enregistrer();
+    sortie.envoye = envois[0].modification_debit; sortie.demande = envois[0].demande;
+    await R.charger(); sortie.ancien = [D.lire(), alertes.pop()]; R.poser({ demande: null }); sortie.modele = R.lire().demande;
     R.poser({ modification_debit: { noeud: 'DISPARU', debit_ls: 1 } }); sortie.disparu = D.erreur().message;
     console.log(JSON.stringify(sortie));
 })();
@@ -97,7 +102,9 @@ const R = window.HPReglages, D = window.HPDebit, sortie = {};
     assert r['aucun'] is None
     assert r['retours'] == [{'noeud': 'J-10', 'debit_ls': -2.5}, {'noeud': None, 'debit_ls': 4}, None]
     assert r['refuse'][0] == 0 and 'Choisissez un nœud' in r['refuse'][1]
-    assert r['envoye'] == {'noeud': 'J-10', 'debit_ls': 1.5}
+    assert r['demandeRefusee'][0] == 0 and 'multiplicateur impossible' in r['demandeRefusee'][1]
+    assert r['envoye'] == {'noeud': 'J-10', 'debit_ls': 1.5} and r['demande'] == {'nom': 'Marché', 'multiplicateur': 2, 'courbe': None}
+    assert r['modele'] is None      # « Celui du modèle »
     assert r['ancien'][0] == {'noeud': 'J-10', 'debit_ls': 1.5} and 'conservée' in r['ancien'][1]
     assert 'DISPARU' in r['disparu']
 

@@ -131,10 +131,12 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/simulation` | Sélecteur de projet pour paramétrage de simulation |
-| GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
+| GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (profil de demande, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
 | GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier, lue comme une décision : barre latérale (sommaire et tableau de bord), puis 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur), 2. Diagnostic (pressions, vitesses, chemins critiques : constat, plan et histogramme, tableau et courbe, actions liées ; export SVG des plans), 3. Leviers (actions par horizon avec retour terrain via `POST /project/<project_id>/feedback`, variantes, thèses des agents), 4. Fiabilité (données terrain, hypothèses et seuils). Filtré par organisation (404 sinon) |
-| GET | `/get_simulation_profiles` | Profils de demande (`MODELE` par défaut, profils types de moyenne 1) et durée du modèle (`duree_modele_h`) ; `avertissements` : altitudes à 0 m douteuses du fichier ; `pression_requise` : `{metres, texte}` lue dans le fichier (`REQUIRED PRESSURE`), `null` si absente |
-| GET | `/get_simulation_scenarios` | Scénarios traduits dans EPANET par un facteur de demande (Normal, Jour, Nuit, Pointe, saisons, 10 ans) |
+| GET | `/get_simulation_profiles` | Ce que dit le modèle : `demande` (`nom`, `base_m3h`, `courbe` de 24 coefficients, `fixe_m3h` des gros consommateurs mesurés, `motifs`, `calage`), `profils` enregistrés du projet, durée (`duree_modele_h`, `duree_proposee`) ; `avertissements` : altitudes à 0 m douteuses ; `pression_requise` : `{metres, texte}` lue dans le fichier (`REQUIRED PRESSURE`), `null` si absente |
+| POST | `/profils_demande/<project_id>` | Enregistre un profil de demande : `nom`, `multiplicateur` (supérieur à 0, 10 au plus), `courbe` (24 coefficients de 0 à 20, ou `null` pour celles du modèle). Rôle ingénieur ; **400** si une valeur est impossible, si le nom est réservé ou déjà pris ([ADR 0031](adr/0031-profil-de-demande.md)) |
+| PUT | `/profils_demande/<project_id>/<identifiant>` | Nouveau nom ou nouvelles valeurs ; ce qui n'est pas envoyé ne change pas. **404** si le profil n'existe plus |
+| DELETE | `/profils_demande/<project_id>/<identifiant>` | Supprime le profil ; les calculs déjà faits ne changent pas |
 | GET | `/get_time_variations` | Options de durées temporelles de calcul (24h, 48h, 7 jours) |
 | POST | `/apply_variant` | Application d'une variante hydraulique (vannes, réhabilitation) |
 
@@ -148,8 +150,8 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | POST | `/run_simulation` | Lancement de simulation EPANET via job asynchrone ; **409** (`deja_en_cours`) si un calcul récent est déjà marqué en cours pour le projet |
 | GET | `/simulation_status/<project_id>` | Statut et progression de la simulation en cours (polling front) ; `resultats_disponibles` (résultats lisibles, quel que soit l'état du calcul) et `resultats_anterieurs` (dernier calcul non abouti) |
 | POST | `/stop_simulation/<project_id>` | Arrêt d'urgence de la simulation active du projet |
-| POST | `/run_auto_workflow` | Screening automatique multi-scénarios (Phase 1) ; **409** si un calcul est déjà en cours |
-| POST | `/run_auto_workflow_continue` | Calcul détaillé du scénario choisi (`selected_scenario`, sinon le plus défavorable) ; **400** s'il n'est pas dans la comparaison ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow` | Comparaison de 2 à 4 profils de demande (`comparer` : codes, `NORMAL` pour celui du modèle, `P1`… pour les profils enregistrés) ; **400** si le choix est impossible ; **409** si un calcul est déjà en cours |
+| POST | `/run_auto_workflow_continue` | Calcul détaillé du profil choisi (`selected_scenario`, code du profil, sinon le plus défavorable) ; **400** s'il n'est pas dans la comparaison ; **409** si un calcul est déjà en cours |
 | POST | `/extract_simulation_document` | Extraction de données depuis Word, Excel, PDF, TXT ou JSON |
 | GET | `/get_document_simulation_defaults/<project_id>` | Récupération des seuils extraits du document |
 | GET | `/get_business_bounds/<project_id>` | Bornes métier d'entrée de réseau (débits min/max) |

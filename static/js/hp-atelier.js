@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Atelier de simulation — interface et garde-fous, sans logique de calcul :
  *         - navigation : window.showMainTab (fin de calcul → page de résultats distincte) ;
  *         - écran figé pendant le calcul : window.setSimulationLocked (voile modal, reste de la
@@ -235,6 +235,8 @@
         // Modification de débit : champs et messages tenus par hp-debit.js.
         var debit = window.HPDebit && window.HPDebit.erreur();
         if (debit) { erreurs.push(debit); }
+        var demande = window.HPDemande && window.HPDemande.erreur();   // idem, hp-profil-demande.js
+        if (demande) { erreurs.push(demande); }
         ['repliCriteres', 'repliPompes', 'repliSeuils'].forEach(function (id) {
             $(id).classList.toggle('is-invalide', erreurs.some(function (r) { return r.repli === id; }));
         });
@@ -382,7 +384,7 @@
     }
 
     $('launchSimBtn').addEventListener('click', function () { window.launchSimulation(); });
-    $('autoWorkflowBtn').addEventListener('click', function () { window.runAutoWorkflow(); });
+    // « Comparer des profils » ouvre d'abord le choix des profils (hp-profil-demande.js).
 
     // ---------- Réglages enregistrés et choix (remplace prompt()) ----------
     function demanderReglages() {
@@ -464,18 +466,12 @@
     }
 
     // ---------- Pression requise écrite dans le fichier EPANET ----------
-    // Elle suit le profil « Celui du modèle » ; une valeur saisie ou chargée par l'utilisateur n'est jamais remplacée.
-    var requise = null, avant = null, choisie = false;
+    // Une valeur saisie ou chargée par l'utilisateur n'est jamais remplacée.
+    var requise = null, choisie = false;
 
     function suivrePressionModele() {
         if (!requise) { return; }
-        var champ = $('pressureMin');
-        if ($('demandProfile').value === 'MODELE') {
-            if (avant === null && !choisie) { avant = champ.value; champ.value = requise.metres; }
-        } else if (avant !== null) {
-            if (!choisie) { champ.value = avant; }
-            avant = null;
-        }
+        if (!choisie) { $('pressureMin').value = requise.metres; }
         expliquerPressionModele();
         rafraichirBoutons();
     }
@@ -491,7 +487,6 @@
         suivrePressionModele();
     });
     document.addEventListener('hp:reglages', function () { choisie = true; expliquerPressionModele(); });
-    $('demandProfile').addEventListener('change', suivrePressionModele);
     $('pressureMin').addEventListener('input', function () { choisie = true; expliquerPressionModele(); });
 
     window.hpAtelier = {

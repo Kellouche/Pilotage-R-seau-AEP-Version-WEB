@@ -144,80 +144,34 @@ def simulation_resultats(project_id):
 
 @bp_simulation.route('/get_simulation_profiles')
 def get_simulation_profiles():
-    """Retourne les profils de simulation disponibles (patterns EPANET)."""
+    """Demande du modèle heure par heure, profils enregistrés du projet, durée et pression lues dans le fichier EPANET."""
     try:
         project_id = request.args.get('project_id')
-        from core.donnees_terrain import inp_du_projet, lire
-        from core.epanet_patterns import DEFAULT_PATTERNS, PROFIL_MODELE, profil_type
+        from core.demande_reference import demande_de_reference
+        from core.donnees_terrain import inp_du_projet
         from core.limites_pression import altitudes_douteuses, avertissement_altitude, pression_requise_du_modele
-        from core.modele_inp import duree_du_modele, duree_proposee, profil_du_modele
+        from core.modele_inp import duree_du_modele, duree_proposee
+        from core.profils_demande import DemandeInvalide, lister
 
         projet = Path('projects') / str(project_id or '')
         inp = inp_du_projet(projet) if project_id else None
-        mesure = lire(projet, {})['profil'] if inp else None
-
-        # Comme dans EPANET, les profils du modèle s'appliquent par défaut ; un profil mesuré prime sur tout.
-        if mesure:
-            modele = ('Mesuré (données terrain)', 'Profil horaire relevé sur le réseau, appliqué à toutes les demandes', mesure)
-        else:
-            modele = ('Celui du modèle', 'Profils de demande enregistrés dans le fichier EPANET du projet',
-                      profil_du_modele(inp)['valeurs'] if inp else [1.0] * 24)
-        profiles = {PROFIL_MODELE: {'id': PROFIL_MODELE, 'label': modele[0], 'description': modele[1],
-                                    'category': 'modele', 'multipliers': modele[2]}}
-        for identifiant, profil in ({} if mesure else DEFAULT_PATTERNS).items():
-            profiles[identifiant] = {
-                'id': identifiant,
-                'label': identifiant.capitalize(),
-                'description': profil['description'] + ' (remplace les profils du modèle, volume journalier inchangé)',
-                'category': profil['category'],
-                'multipliers': profil_type(identifiant),
-            }
+        profils, profils_erreur = [], ''
+        if inp:
+            try:
+                profils = lister(projet)
+            except DemandeInvalide as illisible:   # le reste de l'atelier doit rester utilisable
+                profils_erreur = str(illisible)
 
         altitude = avertissement_altitude(altitudes_douteuses(inp)) if inp else None
         return jsonify({
             'success': True,
             'avertissements': [altitude] if altitude else [],
-            'profiles': profiles,
-            'count': len(profiles),
+            'demande': demande_de_reference(projet, inp) if inp else None,
+            'profils': profils,
+            'profils_erreur': profils_erreur,
             'duree_modele_h': duree_du_modele(inp) if inp else None,
             'duree_proposee': duree_proposee(inp) if inp else None,
             'pression_requise': pression_requise_du_modele(inp) if inp else None,
-        })
-
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': detail_public(e)
-        }), 500
-
-
-@bp_simulation.route('/get_simulation_scenarios')
-def get_simulation_scenarios():
-    """Retourne les scénarios de simulation disponibles."""
-    try:
-        from core.epanet_patterns import get_available_scenarios
-
-        scenarios = get_available_scenarios()
-
-        scenario_list = {}
-        for scenario_id, scenario_data in scenarios.items():
-            scenario_list[scenario_id] = {
-                'id': scenario_id,
-                'label': scenario_data.get('label') or scenario_id.replace('_', ' ').capitalize(),
-                'description': scenario_data.get('description', ''),
-                'category': scenario_data.get('category', 'inconnu'),
-                'demand_factor': scenario_data.get('demand_factor', 1.0),
-                'pressure_min': scenario_data.get('pressure_min', 20.0),
-                'pressure_max': scenario_data.get('pressure_max', 70.0),
-                'velocity_min': scenario_data.get('velocity_min', 0.3),
-                'velocity_max': scenario_data.get('velocity_max', 2.0),
-                'duration_hours': scenario_data.get('duration_hours', 24),
-            }
-
-        return jsonify({
-            'success': True,
-            'scenarios': scenario_list,
-            'count': len(scenario_list)
         })
 
     except Exception as e:

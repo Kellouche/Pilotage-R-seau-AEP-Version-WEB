@@ -3,14 +3,15 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
  * Date de modification : 2026-12-25
- * Objet : Atelier et résultats, 6/7 — réglages du calcul, comparaison des scénarios, calcul détaillé et avis des agents.
+ * Objet : Atelier et résultats, 6/7 — réglages du calcul, comparaison des profils de demande, calcul détaillé et avis des agents.
  *         Sorti tel quel de templates/simulation_v2/_scripts.html ; les sept fichiers partagent leurs noms et se
  *         chargent dans l'ordre fixé par ce gabarit.
  */
+const LIBELLE_COMPARER = '<i class="fas fa-layer-group" aria-hidden="true"></i> Comparer des profils';
+
 function getSimulationConfig() {
     return {
-        demand_profile: document.getElementById('demandProfile').value,
-        scenario: document.getElementById('scenario').value,
+        demande: window.HPDemande.lire(),
         duration: parseInt(document.getElementById('simDuration').value),
         pumpMode: document.getElementById('pumpMode').value,
         pressureMin: parseFloat(document.getElementById('pressureMin').value),
@@ -36,13 +37,15 @@ function getSimulationConfig() {
     };
 }
 
-// Workflow Automatique Multi-Scénarios
+// Comparaison de 2 à 4 profils de demande (ADR 0031)
 let screeningData = null;
 
 async function runAutoWorkflow() {
     if (window.hpAtelier && !(await window.hpAtelier.autoriserLancement('comparaison'))) return;
     const config = getSimulationConfig();
     config.project_id = projectId;
+    config.comparer = window.HPDemande.codes();
+    window.HPDemande.fermerChoix();
 
     // Désactiver le bouton
     document.getElementById('autoWorkflowBtn').disabled = true;
@@ -60,7 +63,7 @@ async function runAutoWorkflow() {
     if (simulationTimerInterval) { clearInterval(simulationTimerInterval); }
     simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
     updateSimulationTimer();
-    if (window.hpAtelier.progression) { window.hpAtelier.progression(0, 'Lancement de la comparaison des 4 scénarios (normal, jour, nuit, pointe)…'); }
+    if (window.hpAtelier.progression) { window.hpAtelier.progression(0, 'Lancement de la comparaison des profils de demande…'); }
 
     try {
         const response = await fetch('/run_auto_workflow', {
@@ -81,7 +84,7 @@ async function runAutoWorkflow() {
             document.getElementById('simRunningBlock').style.display = 'none';
             document.getElementById('simIdleBlock').style.display = 'block';
             document.getElementById('autoWorkflowBtn').disabled = false;
-            document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+            document.getElementById('autoWorkflowBtn').innerHTML = LIBELLE_COMPARER;
         }
     } catch (error) {
         console.error('Erreur workflow auto:', error);
@@ -91,14 +94,13 @@ async function runAutoWorkflow() {
         document.getElementById('simRunningBlock').style.display = 'none';
         document.getElementById('simIdleBlock').style.display = 'block';
         document.getElementById('autoWorkflowBtn').disabled = false;
-        document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+        document.getElementById('autoWorkflowBtn').innerHTML = LIBELLE_COMPARER;
     }
 }
 
 async function pollScreeningResults() {
     const maxAttempts = 300; // 10 minutes max
     let attempts = 0;
-    const scenarios = ['Normal', 'Jour', 'Nuit', 'Pointe'];
 
     if (simulationPolling) { clearInterval(simulationPolling); }
     simulationPolling = setInterval(async () => {
@@ -112,7 +114,7 @@ async function pollScreeningResults() {
                 if (window.hpAtelier.progression) {
                     window.hpAtelier.progression(
                         Number(etat.progress),
-                        etat.message || ('Comparaison des 4 scénarios (' + scenarios.join(', ').toLowerCase() + ') en cours…')
+                        etat.message || 'Comparaison des profils de demande en cours…'
                     );
                 }
             }
@@ -141,7 +143,7 @@ async function pollScreeningResults() {
                         window.hpAtelier.afficherMessage('Le serveur a terminé la comparaison, mais le classement n\'a pas pu être relu. Rechargez la page, puis ouvrez les résultats du projet.', { titre: 'Comparaison terminée' });
                     }
                     document.getElementById('autoWorkflowBtn').disabled = false;
-                    document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                    document.getElementById('autoWorkflowBtn').innerHTML = LIBELLE_COMPARER;
                 }, 1000);
             } else if (etat.status === 'cancelled' || etat.status === 'interrupted' || etat.status === 'error' || etat.status === 'failed') {
                 clearInterval(simulationPolling);
@@ -158,7 +160,7 @@ async function pollScreeningResults() {
                     alerte.style.display = 'block';
                 }
                 document.getElementById('autoWorkflowBtn').disabled = false;
-                document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                document.getElementById('autoWorkflowBtn').innerHTML = LIBELLE_COMPARER;
             } else if (attempts >= maxAttempts) {
                 clearInterval(simulationPolling);
                 simulationPolling = null;
@@ -169,7 +171,7 @@ async function pollScreeningResults() {
                 document.getElementById('simRunningBlock').style.display = 'none';
                 document.getElementById('simIdleBlock').style.display = 'block';
                 document.getElementById('autoWorkflowBtn').disabled = false;
-                document.getElementById('autoWorkflowBtn').innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                document.getElementById('autoWorkflowBtn').innerHTML = LIBELLE_COMPARER;
             }
         } catch (error) {
             console.error('Erreur polling screening:', error);
@@ -180,9 +182,9 @@ async function pollScreeningResults() {
 function displayScreeningResults(data) {
     const workflow = data.workflow_auto || {};
     const summary = workflow.screening_summary || [];
+    const nomDe = code => window.HPAnalyse.profilCompare(workflow, code);
 
-    let html = '<h6>Classement des scénarios (du plus défavorable au plus favorable) :</h6>';
-    html += '<div class="list-group">';
+    let html = '<div class="list-group">';
 
     summary.forEach((item, idx) => {
         const badgeClass = idx === 0 ? 'bg-danger' : idx === summary.length - 1 ? 'bg-success' : 'bg-warning';
@@ -194,7 +196,7 @@ function displayScreeningResults(data) {
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="badge ${badgeClass} me-2">#${idx + 1}</span>
-                        <strong>${escapeHtml(item.scenario)}</strong>
+                        <strong>${escapeHtml(nomDe(item.scenario))}</strong>
                         <i class="fas ${statusIcon} ms-2 text-${item.overall_status === 'CRITIQUE' ? 'danger' : item.overall_status === 'ALERTE' ? 'warning' : 'success'}"></i>
                     </div>
                     <small class="text-muted">Score: ${item.score.toFixed(2)}</small>
@@ -214,8 +216,8 @@ function displayScreeningResults(data) {
     html += '</div>';
     html += `<div class="alert alert-info mt-3">
         <i class="fas fa-lightbulb me-2"></i>
-        <strong>Recommandation:</strong> Scénario le plus défavorable = <strong>${escapeHtml(workflow.worst_scenario)}</strong>
-        ${workflow.is_ex_aequo ? ' (ex-aequo avec ' + escapeHtml(workflow.worst_scenarios_ex_aequo.join(', ')) + ')' : ''}
+        Profil le plus défavorable : <strong>${escapeHtml(nomDe(workflow.worst_scenario))}</strong>
+        ${workflow.is_ex_aequo ? ' (ex æquo : ' + escapeHtml(workflow.worst_scenarios_ex_aequo.map(nomDe).join(', ')) + ')' : ''}
     </div>`;
 
     document.getElementById('scenarioRanking').innerHTML = html;
@@ -242,11 +244,11 @@ async function selectCustomScenario() {
     const workflow = screeningData.workflow_auto || {};
     const scenarios = workflow.screening_summary || [];
     const selected = await window.hpAtelier.choisir({
-        titre: 'Choisir le scénario à simuler',
-        valider: 'Simuler ce scénario',
+        titre: 'Choisir le profil à simuler',
+        valider: 'Simuler ce profil',
         options: scenarios.map((s, i) => ({
             valeur: s.scenario,
-            libelle: `${i + 1}. ${s.scenario}`,
+            libelle: `${i + 1}. ${window.HPAnalyse.profilCompare(workflow, s.scenario)}`,
             detail: `Critiques : ${s.critical_issues} · Alertes : ${s.warnings}`
         }))
     });
@@ -280,7 +282,7 @@ async function launchDetailedSimulation(scenario) {
             if (window.setSimulationLocked) window.setSimulationLocked(true);
             document.getElementById('simIdleBlock').style.display = 'none';
             document.getElementById('simRunningBlock').style.display = 'block';
-            window.hpAtelier.progressionIndeterminee('Lancement de la simulation détaillée du scénario ' + scenario + '…');
+            window.hpAtelier.progressionIndeterminee('Lancement de la simulation détaillée : ' + window.HPAnalyse.profilCompare((screeningData || {}).workflow_auto, scenario) + '…');
             simulationStartTime = Date.now();
             if (simulationTimerInterval) clearInterval(simulationTimerInterval);
             simulationTimerInterval = setInterval(updateSimulationTimer, 1000);
@@ -290,13 +292,13 @@ async function launchDetailedSimulation(scenario) {
         } else {
             window.hpAtelier.erreurLancement(data, response.status);
             document.getElementById('continueWithBestBtn').disabled = false;
-            document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le scénario le plus défavorable';
+            document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le profil le plus défavorable';
         }
     } catch (error) {
         console.error('Erreur lancement détaillé:', error);
         alert('Erreur lors du lancement de la simulation détaillée');
         document.getElementById('continueWithBestBtn').disabled = false;
-        document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le scénario le plus défavorable';
+        document.getElementById('continueWithBestBtn').innerHTML = '<i class="fas fa-play me-1"></i> Simuler le profil le plus défavorable';
     }
 }
 

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-23
+Date de modification : 2026-12-25
 Objet : Les réglages de l'atelier (scénario, durée, profil) sont réellement appliqués au modèle EPANET.
 """
 
@@ -16,7 +16,7 @@ import pytest
 from app import app
 from core.calage_terrain import ModeleTerrain
 from core.donnees_terrain import inp_du_projet, sections_inp
-from core.epanet_patterns import facteur_demande, get_available_scenarios, profil_type
+from core.epanet_patterns import facteur_demande, profil_type
 from core.modele_inp import (
     MODELE_CALCUL,
     conserver_modele_calcul,
@@ -74,10 +74,6 @@ def _pressions(chemin):
 
 def test_facteur_selon_le_scenario():
     assert [facteur_demande(s) for s in ('normal', 'POINTE', 'nuit', None, 'INCONNU')] == [1, 1.5, 0.5, 1, 1]
-
-
-def test_scenarios_non_simules_absents_du_choix():
-    assert not {'PANNE_POMPE', 'SECHERESSE', 'INCENDIE'} & set(get_available_scenarios())
 
 
 @pytest.mark.parametrize('profil', ['CONSTANT', 'DOMESTIQUE', 'INDUSTRIEL', 'COMMERCIAL'])
@@ -175,10 +171,10 @@ def projet(modele):
     shutil.rmtree(dossier, ignore_errors=True)
 
 
-def test_profils_proposes(client, projet):
+def test_modele_lu_a_l_ouverture_de_l_atelier(client, projet):
     identifiant, _ = projet
     recu = client.get(f'/get_simulation_profiles?project_id={identifiant}').get_json()
-    assert set(recu['profiles']) == {'MODELE', 'CONSTANT', 'DOMESTIQUE', 'INDUSTRIEL', 'COMMERCIAL'}
+    assert recu['profils'] == [] and len(recu['demande']['courbe']) == 24   # plus aucun profil type proposé
     assert recu['duree_modele_h'] == 12
     assert recu['duree_proposee'] is None
     assert recu['pression_requise'] is None

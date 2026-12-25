@@ -1,0 +1,43 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-25
+  Date de modification : 2026-12-25
+  Objet : Profil de demande de l'atelier (ADR 0031), comme dans EPANET : multiplicateur de demande et courbe de 24
+          coefficients, enregistrés ensemble sous un nom choisi. Comportement : static/js/hp-profil-demande.js.
+#}
+<div id="blocDemande" data-url="{{ url_for('profils_demande.creer_profil', project_id=project_id) }}">
+    <div class="hp-champ">
+        <label for="demandProfile" class="hp-champ__etiquette">Profil de demande</label>
+        <select class="form-select" id="demandProfile"><option value="">Celui du modèle</option></select>
+        <div class="hp-demande__liens" id="demandeLiens" hidden>
+            <button type="button" class="btn btn-link" data-demande="renommer">Renommer</button>
+            <button type="button" class="btn btn-link" data-demande="supprimer">Supprimer</button>
+        </div>
+    </div>
+    <div class="hp-champ">
+        <label for="demandeMultiplicateur" class="hp-champ__etiquette">Multiplicateur de demande</label>
+        <input type="text" inputmode="decimal" autocomplete="off" class="form-control hp-demande__multi" id="demandeMultiplicateur" value="1" aria-describedby="demandeMultiplicateurErreur demandeMultiplicateurAide">
+        <div class="invalid-feedback d-block" id="demandeMultiplicateurErreur"></div>
+        <div class="hp-champ__aide" id="demandeMultiplicateurAide">1 : demande du modèle ; 2 : le double ; 0,5 : la moitié.</div>
+    </div>
+    <figure class="hp-demande__figure" id="demandeFigure" hidden>
+        <div id="demandeGraphe"></div>
+        <figcaption id="demandeBilan" role="status"></figcaption>
+    </figure>
+    <details class="hp-repli" id="repliCourbe">
+        <summary>
+            <i class="fas fa-chart-line hp-repli__icone" aria-hidden="true"></i>
+            <span class="hp-repli__titre">Courbe heure par heure</span>
+            <span class="hp-repli__resume" id="demandeCourbeResume">du modèle</span>
+        </summary>
+        <div class="hp-repli__corps">
+            <p class="hp-champ__aide mt-0" id="demandeCourbeAide">Coefficient appliqué à la demande de base de chaque nœud, à chaque heure.</p>
+            <div class="hp-demande__heures" id="demandeHeures" role="group" aria-label="Coefficient de demande de chaque heure"></div>
+            <div class="invalid-feedback d-block" id="demandeCourbeErreur"></div>
+            <button type="button" class="btn btn-ghost btn-sm mt-2" data-demande="courbeModele">Reprendre la courbe du modèle</button>
+        </div>
+    </details>
+    <div class="hp-demande__garder" id="demandeGarder" hidden></div>
+    <p class="hp-champ__aide" id="demandeMessage" role="status"></p>
+</div>

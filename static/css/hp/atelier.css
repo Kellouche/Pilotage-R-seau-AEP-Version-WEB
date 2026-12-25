@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-25
  * Objet : Atelier de simulation : sections repliables avec résumé, liste des données terrain,
  *         état du lancement, voile plein écran pendant le calcul (le reste de la page est rendu
  *         inerte par static/js/hp-atelier.js). Disposition du poste de pilotage : poste.css.
@@ -262,3 +262,25 @@ body.hp-atelier-verrouille {
 .hp-res-releves[data-etat="info"] { border-left-color: var(--hp-info-mark); }
 .hp-res-releves summary { color: var(--hp-text-secondary); cursor: pointer; }
 .hp-res-releves details[open] > summary { margin-bottom: var(--hp-space-3); }
+
+/* ---------- Profil de demande (_profil_demande.html) ---------- */
+.hp-demande__liens { display: flex; gap: var(--hp-space-4); margin-top: var(--hp-space-1); }
+.hp-demande__liens .btn { padding: 0; font-size: var(--hp-fs-sm); }
+.hp-demande__multi { max-width: 130px; font-variant-numeric: tabular-nums; }
+.hp-demande__figure { margin: 0 0 var(--hp-space-3); }
+.hp-demande__figure figcaption { font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); font-variant-numeric: tabular-nums; }
+.hp-demande__figure figcaption strong { color: var(--hp-text); }
+.hp-demande__figure svg { display: block; width: 100%; font-size: 11px; }
+.hp-demande__figure text { fill: var(--hp-text-secondary); }
+.hp-demande__grille { stroke: var(--hp-border-subtle); }
+.hp-demande__modele { fill: none; stroke: var(--hp-text-tertiary); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.hp-demande__choisie { fill: none; stroke: var(--hp-accent); stroke-width: 2.2; }
+.hp-demande__heures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hp-space-2); margin-top: var(--hp-space-2); }
+.hp-demande__heures label { display: block; font-size: var(--hp-fs-xs); color: var(--hp-text-secondary); }
+.hp-demande__heures input { padding: 4px 6px; font-size: var(--hp-fs-sm); font-variant-numeric: tabular-nums; background-image: none; }
+.hp-demande__garder { margin-top: var(--hp-space-3); padding: var(--hp-space-3); border: 1px solid var(--hp-accent); border-radius: var(--hp-radius-md); overflow-wrap: anywhere; }
+.hp-demande__garder p { margin: 0 0 var(--hp-space-2); font-size: var(--hp-fs-sm); }
+.hp-demande__actions { display: flex; flex-wrap: wrap; gap: var(--hp-space-2); margin-top: var(--hp-space-2); }
+.hp-demande__liste { max-height: 160px; overflow-y: auto; }
+.hp-demande__choix label { display: flex; gap: var(--hp-space-2); padding: 5px 0; font-size: var(--hp-fs-sm); overflow-wrap: anywhere; }
+.hp-demande__choix .btn { margin: var(--hp-space-1) 0 var(--hp-space-2); }

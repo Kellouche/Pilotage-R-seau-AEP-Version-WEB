@@ -13,6 +13,7 @@ from web_core.web_routes_misc import bp_misc
 from web_core.web_routes_network import bp_network
 from web_core.web_routes_organization import bp_organization
 from web_core.web_routes_outputs import bp_outputs
+from web_core.web_routes_profils import bp_profils
 from web_core.web_routes_projects import bp_projects
 from web_core.web_routes_qualite import bp_qualite
 from web_core.web_routes_report import bp_report
@@ -32,6 +33,7 @@ ALL_BLUEPRINTS = (
     bp_galerie,
     bp_arret,
     bp_avis,
+    bp_profils,
     bp_qualite,
     bp_network,
     bp_export,
@@ -52,6 +54,7 @@ __all__ = [
     "bp_galerie",
     "bp_arret",
     "bp_avis",
+    "bp_profils",
     "bp_qualite",
     "bp_network",
     "bp_export",

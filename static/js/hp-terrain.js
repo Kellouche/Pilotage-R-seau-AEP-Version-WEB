@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-22
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Écran « Données terrain » : saisie des relevés sur le plan (nœud : pression ; conduite :
  *         débit ; source : débit entrant), gros consommateurs, calage de la demande, profil horaire,
  *         import de fichier et comparaison avec EPANET. Règles et calculs côté serveur
@@ -31,7 +31,7 @@
     var elements = {};      // { 'pression:BD1339': { id, grandeur } }
     var releves = {};       // { clé: [{ date_heure: 'AAAA-MM-JJTHH:MM', valeur: 'texte' }] }
     var consommateurs = {}; // { nœud: { debit_ls: 'texte', repartition } }
-    var profil = { origine: 'modele', valeurs: [] }, profilModele = { id: null, valeurs: [] };
+    var profil = { origine: 'modele', valeurs: [] }, profilModele = { id: null, motifs: 0, valeurs: [] };
     var attendus = [];      // clés des éléments à relever (« Retour terrain » d'une action)
     var active = null, modifie = false, charge = false, comparaison = null, erreurs = [];
 
@@ -487,7 +487,7 @@
         $('terrainProfil').value = profil.origine;
         graphe.montrer(profil.valeurs, profil.origine);
         $('terrainProfilEtat').textContent = profil.origine === 'modele'
-            ? (profilModele.id ? 'Pattern ' + profilModele.id + ' du modèle. Glissez une barre pour le modifier.' : 'Le modèle n\'a pas de profil : demande constante.')
+            ? (profilModele.id ? 'Pattern ' + profilModele.id + ' du modèle. Glissez une barre pour le modifier.' : profilModele.motifs > 1 ? 'Moyenne des ' + profilModele.motifs + ' profils du modèle. Glissez une barre pour imposer ce profil à tous les nœuds.' : 'Le modèle n\'a pas de profil : demande constante.')
             : 'Ce profil remplace ceux du modèle sur tout le réseau.';
     }
     $('terrainBarres').addEventListener('pointerleave', rendreProfil);

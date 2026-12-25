@@ -3,7 +3,7 @@ Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
 Date de modification : 2026-12-25
-Objet : Lancement en arrière-plan de la comparaison des 4 scénarios et du calcul détaillé, chacun dans
+Objet : Lancement en arrière-plan de la comparaison des profils de demande et du calcul détaillé, chacun dans
         son propre processus, par le site ou par le worker (CALCULS_PAR_WORKER). Un arrêt ou un échec rend au projet les résultats qu'il avait avant.
 """
 
@@ -39,18 +39,21 @@ FICHIERS_RESULTATS = (RESULTS_CORE_FILE, RESULTS_EXPORT_FILE, MODELE_CALCUL)
 def _etat_comparaison(resultat: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
     workflow = resultat['workflow_auto']
     ex_aequo = workflow['worst_scenarios_ex_aequo']
-    note = f" Ex aequo : {', '.join(ex_aequo)}." if len(ex_aequo) > 1 else ''
+    noms = workflow.get('noms') or {}
+    pire = noms.get(workflow['worst_scenario'], workflow['worst_scenario'])
+    note = f" Ex aequo : {', '.join(noms.get(c, c) for c in ex_aequo)}." if len(ex_aequo) > 1 else ''
     return {
         'status': 'awaiting_confirmation',
-        'message': f"Comparaison terminée. Scénario le plus défavorable : {workflow['worst_scenario']}.{note}",
+        'message': f"Comparaison terminée. Profil le plus défavorable : {pire}.{note}",
         'results': resultat,
     }
 
 
 def _etat_calcul_detaille(resultat: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
+    noms = (resultat.get('workflow_auto') or {}).get('noms') or {}
     return {
         'status': 'completed',
-        'message': f"Calcul détaillé terminé. Scénario : {arguments['scenario']}.",
+        'message': f"Calcul détaillé terminé. Profil de demande : {noms.get(arguments['scenario'], arguments['scenario'])}.",
         'results': resultat,
     }
 

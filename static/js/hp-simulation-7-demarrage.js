@@ -3,7 +3,7 @@
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
  * Date de modification : 2026-12-25
- * Objet : Atelier et résultats, 7/7 — profils et scénarios, valeurs par défaut, arrêt d'un calcul, état à l'ouverture de la page.
+ * Objet : Atelier et résultats, 7/7 — lecture du modèle, arrêt d'un calcul, état à l'ouverture de la page.
  *         Sorti tel quel de templates/simulation_v2/_scripts.html ; les sept fichiers partagent leurs noms et se
  *         chargent dans l'ordre fixé par ce gabarit.
  */
@@ -33,130 +33,16 @@ function recordFeedback() {
     if (volet) { bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
 }
 
-// Charger les profils de demande et scénarios au démarrage
-async function loadProfilesAndScenarios() {
+// Ce que dit le fichier EPANET : demande heure par heure, profils enregistrés, durée, pression requise.
+async function chargerModele() {
     try {
-        // Charger les profils de demande
-        const profilesResponse = await fetch(`/get_simulation_profiles?project_id=${projectId}`);
-        const profilesData = await profilesResponse.json();
-
-        if (profilesData && profilesData.profiles) {
-            const profileSelect = document.getElementById('demandProfile');
-            profileSelect.innerHTML = '';
-
-            // Grouper par catégorie - Général (domestique, industriel, tertiaire) + Fichier INP (extrait)
-            const categories = {
-                'modele': [],
-                'general': []
-            };
-
-            for (const [id, profile] of Object.entries(profilesData.profiles)) {
-                // Regrouper domestique, industriel, tertiaire, reference dans 'general'
-                if (['domestique', 'industriel', 'tertiaire', 'reference'].includes(profile.category)) {
-                    categories['general'].push({id, ...profile});
-                } else if (profile.category === 'modele') {
-                    categories['modele'].push({id, ...profile});
-                } else {
-                    categories['general'].push({id, ...profile});
-                }
-            }
-
-            // Ajouter les options par catégorie
-            const categoryLabels = {
-                'modele': 'Projet',
-                'general': 'Profils types'
-            };
-
-            for (const [cat, profiles] of Object.entries(categories)) {
-                if (profiles.length > 0) {
-                    const optgroup = document.createElement('optgroup');
-                    optgroup.label = categoryLabels[cat];
-
-                    profiles.forEach(profile => {
-                        const option = document.createElement('option');
-                        option.value = profile.id;
-                        option.textContent = profile.label;
-                        option.dataset.description = profile.description;
-                        option.dataset.category = profile.category;
-                        optgroup.appendChild(option);
-                    });
-
-                    profileSelect.appendChild(optgroup);
-                }
-            }
-
-            // Par défaut, le profil du modèle : c'est ce que calcule EPANET sans autre indication.
-            profileSelect.value = 'MODELE';
-            updateProfileDescription();
-            document.dispatchEvent(new CustomEvent('hp:modele', { detail: profilesData }));
-            reglerDureeModele(profilesData.duree_modele_h, profilesData.duree_proposee);
-        }
-
-        // Charger les scénarios
-        const scenariosResponse = await fetch('/get_simulation_scenarios');
-        const scenariosData = await scenariosResponse.json();
-
-        if (scenariosData && scenariosData.scenarios) {
-            const scenarioSelect = document.getElementById('scenario');
-            scenarioSelect.innerHTML = '';
-
-            // Grouper par catégorie
-            const categories = {
-                'reference': [],
-                'routine': [],
-                'extreme': [],
-                'urgence': [],
-                'saisonnier': [],
-                'planification': [],
-                'inconnu': []
-            };
-
-            for (const [id, scenario] of Object.entries(scenariosData.scenarios)) {
-                categories[scenario.category].push({id, ...scenario});
-            }
-
-            // Ajouter les options par catégorie
-            const categoryLabels = {
-                'reference': '📊 Référence',
-                'routine': '🔄 Routine',
-                'extreme': '⚡ Extrême',
-                'urgence': '🚨 Urgence',
-                'saisonnier': '🌦️ Saisonnier',
-                'planification': '📝 Planification',
-                'inconnu': '❓ Autres'
-            };
-
-            for (const [cat, scenarios] of Object.entries(categories)) {
-                if (scenarios.length > 0) {
-                    const optgroup = document.createElement('optgroup');
-                    optgroup.label = categoryLabels[cat];
-
-                    scenarios.forEach(scenario => {
-                        const option = document.createElement('option');
-                        option.value = scenario.id;
-                        option.textContent = scenario.label;
-                        option.dataset.description = scenario.description;
-                        option.dataset.factor = scenario.demand_factor;
-                        option.dataset.category = scenario.category;
-                        optgroup.appendChild(option);
-                    });
-
-                    scenarioSelect.appendChild(optgroup);
-                }
-            }
-
-            // Sélectionner NORMAL par défaut
-            const normalOption = Array.from(scenarioSelect.options).find(opt => opt.value === 'NORMAL');
-            if (normalOption) {
-                scenarioSelect.value = 'NORMAL';
-            } else if (scenarioSelect.options.length > 0) {
-                scenarioSelect.selectedIndex = 0;
-            }
-            updateScenarioDescription();
-        }
-
-    } catch (error) {
-        console.error('Erreur chargement profils/scénarios:', error);
+        const reponse = await fetch(`/get_simulation_profiles?project_id=${encodeURIComponent(projectId)}`);
+        const donnees = await reponse.json();
+        if (!donnees || !donnees.success) { return; }
+        document.dispatchEvent(new CustomEvent('hp:modele', { detail: donnees }));
+        reglerDureeModele(donnees.duree_modele_h, donnees.duree_proposee);
+    } catch (erreur) {
+        console.error('Lecture du modèle impossible :', erreur);
     }
 }
 
@@ -186,78 +72,7 @@ document.getElementById('simDuration')?.addEventListener('change', (e) => {
     if (affichage) affichage.textContent = heures ? `${heures} heures` : e.target.selectedOptions[0]?.text || '';
 });
 
-// Mettre à jour la description du profil
-function updateProfileDescription() {
-    const select = document.getElementById('demandProfile');
-    const descDiv = document.getElementById('profileDescription');
-    const selectedOption = select.options[select.selectedIndex];
-
-    if (selectedOption && selectedOption.dataset.description) {
-        descDiv.textContent = selectedOption.dataset.description;
-    } else {
-        descDiv.textContent = 'Sélectionnez un profil de demande';
-    }
-}
-
-// Mettre à jour la description du scénario
-function updateScenarioDescription() {
-    const select = document.getElementById('scenario');
-    const descDiv = document.getElementById('scenarioDescription');
-    const selectedOption = select.options[select.selectedIndex];
-
-    if (selectedOption && selectedOption.dataset.description) {
-        const factor = selectedOption.dataset.factor || '1.0';
-        descDiv.textContent = `${selectedOption.dataset.description} (Facteur: ${factor}x)`;
-    } else {
-        descDiv.textContent = 'Sélectionnez un scénario';
-    }
-}
-
-// Fallback function pour charger les profils si loadProfilesAndScenarios échoue
-function loadDefaults() {
-    try {
-        const profileSelect = document.getElementById('demandProfile');
-        const scenarioSelect = document.getElementById('scenario');
-        if (profileSelect) {
-            profileSelect.innerHTML = `
-                <optgroup label="General">
-                    <option value="MODELE" selected>Celui du modèle</option>
-                    <option value="DOMESTIQUE">Domestique</option>
-                    <option value="INDUSTRIEL">Industriel</option>
-                    <option value="COMMERCIAL">Commercial</option>
-                </optgroup>`;
-        }
-        if (scenarioSelect) {
-            scenarioSelect.innerHTML = `
-                <optgroup label="Scenarios">
-                    <option value="NORMAL" selected>Normal</option>
-                    <option value="JOUR">Jour</option>
-                    <option value="NUIT">Nuit</option>
-                    <option value="POINTE">Pointe</option>
-                    <option value="ETE">Été</option>
-                    <option value="HIVER">Hiver</option>
-                </optgroup>`;
-        }
-    } catch(e) { console.error('Fallback load error:', e); }
-}
-
-// Add event listeners with protection
-try {
-    const profileEl = document.getElementById('demandProfile');
-    const scenarioEl = document.getElementById('scenario');
-    if (profileEl) profileEl.addEventListener('change', updateProfileDescription || function(){});
-    if (scenarioEl) scenarioEl.addEventListener('change', updateScenarioDescription || function(){});
-} catch(e) { console.error('Event listener error:', e); }
-
-// Charger au demarrage avec fallback
-if (typeof loadProfilesAndScenarios === 'function') {
-    try { loadProfilesAndScenarios(); } catch(e) { 
-        console.error('Load error:', e); 
-        loadDefaults(); 
-    }
-} else {
-    loadDefaults();
-}
+chargerModele();
 
 const resultsTabEl = document.getElementById('results-tab');
 if (resultsTabEl) {
@@ -305,7 +120,7 @@ async function stopSimulation() {
             const autoBtn = document.getElementById('autoWorkflowBtn');
             if (autoBtn) {
                 autoBtn.disabled = false;
-                autoBtn.innerHTML = '<i class="fas fa-layer-group me-1"></i> Comparer les 4 scénarios';
+                autoBtn.innerHTML = LIBELLE_COMPARER;
             }
             const cancelledAlert = document.getElementById('simCancelledAlert');
             if (cancelledAlert) {

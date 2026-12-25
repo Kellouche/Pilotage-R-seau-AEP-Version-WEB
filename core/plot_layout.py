@@ -124,7 +124,7 @@ def notes_pression_negatives(pressions: Any) -> list[str]:
 
 # Libellés de scénarios en casse de phrase (jamais de majuscules de titre).
 _SCENARIOS_AFFICHAGE = {
-    "NORMAL": "normal",
+    "NORMAL": "celui du modèle",
     "JOUR": "jour",
     "NUIT": "nuit",
     "POINTE": "pointe",
@@ -152,7 +152,7 @@ def formater_scenario(valeur: Any) -> str:
     cle = texte.upper()
     if cle in _SCENARIOS_AFFICHAGE:
         return _SCENARIOS_AFFICHAGE[cle]
-    if texte.isupper():
+    if texte.isupper() and "_" in texte:   # code ancien ; un nom choisi par l'utilisateur reste tel quel
         return texte.lower().replace("_", " ")
     return texte
 

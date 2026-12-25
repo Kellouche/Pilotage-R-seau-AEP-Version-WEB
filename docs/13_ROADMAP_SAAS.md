@@ -873,6 +873,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       en Pointe, 49,30 m la nuit (47,47 m partout avant).
 - [x] M Atelier, « Choisir le scénario à simuler » : le scénario choisi est calculé (23/12/2026) ; un scénario absent de
       la comparaison est refusé ; le classement garde le vrai scénario le plus défavorable.
+- [x] M Profil de demande (accord du propriétaire sur maquette, 25/12/2026) : multiplicateur et courbe de 24 coefficients comme dans
+      EPANET, enregistrés sous un nom, rechargés et comparés de 2 à 4. Remplace les scénarios et profils types écrits dans HydroPilot.
+      Courbe du modèle affichée corrigée : elle était plate sur SC2026-Base ([ADR 0031](adr/0031-profil-de-demande.md)).
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.

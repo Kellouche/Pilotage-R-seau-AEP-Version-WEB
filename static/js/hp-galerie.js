@@ -447,7 +447,7 @@
     }
     function mentions() {
         var r = plansDonnees.resultats || {}, infos = r.project_info || {}, date = String(infos.timestamp || '').slice(0, 16).split('T');
-        var origine = 'Projet ' + projet + (infos.scenario ? ' · scénario ' + String(infos.scenario).toLowerCase() : '')
+        var origine = 'Projet ' + projet + (infos.scenario ? ' · ' + A.demande(r).phrase : '')
             + (date.length === 2 ? ' · calcul du ' + date[0].split('-').reverse().join('/') + ' à ' + date[1] : '') + ' · HydroPilot, EPANET';
         var notes = Array.prototype.map.call($('galNotes').children, function (li) { return li.textContent.trim(); });
         var lue = $('galLectureAuto').hidden ? null : $('galLectureAuto').querySelector('.hp-lecture__titre');

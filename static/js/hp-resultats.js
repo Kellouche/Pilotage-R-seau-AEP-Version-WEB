@@ -421,8 +421,8 @@
             ['Vitesse admissible', fr(d.s.vmin, 1) + ' à ' + fr(d.s.vmax, 1) + ' m/s'],
             ['Récurrence P / E / V', recurrence],
             ['Pas de calcul', A.pasCalcul(p, meta, d.heures.length)],
-            ['Scénario', p.scenario_name ? esc(A.scenario(p.scenario_name)) + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '') : null],
-            ['Profil de demande', meta.pattern && meta.pattern.label ? esc(meta.pattern.label) : (p.profile ? esc(String(p.profile).toLowerCase()) : null)],
+            ['Profil de demande', esc(A.demande(d.r).libelle)],
+            ['Profil horaire', meta.pattern && meta.pattern.label ? esc(meta.pattern.label) : (p.profile ? esc(String(p.profile).toLowerCase()) : null)],
             ['Débit modifié', meta.modification_debit ? esc(window.HPDebitBilan.resume(meta.modification_debit)) : null],
             ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? esc(meta.time_variation.label) : null],
             ['Alimentation', pc.mode ? esc(pc.mode) : null]
@@ -468,7 +468,7 @@
                 lien.textContent = 'Revenir au dernier calcul' + (dernier.date ? ' (' + dateHeure(String(dernier.date)) + ')' : '');
             }
         });
-        if (d.p.scenario_name || info.scenario) { morceaux.push(A.scenario(d.p.scenario_name || info.scenario)); }
+        if (d.p.scenario_name || info.scenario) { morceaux.push(A.demande(d.r).phrase); }
         if (d.totalH) { morceaux.push(fr(d.totalH) + ' h'); }
         var indicatif = (d.di.confidence || {}).status_data === 'indicatif_uniquement';
         $('resMeta').textContent = morceaux.join(' · ');
@@ -476,7 +476,7 @@
         $('resMetaMobile').textContent = morceaux.concat(indicatif ? ['mode indicatif'] : []).join(' · ');
     }
 
-    // ---------- Comparaison des 4 scénarios (workflow auto) ----------
+    // ---------- Comparaison des profils de demande (ADR 0031), ou des anciens scénarios ----------
     var COULEURS_SCENARIOS = ['--hp-series-1', '--hp-series-2', '--hp-series-3', '--hp-series-4'];
 
     function remplirChoix(sel, ids) {
@@ -551,7 +551,7 @@
             var info = classement[nom] || {}, ind = info.indicateurs || {}, li = document.createElement('li'), past = document.createElement('i');
             past.style.background = couleurs[nom];
             li.appendChild(past);
-            li.appendChild(document.createTextNode(nom + (info.overall_status ? ' · ' + info.overall_status : '')
+            li.appendChild(document.createTextNode(A.profilCompare(workflow, nom) + (info.overall_status ? ' · ' + info.overall_status : '')
                 + (isFinite(info.score) ? ' · gravité ' + fr(info.score, 1) + '/100' : '')
                 + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '')));
             legende.appendChild(li);
@@ -563,12 +563,13 @@
         });
         remplirChoix($('compareNoeud'), Object.keys(noeuds));
         remplirChoix($('compareConduite'), Object.keys(conduites));
-        var heures = comparaison[noms[0]].heures || [];
+        var heures = comparaison[noms[0]].heures || [], nommees = {};   // sous leur nom affiché, pour la lecture écrite
+        noms.forEach(function (nom) { nommees[A.profilCompare(workflow, nom)] = comparaison[nom]; });
         function dessiner() {
             var noeud = $('compareNoeud').value, conduite = $('compareConduite').value;
             // Repères et lecture propres au point choisi, comme sur les autres graphes (hp-lecture.js).
             var tracer = function (id, cle, grandeur, element, unite, lo, hi) {
-                var lu = window.HPLecture.comparer(d.lecture, comparaison, element, grandeur), rep = lu ? lu.repere : { min: lo, max: hi };
+                var lu = window.HPLecture.comparer(d.lecture, nommees, element, grandeur), rep = lu ? lu.repere : { min: lo, max: hi };
                 var zone = $(id), series = noms.map(function (nom) {
                     return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom][cle] || {})[element] || [] };
                 });
@@ -612,29 +613,30 @@
         if (w.phase !== 'screening_completed') { zone.hidden = true; return; }
         var pire = w.worst_scenario || '', ex = w.worst_scenarios_ex_aequo || [];
         var affiche = scenarioAffiche(d), dispo = w.scenarios_disponibles || Object.keys(w.comparaison || {});
+        var nomDe = function (code) { return esc(A.profilCompare(w, code)); };
         var liste = (w.screening_summary || []).map(function (x) {
             var ind = x.indicateurs || {};
-            return '<li><b>' + esc(x.scenario) + '</b> · ' + esc(x.overall_status || '')
+            return '<li><b>' + nomDe(x.scenario) + '</b> · ' + esc(x.overall_status || '')
                 + (isFinite(x.score) ? ' · gravité ' + fr(x.score, 1) + '/100' : '')
                 + (isFinite(ind.service_pct) ? ' · service ' + fr(ind.service_pct, 1) + ' %' : '') + '</li>';
         }).join('');
-        var nav = dispo.length > 1 ? '<nav class="hp-res-scenarios-nav" aria-label="Changer de scénario">'
+        var nav = dispo.length > 1 ? '<nav class="hp-res-scenarios-nav" aria-label="Changer de profil de demande">'
             + dispo.map(function (x) {
-                return '<a href="?scenario=' + encodeURIComponent(x) + '#resScreening"' + (x === affiche ? ' class="is-actif" aria-current="page"' : '') + '>' + esc(x) + '</a>';
+                return '<a href="?scenario=' + encodeURIComponent(x) + '#resScreening"' + (x === affiche ? ' class="is-actif" aria-current="page"' : '') + '>' + nomDe(x) + '</a>';
             }).join('') + '</nav>' : '';
         var texteScenario = affiche
-            ? 'Scénario affiché : <b>' + esc(affiche) + '</b>'
-                + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + esc(pire) + '</b>')
-                + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + esc(ex.join(', ')) + ')' : '')
+            ? 'Profil affiché : <b>' + nomDe(affiche) + '</b>'
+                + (affiche === pire ? ' · le plus défavorable' : ' · le plus défavorable est <b>' + nomDe(pire) + '</b>')
+                + (ex.length > 1 && affiche === pire ? ' (ex æquo : ' + ex.map(nomDe).join(', ') + ')' : '')
                 + '. Les sections ci-dessous le détaillent.'
-            : 'Comparaison des 4 scénarios disponible. Choisissez un scénario pour en voir le détail.';
+            : 'Comparaison disponible. Choisissez un profil pour en voir le détail.';
         zone.innerHTML = '<div class="hp-res-screening__tete"><i class="fas fa-layer-group" aria-hidden="true"></i><div>'
-            + '<p class="hp-res-screening__titre">Comparaison des 4 scénarios</p>'
+            + '<p class="hp-res-screening__titre">Comparaison de ' + dispo.length + ' profils de demande</p>'
             + '<p class="hp-res-screening__texte">' + texteScenario + '</p>'
             + '<p class="hp-res-screening__note">Indice de gravité : 0 = conforme, 100 = très dégradé (déficit de pression, service, vitesses, surpression).</p></div></div>'
             + '<ul class="hp-res-screening__liste">' + liste + '</ul>'
             + nav
-            + '<a class="hp-res-screening__lien" href="#resComparaison">Voir les courbes comparées des 4 scénarios <i class="fas fa-arrow-right" aria-hidden="true"></i></a>';
+            + '<a class="hp-res-screening__lien" href="#resComparaison">Voir les courbes comparées <i class="fas fa-arrow-right" aria-hidden="true"></i></a>';
         zone.hidden = false;
     }
 
@@ -656,7 +658,7 @@
         themeVitesses(d, modele);
         window.HPResultatsChemins.rendre($('theme-chemins'), d, {
             nav: nav, etatTheme: etatTheme, preparerPlan: preparerPlan, rafraichir: rafraichir, implications: implications, legende: legende, modele: modele, reseau: reseau,
-            projet: poste.dataset.projet, origine: 'Projet ' + poste.dataset.projet + ' · ' + $('resMeta').textContent.replace(/^(?=\d{2}\/)/, 'calcul du ').replace(/ · (?=\D)/, ' · scénario ') + ' · HydroPilot, EPANET'
+            projet: poste.dataset.projet, origine: 'Projet ' + poste.dataset.projet + ' · ' + $('resMeta').textContent.replace(/^(?=\d{2}\/)/, 'calcul du ') + ' · HydroPilot, EPANET'
         });
         if (window.HPOuvrages) {
             window.HPOuvrages.rendre($('theme-ouvrages'), d.r.ouvrages, {
@@ -666,7 +668,7 @@
             });
         }
         rendreComparaison(d);
-        etiqueterScenario(scenarioAffiche(d));
+        etiqueterScenario(scenarioAffiche(d) && A.profilCompare(d.r.workflow_auto, scenarioAffiche(d)));
         rendreLeviers(d);
         rendreFiabilite(d);
         $('resAttente').hidden = true;
@@ -679,7 +681,7 @@
     // État du calcul (_scripts.html) : message exact sans résultat, avis discret quand les résultats sont antérieurs.
     var SANS_RESULTATS = {
         absent: 'Aucun résultat pour ce projet : lancez une simulation depuis l\'atelier.',
-        scenario: 'Aucun résultat enregistré pour ce scénario.',
+        scenario: 'Aucun résultat enregistré pour ce profil de demande.',
         erreur: 'Les résultats n\'ont pas pu être chargés : rechargez la page.'
     };
     document.addEventListener('hp:sans-resultats', function (e) {

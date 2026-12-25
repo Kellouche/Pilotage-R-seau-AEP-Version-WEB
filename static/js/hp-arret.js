@@ -42,7 +42,7 @@
     }
     function dessinerReference() {
         var etats = {
-            valable: ['ok', 'Valable', 'Calculée le ' + (reference.date ? new Date(reference.date).toLocaleDateString('fr-FR') : '–') + '. Modèle, profil normal et paramètres ordinaires inchangés depuis.'],
+            valable: ['ok', 'Valable', 'Calculée le ' + (reference.date ? new Date(reference.date).toLocaleDateString('fr-FR') : '–') + '. Demande du modèle, paramètres ordinaires, rien de changé depuis.'],
             perimee: ['warn', 'Plus valable', esc(reference.raison) + ' Il faut une simulation du cas normal avant de comparer.'],
             absente: ['warn', 'Absente', 'Ce projet n\'a pas encore de simulation du cas normal. Il en faut une avant de comparer.'],
             en_cours: ['info', 'En cours', esc(reference.message || 'La simulation de ce projet est en cours.') + ' Vous pourrez comparer dès qu\'elle sera terminée.']

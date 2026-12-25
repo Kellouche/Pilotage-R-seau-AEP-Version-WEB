@@ -206,12 +206,10 @@ function startPolling() {
                 if (data.mode) {
                     const modeClass = data.mode === 'INDICATIF' ? 'indicatif' : 'decisionnel';
                     const modeText = data.mode === 'INDICATIF' ? 'INDICATIF (non décisionnel)' : 'DÉCISIONNEL';
-                    const profileName = document.getElementById('demandProfile').selectedOptions[0].text || 'Non spécifié';
-                    const scenarioName = document.getElementById('scenario').selectedOptions[0].text || 'Non spécifié';
 
                     document.getElementById('simulationModeIndicator').innerHTML = 
                         `<div class="mode-badge ${modeClass}">Simulation lancée en mode ${modeText}</div>
-                         <div class="mt-2"><strong>Profil:</strong> ${escapeHtml(profileName)} | <strong>Scénario:</strong> ${escapeHtml(scenarioName)}</div>`;
+                         <div class="mt-2"><strong>Profil de demande :</strong> ${escapeHtml(window.HPDemande.nom())}</div>`;
 
                     if (data.missing_data && data.missing_data.length > 0) {
                         document.getElementById('simulationModeIndicator').innerHTML += 
@@ -299,15 +297,11 @@ async function loadResults(options = {}) {
         const mode = isDecisional ? 'DÉCISIONNEL' : 'INDICATIF';
         const modeClass = isDecisional ? 'decisionnel' : 'indicatif';
 
-        const config = results.config || {};
-        const paramsUsed = results.params_used || {};
         // Ce qui a été calculé, jamais les réglages affichés à côté
-        const profileName = results.simulation_metadata?.pattern?.label || paramsUsed.profile || config.demand_profile || 'Non spécifié';
-        const scenarioName = paramsUsed.scenario_name || config.scenario || 'Non spécifié';
 
         document.getElementById('simulationModeDisplay').innerHTML = 
             `<span class="mode-badge ${modeClass}">Mode: ${escapeHtml(mode)}</span>
-             <div class="mt-2"><strong>Profil:</strong> ${escapeHtml(profileName)} | <strong>Scénario:</strong> ${escapeHtml(scenarioName)}</div>`;
+             <div class="mt-2"><strong>Profil de demande :</strong> ${escapeHtml(window.HPAnalyse.demande(results).libelle)}</div>`;
         if (!isDecisional) {
             document.getElementById('simulationModeDisplay').innerHTML += buildReadinessExplanationHtml(readinessGate);
         }

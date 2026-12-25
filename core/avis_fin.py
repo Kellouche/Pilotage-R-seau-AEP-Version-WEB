@@ -33,7 +33,7 @@ FICHIER_AVIS = 'avis_fin.json'
 # Issue du calcul : objet du message, phrase, page ouverte par le lien.
 ISSUES = {
     'termine': ('Calcul terminé', 'est terminé. Ses résultats sont prêts.', '/resultats', 'Ouvrir les résultats'),
-    'comparaison': ('Comparaison terminée', "est terminé : les quatre scénarios sont comparés. Le classement est dans l'atelier.", '', "Ouvrir l'atelier"),
+    'comparaison': ('Comparaison terminée', "est terminé : les profils de demande sont comparés. Le classement est dans l'atelier.", '', "Ouvrir l'atelier"),
     'echec': ("Calcul non abouti", "n'a pas abouti. L'atelier en donne la cause.", '', "Ouvrir l'atelier"),
     'interrompu': ('Calcul interrompu', "a été interrompu par un arrêt du service. Relancez-le depuis l'atelier.", '', "Ouvrir l'atelier"),
 }

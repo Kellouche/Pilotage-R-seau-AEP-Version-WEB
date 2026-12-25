@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Copies temporaires d'un fichier .inp avec des réglages modifiés : profil horaire, facteur de
         demande, gros consommateurs mesurés, durée simulée. Le fichier d'origine n'est jamais modifié ; chaque
         copie est à supprimer par l'appelant (voir core.calage_terrain.ModeleTerrain).
@@ -341,16 +341,63 @@ def _heures(mots) -> float:
     return (nombre(mots[0]) or 0.0) / diviseur
 
 
-def profil_du_modele(inp_path) -> dict:
-    """Pattern de demande par défaut du modèle, lu heure par heure : {id, valeurs} (24 facteurs)."""
+def _moyenne_horaire(valeurs, pas, depart, heure) -> float:
+    """Moyenne d'un motif EPANET entre « heure » et l'heure suivante, à l'horloge."""
+    total, t = 0.0, float(heure)
+    while t < heure + 1 - 1e-9:
+        periode = math.floor((t - depart) / pas + 1e-9)
+        suivant = min(depart + (periode + 1) * pas, heure + 1)
+        total += valeurs[periode % len(valeurs)] * (suivant - t)
+        t = suivant
+    return total
+
+
+def demande_du_modele(inp_path, seulement=None, sauf=()) -> dict:
+    """Demande du réseau heure par heure : {base_m3h, valeurs, motifs}, telle qu'EPANET la calcule.
+
+    « valeurs » : 24 coefficients, moyenne des motifs de chaque nœud pondérée par sa demande de base. Une demande de
+    [DEMANDS] remplace celle de [JUNCTIONS]. Les apports (demandes négatives) ne sont pas de la consommation.
+    « seulement » et « sauf » limitent le calcul à certains nœuds. « motifs » : ceux qui servent réellement.
+    """
     sections = sections_inp(inp_path)
+    unite, motif_defaut, multiplicateur, _ = options_inp(sections)
     motifs = {}
     for mots in sections.get('PATTERNS', []):
         motifs.setdefault(mots[0], []).extend(v for v in (nombre(m) for m in mots[1:]) if v is not None)
-    motif = options_inp(sections)[1] or '1'
-    valeurs = motifs.get(motif) or [1.0]
+    motif_defaut = motif_defaut or '1'
+    demandes = {}
+    for mots in sections.get('JUNCTIONS', []):
+        demandes[mots[0]] = [((nombre(mots[2]) if len(mots) > 2 else 0) or 0.0, mots[3] if len(mots) > 3 else motif_defaut)]
+    detaillees = {}
+    for mots in sections.get('DEMANDS', []):
+        if len(mots) > 1 and mots[0] in demandes:
+            detaillees.setdefault(mots[0], []).append((nombre(mots[1]) or 0.0, mots[2] if len(mots) > 2 else motif_defaut))
+    demandes.update(detaillees)
+    bases = {}
+    for noeud, lignes in demandes.items():
+        if noeud in sauf or (seulement is not None and noeud not in seulement):
+            continue
+        for base, motif in lignes:
+            if base > 0:
+                motif = motif if motifs.get(motif) else None   # motif absent du fichier : demande constante
+                bases[motif] = bases.get(motif, 0.0) + base
+    if not bases:
+        bases = {motif_defaut if motifs.get(motif_defaut) else None: 0.0}
+    total = sum(bases.values())
     pas, depart = _pas_et_decalage(inp_path)
-    return {'id': motif if motif in motifs else None, 'valeurs': [valeurs[math.floor((h - depart) / pas + 1e-9) % len(valeurs)] for h in range(24)]}
+    courbes = {m: [_moyenne_horaire(motifs[m], pas, depart, h) for h in range(24)] if m else [1.0] * 24 for m in bases}
+    return {
+        'base_m3h': total * multiplicateur * 3.6 / UNITES_PAR_LS.get(unite, 1.0),
+        'valeurs': [sum(b * courbes[m][h] for m, b in bases.items()) / total for h in range(24)] if total else next(iter(courbes.values())),
+        'motifs': [m for m in bases if m],
+    }
+
+
+def profil_du_modele(inp_path) -> dict:
+    """Profil de demande du modèle, heure par heure : {id, motifs, valeurs}. « id » : le motif s'il n'y en a qu'un."""
+    demande = demande_du_modele(inp_path)
+    motifs = demande['motifs']
+    return {'id': motifs[0] if len(motifs) == 1 else None, 'motifs': len(motifs), 'valeurs': demande['valeurs']}
 
 
 def conserver_modele_calcul(projet, inp_effectif, inp_origine) -> None:

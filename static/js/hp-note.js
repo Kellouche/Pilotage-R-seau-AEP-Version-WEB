@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
  *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
  *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
@@ -88,17 +88,17 @@
 
         // ---------- En-tête ----------
         var info = R.project_info || {}, date = dateFr(info.timestamp);
-        var scen = A.scenario(p.scenario_name || info.scenario) || '—';
+        var demande = A.demande(R);
         var niveau = { low: 'faible', medium: 'moyenne', high: 'élevée' }[conf.level] || '';
         $('noteSurtitre').textContent = 'Note de résultats' + (date ? ' · calcul du ' + date : '');
         $('noteTitre').innerHTML = 'Résultats de simulation <span>— ' + esc(info.name || projet) + '</span>';
         $('noteFiche').innerHTML = [
-            ['Scénario', esc(scen) + ' · ' + fr(totalH) + ' h'],
+            ['Demande', esc(demande.libelle) + ' · ' + fr(totalH) + ' h'],
             ['Critères', fr(s.min) + ' à ' + fr(s.max) + ' m · ' + fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
             ['Mode', indicatif ? 'Indicatif' : 'Décisionnel', indicatif ? 'warn' : ''],
             ['Confiance', isFinite(num(conf.score, NaN)) ? fr(num(conf.score, NaN)) + ' / 100' + (niveau ? ' (' + niveau + ')' : '') : 'Non évaluée']
         ].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd' + (x[2] ? ' data-etat="' + x[2] + '"' : '') + '>' + x[1] + '</dd></div>'; }).join('');
-        $('voletOrigine').textContent = 'Générée à partir du calcul' + (date ? ' du ' + date : '') + ' (scénario ' + String(scen).toLowerCase() + '). Elle reprend les chiffres de la page de résultats.';
+        $('voletOrigine').textContent = 'Générée à partir du calcul' + (date ? ' du ' + date : '') + (demande.phrase ? ' (' + demande.phrase + ')' : '') + '. Elle reprend les chiffres de la page de résultats.';
         $('notePied').textContent = (info.name || projet) + (date ? ' · calcul du ' + date : '');
 
         // ---------- 1. Conclusion ----------
@@ -295,8 +295,8 @@
             ['Pression nominale des conduites', AV.pn(R)],
             ['Vitesse admissible', fr(s.vmin, 1) + ' à ' + fr(s.vmax, 1) + ' m/s'],
             ['Pas de calcul', window.HPAnalyse.pasCalcul(p, meta, heures.length)],
-            ['Scénario', scen + (meta.scenario && isFinite(meta.scenario.demand_factor) ? ' · demande ×' + fr(meta.scenario.demand_factor, 2) : '')],
-            ['Profil de demande', meta.pattern && meta.pattern.label ? meta.pattern.label : (p.profile ? String(p.profile).toLowerCase() : null)],
+            ['Profil de demande', demande.libelle],
+            ['Profil horaire', meta.pattern && meta.pattern.label ? meta.pattern.label : (p.profile ? String(p.profile).toLowerCase() : null)],
             ['Débit modifié', meta.modification_debit ? window.HPDebitBilan.resume(meta.modification_debit) : null],
             ['Durée simulée', meta.pattern && meta.pattern.label && meta.time_variation ? meta.time_variation.label : null],
             ['Alimentation', pc.mode || null]

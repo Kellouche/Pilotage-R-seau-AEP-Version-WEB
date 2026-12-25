@@ -25,3 +25,4 @@ projects/*/modele_calcul.inp
 # Comptes de test locaux (refonte UI) — jamais versionnés
 config/comptes_test_local.json
 projects/*/avis_fin.json*
+projects/*/profils_demande.json*

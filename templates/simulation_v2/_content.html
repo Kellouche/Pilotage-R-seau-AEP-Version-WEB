@@ -91,10 +91,10 @@
                 <button type="button" class="btn btn-primary btn-lg" id="launchSimBtn">
                     <i class="fas fa-play" aria-hidden="true"></i> Lancer la simulation
                 </button>
-                <button type="button" class="btn btn-outline-secondary" id="autoWorkflowBtn" aria-describedby="aideQuatreScenarios">
-                    <i class="fas fa-layer-group" aria-hidden="true"></i> Comparer les 4 scénarios
+                <button type="button" class="btn btn-outline-secondary" id="autoWorkflowBtn" aria-expanded="false" aria-controls="choixProfils">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i> Comparer des profils
                 </button>
-                <p class="visually-hidden" id="aideQuatreScenarios">Teste les scénarios normal, jour, nuit et pointe, puis recommande le plus défavorable.</p>
+                <div class="hp-demande__choix" id="choixProfils" role="group" aria-label="Profils de demande à comparer" hidden></div>
                 <div class="hp-atelier__reprise" id="simRepriseInfo" role="status" hidden>
                     <p class="mb-2" id="simRepriseTexte"></p>
                     <div class="d-flex flex-wrap gap-2">

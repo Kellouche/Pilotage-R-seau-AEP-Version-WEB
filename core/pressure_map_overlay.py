@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Superposition des profils de pression sur les cartes réseau (profils de chute de pression).
         Les cartes pression/distance et chemin critique biaxial ont été supprimées (phase 6c).
         Chaque trajet est celui de l'eau d'après EPANET, à l'heure la plus défavorable (ADR 0018, 0021).
@@ -367,8 +367,8 @@ def export_pressure_drop_map(
         else:
             titre_figure = f"Profils de chute de pression : {source_node} → terminaux"
             if scenario_name:
-                titre_figure += f" | {formater_scenario(scenario_name)}"
-    note_scenario = f"Scénario : {formater_scenario(scenario_name)}" if scenario_name else None
+                titre_figure += f" | Profil de demande : {formater_scenario(scenario_name)}"
+    note_scenario = f"Profil de demande : {formater_scenario(scenario_name)}" if scenario_name else None
     notes_negatives = notes_pression_negatives(pression for _, pression in all_drops)
     note_negative = "\n".join(notes_negatives) if notes_negatives else None
     note_pied = "\n".join(x for x in (note_scenario, note_negative) if x) or None

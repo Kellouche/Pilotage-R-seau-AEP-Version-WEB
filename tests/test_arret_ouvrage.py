@@ -364,7 +364,7 @@ def test_reference_valable_puis_modele_change(projet):
 
 @pytest.mark.parametrize('meta,infos,texte', [
     ({'modification_debit': {'x': 1}}, {}, 'modification de débit'), ({'pattern': {'id': 'URBAIN'}}, {}, 'profil de demande'),
-    ({'pattern': {'id': 'BASE'}}, {}, 'ancienne version'), ({}, {'scenario': 'POINTE'}, 'autre scénario'),
+    ({'pattern': {'id': 'BASE'}}, {}, 'ancienne version'), ({}, {'scenario': 'POINTE'}, 'autre demande'),
 ])
 def test_simulation_qui_n_est_pas_le_cas_normal(projet, meta, infos, texte):
     client, cles, inp, ecrire = projet
