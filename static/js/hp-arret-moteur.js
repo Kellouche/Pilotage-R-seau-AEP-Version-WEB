@@ -91,6 +91,12 @@
             for (var i = 0; i < np; i++) { n[r.sansArret(k, i)]++; }
             return n;
         };
+        /* Points que l'arrêt ne touche pas, selon leur état sans l'arrêt : [bien desservis, mal desservis, sans eau]. */
+        r.compterInchanges = function (k) {
+            var n = [0, 0, 0];
+            for (var i = 0; i < np; i++) { var e = r.effet(k, i); if (!e || e === 'normal') { n[r.sansArret(k, i)]++; } }
+            return n;
+        };
         r.plusBasse = function (cas, i) { var m = Infinity; for (var k = r.a; k < r.f; k++) { m = Math.min(m, r.pression[cas](k, i)); } return m; };
         r.compter = function (cas, k) {
             var n = { bas: 0, sec: 0 };

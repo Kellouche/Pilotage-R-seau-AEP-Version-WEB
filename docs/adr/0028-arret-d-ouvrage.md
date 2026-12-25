@@ -44,9 +44,10 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
     5 minutes. Le calcul n'est pas simplifié pour aller plus vite : chaque créneau donne les chiffres qu'aurait sa propre comparaison.
 15. **Un seul décompte** : par défaut les cartes couvrent toute la période. Celle de gauche montre le pire état sans l'arrêt, celle de droite ce
     que l'arrêt change ; ses nombres sont ceux des points touchés et du rapport. Une heure précise reste au choix.
-16. **Cinq couleurs** (accord du propriétaire, 25/12/2026) : gris, bien desservi avec ou sans l'arrêt ; violet vide, mal desservi dans le cas
-    normal sans que l'arrêt aggrave rien ; violet plein, mal desservi dans le cas normal et aggravé ; orange, passe sous le seuil à cause de l'arrêt ;
-    rouge, sans eau à cause de l'arrêt. La légende donne leur nombre ; le total est celui des points du réseau.
+16. **Couleurs des cartes** (accord du propriétaire, 25/12/2026). La seconde carte garde les couleurs de la première, gris, orange et rouge,
+    partout où l'arrêt ne dégrade rien. Deux couleurs nouvelles montrent son effet : violet, moins bien desservi (passe sous le seuil ou aggravé) ;
+    noir, sans eau. La légende sépare les points touchés des autres et donne leur nombre ; le total est celui des points du
+    réseau. (Remplace le même jour cinq couleurs où l'orange n'avait pas le même sens sur les deux cartes.)
 17. **Pompe calée** (ajout du 25/12/2026, complète le point 6). Une pompe peut aussi rester « ouverte » avec un débit nul, ou être retenue par un
     clapet anti-retour que rien ne rouvre. Est relancée toute pompe bloquée, ou qui débite moins de 5 % de son débit au même instant sans
     l'arrêt ; contrôle à la remise en service, puis toutes les heures. Pour la relancer, son débit normal est pris à l'aspiration et rendu au

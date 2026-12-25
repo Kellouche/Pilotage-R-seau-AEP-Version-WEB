@@ -49,22 +49,20 @@
     }
     var disque = function (p, r) { return 'M' + f(p[0] - r) + ' ' + f(p[1]) + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; };
 
-    /* Classes de points d'une carte, de la moins à la plus gênante : [couleur, rayon, libellé]. À gauche le cas normal, à droite ce que
-       l'arrêt y change : le violet ne doit rien à l'arrêt au départ, l'orange et le rouge lui sont dus. */
-    var RAYONS = { ok: 4, normal: 5.5, aggrave: 6.5, bas: 6.5, sec: 8 };
-    function classes(r, cas) {
-        var s = A.seuil(r.seuil);
-        return cas ? { '': ['ok', 'Bien desservi, avec ou sans l\'arrêt'], normal: ['normal', 'Mal desservi dans le cas normal, l\'arrêt n\'aggrave rien'], aggrave: ['aggrave', 'Mal desservi dans le cas normal, l\'arrêt aggrave'],
-            passe: ['bas', 'Bien desservi dans le cas normal, passe sous ' + s + ' à cause de l\'arrêt'], sec: ['sec', 'Sans eau à cause de l\'arrêt'] }
-            : { 0: ['ok', 'Bien desservi (' + s + ' ou plus)'], 1: ['bas', 'Mal desservi (sous ' + s + ')'], 2: ['sec', 'Sans eau'] };
+    /* Couleurs des points, de la moins à la plus gênante. « ok », « bas » et « sec » décrivent le cas normal, sur les deux cartes ; la seconde
+       ne change de couleur que là où l'arrêt agit : « touche » (moins bien desservi) et « prive » (sans eau). */
+    var AVANT = ['ok', 'bas', 'sec'], RAYONS = { ok: 4, bas: 6.5, sec: 8, touche: 7, prive: 8.5 };
+    function couleur(r, cas, k, i) {
+        var e = cas ? r.effet(k, i) : '';
+        return e === 'sec' ? 'prive' : e === 'passe' || e === 'aggrave' ? 'touche' : AVANT[r.sansArret(k, i)];
     }
 
     /* cas : 0 sans arrêt, 1 avec l'arrêt ; k : heure affichée, ou 'periode'. */
     function carte(P, r, ouvrages, k, cas) {
-        var lots = { ok: '', normal: '', aggrave: '', bas: '', sec: '' }, C = classes(r, cas), s, i, p;
+        var lots = { ok: '', bas: '', sec: '', touche: '', prive: '' }, s, i, p;
         for (i = 0; i < r.np; i++) {
             p = P.noeud(r.points[i]);
-            if (p) { var c = C[cas ? r.effet(k, i) : r.sansArret(k, i)][0]; lots[c] += disque(p, RAYONS[c] * P.petit); }
+            if (p) { var c = couleur(r, cas, k, i); lots[c] += disque(p, RAYONS[c] * P.petit); }
         }
         s = '<path class="ao-c-lien" stroke-width="' + 2 * P.petit + '" d="' + P.fond + '"/>';
         Object.keys(lots).forEach(function (c) { if (lots[c]) { s += '<path class="ao-c-' + c + '" d="' + lots[c] + '"/>'; } });
@@ -107,11 +105,18 @@
     }
 
     function legende(r, reserves, k, cas) {
-        var C = classes(r, cas), n = cas ? r.compterEffets(k) : r.compterSansArret(k), pastille = function (c, combien) { return '<li>' + svg(16, 16, '<circle class="ao-c-' + c[0] + '" cx="8" cy="8" r="' + RAYONS[c[0]] * 0.8 + '"/>') + '<span>' + c[1] + ' : <strong>' + nb(combien) + '</strong></span></li>'; };
-        var source = reserves ? 'Source ou réservoir' : 'Source';
-        return '<ul class="ao-legende">' + Object.keys(C).map(function (e) { return pastille(C[e], n[e]); }).join('') + (!cas ? '' : '<li>' + svg(16, 16, '<circle cx="8" cy="8" r="6.5" class="ao-c-marque" stroke-width="1.5"/><path class="ao-c-arret" stroke-width="1.8" d="M5.5 5.5l5 5m0 -5l-5 5"/>') + 'Ouvrage arrêté</li>')
-            + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source"/>') + source + '</li>'
-            + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source--fermee" stroke-width="1.8"/>') + source + (reserves ? ' à l\'arrêt' : ' fermée') + '</li></ul>';
+        var pastille = function (c, texte, n) { return '<li>' + svg(16, 16, '<circle class="ao-c-' + c + '" cx="8" cy="8" r="' + RAYONS[c] * 0.8 + '"/>') + '<span>' + texte + ' : <strong>' + nb(n) + '</strong></span></li>'; };
+        var liste = function (lignes) { return '<ul class="ao-legende">' + lignes + '</ul>'; }, s = A.seuil(r.seuil), source = reserves ? 'Source ou réservoir' : 'Source';
+        var avant = function (n) { return pastille('ok', 'Bien desservi (' + s + ' ou plus)', n[0]) + pastille('bas', 'Mal desservi (sous ' + s + ')', n[1]) + pastille('sec', 'Sans eau', n[2]); };
+        var reperes = '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source"/>') + source + '</li>'
+            + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source--fermee" stroke-width="1.8"/>') + source + (reserves ? ' à l\'arrêt' : ' fermée') + '</li>';
+        if (!cas) { return liste(avant(r.compterSansArret(k)) + reperes); }
+        var n = r.compterEffets(k), touches = n.passe + n.aggrave;
+        var dont = !touches ? '' : !n.aggrave ? 'bien desservi' + (touches > 1 ? 's' : '') + ' avant l\'arrêt' : !n.passe ? 'déjà mal desservi' + (touches > 1 ? 's' : '') + ' avant l\'arrêt'
+            : 'dont ' + A.pl(n.passe, 'bien desservi', 'bien desservis') + ' avant l\'arrêt et ' + A.pl(n.aggrave, 'déjà mal desservi', 'déjà mal desservis');
+        return '<div><p class="ao-groupe">Touchés par l\'arrêt</p>' + liste(pastille('touche', 'Moins bien desservi à cause de l\'arrêt', touches) + (dont ? '<li class="ao-dont">' + dont + '</li>' : '') + pastille('prive', 'Sans eau à cause de l\'arrêt', n.sec))
+            + '<p class="ao-groupe">Autres points : mêmes couleurs que sans arrêt</p>' + liste(avant(r.compterInchanges(k)))
+            + '<p class="ao-groupe">Ouvrages</p>' + liste('<li>' + svg(16, 16, '<circle cx="8" cy="8" r="6.5" class="ao-c-marque" stroke-width="1.5"/><path class="ao-c-arret" stroke-width="1.8" d="M5.5 5.5l5 5m0 -5l-5 5"/>') + 'Ouvrage arrêté</li>' + reperes) + '</div>';
     }
 
     function cadre(L, HT, G, max, unite) {
@@ -163,5 +168,5 @@
         return '<div class="ao-defile"><svg class="ao-g-svg" viewBox="0 0 ' + L + ' ' + HT + '" role="img" aria-label="Eau non fournie selon l\'heure de début de l\'arrêt">' + s + '</svg></div><p class="ao-aide">Heure de début de l\'arrêt. Le classement retient d\'abord le moins de points sans eau, puis le moins d\'eau non fournie.</p>';
     }
 
-    window.HPArretFigures = { plan: plan, milieu: milieu, rond: rond, carte: carte, viser: viser, legende: legende, debit: debit, creneaux: creneaux };
+    window.HPArretFigures = { plan: plan, milieu: milieu, rond: rond, carte: carte, couleur: couleur, viser: viser, legende: legende, debit: debit, creneaux: creneaux };
 }());

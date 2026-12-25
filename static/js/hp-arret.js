@@ -20,7 +20,7 @@
     var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, reference = null, parCle = {}, suivi = null;
 
     function seuil() { return A.seuil((S.r || S.e || reference || { seuil: 20 }).seuil); }
-    function effets() { return { sec: ['Sans eau', 'crit'], passe: ['Passe sous ' + seuil(), 'warn'], aggrave: ['Déjà mal desservi, aggravé', 'aggrave'] }; }
+    function effets() { return { sec: ['Sans eau', 'prive'], passe: ['Passe sous ' + seuil(), 'touche'], aggrave: ['Déjà mal desservi, aggravé', 'touche'] }; }
     function ouvrages(cles) { return cles.map(function (c) { return parCle[c]; }); }
     function finInconnuePossible() { return S.type === 'panne' || S.type === 'source'; }
 

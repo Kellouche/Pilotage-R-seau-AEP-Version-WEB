@@ -497,6 +497,29 @@ def test_page_avertit_d_un_modele_qui_se_vide_seul():
     assert muets == ['', '', ''] and 'manque d\'eau le lendemain : 20,0 %' in dit
 
 
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_la_seconde_carte_ne_change_que_les_points_touches():
+    """Mêmes couleurs sur les deux cartes partout où l'arrêt ne change rien ; violet ou noir ailleurs."""
+    r = _comparer(SC2026, 'travaux', ['conduite:GD379', 'conduite:GD376'], 6, 6)
+    script = """
+        global.window = {};
+        ['moteur', 'figures'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
+        const F = window.HPArretFigures, r = window.HPArret.lire(JSON.parse(require('fs').readFileSync(0)), { cles: [], type: 'travaux' });
+        console.log(JSON.stringify(['periode', r.a, r.pireH].map(k => {
+            const points = r.points.map((_, i) => [F.couleur(r, 0, k, i), F.couleur(r, 1, k, i), r.effet(k, i)]);
+            return { points, effets: r.compterEffets(k), inchanges: r.compterInchanges(k), legende: F.legende(r, 0, k, 1).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ') };
+        })));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, input=json.dumps(r).encode()).stdout
+    vues = json.loads(sortie)
+    for vue in vues:
+        for sans, avec, effet in vue['points']:
+            assert avec == {'sec': 'prive', 'passe': 'touche', 'aggrave': 'touche'}.get(effet, sans) and sans in ('ok', 'bas', 'sec')
+        assert sum(vue['inchanges']) + sum(vue['effets'][e] for e in ('sec', 'passe', 'aggrave')) == 350
+        assert vue['inchanges'][0] == vue['effets']['']
+    assert 'arrêt : 186 dont 53 bien desservis' in vues[0]['legende'] and '133 déjà mal desservis Sans eau à cause de l\'arrêt : 15' in vues[0]['legende']
+
+
 # ---------- Plan où l'on choisit les ouvrages ----------
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node absent')

@@ -62,9 +62,10 @@
 .ao-c-lien { stroke: var(--hp-gray-400); fill: none; }
 .ao-c-arret { stroke: var(--hp-text); fill: none; }
 .ao-c-ok { fill: var(--hp-neutral-mark); } .ao-c-bas { fill: var(--hp-warn-mark); } .ao-c-sec { fill: var(--hp-crit-mark); }
-.ao-c-normal { fill: var(--hp-bg-surface); stroke: var(--hp-series-7); stroke-width: 2.2; } .ao-c-aggrave { fill: var(--hp-series-7); }
-.hp-status--aggrave { color: var(--hp-series-7); background: color-mix(in srgb, var(--hp-series-7) 12%, var(--hp-bg-surface)); }
-.ao-carte .ao-legende { display: grid; align-content: start; } .ao-carte .ao-legende strong { color: var(--hp-text); }
+.ao-c-touche { fill: var(--hp-series-7); } .ao-c-prive { fill: var(--hp-text); }   /* dû à l'arrêt */
+.hp-status--prive { color: var(--hp-text-inverse); background: var(--hp-text); }
+.hp-status--touche { color: var(--hp-series-7); background: color-mix(in srgb, var(--hp-series-7) 12%, var(--hp-bg-surface)); }
+.ao-carte .ao-legende { display: grid; align-content: start; } .ao-groupe { margin: var(--hp-space-3) 0 0; font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-semibold); } .ao-groupe + .ao-legende { margin-top: var(--hp-space-1); } .ao-legende .ao-dont { padding-left: calc(16px + var(--hp-space-2)); } .ao-carte .ao-legende strong { color: var(--hp-text); }
 .ao-c-source { fill: var(--hp-accent); } .ao-c-source--fermee { fill: var(--hp-bg-surface); stroke: var(--hp-accent); }
 .ao-c-texte { fill: var(--hp-text); font-family: var(--hp-font-sans); } .ao-c-halo { stroke: var(--hp-bg-surface); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
 .ao-c-marque { fill: var(--hp-bg-surface); stroke: var(--hp-text); } .ao-c-nord { fill: var(--hp-text); } .ao-c-vise { fill: none; stroke: var(--hp-text); stroke-width: 2; pointer-events: none; }
