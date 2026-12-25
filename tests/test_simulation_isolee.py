@@ -248,7 +248,7 @@ def test_attente_d_une_place(espace, monkeypatch):
 
     with ThreadPoolExecutor(3) as pool:
         premier = pool.submit(lancer, 1, '_test_suivi_descendant', {}, arret_premier.is_set)
-        assert _attendre(lambda: recus[1])
+        assert _attendre(lambda: any(m.startswith('[') for m in recus[1]))  # son descendant existe : l'arrêt le voit
         deuxieme = pool.submit(lancer, 2, '_test_suivi_bavard', {'octets': 1024}, lambda: False)
         troisieme = pool.submit(lancer, 3, '_test_suivi_bavard', {'octets': 1024}, arret_troisieme.is_set)
         assert _attendre(lambda: len(recus[2]) >= 2 and len(recus[3]) >= 2)
