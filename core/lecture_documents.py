@@ -195,12 +195,16 @@ def _extract_document_evidence(text: str, pages=None) -> dict:
                 value = _as_float(match.group(1), default=None)
                 if value is None or not (0.05 <= value <= 10.0):
                     continue
+                # Un seuil n'est retenu que si le document dit lequel ; une vitesse sans « min » ni « max » est une mesure.
+                maximum = re.search(r"max|<", match.group(0), flags=re.IGNORECASE)
+                minimum = re.search(r"min|>", match.group(0), flags=re.IGNORECASE)
+                cle = "" if bool(maximum) == bool(minimum) else "velocity_max" if maximum else "velocity_min"
                 _append_unique_evidence(
                     threshold_evidence,
                     seen_threshold,
                     {
-                        "kind": kind,
-                        "key": "velocity_min",
+                        "kind": kind if cle else "velocity_measurement",
+                        "key": cle,
                         "value": value,
                         "unit": unit,
                         "page": page_num,
