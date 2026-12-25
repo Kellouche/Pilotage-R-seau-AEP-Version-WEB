@@ -114,3 +114,15 @@ def test_composition_docker_sans_stockage_public_et_journaux_limites():
     ports = re.findall(r'^\s+- "([\d.:]+)"', composition, re.M)
     assert [p for p in ports if not p.startswith("127.0.0.1:")] == ["5000:5000"] and len(ports) == 7
     assert composition.count("logging: *journaux") == composition.count("container_name:") > 0
+
+
+def test_age_de_la_derniere_sauvegarde(session, tmp_path, monkeypatch):
+    monkeypatch.delenv("SAUVEGARDE_DOSSIER", raising=False)
+    assert "sauvegarde" not in format_prometheus(mesurer(session))
+    monkeypatch.setenv("SAUVEGARDE_DOSSIER", str(tmp_path))
+    assert "sauvegarde" not in format_prometheus(mesurer(session))   # aucune sauvegarde : rien n'est inventé
+    dossier = tmp_path / (datetime.now() - timedelta(hours=3)).strftime("%Y-%m-%d_%H%M%S")
+    dossier.mkdir()
+    (dossier / "manifeste.json").write_text("{}", encoding="utf-8")
+    age = re.search(r"^hydropilot_derniere_sauvegarde_age_secondes ([\d.]+)$", format_prometheus(mesurer(session)), re.M)
+    assert 3 * 3600 <= float(age.group(1)) < 3 * 3600 + 60

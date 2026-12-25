@@ -28,6 +28,7 @@ config/comptes_test_local.json
 
 # Données clients et fichiers de travail
 uploads/
+sauvegardes/
 outputs/
 logs/
 scratch/

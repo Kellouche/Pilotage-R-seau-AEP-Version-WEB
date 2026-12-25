@@ -554,7 +554,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 **4.4 Exploitation et données**
 - [ ] M (M) Sauvegardes automatiques : `pg_dump` quotidien + versioning du bucket ; test de
-      restauration documenté et répété.
+      restauration documenté et répété. Fait le 25/12/2026 : `scripts/sauvegarder.py` et service Docker `sauvegarde`
+      (base et fichiers ensemble, relus, 14 jours et 6 mois gardés), restauration après perte totale testée sur SQLite,
+      métrique d'âge, procédure dans le [runbook](16_RUNBOOK_PLATEFORME.md), § 4. Reste : premier essai réel sur PostgreSQL
+      et Docker, copie hors de la machine (choix du lieu par le propriétaire).
 - [ ] S Politique de rétention des artefacts par plan (purge Cron).
 - [x] S Rotation des logs applicatifs ; alerting disque/base. Fait le 25/12/2026 : journaux des conteneurs limités à 5 fichiers de
       10 Mo ; espace disque et taille de la base dans `/admin/metrics` ; règles d'alerte dans le [runbook](16_RUNBOOK_PLATEFORME.md).

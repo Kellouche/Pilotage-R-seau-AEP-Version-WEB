@@ -66,19 +66,47 @@ rotation revient à la plateforme d'hébergement, qui lit la sortie standard du 
 
 ## 4. Sauvegarde et restauration
 
-La sauvegarde automatique n'existe pas encore (phase 4 de la feuille de route). D'ici là, à la main :
+`scripts/sauvegarder.py` copie la base et tous les fichiers (modèles, résultats, cartes), puis **relit** ce qu'il vient
+d'écrire. Un fichier inchangé n'est rangé qu'une fois. Une sauvegarde interrompue garde le suffixe `.en_cours` : elle
+n'est ni comptée ni restaurable, et peut être effacée.
 
-```bash
-# Sauvegarde de la base (format personnalisé, compressé)
-pg_dump --format=custom --file=hydropilot_$(date +%F).dump "$DATABASE_URL"
-# Restauration dans une base vide
-pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" hydropilot_AAAA-MM-JJ.dump
+| Besoin | Commande |
+|---|---|
+| Sauvegarder maintenant | `python -m scripts.sauvegarder creer` |
+| Voir les sauvegardes | `python -m scripts.sauvegarder lister` |
+| Relire la dernière | `python -m scripts.sauvegarder verifier` |
+| Restaurer | `python -m scripts.sauvegarder restaurer <nom> --vers <dossier vide> [--base <adresse>]` |
+
+**Avec Docker**, le service `sauvegarde` le fait chaque nuit à 2 h 30 (`SAUVEGARDE_HEURE`), garde les 14 dernières et la
+première de chacun des 6 derniers mois (`SAUVEGARDE_RECENTES`, `SAUVEGARDE_MOIS`). Commandes à la main :
+`docker compose exec sauvegarde python -m scripts.sauvegarder creer`. **Sans Docker**, planifier la première commande
+(cron, planificateur de tâches) avec les variables d'environnement du serveur.
+
+**Une copie hors de la machine est indispensable.** Le volume `sauvegardes` disparaît avec le disque du serveur. Le
+recopier chaque jour ailleurs, sur un support chiffré : la base contient les adresses et les empreintes des mots de passe.
+Le fichier `.env` n'est pas sauvegardé : garder les secrets dans un gestionnaire de mots de passe.
+
+**Restaurer.** La commande refuse un dossier ou une base qui contient déjà des données, et une sauvegarde abîmée.
+
+1. Arrêter le serveur et le processus de calcul.
+2. PostgreSQL : créer une base vide, puis restaurer avec `--base postgresql://…/<base vide>` ; faire pointer
+   `DATABASE_URL` vers elle. SQLite : la base est le fichier `base.sqlite3` du dossier restauré.
+3. Fichiers : `stockage/` devient `STORAGE_LOCAL_ROOT`, ou se recopie dans le compartiment (`mc mirror stockage/ …`) ;
+   `projets/`, présent seulement sans S3, devient `projects/`.
+4. Redémarrer, contrôler `/ready`, ouvrir un projet connu et ses résultats.
+
+**Essai de restauration** : une fois par trimestre, dans un dossier et une base jetables. Une sauvegarde jamais restaurée
+n'est pas une sauvegarde.
+
+Alerte à poser :
+
+```yaml
+- alert: SauvegardeAbsente
+  expr: hydropilot_derniere_sauvegarde_age_secondes > 129600   # 36 heures
 ```
 
-Les artefacts (modèles `.inp`, résultats, cartes) sont dans le stockage, pas dans la base : sauvegarder aussi
-le compartiment S3 (versionnage du compartiment) ou le dossier `STORAGE_LOCAL_ROOT`. Une restauration n'est
-complète qu'avec les deux, pris au même moment. Après restauration : `alembic upgrade head`, redémarrage,
-`/ready`, puis ouverture d'un projet connu et de ses résultats.
+État au 25/12/2026 : restauration après perte totale prouvée par les tests sur SQLite et stockage local. La partie
+PostgreSQL et le service Docker sont écrits mais n'ont encore jamais tourné.
 
 ## 5. Rotation des secrets
 
@@ -123,6 +151,6 @@ Une erreur affichée avec une référence se retrouve dans le journal : `docker 
 
 ## 7. Ce qui manque encore
 
-Suivi des erreurs (Sentry), outil de supervision qui envoie les alertes du § 3, sauvegarde automatique avec essai
-de restauration, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
+Suivi des erreurs (Sentry), outil de supervision qui envoie les alertes des § 3 et 4, copie des sauvegardes hors de la
+machine, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
 [13_ROADMAP_SAAS.md](13_ROADMAP_SAAS.md).

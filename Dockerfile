@@ -32,8 +32,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 # 3. Création d'un utilisateur non-root pour la sécurité
 RUN useradd -m -u 1000 -s /bin/bash appuser && \
-    mkdir -p /app/uploads /app/projects && \
-    chown -R appuser:appuser /app
+    mkdir -p /app/uploads /app/projects /sauvegardes && \
+    chown -R appuser:appuser /app /sauvegardes
 
 # 4. Copie du code applicatif
 COPY --chown=appuser:appuser . .

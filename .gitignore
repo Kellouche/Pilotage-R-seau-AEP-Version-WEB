@@ -6,6 +6,7 @@ __pycache__/
 *.log
 outputs/
 uploads/
+sauvegardes/
 .kilo/
 .pytest_cache/
 *.csv

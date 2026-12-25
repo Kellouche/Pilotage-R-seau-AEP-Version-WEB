@@ -121,6 +121,9 @@ services:
       - COOKIES_HTTPS=${COOKIES_HTTPS:-true}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - SAUVEGARDE_DOSSIER=/sauvegardes
+    volumes:
+      - sauvegardes:/sauvegardes:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -167,7 +170,39 @@ services:
       minio-init:
         condition: service_completed_successfully
 
+  # Une sauvegarde par jour, relue aussitôt (scripts/sauvegarder.py). Le volume est sur la même machine :
+  # le recopier ailleurs, voir docs/16_RUNBOOK_PLATEFORME.md § 4.
+  sauvegarde:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hydropilot-sauvegarde
+    logging: *journaux
+    restart: unless-stopped
+    command: ["python", "-m", "scripts.sauvegarder", "quotidien", "--heure", "${SAUVEGARDE_HEURE:-02:30}"]
+    healthcheck:
+      disable: true
+    environment:
+      - DATABASE_URL=postgresql://hydropilot:${DOCKER_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}@postgres:5432/hydropilot
+      - STORAGE_BACKEND=s3
+      - S3_ENDPOINT_URL=http://minio:9000
+      - S3_BUCKET_NAME=hydropilot-artifacts
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
+      - S3_REGION_NAME=us-east-1
+      - SAUVEGARDE_DOSSIER=/sauvegardes
+      - SAUVEGARDE_RECENTES=${SAUVEGARDE_RECENTES:-14}
+      - SAUVEGARDE_MOIS=${SAUVEGARDE_MOIS:-6}
+    volumes:
+      - sauvegardes:/sauvegardes
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
 volumes:
+  sauvegardes:
   postgres_data:
   redis_data:
   minio_data:
