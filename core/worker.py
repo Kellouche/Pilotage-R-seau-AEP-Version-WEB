@@ -20,14 +20,19 @@ from functools import partial
 
 from sqlalchemy import select
 
+from core.acces_projet import PROJETS_DEMONSTRATION
 from core.database import get_db_session
+from core.demonstrations import obtenir_demonstration
 from core.identite_processus import identite_courante
 from core.jobs import clore_travaux_interrompus
 from core.journalisation import configurer
 from core.models import Job, Organization
 from core.quotas import get_plan_limits
+from core.results_manager import RESULTS_CORE_FILE
 from core.tasks.simulation_tasks import execute_simulation_task
 from core.tasks.workflow_tasks import ETATS_FINAUX, executer_calcul
+from web_core.config_simulation import construire_config
+from web_core.garde_simulation import simulation_en_cours
 
 configurer(production=(os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production")
 logger = logging.getLogger("hydropilot.worker")
@@ -165,6 +170,36 @@ def process_next_job() -> bool:
     return True
 
 
+# Réglages d'ouverture de l'atelier : une démonstration se calcule comme le ferait un utilisateur qui ne change rien.
+REGLAGES_DEMONSTRATION = {
+    "scenario": "NORMAL", "duration": 24, "pumpMode": "Vitesse Variable", "maxRounds": 5,
+    "skipPdfReports": True, "skipPressureProfiles": True,
+}
+_demonstrations_tentees: set[str] = set()
+
+
+def preparer_demonstration() -> bool:
+    """
+    Calcule une démonstration livrée sans résultats (image Docker neuve) : elle est en lecture seule, personne d'autre ne
+    peut le faire. Une seule tentative par démarrage ; vrai si un calcul a été mené.
+    """
+    for projet in PROJETS_DEMONSTRATION:
+        demo = obtenir_demonstration(projet) if projet not in _demonstrations_tentees else None
+        if not demo or (demo["dossier"] / RESULTS_CORE_FILE).exists() or simulation_en_cours(demo["dossier"]):
+            continue
+        _demonstrations_tentees.add(projet)
+        logger.info("Démonstration sans résultats, calcul lancé : %s", projet)
+        try:
+            execute_simulation_task(
+                job_id=f"demonstration-{projet}", project_id=projet, inp_path=str(demo["chemin_modele"]), scenario="normal",
+                config_overrides=construire_config(REGLAGES_DEMONSTRATION), simulation_mode="indicatif_non_decisionnel",
+            )
+        except Exception:
+            logger.exception("Démonstration %s non calculée", projet)
+        return True
+    return False
+
+
 def run_worker_loop():
     """Boucle principale d'écoute et de traitement des tâches."""
     poll_interval = float(os.environ.get("WORKER_POLL_INTERVAL", "2.0"))
@@ -179,7 +214,7 @@ def run_worker_loop():
             derniere_ronde = time.monotonic()
         try:
             processed = process_next_job()
-            if not processed:
+            if not processed and not preparer_demonstration():   # jamais avant le calcul d'un utilisateur
                 time.sleep(poll_interval)
         except Exception as e:
             logger.error("Erreur inattendue dans la boucle du worker : %s", e)

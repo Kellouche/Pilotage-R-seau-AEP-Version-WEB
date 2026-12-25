@@ -433,8 +433,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Validation d'email transactionnelle : génération de jetons d'activation, service SMTP
       transactionnel configuré (Gmail SMTP avec mot de passe d'application) et écran de confirmation épuré.
 - [x] S Modale de présentation du créateur (Docteur en Management des Systèmes Hydrauliques) intégrée au menu utilisateur.
-- [ ] M (S) Projet de démonstration pré-chargé par org à l'inscription (seed d'un réseau type,
+- [x] M (S) Projet de démonstration pré-chargé par org à l'inscription (seed d'un réseau type,
       ex. `SC2026-Base`) avec un premier rapport déjà calculé — « valeur en < 5 minutes ».
+      Fait : les démonstrations sont visibles de toute organisation dès l'inscription, en lecture seule, avec « Copier dans mon
+      organisation ». Complété le 25/12/2026 : l'image Docker livre les modèles sans leurs résultats ; le worker les calcule au
+      premier démarrage, après les calculs des utilisateurs. `demo-model` n'est pas dans le dépôt : à ajouter par le propriétaire.
 - [ ] M (S) Brancher `core/whatsapp_notifier.py` pour alertes d'astreinte 24/7 (réservé plan Régie/Exploitation).
 - [ ] S CGU + politique de confidentialité + bandeau consentement ; mentions d'hébergement.
 

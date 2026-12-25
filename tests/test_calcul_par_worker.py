@@ -167,6 +167,38 @@ def test_comparaison_arretee_avant_le_debut(comparaison):
     assert lances == [] and lire_etat(dossier)["status"] == "cancelled" and _statut_en_base() == "cancelled"
 
 
+def test_demonstration_sans_resultats_calculee_une_fois(site, monkeypatch):
+    _, _, lances = site
+    dossier = Path("projects/SC2026-Base")
+    (dossier / "data").mkdir(parents=True)
+    (dossier / "data" / "SC2026-Base.inp").write_text(MODELE, encoding="utf-8")
+    monkeypatch.setattr(worker, "_demonstrations_tentees", set())
+
+    def calcul(nom, arguments, sur_progression, annule):
+        lances.append((nom, arguments))
+        (dossier / "results_core.json").write_text('{"project_info": {}, "summary": {"overall_status": "OK"}}', encoding="utf-8")
+
+    monkeypatch.setattr(taches, "executer_suivi", calcul)
+    assert worker.preparer_demonstration() is True
+    nom, arguments = lances[0]
+    assert (nom, arguments["project_id"], arguments["config_overrides"]["duree_h"]) == ("simulation", "SC2026-Base", 24)
+    assert lire_etat(dossier)["status"] == "completed"
+    assert worker.preparer_demonstration() is False and len(lances) == 1
+
+
+def test_demonstration_deja_calculee_ou_en_echec_n_est_pas_reprise(site, monkeypatch):
+    dossier = Path("projects/SC2026-Base")
+    (dossier / "data").mkdir(parents=True)
+    (dossier / "data" / "SC2026-Base.inp").write_text(MODELE, encoding="utf-8")
+    monkeypatch.setattr(worker, "_demonstrations_tentees", set())
+    monkeypatch.setattr(taches, "executer_suivi", lambda *_, **__: 1 / 0)
+    assert worker.preparer_demonstration() is True and lire_etat(dossier)["status"] in ("failed", "error")
+    assert worker.preparer_demonstration() is False
+    monkeypatch.setattr(worker, "_demonstrations_tentees", set())
+    (dossier / "results_core.json").write_text("{}", encoding="utf-8")
+    assert worker.preparer_demonstration() is False
+
+
 def test_sans_l_option_le_site_calcule(site, monkeypatch):
     client, _, lances = site
     client.application.config["CALCULS_PAR_WORKER"] = False
