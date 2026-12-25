@@ -1,7 +1,7 @@
 # Documentation Complète des Endpoints API — HydroPilot SaaS
 
-**Dernière mise à jour :** 18 décembre 2026  
-**Total endpoints actifs :** 107 routes réparties sur 13 Blueprints  
+**Dernière mise à jour :** 25 décembre 2026  
+**Exhaustivité :** `tests/test_documentation_routes.py` échoue si une route manque ici ou n'existe plus  
 **Architecture :** Application Factory Flask (`hydropilot.create_app`), Multi-Tenant PostgreSQL, Stockage S3/MinIO, Worker Asynchrone, RBAC et Console Opérateur SaaS.
 
 ---
@@ -30,20 +30,23 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 1. Administration SaaS & Opérateur Plateforme (9 routes)
+## 1. Administration SaaS & Opérateur Plateforme
 *Module : `web_core/web_routes_admin.py` (`bp_admin`, préfixe `/admin`)*  
 *Protection : `@require_superadmin` — Règle d'invisibilité stricte (HTTP 404 pour les comptes non-superadmin).*
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/admin/licenses` | Console de validation des bons de commande, statistiques globales DZD et génération directe |
+| GET | `/admin/`, `/admin/cockpit` | Console unique du super-administrateur (commandes, abonnés, licences, devis) |
 | POST | `/admin/licenses/<order_id>/approve` | Approbation officielle d'un bon de commande et activation immédiate de licence |
+| POST | `/admin/licenses/<order_id>/quick-approve` | Validation en un clic, sans formulaire |
 | POST | `/admin/licenses/<order_id>/reject` | Rejet d'un bon de commande avec motif officiel notifié |
 | GET | `/admin/licenses/<order_id>/document` | Visualiseur PDF officiel du Bon de Commande (ReportLab à la volée si manquant) |
 | POST | `/admin/licenses/create-token` | Génération directe d'un jeton de licence pour une organisation cliente |
 | GET | `/admin/metrics` | Métriques métier au format texte de Prometheus : simulations par état (origine et 30 jours), durée médiane des simulations abouties, artefacts stockés ; super-administrateur uniquement |
 | POST | `/admin/proforma/stream` | Aperçu du devis ou de la proforma (PDF affiché). Formulaire uniquement : nom, contact et courriel ne passent jamais dans l'adresse |
 | POST | `/admin/proforma/generate` | Téléchargement du devis ou de la proforma (PDF en pièce jointe), mêmes champs de formulaire |
+| POST | `/admin/proforma/send-email` | Envoi du devis ou de la proforma au client, en pièce jointe |
 | GET | `/admin/subscribers` | Annuaire et suivi consolidé du parc d'abonnés (jours restants, projets, ingénieurs) |
 | POST | `/admin/subscribers/<org_id>/extend-trial` | Prolongation rapide de la période d'évaluation (+14 jours par défaut) |
 | POST | `/admin/subscribers/<org_id>/change-plan` | Mutation manuelle de formule (`bet`, `exploitation`, `education`) et statut |
@@ -51,7 +54,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 2. Organisation, Collaborateurs & Facturation B2B (8 routes)
+## 2. Organisation, Collaborateurs & Facturation B2B
 *Module : `web_core/web_routes_organization.py` (`bp_organization`, préfixe `/organization`)*  
 *Protection : `@require_collaborators_access` et `@require_auth`.*
 
@@ -68,7 +71,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 3. Authentification, Sécurité & Profils (10 routes / 12 règles)
+## 3. Authentification, Sécurité & Profils
 *Module : `web_core/web_routes_auth.py` (`bp_auth`)*
 
 | Méthode | Endpoint | Description |
@@ -83,6 +86,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET, POST | `/reset_password/<token>` | Nouveau mot de passe depuis le lien reçu (une heure, usage unique) |
 | GET, POST | `/profile/confirmer-adresse/<jeton>` | Confirmation d'une nouvelle adresse de connexion (24 heures, usage unique) |
 | GET, POST | `/profile` | Paramètres du profil utilisateur (nom, organisation, changement mot de passe) |
+| GET, POST | `/profile/settings` | Même page que `/profile` |
 | GET | `/profile/export` | Téléchargement des données personnelles de l'utilisateur connecté (JSON, sans mot de passe ni clé) |
 | POST | `/profile/delete` | Suppression définitive du compte ; seul membre de son organisation : organisation, projets et leurs fichiers (stockage et dossiers locaux) effacés |
 | POST | `/cancel-registration` | Annulation d'une inscription en attente |
@@ -90,7 +94,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 4. API Asynchrone Jobs & Historique (4 routes)
+## 4. API Asynchrone Jobs & Historique
 *Module : `web_core/web_routes_workflow.py` (`bp_workflow`)*
 
 | Méthode | Endpoint | Description |
@@ -102,7 +106,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 5. Gestion des Projets & Fichiers INP (8 routes)
+## 5. Gestion des Projets & Fichiers INP
 *Module : `web_core/web_routes_projects.py` (`bp_projects`)*  
 *Protection : `@require_project_access` (cloisonnement strict par `org_id`).*
 
@@ -120,7 +124,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 6. Simulation & Paramétrage Hydraulique (7 routes)
+## 6. Simulation & Paramétrage Hydraulique
 *Module : `web_core/web_routes_simulation.py` (`bp_simulation`)*
 
 | Méthode | Endpoint | Description |
@@ -136,7 +140,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 7. Moteur de Workflow & Traitement Documentaire (11 routes)
+## 7. Moteur de Workflow & Traitement Documentaire
 *Module : `web_core/web_routes_workflow.py` (`bp_workflow`)*
 
 | Méthode | Endpoint | Description |
@@ -153,7 +157,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 8. Cartographie, Topologie & Chemins Critiques (4 routes)
+## 8. Cartographie, Topologie & Chemins Critiques
 *Module : `web_core/web_routes_network.py` (`bp_network`)*
 
 | Méthode | Endpoint | Description |
@@ -165,7 +169,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 9. Rapports d'Audit & Tableaux de Bord (7 routes)
+## 9. Rapports d'Audit & Tableaux de Bord
 *Module : `web_core/web_routes_report.py` (`bp_report`)*
 
 | Méthode | Endpoint | Description |
@@ -175,12 +179,13 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/report/<project_id>` | Note de résultats imprimable (conclusion, indicateurs, figures, agents, actions, fiabilité, retours terrain) |
 | GET | `/report_files/<project_id>` | Inventaire des rapports textuels disponibles |
 | GET | `/report/<project_id>/rapports/<path:filename>` | Visualisation en ligne d'un rapport textuel |
+| GET | `/report_text/<project_id>` | Dernier rapport textuel du projet |
 | GET | `/project/<project_id>/decision_audit_export` | Export du journal d'audit décisionnel |
 | POST | `/project/<project_id>/feedback` | Collecte des observations et validations terrain (JSON : `action`, `observed_result`, `effectiveness`, `operator`, `notes`) ; plus appelé par l'interface depuis le 24/12/2026 (la saisie passe par `/donnees_terrain`), les comptes rendus déjà enregistrés restent affichés dans la note |
 
 ---
 
-## 10. Exports Haute Résolution & Données Brutes (4 routes)
+## 10. Exports Haute Résolution & Données Brutes
 *Module : `web_core/web_routes_export.py` (`bp_export`)*
 
 | Méthode | Endpoint | Description |
@@ -192,23 +197,26 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 11. Gestion des Sorties & Visualisation (10 routes)
+## 11. Gestion des Sorties & Visualisation
 *Module : `web_core/web_routes_outputs.py` (`bp_outputs`)*
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | `/outputs/<project_id>` | Galerie des sorties graphiques (classement, vignettes, visionneuse, exports) |
+| GET | `/outputs_viewer/<project_id>` | Ancienne adresse de la galerie des sorties |
 | GET | `/get_outputs_list/<project_id>` | Index structuré des graphiques, cartes et rapports |
 | GET | `/static/curves/<project_id>/<filename>` | Distribution sécurisée des courbes de performance |
 | GET | `/data_csv/<project_id>/<filename>` | Distribution des fichiers CSV exportés |
+| GET | `/get_data_csv_list/<project_id>` | Liste des fichiers de données brutes |
 | GET | `/outputs/<project_id>/<path:filename>` | Accès sécurisé aux fichiers de sortie bruts EPANET |
+| GET | `/projects/<project_id>/outputs/<path:filename>` | Même fichier, à l'adresse écrite dans les résultats |
 | GET | `/download_curves/<project_id>` | Archive ZIP groupée de toutes les courbes temporelles |
 | GET | `/download_maps/<project_id>` | Archive ZIP groupée des cartes thématiques |
 | GET | `/download_data_csv/<project_id>` | Archive ZIP groupée des exports tabulaires |
 | GET | `/generate_pressure_loss_profiles/<project_id>` | Génération des profils de pertes de charge linéaires |
 | GET | `/get_pressure_loss_data/<project_id>` | Données numériques des pertes de charge |
 
-### Galerie des sorties (3 routes)
+### Galerie des sorties
 *Module : `web_core/web_routes_galerie.py` (`bp_galerie`) — `require_project_access` (404 discret, ADR 0002)*
 
 | Méthode | Endpoint | Description |
@@ -217,7 +225,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
 | GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), bilan des avertissements EPANET par scénario (`bilan_epanet`, `{}` pour un calcul antérieur), réseau futur proposé (variante retenue, `regles` = nombre de règles réellement écrites dans son modèle ; `.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
 
-### Qualité du modèle (2 routes)
+### Qualité du modèle
 *Module : `web_core/web_routes_qualite.py` (`bp_qualite`) — `require_project_access` (404 discret, ADR 0002) ; analyse : `core/qualite_modele.py`, lecture seule*
 
 | Méthode | Endpoint | Description |
@@ -240,7 +248,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 ---
 
-## 12. Unités de Mesure & Système (15 routes)
+## 12. Unités de Mesure & Système
 *Modules : `web_core/web_routes_units.py` (`bp_units`) et `web_core/web_routes_misc.py` (`bp_misc`)*
 
 | Méthode | Endpoint | Description |
@@ -253,24 +261,6 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/ready` | Interroge la base de données et le stockage : 200 si les deux répondent, 503 sinon (`unavailable`, sans détail ; l'erreur exacte est dans le journal du serveur) |
 | GET | `/favicon.ico` | Favicon officiel |
 | GET | `/design` | Référentiel visuel du design system (environnements `development` et `testing` uniquement ; 404 ailleurs) |
-| *Routes legacy redirigées* | `/desktop_dashboard`, `/run_desktop_analysis`, etc. | Redirections transparentes ou codes 410 pour compatibilité |
+| GET | `/desktop_dashboard/<project_id>`, `/desktop_workflow_dashboard/<project_id>`, `/migration_dashboard/<project_id>` | Anciennes adresses : renvoient vers le tableau de bord du projet |
+| GET, POST | `/get_workflow_status/<project_id>`, `/run_desktop_workflow/<project_id>`, `/run_desktop_analysis` | Version de bureau retirée : réponse 410 |
 
----
-
-## Synthèse Statistique Globale
-
-```
-Total des endpoints enregistrés : 105
-├── Administration SaaS & Plateforme (SuperAdmin) :  9 routes
-├── Organisation, Collaborateurs & Facturation B2B : 8 routes
-├── Authentification, Sessions & Profil :          10 routes
-├── API Asynchrone Jobs & Simulations :             4 routes
-├── Gestion des Projets & Fichiers INP :            8 routes
-├── Simulation & Paramétrage Hydraulique :          7 routes
-├── Workflow Automatique & Chroniques :            11 routes
-├── Cartographie & Chemins Critiques :              4 routes
-├── Rapports d'Audit & Tableaux de Bord :           7 routes
-├── Exports Haute Résolution & CSV :                4 routes
-├── Gestion des Sorties & Visualisation :          10 routes
-├── Unités, Accueil, Tarifs & Système :            23 routes (dont 6 alias/legacy)
-```
