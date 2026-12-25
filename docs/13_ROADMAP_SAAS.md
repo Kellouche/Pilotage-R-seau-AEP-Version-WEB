@@ -801,6 +801,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       vannes d'un réseau sans vanne ; et fausse contradiction entre « augmenter le renouvellement » et « abaisser la consigne ».
       Corrigé le 25/12/2026 ([ADR 0026](adr/0026-aucun-conseil-sur-un-ouvrage-absent.md)).
       - [x] **Rapports texte au nom du réseau** *(25/12/2026)* : dès qu'un calcul portait sur une copie réglée du fichier, les rapports nommaient cette copie (« tmpd5v11djp ») et son chemin sur le serveur ; ils nomment désormais le fichier du client. « Profil: None » devient « celui du modèle ». Le document de synthèse, vide depuis l'origine (il cherchait ses sources ailleurs), est rempli ; il n'est pas encore proposé sur le site.
+- [x] H **L'état actuel est le modèle du client** : le calcul ralentissait d'office la première pompe à 0,75 (réglage par défaut)
+      avant de juger le réseau. Sur 12 réseaux à pompe : chiffres « actuels » faussés sur 7, verdict « OK » au lieu de « ALERTE » sur
+      Anytown, calcul impossible sur Micropolis. La consigne ne change plus que dans une variante, jugée sur le fichier livré.
+      Corrigé le 25/12/2026 ([ADR 0027](adr/0027-l-etat-actuel-est-le-modele-du-client.md)) ; projets à pompe à recalculer.
+- [ ] S Route `POST /export_csv/<projet>` : plus appelée par l'interface ; son repli « équilibre » met la pression d'un nœud en face de
+      la vitesse d'une conduite sans rapport. À retirer avec le code inutilisé.
 - [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
 - [x] M Page de résultats lente sur les grands réseaux : résultats téléchargés deux fois, sans compression, avec un détail que rien
       ne lit. Sur 2 347 nœuds, 36 Mo reçus deviennent 2 Mo et l'affichage passe de 17,6 à 7 s ; 10,5 s à 12 523 nœuds (25/12/2026).

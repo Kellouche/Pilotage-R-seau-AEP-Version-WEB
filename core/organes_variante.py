@@ -10,6 +10,8 @@ Objet : Modifications d'un réseau ouvert pour fabriquer une variante. Chaque va
 
 import numpy as np
 
+from core.epanet_interface import calculer_series
+
 FIN_DE_POINTE = "23:00"      # début du réglage de nuit des régulateurs
 _DEBIT_NUL_M3H = 0.01
 
@@ -52,7 +54,7 @@ def conduites_alimentant(wn, noeuds, liens, par_noeud) -> list:
     Seules comptent les conduites entre deux jonctions dont l'écoulement ne s'inverse jamais : un régulateur
     de pression se ferme quand l'eau remonte, et EPANET le refuse contre un réservoir.
     """
-    debits = np.asarray(wn.getComputedHydraulicTimeSeries().Flow, dtype=float)
+    debits = np.asarray(calculer_series(wn, ['Flow'])[0].Flow, dtype=float)
     rang = {str(x): i for i, x in enumerate(wn.getLinkNameID())}
     choix, vus = [], set()
     for noeud in map(str, noeuds):
@@ -82,7 +84,7 @@ def conduites_limitantes(wn, noeuds, liens, par_noeud, nombre) -> list:
     noeuds = [n for n in map(str, noeuds) if n in par_noeud]
     if int(nombre) <= 0 or not noeuds:
         return []
-    serie = wn.getComputedHydraulicTimeSeries()
+    serie = calculer_series(wn, ['Pressure', 'Head', 'Flow'])[0]
     rang_noeud = {str(x): i for i, x in enumerate(wn.getNodeNameID())}
     rang_lien = {str(x): i for i, x in enumerate(wn.getLinkNameID())}
     instant = int(np.asarray(serie.Pressure)[:, [rang_noeud[n] for n in noeuds]].mean(axis=1).argmin())

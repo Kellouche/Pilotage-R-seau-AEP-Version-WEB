@@ -304,7 +304,7 @@ def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_mi
     if mode_pompe == "onoff":
         consigne_txt = "MARCHE" if int(consigne) >= 1 else "ARRÊT"
     else:
-        consigne_txt = f"vitesse {float(consigne):.2f}"
+        consigne_txt = f"vitesse {float(consigne):.2f}" if float(consigne) > 0 else "ARRÊT"
 
     if analysis["under"]:
         pompage = "" if sans_pompe else f"maintenir une consigne favorable ({consigne_txt}) et "
@@ -398,9 +398,9 @@ def append_decision_report(path, payload):
     consigne_raw = payload.get("consigne")
     if not has_pump:
         consigne_txt = "N/A (pilotage pompe non applicable)"
-    elif mode_pompe == "speed":
+    elif mode_pompe == "speed" and consigne_raw != "ARRÊT":
         consigne_txt = f"{consigne_raw} (coefficient de vitesse pompe)"
-    elif mode_pompe == "onoff":
+    elif mode_pompe in ("onoff", "speed"):
         consigne_txt = f"{consigne_raw} (état de la pompe)"
     else:
         consigne_txt = str(consigne_raw)
@@ -454,7 +454,7 @@ def append_decision_report(path, payload):
         f"Itération retenue: {payload['round']}",
         f"Verdict final: {payload['verdict']}",
         f"Verdict global: {payload.get('verdict_global', payload['verdict'])}",
-        f"Consigne retenue: {consigne_txt}",
+        f"Consigne de la pompe dans le modèle: {consigne_txt}",
         f"Nœud focus: {payload['node_focus']} ({payload['focus_pressure']:.2f} m)",
         (
             f"Heure critique: H+{payload['time_hour']:.2f} h"

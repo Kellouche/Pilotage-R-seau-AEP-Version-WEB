@@ -34,12 +34,9 @@ def print_configuration(args, pump_id, node_id):
     time_step_txt = "INP" if float(getattr(args, "time_step_s", 0.0) or 0.0) <= 0 else f"{float(args.time_step_s):.0f} s"
     print(f"Pas de temps      : {time_step_txt}")
     if args.mode_pompe == "speed":
-        print(f"Vitesse départ    : {args.speed_start:.2f}")
         print(
             f"Bornes/pas vitesse: [{args.speed_min:.2f}, {args.speed_max:.2f}] pas {args.speed_step:.2f}"
         )
-    else:
-        print(f"État initial      : {'MARCHE' if args.etat_start >= 1 else 'ARRÊT'}")
     print("")
 
 
@@ -147,7 +144,7 @@ def print_decision(
     if final_analysis.get("time_hour") is not None:
         print(f"Heure critique    : H+{final_analysis['time_hour']:.2f} h")
         print(f"Verdict global    : {final_analysis.get('verdict_global', final_analysis['verdict'])}")
-    print(f"Consigne retenue  : {consigne_finale}")
+    print(f"Consigne du modèle: {consigne_finale}")
     if compact:
         print(
             f"Sous pression     : {len(final_analysis['under'])} nœud(s) | "

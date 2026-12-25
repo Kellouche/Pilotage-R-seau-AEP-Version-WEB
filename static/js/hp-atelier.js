@@ -209,7 +209,6 @@
         { id: 'pressureMax', repli: 'repliCriteres', test: function (v) { return v > valeur('pressureMin'); }, message: 'Doit être supérieure à la pression min.' },
         { id: 'velocityMin', repli: 'repliCriteres', test: function (v) { return v >= 0; }, message: 'Valeur positive attendue.' },
         { id: 'velocityMax', repli: 'repliCriteres', test: function (v) { return v > valeur('velocityMin'); }, message: 'Doit être supérieure à la vitesse min.' },
-        { id: 'startSetpoint', repli: 'repliPompes', test: function (v) { return v > 0; }, message: 'Valeur strictement positive attendue.' },
         { id: 'maxIterations', repli: 'repliPompes', test: function (v) { return v >= 1 && Math.floor(v) === v; }, message: 'Nombre entier, au moins 1.' }
     ];
     ['thresholdPressure', 'thresholdEnergy', 'thresholdVelocity', 'thresholdNonConformity'].forEach(function (id) {
@@ -248,7 +247,7 @@
         var resumes = {
             criteres: 'Pression ' + nombreFr($('pressureMin').value) + '–' + nombreFr($('pressureMax').value) + ' m · ' + ($('pressionNominale').value ? 'PN' + $('pressionNominale').value : 'PN inconnue') + ' · Vitesse '
                 + nombreFr($('velocityMin').value) + '–' + nombreFr($('velocityMax').value) + ' m/s',
-            pompes: texteOption('pumpMode') + ' · consigne ' + nombreFr($('startSetpoint').value) + ' · '
+            pompes: texteOption('pumpMode') + ' · '
                 + $('maxIterations').value + ' tours · pas ' + texteOption('timeStep'),
             seuils: 'Pression ' + $('thresholdPressure').value + ' % · Énergie ' + $('thresholdEnergy').value + ' % · Vitesse '
                 + $('thresholdVelocity').value + ' % · Non-conformités ' + $('thresholdNonConformity').value + ' %',

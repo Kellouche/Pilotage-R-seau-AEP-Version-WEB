@@ -136,11 +136,6 @@
                 </select>
             </div>
             <div class="col-6">
-                <label for="startSetpoint" class="form-label">Consigne de départ</label>
-                <input type="number" class="form-control" id="startSetpoint" value="0.75" step="0.01" min="0">
-                <div class="invalid-feedback" data-erreur="startSetpoint"></div>
-            </div>
-            <div class="col-6">
                 <label for="maxIterations" class="form-label">Nombre maximal de tours</label>
                 <input type="number" class="form-control" id="maxIterations" value="5" step="1" min="1">
                 <div class="invalid-feedback" data-erreur="maxIterations"></div>
@@ -155,13 +150,7 @@
                     <option value="0.0833">5 minutes</option>
                 </select>
             </div>
-            <div class="col-6">
-                <label for="initialState" class="form-label">État initial</label>
-                <select class="form-select" id="initialState">
-                    <option value="Marche">Marche</option>
-                    <option value="Arrêt">Arrêt</option>
-                </select>
-            </div>
+            <div class="col-12 hp-champ__aide mt-1">L'état actuel est calculé avec les pompes telles que votre modèle les règle. Le mode et le nombre de tours ne servent qu'aux variantes.</div>
             <div class="col-12 hp-champ__aide mt-1" id="pasAide">Automatique : pas du modèle, affiné seulement si des réservoirs voisins oscillent sans raison physique.</div>
         </div>
     </div>

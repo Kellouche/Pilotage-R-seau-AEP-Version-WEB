@@ -23,6 +23,23 @@
     raise ValueError(f"Mode pompe invalide: {mode_pompe}")
 
 
+def consigne_du_modele(wn, pump_id, mode_pompe):
+    """Réglage de la pompe tel que le modèle le donne : 1 ou 0 en marche/arrêt ; vitesse relative sinon (0 : pompe fermée)."""
+    pump_index = wn.getLinkIndex(pump_id)
+    if mode_pompe == "onoff":
+        return 1 if float(wn.getLinkInitialStatus(pump_index)) >= 1 else 0
+    return float(wn.getLinkInitialSetting(pump_index))
+
+
+def pompe_pilotee(wn, pump_id):
+    """Vrai si le modèle fait déjà varier cette pompe : profil de vitesse, commande simple ou règle."""
+    if int(wn.api.ENgetlinkvalue(wn.getLinkIndex(pump_id), wn.ToolkitConstants.EN_LINKPATTERN)) > 0:
+        return True
+    commandes = [str(c.Control) for c in (wn.getControls() or {}).values()] if wn.getControlCount() else []
+    regles = [str(r['Rule']) for r in (wn.getRules() or {}).values()] if wn.getRuleCount() else []
+    return any(str(pump_id) in texte.split() for texte in commandes + regles)
+
+
 def proposer_consigne_energie(
     current_consigne,
     target_consigne,

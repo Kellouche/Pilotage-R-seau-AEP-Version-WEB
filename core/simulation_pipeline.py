@@ -10,13 +10,14 @@ Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variante
         modèle ici : le calage éventuel est déjà inscrit dans le .inp reçu (ADR 0010).
 """
 import logging
+from functools import partial
 from datetime import datetime
 from pathlib import Path
 import json
 import csv
 import pandas as pd
 
-from agents.agent_energie import diagnostiquer_persistance_energie
+from agents.agent_energie import diagnostiquer_persistance_energie, pompe_pilotee
 from agents.agent_hydraulicien import propose_hydraulic_variants
 from agents.agent_pression import diagnostiquer_persistance_pression
 from core.cli_output import (
@@ -27,8 +28,8 @@ from core.cli_output import (
     print_rounds_journal,
 )
 from core.agent_conference import build_agent_conference, enrich_conference_with_graphs
-from core.epanet_interface import charger_reseau
-from core.future_network import build_future_inp
+from core.epanet_interface import ErreurCalculEpanet, charger_reseau
+from core.future_network import build_future_inp, fixer_consigne, vitesse_plafond
 from core.hydraulic_audit import run_hydraulic_audit, write_hydraulic_audit_report
 from core.network_inventory import asset_summary, list_elements_lines, resolve_ids, sans_vanne_de_regulation
 from core.decision_readiness import evaluate_data_readiness
@@ -467,6 +468,7 @@ def execute_simulation(args, progress_cb=None):
         inlet_demand_multiplier = float(getattr(args, "coefficient_calage", 1.0) or 1.0)
         assets["inlet_demand_multiplier"] = inlet_demand_multiplier
         pump_id, node_id, _, _, components = resolve_ids(wn_probe, args.pump_id, args.node_id)
+        pilotee = pump_id is not None and pompe_pilotee(wn_probe, pump_id)
         if args.list_elements:
             print_element_listing(list_elements_lines(components))
             return {"network": Path(str(args.inp)).name, "verdict": "LISTE_ELEMENTS", "procedure": False}
@@ -489,11 +491,12 @@ def execute_simulation(args, progress_cb=None):
         speed_min=args.speed_min,
         speed_max=args.speed_max,
         speed_step=args.speed_step,
-        max_rounds=args.max_rounds,
+        max_rounds=1,   # l'état actuel est le modèle du client ; changer une consigne est une variante (ADR 0027)
         seuil_vitesse_min=args.seuil_vitesse_min,
         seuil_vitesse_max=args.seuil_vitesse_max,
         time_step_s=args.time_step_s,
         demand_multiplier=1.0,
+        modele_tel_quel=True,
     )
 
     if not args.no_console_output:
@@ -509,6 +512,8 @@ def execute_simulation(args, progress_cb=None):
         seuil_recurrence=part_du_temps(args.seuil_recurrence_energie),
         seuil_recurrence_vitesse=part_du_temps(args.seuil_recurrence_vitesse),
     )
+    if pilotee:   # la pompe suit déjà un profil, une commande ou une règle : son réglage n'est pas figé
+        energy_diag["stuck_consigne"] = False
     velocity_hotspots_data = []
     try:
         velocity_hotspots_data = velocity_hotspots(
@@ -693,7 +698,7 @@ def execute_simulation(args, progress_cb=None):
         consigne_finale = "N/A (pompage mentionné dans le diagnostic, hors modèle INP)"
     else:
         consigne_finale = "MARCHE" if (args.mode_pompe == "onoff" and int(final["consigne"]) >= 1) else (
-            "ARRÊT" if args.mode_pompe == "onoff" else f"{float(final['consigne']):.2f}"
+            "ARRÊT" if args.mode_pompe == "onoff" or float(final["consigne"]) <= 0 else f"{float(final['consigne']):.2f}"
         )
     pressure_kpi_current = _non_conformity_kpis(final_analysis.get("node_non_conformity", []))
     velocity_kpi_current = _non_conformity_kpis(final_analysis.get("node_velocity_non_conformity", []))
@@ -797,7 +802,8 @@ def execute_simulation(args, progress_cb=None):
                     continue
                 v_actions = list(future_build.get("actions", []) or [])
                 v_start = future_build.get("applied_consigne", final["consigne"])
-                v_rounds = run_dialogue(
+                essayer = partial(
+                    run_dialogue,
                     inp_path=v_inp_path,
                     pump_id=pump_id,
                     node_focus=node_id,
@@ -806,16 +812,28 @@ def execute_simulation(args, progress_cb=None):
                     seuil_max=args.seuil_max,
                     consigne_start=v_start,
                     speed_min=args.speed_min,
-                    speed_max=args.speed_max,
+                    speed_max=min(args.speed_max, vitesse_plafond(v_start)),
                     speed_step=args.speed_step,
-                    max_rounds=args.max_rounds,
                     seuil_vitesse_min=args.seuil_vitesse_min,
                     seuil_vitesse_max=args.seuil_vitesse_max,
                     time_step_s=args.time_step_s,
+                    modele_tel_quel=True,
                 )
+                v_rounds = essayer(max_rounds=args.max_rounds)
                 if not v_rounds:
                     continue
                 v_final = select_best_round(v_rounds, args.seuil, args.seuil_max)
+                if pump_id is not None and v_final is not v_rounds[0]:
+                    # Le fichier livré porte la consigne trouvée, et c'est lui qui est jugé : EPANET part de zéro, comme
+                    # le fera le client. S'il ne le résout pas ainsi, la variante garde sa consigne de départ (ADR 0027).
+                    depart = Path(v_inp_path).read_bytes()
+                    try:
+                        actions_consigne = fixer_consigne(v_inp_path, pump_id, args.mode_pompe, v_final["consigne"], v_actions)
+                        v_final = essayer(max_rounds=1)[0]
+                        v_actions = actions_consigne
+                    except ErreurCalculEpanet:
+                        Path(v_inp_path).write_bytes(depart)
+                        v_final = v_rounds[0]
                 v_analysis = v_final.get("analysis", {})
                 p_k = _non_conformity_kpis(v_analysis.get("node_non_conformity", []))
                 v_k = _non_conformity_kpis(v_analysis.get("node_velocity_non_conformity", []))
@@ -835,7 +853,8 @@ def execute_simulation(args, progress_cb=None):
                 )
             except Exception as exc:
                 logger.warning("Variante %s non simulée", v_label, exc_info=True)
-                agent_variant_assessment.append(f"Coordinateur: {v_label} n'a pas pu être simulée ({type(exc).__name__}).")
+                raison = f" : {exc}" if isinstance(exc, ErreurCalculEpanet) else f" ({type(exc).__name__})."
+                agent_variant_assessment.append(f"Coordinateur: {v_label} n'a pas pu être simulée{raison}")
                 continue
 
         if future_variants:

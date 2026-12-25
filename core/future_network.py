@@ -12,6 +12,7 @@ import re
 import warnings
 from pathlib import Path
 
+from agents.agent_energie import agent_energie
 from core.epanet_interface import charger_reseau, restitution_du_modele
 from core.inp_parser import MARQUE_RESTITUTION
 from core.organes_variante import (
@@ -90,6 +91,38 @@ def _is_rule_safe_id(link_id):
     s = str(link_id or "").strip()
     # Évite les IDs purement numériques ou avec caractères ambigus pour parser RULES EPANET.
     return bool(re.match(r"^[A-Za-z_][A-Za-z0-9_\\-\\.]*$", s))
+
+
+def vitesse_plafond(consigne) -> float:
+    """Vitesse relative la plus haute qu'une variante propose : la nominale, ou celle du modèle si elle la dépasse déjà."""
+    return max(1.0, _safe_float(consigne, 1.0))
+
+
+def _reporter_restitution(restitution_s, out: Path) -> None:
+    """EPANET ne réécrit pas les commentaires : l'écart entre instants gardés suit le modèle (ADR 0013)."""
+    if restitution_s:
+        with out.open('a', encoding='utf-8') as f:
+            f.write(f'\n{MARQUE_RESTITUTION} {restitution_s}\n')
+
+
+def libelle_consigne(pump_id, mode_pompe, consigne) -> str:
+    if str(mode_pompe).lower() == "speed":
+        return f"Pompe {pump_id}: consigne initiale réglée à {float(consigne):.2f}."
+    return f"Pompe {pump_id}: état initial {'MARCHE' if int(consigne) >= 1 else 'ARRÊT'}."
+
+
+def fixer_consigne(inp_path, pump_id, mode_pompe, consigne, actions) -> list:
+    """Écrit dans le fichier de la variante la consigne que les agents ont finalement retenue, et la dit dans ses actions."""
+    restitution_s = restitution_du_modele(inp_path)
+    wn = charger_reseau(str(inp_path))
+    try:
+        agent_energie(wn, pump_id=pump_id, mode_pompe=mode_pompe, consigne=consigne)
+        wn.saveInputFile(str(inp_path))
+    finally:
+        wn.unload()
+    _reporter_restitution(restitution_s, Path(inp_path))
+    autres = [a for a in actions if not str(a).startswith((f"Pompe {pump_id}: consigne initiale", f"Pompe {pump_id}: état initial"))]
+    return [libelle_consigne(pump_id, mode_pompe, consigne), *autres]
 
 
 def build_future_inp(
@@ -179,11 +212,12 @@ def build_future_inp(
                     ),
                     0.0,
                 )
-                c = max(0.40, min(1.40, c + pump_speed_delta))
-                wn.setLinkInitialSetting(pump_idx, float(c))
+                # Au-delà de la vitesse nominale (1), la courbe du constructeur ne garantit plus rien (ADR 0027).
+                c = max(0.40, min(vitesse_plafond(c0), c + pump_speed_delta)) if c0 > 0 else c0
                 applied_consigne = float(c)
                 if abs(c - c0) > 1e-9:
-                    actions.append(f"Pompe {pump_id}: consigne initiale réglée à {c:.2f}.")
+                    wn.setLinkInitialSetting(pump_idx, float(c))
+                    actions.append(libelle_consigne(pump_id, "speed", c))
             else:
                 s = 1 if int(_safe_float(consigne, 1)) >= 1 else 0
                 if persistent_over and not persistent_under:
@@ -192,10 +226,10 @@ def build_future_inp(
                     s = 1
                 elif persistent_over and persistent_under:
                     s = 0 if over_ratio >= under_ratio else 1
-                wn.setLinkInitialStatus(pump_idx, int(s))
                 applied_consigne = int(s)
                 if s != int(_safe_float(consigne, 1)):
-                    actions.append(f"Pompe {pump_id}: état initial {'MARCHE' if s >= 1 else 'ARRÊT'}.")
+                    wn.setLinkInitialStatus(pump_idx, int(s))
+                    actions.append(libelle_consigne(pump_id, "onoff", s))
 
         # 2) Surpression -> conversion de conduites en PRV (jonction-jonction uniquement)
         created_prv_ids = []
@@ -311,11 +345,7 @@ def build_future_inp(
     finally:
         wn.unload()
 
-    # EPANET ne réécrit pas les commentaires : l'écart entre instants gardés suit le modèle (ADR 0013).
-    restitution_s = restitution_du_modele(inp_path)
-    if restitution_s:
-        with out.open('a', encoding='utf-8') as f:
-            f.write(f'\n{MARQUE_RESTITUTION} {restitution_s}\n')
+    _reporter_restitution(restitution_du_modele(inp_path), out)
 
     return {
         "future_inp_path": str(out),

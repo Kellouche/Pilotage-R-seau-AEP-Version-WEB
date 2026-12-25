@@ -30,7 +30,7 @@ def champs():
 
 
 def test_le_serveur_accepte_chaque_reglage_de_l_atelier():
-    assert len(champs()) == 25
+    assert len(champs()) == 23
     assert [cle for cle, _, _ in champs() if cle not in CLES_REGLAGES] == []
 
 

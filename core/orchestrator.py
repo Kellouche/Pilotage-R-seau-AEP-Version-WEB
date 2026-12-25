@@ -1,10 +1,10 @@
-﻿from agents.agent_energie import agent_energie, proposer_consigne_energie
+﻿from agents.agent_energie import agent_energie, consigne_du_modele, proposer_consigne_energie
 from agents.agent_pression import (
     consigne_onoff_depuis_pression,
     consigne_vitesse_depuis_pression,
     evaluer_reseau_pression_temporelle,
 )
-from core.epanet_interface import charger_reseau, lancer_simulation
+from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list, demand_junction_ids
 import math
 
@@ -70,7 +70,13 @@ def run_dialogue(
     seuil_vitesse_max=2.00,
     time_step_s=0,
     demand_multiplier=1.0,
+    modele_tel_quel=False,
 ):
+    """Essais successifs d'une consigne de pompe, chacun calculé par EPANET.
+
+    modele_tel_quel : le premier tour calcule le modèle sans toucher à la pompe (ADR 0027) ; `consigne_start` ne sert
+    plus qu'à un réseau sans pompe. Avec un seul tour, c'est l'état actuel du réseau.
+    """
     wn = charger_reseau(inp_path)
     try:
         if float(time_step_s or 0) > 0:
@@ -85,6 +91,9 @@ def run_dialogue(
         junction_ids = pressure_nodes if pressure_nodes else all_junction_ids
         rounds = []
         current_consigne = consigne_start
+        tel_quel = modele_tel_quel and pump_id is not None
+        if tel_quel:
+            current_consigne = consigne_du_modele(wn, pump_id, mode_pompe)
         seen_consigne = set()
 
         for i in range(1, max_rounds + 1):
@@ -93,10 +102,18 @@ def run_dialogue(
             else:
                 seen_consigne.add(round(float(current_consigne), 6))
 
-            applied_consigne = agent_energie(
-                wn, pump_id=pump_id, mode_pompe=mode_pompe, consigne=current_consigne
-            )
-            results = lancer_simulation(wn)
+            if tel_quel and i == 1:
+                applied_consigne = current_consigne
+            else:
+                applied_consigne = agent_energie(
+                    wn, pump_id=pump_id, mode_pompe=mode_pompe, consigne=current_consigne
+                )
+            try:
+                results = lancer_simulation(wn)
+            except ErreurCalculEpanet:
+                if not rounds:
+                    raise
+                break   # consigne qu'EPANET ne sait pas calculer : elle n'est pas retenue, les tours d'avant restent
             node_velocity_ts = _build_node_velocity_ts(
                 wn,
                 junction_ids=junction_ids,
@@ -154,6 +171,8 @@ def run_dialogue(
 
             if analysis["verdict"] == "OK":
                 break
+            if tel_quel and mode_pompe != "onoff" and float(applied_consigne) <= 0:
+                break   # pompe fermée dans le modèle : il n'y a pas de vitesse à chercher
             if mode_pompe == "onoff":
                 if int(proposed_consigne) == int(applied_consigne):
                     break
