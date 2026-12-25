@@ -152,6 +152,8 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     login_manager.init_app(app)
     from core.garde_acces import installer_garde
     installer_garde(app)
+    from hydropilot.pages_erreur import installer_pages_erreur
+    installer_pages_erreur(app)
 
     # Enregistrement des Blueprints modulaires
     for bp in ALL_BLUEPRINTS:

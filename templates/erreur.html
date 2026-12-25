@@ -1,0 +1,27 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-25
+  Date de modification : 2026-12-25
+  Objet : Page d'erreur (404, 403, 500…) : ce qui s'est passé et où aller. Textes : hydropilot/pages_erreur.py.
+#}
+{% extends "layouts/auth.html" %}
+
+{% block title %}{{ titre }} — HydroPilot{% endblock %}
+
+{# Aucun message en attente ici : la page 404 reste identique pour tous, et le message attend la page suivante. #}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="hp-auth-card">
+    <div class="hp-auth-card__corps text-center">
+        <span class="hp-auth-card__icone"><i class="fas fa-{{ 'compass' if code == 404 else 'triangle-exclamation' }}" aria-hidden="true"></i></span>
+        <h1 class="hp-auth-card__titre">{{ titre }}</h1>
+        <p class="hp-text-secondary">{{ texte }}</p>
+        <div class="d-grid gap-2 mt-4">
+            <a href="{{ url_for('projects.list_projects') if current_user.is_authenticated else url_for('misc.index') }}" class="btn btn-primary">{{ 'Mes projets' if current_user.is_authenticated else 'Accueil' }}</a>
+        </div>
+        <p class="small hp-text-secondary mt-3 mb-0">Erreur {{ code }}</p>
+    </div>
+</div>
+{% endblock %}

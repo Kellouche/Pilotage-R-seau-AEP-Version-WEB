@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-25
  * Objet : Thème Bootstrap 5.3 branché sur les tokens HydroPilot (tokens.css). Les composants Bootstrap
  *         (boutons, champs, cartes, tableaux, badges, navigation, modales, menus) prennent l'apparence
  *         « Poste de pilotage » sans classe supplémentaire dans les templates.
@@ -46,6 +46,8 @@
     --bs-primary-text-emphasis: var(--hp-accent-text);
     --bs-primary-bg-subtle: var(--hp-accent-subtle);
     --bs-primary-border-subtle: var(--hp-accent-border);
+    --bs-secondary-rgb: 74, 90, 109;       /* gray-700 : 4,5 au moins sur les fonds clairs */
+    --bs-code-color: var(--hp-accent-text);
     --bs-success-rgb: 11, 107, 31;
     --bs-success-text-emphasis: var(--hp-ok-text);
     --bs-success-bg-subtle: var(--hp-ok-bg);
@@ -179,6 +181,8 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 
 /* Bouton discret (actions tertiaires, barres d'outils) */
 .btn-ghost {
+    min-width: 28px;    /* bouton à icône seule : cible assez grande au doigt */
+    min-height: 28px;
     --bs-btn-color: var(--hp-text-secondary);
     --bs-btn-bg: transparent;
     --bs-btn-border-color: transparent;

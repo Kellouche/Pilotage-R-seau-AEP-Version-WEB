@@ -2,11 +2,11 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-25
   Objet : Gabarit des pages de connexion et d'inscription. Par défaut, une colonne centrée ;
           une page qui pose « {% raw %}{% set auth_duo = true %}{% endraw %} » avant extends obtient en plus le
           panneau de présentation à gauche (écran large uniquement).
-          Blocs : title, extra_css, content, auth_head_action, extra_js.
+          Blocs : title, extra_css, messages, content, auth_head_action, extra_js.
 #}
 {% extends "layouts/_racine.html" %}
 
@@ -35,7 +35,7 @@
             {% block auth_head_action %}{% endblock %}
         </header>
         <main id="contenu" class="hp-auth-shell__main">
-            {% include "partials/_flash.html" %}
+            {% block messages %}{% include "partials/_flash.html" %}{% endblock %}
             {% block content %}{% endblock %}
         </main>
         <footer class="hp-auth-shell__foot">

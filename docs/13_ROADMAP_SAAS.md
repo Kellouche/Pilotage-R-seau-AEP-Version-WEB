@@ -603,10 +603,15 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       contrastes WCAG calculés dans `tokens.css`) : appliquée à tout le site par les tokens.*
 - [ ] M (M) i18n FR/EN préparée : `flask-babel`, extraction des chaînes des templates et des
       messages flash ; FR seule activée au début (décision D7).
-- [ ] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
-      tablette/mobile ; corrections ciblées.
-- [ ] S Accessibilité de base : contrastes, focus visibles, labels de formulaires (axe-core).
-- [ ] M (S) États vides/erreurs propres (aucun projet, job en échec, quota atteint).
+- [x] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
+      tablette/mobile ; corrections ciblées. Mesuré le 25/12/2026 à 1440, 820 et 390 px sur 15 pages : aucun débordement.
+      Non mesurées : les pages du super-administrateur.
+- [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un
+      script de mesure maison (axe-core n'est pas installé) : textes gris, extraits de code, badge de la version démo et jours restants
+      relevés à 4,5 au moins ; titre principal sur les résultats et la licence ; boutons à icône agrandis. Aucun champ sans nom.
+- [x] M (S) États vides/erreurs propres (aucun projet, job en échec, quota atteint). Fait le 25/12/2026 : pages d'erreur en
+      français (404, 403, 500…), qui étaient celles de Flask, en anglais ; quota d'import, quota de calcul et calcul en échec
+      vérifiés dans le navigateur (cause affichée, réglages rendus à l'utilisateur).
 - [ ] S Page de statut publique (uptime, incidents).
 - [ ] S (S) `templates/dashboard.html` : les graphiques « Évolution temporelle » et « Tendances »
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés

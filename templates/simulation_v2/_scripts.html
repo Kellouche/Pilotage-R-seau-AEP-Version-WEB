@@ -188,7 +188,7 @@
                             simulationTimerInterval = null;
                         }
                         if (window.setSimulationLocked) window.setSimulationLocked(false);
-                        document.getElementById('simStatusText').textContent = 'Erreur: ' + (data.error || 'Erreur inconnue');
+                        document.getElementById('simStatusText').textContent = data.error || data.message || 'Le calcul n\'a pas pu aller au bout. Vos réglages sont conservés.';
                     } else {
                         const progress = data.progress || 0;
                         document.getElementById('simProgressBar').style.width = progress + '%';

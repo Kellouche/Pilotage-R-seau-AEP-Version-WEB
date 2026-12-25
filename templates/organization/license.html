@@ -9,9 +9,9 @@
     <!-- En-tête -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom">
         <div>
-            <h2 class="h3 fw-bold text-dark mb-1">
+            <h1 class="h3 fw-bold text-dark mb-1">
                 <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Licence et facturation
-            </h2>
+            </h1>
             <p class="text-muted mb-0 small">
                 Gestion des abonnements, factures proforma officielles et engagements administratifs en Dinars Algériens (DZD).
             </p>
@@ -89,7 +89,7 @@
                                 <div class="col-6">
                                     <div class="p-2 bg-light rounded text-center">
                                         <span class="text-muted small d-block">Jours restants</span>
-                                        <span class="h5 fw-bold {% if summary.is_warning %}text-warning{% elif summary.is_expired %}text-danger{% else %}text-dark{% endif %}">
+                                        <span class="h5 fw-bold {% if summary.is_warning %}text-warning-emphasis{% elif summary.is_expired %}text-danger{% else %}text-dark{% endif %}">
                                             {{ summary.days_remaining }} j
                                         </span>
                                     </div>
