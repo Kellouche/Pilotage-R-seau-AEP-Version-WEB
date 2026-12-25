@@ -36,9 +36,8 @@ def creer() -> Path:
     from core.app_config import get_config
     from core.storage import get_storage
     adresse = os.environ.get("DATABASE_URL") or get_config().get_database_url()
-    local = (os.environ.get("STORAGE_BACKEND") or "local").lower() == "local"
-    # Avec un stockage S3, `projects/` n'est qu'une copie de travail du serveur : tout est dans le stockage.
-    dossier = S.sauvegarder(_dossier(), adresse, get_storage(), Path("projects") if local else None)
+    # `projects/` est lu et écrit par l'application même avec un stockage S3 : les deux sont toujours pris.
+    dossier = S.sauvegarder(_dossier(), adresse, get_storage(), Path("projects"))
     defauts = S.verifier(dossier)
     if defauts:
         raise S.SauvegardeImpossible(f"{dossier.name} est abîmée : {'; '.join(defauts[:5])}")

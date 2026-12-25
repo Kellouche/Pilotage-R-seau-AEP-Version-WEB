@@ -34,6 +34,23 @@ Mesures de référence : 5 simulations simultanées de 5 organisations rendent c
 seul (`scripts/essai_simulations_simultanees.py`) ; une simulation de 7 jours sur 12 523 nœuds ne dégrade pas
 le temps de réponse du site (`scripts/essai_temps_reponse.py`).
 
+**Qui calcule ?** Par défaut, le serveur web : un redémarrage coupe la simulation, close « interrompu ». Avec
+`CALCULS_PAR_WORKER=true` (Docker), il la dépose dans la file et le service `worker` la mène : elle se termine même si le
+site redémarre. Ce réglage exige un `worker` en marche qui partage la base **et** le dossier `projects/`. Une simulation
+qui reste « En attente d'un calculateur libre » : `docker compose ps worker`, puis `docker compose logs worker`. La
+comparaison de scénarios et le calcul détaillé restent menés par le serveur web.
+
+```yaml
+- alert: SimulationsSansCalculateur
+  expr: hydropilot_simulations_total{etat="pending"} > 0
+  for: 30m
+```
+
+**Projets et mise à jour de l'image.** Le volume `projets` garde les modèles et les résultats. **Site déployé avant le
+25/12/2026** : ce volume n'existait pas ; copier les projets hors du conteneur avant de le recréer
+(`docker cp hydropilot-web:/app/projects ./projets_a_garder`), puis les remettre dans le volume. Les démonstrations livrées
+avec une nouvelle image ne remplacent pas celles du volume.
+
 ## 3. Incident de base de données ou de stockage
 
 **Base.** PostgreSQL est la seule base en production : sans elle, chaque demande qui touche la base échoue
@@ -94,7 +111,7 @@ Le fichier `.env` n'est pas sauvegardé : garder les secrets dans un gestionnair
 2. PostgreSQL : créer une base vide, puis restaurer avec `--base postgresql://…/<base vide>` ; faire pointer
    `DATABASE_URL` vers elle. SQLite : la base est le fichier `base.sqlite3` du dossier restauré.
 3. Fichiers : `stockage/` devient `STORAGE_LOCAL_ROOT`, ou se recopie dans le compartiment (`mc mirror stockage/ …`) ;
-   `projets/`, présent seulement sans S3, devient `projects/`.
+   `projets/` devient `projects/` (volume Docker `projets`).
 4. Redémarrer, contrôler `/ready`, ouvrir un projet connu et ses résultats.
 
 **Essai de restauration** : une fois par trimestre, dans un dossier et une base jetables. Une sauvegarde jamais restaurée

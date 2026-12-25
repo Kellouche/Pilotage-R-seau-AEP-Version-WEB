@@ -66,6 +66,9 @@ class BaseConfig:
     DELAI_SIMULATION_S = int(os.environ.get("DELAI_SIMULATION_S", 3600))
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))  # 16 MB max upload
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
+    # Vrai : les simulations sont confiées au processus core.worker et survivent à un redémarrage du site.
+    # Il faut alors un worker en marche qui partage la base et le dossier projects/ ; sinon elles attendent sans fin.
+    CALCULS_PAR_WORKER = os.environ.get("CALCULS_PAR_WORKER", "false").strip().lower() in ("true", "1", "oui")
     JSON_AS_ASCII = False
     # Durée du cookie « Rester connecté » (Flask-Login, 365 jours par défaut) : alignée sur le
     # libellé de la page de connexion (templates/auth/login.html).

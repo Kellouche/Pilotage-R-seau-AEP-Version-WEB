@@ -280,6 +280,12 @@ def check_projects_count_quota(session: Session, org: Optional[Organization]) ->
     return True, None
 
 
+def _en_attente() -> tuple[str, ...]:
+    """États « pas encore commencé » qui occupent une place : « pending » seulement si un worker traite ces travaux."""
+    from core.app_config import get_config
+    return ("queued", "pending") if get_config().CALCULS_PAR_WORKER else ("queued",)
+
+
 def check_concurrent_simulations_quota(session: Session, org: Optional[Organization]) -> Tuple[bool, Optional[str]]:
     """
     Vérifie si l'organisation n'a pas dépassé son quota de calculs simultanés en cours.
@@ -295,7 +301,7 @@ def check_concurrent_simulations_quota(session: Session, org: Optional[Organizat
         select(func.count(Job.id)).where(
             Job.org_id == org.id,
             # Un calcul coupé par un arrêt du serveur reste « running » : sans signe de vie, il ne compte plus.
-            or_(Job.status == "queued", and_(Job.status == "running", Job.updated_at >= limite)),
+            or_(Job.status.in_(_en_attente()), and_(Job.status == "running", Job.updated_at >= limite)),
         )
     ).scalar() or 0
 

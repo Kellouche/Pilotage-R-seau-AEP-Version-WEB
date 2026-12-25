@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-10-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Worker d'arrière-plan autonome pour HydroPilot SaaS.
 Exécute les simulations EPANET et les tâches lourdes dans un conteneur Linux isolé.
 Un travail coupé par un redémarrage est clos « interrompu », jamais relancé sans l'utilisateur.
@@ -98,7 +98,7 @@ def process_next_job() -> bool:
         if job_type == "simulation":
             execute_simulation_task(
                 job_id=job_id,
-                project_id=project_id,
+                project_id=payload.get("projet") or project_id,   # nom du dossier, pas le numéro en base
                 inp_path=inp_path,
                 scenario=scenario,
                 config_overrides=config_overrides,

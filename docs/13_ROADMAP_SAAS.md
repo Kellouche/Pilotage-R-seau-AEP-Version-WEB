@@ -364,9 +364,14 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       qui calculait n'existe plus sur la machine, sinon après 3 min sans signe de vie ; un calcul vivant ailleurs n'est jamais
       touché. L'ancien redémarrage du worker remettait en attente tous les travaux en cours, y compris ceux menés par le site,
       qui pouvaient alors être calculés deux fois (`tests/test_reprise_calcul.py`).
-- [ ] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
-      Pas encore possible : le calcul est mené par le serveur web et s'arrête avec lui. Il faut confier les calculs
-      au worker (travaux « en attente ») en production ; en local, sans worker, le site garde la main.
+- [x] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
+      Fait le 25/12/2026 pour les simulations, avec `CALCULS_PAR_WORKER=true` (posé dans Docker) : sur
+      SC2026-Base, site tué à 5 % du calcul, simulation terminée par le worker, 23 indicateurs identiques à ceux du calcul
+      sans arrêt (`python -m scripts.essai_arret_du_site <modele.inp>`, un peu plus d'une minute ; base SQLite).
+      Par défaut (poste local, sans worker), le site garde la main. Reste : comparaison de scénarios et calcul détaillé.
+- [x] H Docker : `projects/`, où l'application lit et écrit modèles et résultats, n'était dans aucun volume ; recréer le
+      conteneur web effaçait les projets des clients. Fait le 25/12/2026 : volume `projets`, partagé avec le worker et la
+      sauvegarde. Même risque chez un hébergeur sans disque durable (`render.yaml`, offre gratuite) : à trancher.
 - [x] 5 simulations concurrentes d'orgs distinctes s'exécutent sans interférence.
       Mesuré le 24/12/2026 (`scripts/essai_simulations_simultanees.py`) : 5 organisations, SC2026-Base calculé sur
       24, 36, 48, 60 et 72 h ; chaque calcul simultané rend exactement les métriques de son calcul seul (5 références

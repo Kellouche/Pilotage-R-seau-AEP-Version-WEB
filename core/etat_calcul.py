@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Lecture et écriture de projects/<id>/simulation_status.json. L'écriture est atomique : la page
         qui suit un calcul ne lit jamais un état à moitié écrit (elle l'afficherait « interrompu »).
         Un état « running » porte l'identité du processus qui l'écrit, c'est-à-dire celui qui calcule.
@@ -51,7 +51,8 @@ def lire_etat(dossier: str | Path) -> dict[str, Any]:
 
 
 def ecrire_etat(dossier: str | Path, etat: dict[str, Any]) -> None:
-    if str(etat.get('status', '')).lower() == 'running':
+    if str(etat.get('status', '')).lower() == 'running' and not etat.get('en_attente'):
+        # Un calcul en attente n'appartient à aucun processus : il survit à l'arrêt du site.
         # Seul le processus qui mène le calcul écrit « running » : un redémarrage se voit aussitôt.
         etat = {**etat, 'proprietaire': identite_courante()}
     cible = Path(dossier) / FICHIER_ETAT

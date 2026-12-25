@@ -1,0 +1,121 @@
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-12-25
+Date de modification : 2026-12-25
+Objet : Simulation confiée au worker (CALCULS_PAR_WORKER) : le site la dépose, le worker la mène avec les mêmes réglages,
+        l'attente n'est jamais prise pour une interruption, l'arrêt demandé avant le début est respecté.
+"""
+
+import os
+import time
+from pathlib import Path
+
+import pytest
+
+import core.tasks.simulation_tasks as taches
+import core.worker as worker
+from core.auth import create_user_with_org
+from core.database import get_db_session, init_db
+from core.etat_calcul import DELAI_INACTIVITE_S, FICHIER_ETAT, lire_etat
+from core.models import Job, Project
+from hydropilot import create_app
+from web_core.garde_simulation import simulation_en_cours
+
+MODELE = """[JUNCTIONS]
+ J1 100 5
+[RESERVOIRS]
+ R1 150
+[PIPES]
+ P1 R1 J1 1000 100 100 0 Open
+[OPTIONS]
+ Units LPS
+ Headloss H-W
+[TIMES]
+ Duration 24:00
+[END]
+"""
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'worker.db').as_posix()}")
+    monkeypatch.setenv("FLASK_ENV", "testing")
+    monkeypatch.setattr("core.app_config.BaseConfig.CALCULS_PAR_WORKER", True)
+    dossier = Path("projects/reseau-a")
+    (dossier / "data").mkdir(parents=True)
+    (dossier / "data" / "reseau.inp").write_text(MODELE, encoding="utf-8")
+    app = create_app("testing")
+    app.config.update(AUTH_REQUIRED=False)
+    init_db()
+    with get_db_session() as s:
+        _, org = create_user_with_org(session=s, email="a@regie-eaux.test", password="Essai-2026!", full_name="A", org_name="Régie A")[:2]
+        s.add(Project(org_id=org.id, slug="reseau-a", name="Réseau A"))
+        s.commit()
+    lances = []
+
+    def calcul(nom, arguments, sur_progression, annule):
+        lances.append((nom, arguments))
+        sur_progression(50, "Calcul")
+        (dossier / "results_core.json").write_text('{"project_info": {}, "summary": {"overall_status": "OK"}}', encoding="utf-8")
+
+    monkeypatch.setattr(taches, "executer_suivi", calcul)
+    monkeypatch.setattr(taches, "publier_resultats", lambda *_: None)
+    monkeypatch.setattr(taches, "publier_annexes", lambda *_: None)
+    return app.test_client(), dossier, lances
+
+
+def _lancer(client):
+    return client.post("/run_simulation", json={"project_id": "reseau-a", "config": {"scenario": "pointe"}})
+
+
+def _statut_en_base():
+    with get_db_session() as s:
+        return s.query(Job).one().status
+
+
+def test_le_site_depose_et_le_worker_calcule(site):
+    client, dossier, lances = site
+    assert _lancer(client).get_json()["success"] is True
+    assert lances == [] and _statut_en_base() == "pending"
+    etat = lire_etat(dossier)
+    assert etat["en_attente"] is True and "proprietaire" not in etat and "attente" in etat["message"]
+
+    assert worker.process_next_job() is True
+
+    nom, arguments = lances[0]
+    assert (nom, arguments["project_id"]) == ("simulation", "reseau-a")
+    assert arguments["scenario"].lower() == "pointe" and Path(arguments["inp_path"]).name == "reseau.inp"
+    assert _statut_en_base() == "completed" and lire_etat(dossier)["status"] == "completed"
+    assert "en_attente" not in lire_etat(dossier)
+    assert worker.process_next_job() is False
+
+
+def test_une_longue_attente_n_est_pas_une_interruption(site):
+    client, dossier, _ = site
+    _lancer(client)
+    ancien = time.time() - DELAI_INACTIVITE_S - 60
+    os.utime(dossier / FICHIER_ETAT, (ancien, ancien))
+    assert simulation_en_cours(dossier) is True
+    assert client.get("/simulation_status/reseau-a").get_json()["status"] == "running"
+    assert _lancer(client).status_code == 409   # pas de second dépôt
+
+
+def test_arret_demande_avant_le_debut(site):
+    client, dossier, lances = site
+    _lancer(client)
+    client.post("/stop_simulation/reseau-a", json={})
+    assert worker.process_next_job() is False
+    assert lances == [] and _statut_en_base() == "cancelled" and simulation_en_cours(dossier) is False
+
+
+def test_sans_l_option_le_site_calcule(site, monkeypatch):
+    client, _, lances = site
+    client.application.config["CALCULS_PAR_WORKER"] = False
+    _lancer(client)
+    for _ in range(100):
+        if _statut_en_base() == "completed":
+            break
+        time.sleep(0.1)
+    assert len(lances) == 1 and worker.process_next_job() is False

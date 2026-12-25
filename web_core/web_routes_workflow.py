@@ -13,7 +13,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 
 from core.bornes_metier import chemin_bornes, enregistrer_bornes, lire_bornes
 from core.decision_intelligence import build_workflow_readiness_gate
@@ -70,7 +70,6 @@ def _register_routes_on(app):
 
             import threading
 
-
             payload = dict((data or {}).get('config') or {})
             if not payload:
                 payload = dict(data or {})
@@ -79,7 +78,17 @@ def _register_routes_on(app):
             sim_config = construire_config(payload)
             sim_config, doc_thresholds_applied = appliquer_seuils_du_document(payload, Path(project_path), sim_config)
 
+            arguments = {
+                'inp_path': inp_path,
+                'scenario': sim_config.get('scenario', 'normal'),
+                'config_overrides': sim_config,
+                'doc_thresholds_applied': doc_thresholds_applied,
+                'simulation_mode': simulation_mode,
+                'readiness_gate': readiness_gate,
+            }
+
             # Enregistrement du Job multi-tenant et contrôle des quotas de simultanéité
+            par_worker = False
             job_id = None
             quota_error = None
             try:
@@ -104,16 +113,19 @@ def _register_routes_on(app):
 
                     if not quota_error:
                         org_id = proj_db.org_id if proj_db else "default-org"
+                        par_worker = bool(proj_db) and current_app.config.get('CALCULS_PAR_WORKER', False)
                         job_obj = create_job(
                             session=db_session,
                             org_id=org_id,
                             project_id=proj_db.id if proj_db else project_id,
                             job_type="simulation",
-                            payload=payload,
-                            status="running",   # mené ici, dans ce processus : le worker ne le prend pas
+                            payload={'projet': project_id, **arguments} if par_worker else payload,
+                            # « running » : mené ici, dans ce processus ; le worker ne le prend pas.
+                            status="pending" if par_worker else "running",
                         )
                         job_id = job_obj.id
             except Exception as je:
+                par_worker = False
                 print(f"[WARNING] Enregistrement Job DB: {je}")
 
             if quota_error:
@@ -123,9 +135,10 @@ def _register_routes_on(app):
                 'job_id': job_id,
                 'status': 'running',
                 'progress': 0,
-                'message': 'Initialisation...',
+                'message': 'En attente d\'un calculateur libre…' if par_worker else 'Initialisation...',
                 'simulation_mode': simulation_mode,
                 'readiness_gate': readiness_gate,
+                **({'en_attente': True} if par_worker else {}),
             })
 
             from core.tasks.simulation_tasks import execute_simulation_task
@@ -135,12 +148,7 @@ def _register_routes_on(app):
                     execute_simulation_task(
                         job_id=job_id or "job-local",
                         project_id=project_id,
-                        inp_path=inp_path,
-                        scenario=sim_config.get('scenario', 'normal'),
-                        config_overrides=sim_config,
-                        doc_thresholds_applied=doc_thresholds_applied,
-                        simulation_mode=simulation_mode,
-                        readiness_gate=readiness_gate,
+                        **arguments,
                     )
                 except Exception as ex:
                     if "Simulation arrêtée" in str(ex):
@@ -167,9 +175,8 @@ def _register_routes_on(app):
                     except Exception:
                         pass
 
-            thread = threading.Thread(target=run_simulation_async_task)
-            thread.daemon = True
-            thread.start()
+            if not par_worker:
+                threading.Thread(target=run_simulation_async_task, daemon=True).start()
 
             return jsonify({
                 'success': True,

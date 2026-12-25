@@ -122,7 +122,11 @@ services:
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - SAUVEGARDE_DOSSIER=/sauvegardes
+      # Simulations menées par le service worker : elles survivent à un redémarrage du site.
+      - CALCULS_PAR_WORKER=true
     volumes:
+      # Modèles et résultats : sans ce volume, recréer le conteneur les effacerait. Partagé avec worker et sauvegarde.
+      - projets:/app/projects
       - sauvegardes:/sauvegardes:ro
     depends_on:
       postgres:
@@ -138,10 +142,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: hydropilot-worker
+    # Sans nom fixe : « docker compose up -d --scale worker=2 » pour deux simulations à la fois.
     logging: *journaux
     restart: unless-stopped
     command: ["python", "-m", "core.worker"]
+    # Une mise à jour laisse dix minutes au calcul en cours pour finir.
+    stop_grace_period: 10m
+    healthcheck:
+      disable: true
+    volumes:
+      - projets:/app/projects
     environment:
       - FLASK_ENV=production
       - SECRET_KEY=${DOCKER_SECRET_KEY:?à définir dans .env (voir .env.example)}
@@ -194,6 +204,7 @@ services:
       - SAUVEGARDE_RECENTES=${SAUVEGARDE_RECENTES:-14}
       - SAUVEGARDE_MOIS=${SAUVEGARDE_MOIS:-6}
     volumes:
+      - projets:/app/projects:ro
       - sauvegardes:/sauvegardes
     depends_on:
       postgres:
@@ -202,6 +213,7 @@ services:
         condition: service_completed_successfully
 
 volumes:
+  projets:
   sauvegardes:
   postgres_data:
   redis_data:
