@@ -27,10 +27,15 @@ login_manager.login_message_category = "warning"
 @login_manager.user_loader
 def load_user(user_id: str):
     from core.database import get_session_factory
+    from core.auth import session_valable
     from core.models import User
     try:
+        identifiant, _, empreinte = str(user_id).partition("|")
         session = get_session_factory()()
-        user = session.get(User, str(user_id))
+        user = session.get(User, identifiant)
+        # Compte désactivé, ou mot de passe changé depuis l'ouverture de cette session : elle est fermée.
+        if user and not (user.is_active and session_valable(empreinte, user.password_hash)):
+            user = None
         if user:
             _ = (user.id, user.email, user.full_name, user.is_active, user.is_superadmin, user.locale)
             session.expunge(user)
@@ -150,6 +155,8 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
             }
 
     login_manager.init_app(app)
+    from core.protections_http import installer_protections
+    installer_protections(app)
     from core.garde_acces import installer_garde
     installer_garde(app)
     from hydropilot.pages_erreur import installer_pages_erreur

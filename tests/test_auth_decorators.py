@@ -237,7 +237,7 @@ def test_rbac_insufficient_privileges_blocked(multi_tenant_app):
 
     # Test via session Flask connectée avec compte viewer
     with client.session_transaction() as sess:
-        sess["_user_id"] = ctx["user_a_viewer"].id
+        sess["_user_id"] = ctx["user_a_viewer"].get_id()
 
     res = client.post(
         f"/test/project/{ctx['project_a'].id}/simulate",

@@ -113,10 +113,12 @@ services:
       - AWS_ACCESS_KEY_ID=minioadmin
       - AWS_SECRET_ACCESS_KEY=${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
       - S3_REGION_NAME=us-east-1
-      - SMTP_SERVER=mailpit
-      - SMTP_PORT=1025
-      - SMTP_USE_TLS=false
-      - SMTP_FROM_EMAIL=contact@hydropilot.local
+      - MAIL_SERVER=mailpit
+      - MAIL_PORT=1025
+      - MAIL_USE_TLS=false
+      - MAIL_SANS_AUTHENTIFICATION=true
+      - MAIL_DEFAULT_SENDER=HydroPilot SaaS <contact@hydropilot.local>
+      - COOKIES_HTTPS=${COOKIES_HTTPS:-true}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     depends_on:
@@ -148,10 +150,12 @@ services:
       - AWS_ACCESS_KEY_ID=minioadmin
       - AWS_SECRET_ACCESS_KEY=${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
       - S3_REGION_NAME=us-east-1
-      - SMTP_SERVER=mailpit
-      - SMTP_PORT=1025
-      - SMTP_USE_TLS=false
-      - SMTP_FROM_EMAIL=contact@hydropilot.local
+      - MAIL_SERVER=mailpit
+      - MAIL_PORT=1025
+      - MAIL_USE_TLS=false
+      - MAIL_SANS_AUTHENTIFICATION=true
+      - MAIL_DEFAULT_SENDER=HydroPilot SaaS <contact@hydropilot.local>
+      - COOKIES_HTTPS=${COOKIES_HTTPS:-true}
       - WORKER_POLL_INTERVAL=1.5
     depends_on:
       postgres:

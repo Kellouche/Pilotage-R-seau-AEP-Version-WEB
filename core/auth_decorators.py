@@ -60,7 +60,7 @@ def resolve_actor() -> Tuple[Optional[Any], Optional[Organization], Optional[str
     if current_user and current_user.is_authenticated:
         # L'utilisateur connecté possède une ou plusieurs organisations
         with get_db_session() as session:
-            user = session.get(User, current_user.get_id())
+            user = session.get(User, current_user.id)
             if user and user.memberships:
                 req_org_id = request.headers.get("X-Organization-Id") or request.args.get("org_id")
                 target_membership = None

@@ -7,7 +7,7 @@ Gère :
 3. La génération de templates e-mail responsive et soignés.
 """
 
-import hashlib
+import html
 import logging
 import os
 import smtplib
@@ -17,6 +17,8 @@ from email.mime.text import MIMEText
 from typing import Optional, Tuple
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+
+from core.auth import empreinte_mot_de_passe
 
 logger = logging.getLogger("hydropilot.mailer")
 
@@ -50,6 +52,34 @@ def _envoi_bloque_domaine_reserve(to_email: str, nature: str) -> bool:
         logger.warning("[EMAIL NON ENVOYÉ] %s vers un domaine réservé : %s", nature, to_email)
         return True
     return False
+
+
+def _nom_affichable(nom: Optional[str]) -> str:
+    """Nom saisi à l'inscription, par n'importe qui : jamais de lien dans un courriel envoyé en notre nom."""
+    propre = " ".join(str(nom or "").split())[:80]
+    return "Cher utilisateur" if not propre or "://" in propre or "www." in propre.lower() else propre
+
+
+def _sans_serveur_courriel(serveur: Optional[str], utilisateur: Optional[str]) -> bool:
+    """Vrai si aucun envoi n'est possible. MAIL_SANS_AUTHENTIFICATION=true pour un serveur interne sans compte."""
+    sans_compte = os.environ.get("MAIL_SANS_AUTHENTIFICATION", "").strip().lower() in ("true", "1", "oui")
+    return not serveur or not (utilisateur or sans_compte)
+
+
+def _en_production() -> bool:
+    from flask import current_app, has_app_context
+    if has_app_context():
+        return current_app.config.get("ENVIRONMENT") == "production"
+    return (os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production"
+
+
+def _consigner_sans_envoi(nature: str, to_email: str, detail: str) -> Tuple[bool, str]:
+    """Sans serveur de courriel : contenu écrit dans le journal en local ; en production, échec déclaré sans rien révéler."""
+    if _en_production():
+        logger.error("[COURRIEL NON ENVOYÉ] %s : aucun serveur de courriel n'est configuré (MAIL_SERVER).", nature)
+        return False, "non_configure"
+    logger.info("[DEV/TEST EMAIL] %s | Destinataire: %s | %s", nature, to_email, detail)
+    return True, "dev_logged"
 
 
 def _get_serializer(secret_key: Optional[str] = None, salt: str = EMAIL_SALT) -> URLSafeTimedSerializer:
@@ -94,11 +124,6 @@ def verify_activation_token(token: str, secret_key: Optional[str] = None, max_ag
         return None, "invalid"
 
 
-def empreinte_mot_de_passe(password_hash: str) -> str:
-    """Empreinte courte du hash : un lien de réinitialisation devient caduc dès que le mot de passe change."""
-    return hashlib.sha256(str(password_hash or "").encode("utf-8")).hexdigest()[:16]
-
-
 def generate_password_reset_token(user_id: str, email: str, password_hash: str, secret_key: Optional[str] = None) -> str:
     """Jeton signé de réinitialisation : utilisateur, adresse et empreinte du mot de passe actuel."""
     s = _get_serializer(secret_key, RESET_SALT)
@@ -136,7 +161,8 @@ def verify_password_reset_token(token: str, secret_key: Optional[str] = None, ma
 
 def build_activation_email_content(full_name: str, activation_url: str, days_trial: int = 14) -> Tuple[str, str]:
     """Génère le texte brut et le HTML responsive pour l'e-mail d'activation."""
-    greeting_name = full_name.strip() if full_name and full_name.strip() else "Cher utilisateur"
+    greeting_name = _nom_affichable(full_name)
+    nom_html = html.escape(greeting_name)
 
     text_content = f"""Bonjour {greeting_name},
 
@@ -176,7 +202,7 @@ https://hydropilot.local
                         <td style="padding: 36px 32px;">
                             <h2 style="color: #0f172a; margin: 0 0 16px 0; font-size: 20px; font-weight: 600;">Activez votre espace de travail</h2>
                             <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #475569;">
-                                Bonjour <strong>{greeting_name}</strong>,
+                                Bonjour <strong>{nom_html}</strong>,
                             </p>
                             <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #475569;">
                                 Merci pour votre inscription sur HydroPilot. Votre <strong>Version Démo ({days_trial} jours d'essai gratuit)</strong> est prête. Veuillez confirmer votre adresse email pour déverrouiller l'accès complet au calcul hydraulique EPANET et à l'espace projets.
@@ -245,10 +271,8 @@ def _envoyer_email(
     use_ssl = os.environ.get("MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
     default_sender = os.environ.get("MAIL_DEFAULT_SENDER", "HydroPilot SaaS <no-reply@hydropilot.local>")
 
-    if not smtp_server or not smtp_user:
-        # Mode développement / local sans serveur SMTP connecté
-        logger.info("[DEV/TEST EMAIL] %s | Destinataire: %s | Lien: %s", nature, to_email, lien)
-        return True, "dev_logged"
+    if _sans_serveur_courriel(smtp_server, smtp_user):
+        return _consigner_sans_envoi(nature, to_email, f"Lien: {lien}")
 
     if _envoi_bloque_domaine_reserve(to_email, nature):
         return True, STATUT_DOMAINE_RESERVE
@@ -308,7 +332,8 @@ def send_activation_email(
 
 def build_password_reset_email_content(full_name: str, reset_url: str, validite_minutes: int = 60) -> Tuple[str, str]:
     """Texte brut et HTML de l'e-mail de réinitialisation du mot de passe."""
-    greeting_name = full_name.strip() if full_name and full_name.strip() else "Cher utilisateur"
+    greeting_name = _nom_affichable(full_name)
+    nom_html = html.escape(greeting_name)
     text_content = f"""Bonjour {greeting_name},
 
 Vous avez demandé la réinitialisation de votre mot de passe HydroPilot.
@@ -328,7 +353,7 @@ L'équipe HydroPilot
 <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:12px;padding:32px;">
 <tr><td>
 <h1 style="margin:0 0 16px;font-size:20px;">Réinitialisation de votre mot de passe</h1>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">Bonjour {greeting_name},</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">Bonjour {nom_html},</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">Vous avez demandé un nouveau mot de passe pour votre compte HydroPilot.</p>
 <p style="margin:0 0 24px;"><a href="{reset_url}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0fa3b1;color:#ffffff;text-decoration:none;font-weight:600;">Choisir un nouveau mot de passe</a></p>
 <p style="margin:0 0 8px;font-size:13px;color:#5d86aa;">Ce lien est valable {validite_minutes} minutes et ne peut servir qu'une fois.</p>
@@ -403,8 +428,8 @@ https://hydropilot.local
 <body style="font-family: Arial, sans-serif; background-color: #f8fafc; color: #1e293b; padding: 20px;">
     <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 10px; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
         <h2 style="color: #0284c7; margin-top: 0;">Validation de votre Licence HydroPilot</h2>
-        <p>Bonjour <strong>{full_name or 'Madame, Monsieur'}</strong>,</p>
-        <p>Votre engagement administratif sous la référence <strong>{order_ref}</strong> pour l'organisation <strong>{org_name}</strong> a été validé avec succès par notre service commercial.</p>
+        <p>Bonjour <strong>{html.escape(full_name or 'Madame, Monsieur')}</strong>,</p>
+        <p>Votre engagement administratif sous la référence <strong>{order_ref}</strong> pour l'organisation <strong>{html.escape(str(org_name))}</strong> a été validé avec succès par notre service commercial.</p>
 
         <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
             <p style="margin: 0 0 8px 0; color: #166534; font-size: 14px;"><strong>Clé d'Activation Officielle :</strong></p>
@@ -432,14 +457,8 @@ https://hydropilot.local
     use_tls = os.environ.get("MAIL_USE_TLS", "true").lower() in ("true", "1", "yes")
     use_ssl = os.environ.get("MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
 
-    if not smtp_server or not smtp_user:
-        logger.info(
-            "[DEV/TEST EMAIL] Destinataire: %s | Clé Licence: %s | Réf: %s",
-            to_email,
-            license_token,
-            order_ref,
-        )
-        return True, "dev_logged"
+    if _sans_serveur_courriel(smtp_server, smtp_user):
+        return _consigner_sans_envoi("Clé de licence", to_email, f"Clé Licence: {license_token} | Réf: {order_ref}")
 
     if _envoi_bloque_domaine_reserve(to_email, "Clé de licence"):
         return True, STATUT_DOMAINE_RESERVE
@@ -521,15 +540,8 @@ contact@hydropilot.local
     use_tls = os.environ.get("MAIL_USE_TLS", "true").lower() in ("true", "1", "yes")
     use_ssl = os.environ.get("MAIL_USE_SSL", "false").lower() in ("true", "1", "yes")
 
-    if not smtp_server or not smtp_user:
-        logger.info(
-            "[DEV/TEST EMAIL] Destinataire: %s | Type: %s | Réf: %s | PDF: %d octets",
-            to_email,
-            clean_type,
-            doc_ref,
-            len(pdf_bytes),
-        )
-        return True, "dev_logged"
+    if _sans_serveur_courriel(smtp_server, smtp_user):
+        return _consigner_sans_envoi(clean_type, to_email, f"Réf: {doc_ref} | PDF: {len(pdf_bytes)} octets")
 
     if _envoi_bloque_domaine_reserve(to_email, clean_type):
         return True, STATUT_DOMAINE_RESERVE

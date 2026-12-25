@@ -50,7 +50,7 @@ def test_organization_and_user_creation(db_session):
     assert org.id is not None
     assert user.id is not None
     assert user.is_authenticated is True
-    assert user.get_id() == str(user.id)
+    assert user.get_id().partition("|")[0] == str(user.id)
 
     # Adhésion avec rôle
     membership = Membership(org_id=org.id, user_id=user.id, role="admin")

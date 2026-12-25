@@ -4,9 +4,11 @@ Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
 """
 
 import hashlib
+import hmac
 import logging
 import re
 import secrets
+from datetime import date
 from typing import Optional, Tuple
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
@@ -39,6 +41,9 @@ def hash_password(password: str) -> str:
     return _ph.hash(password)
 
 
+_EMPREINTE_FACTICE = _ph.hash(secrets.token_urlsafe(16))
+
+
 def verify_password(password_hash: str, password: str) -> bool:
     """Vérifie un mot de passe en clair contre son empreinte Argon2."""
     if not password_hash or not password:
@@ -47,6 +52,22 @@ def verify_password(password_hash: str, password: str) -> bool:
         return _ph.verify(password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+def empreinte_mot_de_passe(password_hash: str) -> str:
+    """Empreinte courte du hash : sessions et liens de réinitialisation deviennent caducs dès que le mot de passe change."""
+    return hashlib.sha256(str(password_hash or "").encode("utf-8")).hexdigest()[:16]
+
+
+# Sessions ouvertes avant le 25/12/2026, sans empreinte : admises le temps que leur cookie de 30 jours expire.
+SANS_EMPREINTE_JUSQU_AU = date(2027, 1, 31)
+
+
+def session_valable(empreinte: str, password_hash: str) -> bool:
+    """La session a-t-elle été ouverte avec le mot de passe actuel ?"""
+    if not empreinte:
+        return date.today() <= SANS_EMPREINTE_JUSQU_AU
+    return hmac.compare_digest(empreinte, empreinte_mot_de_passe(password_hash))
 
 
 def needs_rehash(password_hash: str) -> bool:
@@ -209,6 +230,7 @@ def check_user_credentials(session: Session, email: str, password: str) -> Tuple
     ).scalar_one_or_none()
 
     if not user:
+        verify_password(_EMPREINTE_FACTICE, password or "-")   # même durée que pour un compte existant
         return None, "invalid"
 
     if not verify_password(user.password_hash, password):
@@ -216,9 +238,12 @@ def check_user_credentials(session: Session, email: str, password: str) -> Tuple
         return None, "invalid"
 
     # Vérification d'activation / e-mail
-    if not getattr(user, "email_verified", True) or not user.is_active:
+    if not getattr(user, "email_verified", True):
         logger.warning("Connexion refusée : compte en attente d'activation email : %s", email_clean)
         return user, "unverified"
+    if not user.is_active:
+        logger.warning("Connexion refusée : compte désactivé : %s", email_clean)
+        return user, "inactive"
 
     if needs_rehash(user.password_hash):
         try:

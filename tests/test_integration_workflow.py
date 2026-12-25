@@ -50,7 +50,7 @@ def client():
 
         # Connecter l'utilisateur
         with c.session_transaction() as sess:
-            sess['_user_id'] = str(user.id)
+            sess['_user_id'] = user.get_id()
             sess['_fresh'] = True
 
         yield c

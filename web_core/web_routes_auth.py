@@ -40,6 +40,7 @@ from core.auth import (
     verify_password,
 )
 from core.database import get_db_session
+from core.limite_tentatives import CONNEXION_COMPTE, CONNEXION_POSTE, COURRIELS
 from core.mailer import (
     empreinte_mot_de_passe,
     generate_activation_token,
@@ -54,6 +55,20 @@ from core.models import Membership, Organization, User
 logger = logging.getLogger(__name__)
 
 bp_auth = Blueprint("auth", __name__)
+
+
+def _jeton_visible() -> bool:
+    """Lien d'activation affiché à l'écran : seulement en développement et en test, jamais sur un site en ligne."""
+    cfg = current_app.config
+    return bool(cfg.get("ENVIRONMENT") != "production"
+                and (cfg.get("DEBUG") or cfg.get("TESTING") or cfg.get("ENVIRONMENT") in ("development", "dev", "testing", "test")))
+
+
+def _annoncer_envoi(envoye: bool, message: str) -> None:
+    if envoye:
+        flash(message, "success")
+    else:
+        flash("L'e-mail d'activation n'a pas pu être envoyé. Demandez un nouvel envoi dans quelques minutes ; si le problème persiste, contactez le support.", "warning")
 
 
 def is_safe_url(target: str) -> bool:
@@ -80,14 +95,30 @@ def login():
             flash("Veuillez saisir votre adresse email et votre mot de passe.", "warning")
             return render_template("auth/login.html", email=email), 400
 
+        poste = f"{email}|{request.remote_addr}"
+        attente = max(CONNEXION_POSTE.attente(poste), CONNEXION_COMPTE.attente(email))
+        if attente:
+            minutes = -(-attente // 60)
+            flash(f"Trop de tentatives de connexion. Réessayez dans {minutes} minute{'s' if minutes > 1 else ''}, ou réinitialisez votre mot de passe.", "danger")
+            return render_template("auth/login.html", email=email), 429, {"Retry-After": str(attente)}
+
         with get_db_session() as session:
             user, status = check_user_credentials(session, email, password)
+            if status == "invalid":
+                CONNEXION_POSTE.noter(poste)
+                CONNEXION_COMPTE.noter(email)
+            else:
+                CONNEXION_POSTE.effacer(poste)
             if status == "unverified":
                 flash(
                     "Votre compte n'est pas encore activé. Veuillez cliquer sur le lien reçu par e-mail ou demander un nouvel envoi ci-dessous.",
                     "warning"
                 )
                 return render_template("auth/login.html", email=email, unverified_email=email), 403
+
+            if status == "inactive":
+                flash("Ce compte est désactivé. Contactez l'administrateur de votre organisation ou le support.", "warning")
+                return render_template("auth/login.html", email=email), 403
 
             if status != "ok" or not user:
                 flash("Adresse email ou mot de passe incorrect.", "danger")
@@ -190,17 +221,14 @@ def register():
                 token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
                 activation_url = url_for("auth.verify_email", token=token, _external=True)
 
-                _, mail_status = send_activation_email(
+                envoye, _ = send_activation_email(
                     to_email=user.email,
                     full_name=user.full_name,
                     activation_url=activation_url,
                 )
 
-                flash(
-                    f"Votre compte pour « {org.name} » a été pré-configuré. Veuillez confirmer votre adresse e-mail.",
-                    "success",
-                )
-                dev_tok = token if (current_app.debug or current_app.testing or mail_status == "dev_logged") else None
+                _annoncer_envoi(envoye, f"Votre compte pour « {org.name} » a été pré-configuré. Veuillez confirmer votre adresse e-mail.")
+                dev_tok = token if _jeton_visible() else None
                 return redirect(url_for("auth.verify_notice", email=user.email, dev_token=dev_tok))
         except ValueError as ve:
             flash(str(ve), "danger")
@@ -217,11 +245,11 @@ def register():
 def verify_notice():
     """Page d'information invitant l'utilisateur à vérifier sa boîte mail."""
     email = request.args.get("email", "").strip()
-    dev_token = request.args.get("dev_token", "").strip()
-    if not dev_token and email:
-        cfg = current_app.config
-        if cfg.get("DEBUG") or cfg.get("TESTING") or cfg.get("ENVIRONMENT") in ("development", "dev", "testing", "test"):
-            dev_token = generate_activation_token(email, secret_key=cfg.get("SECRET_KEY"))
+    dev_token = ""
+    if _jeton_visible():
+        dev_token = request.args.get("dev_token", "").strip()
+        if not dev_token and email:
+            dev_token = generate_activation_token(email, secret_key=current_app.config.get("SECRET_KEY"))
     return render_template("auth/verify_notice.html", email=email, dev_token=dev_token)
 
 
@@ -242,6 +270,11 @@ def verify_email():
         return redirect(url_for("auth.login"))
 
     with get_db_session() as session:
+        # Le lien active un compte en attente ; il n'ouvre pas de session ensuite et ne réactive pas un compte désactivé.
+        connu = session.execute(select(User).where(User.email == email)).scalar_one_or_none()
+        if connu and connu.email_verified:
+            flash("Cette adresse est déjà confirmée. Vous pouvez vous connecter.", "info")
+            return redirect(url_for("auth.login"))
         user = activate_user_account(session, email)
         if not user:
             flash("Compte utilisateur introuvable pour cette adresse.", "danger")
@@ -264,18 +297,23 @@ def resend_verification():
             flash("Veuillez saisir une adresse e-mail valide.", "warning")
             return render_template("auth/resend_verification.html", email=email), 400
 
+        if COURRIELS.attente(f"activation|{email}"):
+            flash("Trop de demandes pour cette adresse. Réessayez dans une heure, et vérifiez vos courriers indésirables.", "warning")
+            return render_template("auth/resend_verification.html", email=email), 429
+        COURRIELS.noter(f"activation|{email}")
+
         with get_db_session() as session:
             user = session.execute(select(User).where(User.email == email)).scalar_one_or_none()
-            if user and getattr(user, "email_verified", False) and user.is_active:
-                flash("Votre compte est déjà actif et vérifié. Vous pouvez vous connecter directement.", "info")
+            if user and user.email_verified:
+                flash("Votre adresse est déjà confirmée. Vous pouvez vous connecter directement.", "info")
                 return redirect(url_for("auth.login"))
 
             if user:
                 token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
                 activation_url = url_for("auth.verify_email", token=token, _external=True)
-                _, mail_status = send_activation_email(user.email, user.full_name, activation_url)
-                dev_tok = token if (current_app.debug or current_app.testing or mail_status == "dev_logged") else None
-                flash(f"Un nouvel e-mail de validation vient d'être envoyé à {email}.", "success")
+                envoye, _ = send_activation_email(user.email, user.full_name, activation_url)
+                dev_tok = token if _jeton_visible() else None
+                _annoncer_envoi(envoye, f"Un nouvel e-mail de validation vient d'être envoyé à {email}.")
                 return redirect(url_for("auth.verify_notice", email=email, dev_token=dev_tok))
 
             # Sécurité anti-énumération
@@ -331,7 +369,8 @@ def forgot_password():
         derniere = session.get("reset_demande", 0)
         if not isinstance(derniere, (int, float)) or maintenant - derniere >= 60:
             session["reset_demande"] = maintenant
-            if email and "@" in email:
+            if email and "@" in email and not COURRIELS.attente(f"mot-de-passe|{email}"):
+                COURRIELS.noter(f"mot-de-passe|{email}")
                 try:
                     with get_db_session() as db:
                         user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
@@ -407,7 +446,7 @@ def reset_password(token):
 def profile_settings():
     """Gestion du profil utilisateur et modification du nom de l'organisation (correction d'erreurs de saisie)."""
     from core.auth import hash_password
-    from core.auth_decorators import resolve_actor
+    from core.auth_decorators import has_sufficient_role, resolve_actor
     from core.models import User
     from core.quotas import get_trial_status
 
@@ -415,7 +454,7 @@ def profile_settings():
     if not actor:
         return redirect(url_for("auth.login"))
 
-    user_id = current_user.get_id()
+    user_id = current_user.id
 
     with get_db_session() as session:
         user = session.get(User, user_id)
@@ -427,6 +466,11 @@ def profile_settings():
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
             password_confirm = request.form.get("password_confirm", "")
+
+            # Adresse de connexion ou mot de passe : le mot de passe actuel est redemandé, une session volée ne suffit pas.
+            if (password or email != user.email) and not verify_password(user.password_hash, request.form.get("current_password", "")):
+                flash("Saisissez votre mot de passe actuel pour changer l'adresse de connexion ou le mot de passe.", "danger")
+                return redirect(url_for("auth.profile_settings"))
 
             # 1. Validation de l'email
             if not email or "@" not in email:
@@ -447,20 +491,29 @@ def profile_settings():
                 user.full_name = full_name
 
             # 3. Mise à jour du nom d'organisation (permet de corriger les fautes de frappe comme 'universoté')
-            if current_org and org_name:
+            if current_org and org_name and org_name != current_org.name:
+                if not has_sufficient_role(role or "", "admin"):
+                    session.rollback()
+                    flash("Seul un administrateur de l'organisation peut la renommer.", "danger")
+                    return redirect(url_for("auth.profile_settings"))
                 current_org.name = org_name
 
             # 4. Changement de mot de passe (optionnel)
             if password:
                 if len(password) < 8:
+                    session.rollback()
                     flash("Le nouveau mot de passe doit comporter au moins 8 caractères.", "danger")
                     return redirect(url_for("auth.profile_settings"))
                 if password != password_confirm:
+                    session.rollback()
                     flash("La confirmation du mot de passe ne correspond pas.", "danger")
                     return redirect(url_for("auth.profile_settings"))
                 user.password_hash = hash_password(password)
 
             session.commit()
+            if password:
+                # Les autres sessions se ferment (l'empreinte a changé) ; celle-ci est rouverte.
+                login_user(user, remember=bool(request.cookies.get("remember_token")))
             if getattr(user, "is_superadmin", False):
                 flash("Vos identifiants Super-Administrateur ont été mis à jour avec succès !", "success")
             else:
@@ -487,7 +540,7 @@ def export_personal_data():
     from flask import Response
     from core.donnees_personnelles import exporter_donnees
     with get_db_session() as session:
-        donnees = exporter_donnees(session, current_user.get_id())
+        donnees = exporter_donnees(session, current_user.id)
     return Response(
         json.dumps(donnees, ensure_ascii=False, indent=2),
         mimetype="application/json",
@@ -507,7 +560,7 @@ def delete_account():
         flash("Veuillez saisir le mot « SUPPRIMER » pour confirmer la clôture de votre compte.", "danger")
         return redirect(url_for("auth.profile_settings"))
 
-    user_id = current_user.get_id()
+    user_id = current_user.id
     with get_db_session() as session:
         user = session.get(User, user_id)
         if not user:
@@ -532,7 +585,7 @@ def me():
     """Profil utilisateur connecté au format JSON."""
     from sqlalchemy.orm import selectinload
     with get_db_session() as session:
-        user_id = current_user.get_id()
+        user_id = current_user.id
         user = session.execute(
             select(User)
             .options(selectinload(User.memberships).selectinload(Membership.organization))

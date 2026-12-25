@@ -70,6 +70,11 @@ class BaseConfig:
     # Durée du cookie « Rester connecté » (Flask-Login, 365 jours par défaut) : alignée sur le
     # libellé de la page de connexion (templates/auth/login.html).
     REMEMBER_COOKIE_DURATION = timedelta(days=30)
+    # Cookies illisibles par les scripts, et jamais joints à une écriture venue d'un autre site.
+    SESSION_COOKIE_HTTPONLY = REMEMBER_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = REMEMBER_COOKIE_SAMESITE = "Lax"
+    # Mandataires de confiance devant le serveur : adresse du visiteur et HTTPS lus dans leurs en-têtes (0 = aucun).
+    NB_PROXYS = int(os.environ.get("NB_PROXYS", 0))
     
     # Base de données PostgreSQL
     POSTGRES_USER = os.environ.get("POSTGRES_USER", "postgres")
@@ -151,6 +156,8 @@ class ProdConfig(BaseConfig):
     ENVIRONMENT = "production"
     DEBUG = False
     TESTING = False
+    # Cookies réservés à HTTPS ; COOKIES_HTTPS=false pour un site servi en clair sur un réseau interne.
+    SESSION_COOKIE_SECURE = REMEMBER_COOKIE_SECURE = os.environ.get("COOKIES_HTTPS", "true").strip().lower() not in ("false", "0", "non")
 
     @classmethod
     def validate(cls) -> None:

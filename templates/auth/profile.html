@@ -43,9 +43,9 @@
                                 <div class="mb-3">
                                     <label for="org_name" class="form-label fw-bold">Nom de l'organisation ou de l'établissement</label>
                                     <input type="text" class="form-control" id="org_name" name="org_name"
-                                           value="{{ org.name }}" required>
+                                           value="{{ org.name }}" required{% if role not in ['admin', 'owner', 'super_admin'] %} readonly{% endif %}>
                                     <div class="form-text text-muted small mt-1">
-                                        <i class="fas fa-pencil-alt me-1"></i>Vous pouvez corriger toute faute de frappe ou renommer votre entreprise/université à tout moment.
+                                        {% if role in ['admin', 'owner', 'super_admin'] %}<i class="fas fa-pencil-alt me-1"></i>Vous pouvez corriger toute faute de frappe ou renommer votre entreprise/université à tout moment.{% else %}Seul un administrateur de l'organisation peut la renommer.{% endif %}
                                     </div>
                                 </div>
 
@@ -119,17 +119,22 @@
                             </h5>
                         </div>
                         <div class="card-body p-4">
+                            <div class="mb-3">
+                                <label for="current_password" class="form-label fw-bold small">Mot de passe actuel</label>
+                                <input type="password" class="form-control" id="current_password" name="current_password" autocomplete="current-password">
+                                <div class="form-text small">Demandé seulement pour changer l'adresse de connexion ou le mot de passe.</div>
+                            </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="password" class="form-label fw-bold small">Nouveau mot de passe</label>
                                     <input type="password" class="form-control" id="password" name="password"
-                                           placeholder="••••••••" minlength="8">
+                                           placeholder="••••••••" minlength="8" autocomplete="new-password">
                                     <div class="form-text small">Au moins 8 caractères.</div>
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="password_confirm" class="form-label fw-bold small">Confirmation</label>
                                     <input type="password" class="form-control" id="password_confirm" name="password_confirm"
-                                           placeholder="••••••••" minlength="8">
+                                           placeholder="••••••••" minlength="8" autocomplete="new-password">
                                 </div>
                             </div>
                         </div>
@@ -207,7 +212,11 @@
                                     <form method="POST" action="{{ url_for('auth.delete_account') }}">
                                         <div class="mb-3">
                                             <label for="delete_confirm_password" class="form-label small fw-bold">Saisissez votre mot de passe pour confirmer :</label>
-                                            <input type="password" class="form-control" id="delete_confirm_password" name="password" required>
+                                            <input type="password" class="form-control" id="delete_confirm_password" name="password" autocomplete="current-password" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="delete_confirmation_text" class="form-label small fw-bold">Écrivez SUPPRIMER en majuscules :</label>
+                                            <input type="text" class="form-control" id="delete_confirmation_text" name="confirmation_text" pattern="SUPPRIMER" autocomplete="off" required>
                                         </div>
                                         <div class="d-flex justify-content-end gap-2 mt-4">
                                             <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>

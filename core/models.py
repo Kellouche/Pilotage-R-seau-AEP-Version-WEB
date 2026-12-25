@@ -103,7 +103,9 @@ class User(Base):
         return False
 
     def get_id(self) -> str:
-        return str(self.id)
+        """Identité portée par la session : change avec le mot de passe, ce qui ferme les autres sessions."""
+        from core.auth import empreinte_mot_de_passe
+        return f"{self.id}|{empreinte_mot_de_passe(self.password_hash)}"
 
     def __repr__(self) -> str:
         return f"<User {self.email}>"

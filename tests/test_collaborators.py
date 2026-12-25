@@ -109,7 +109,7 @@ def test_invisibility_404_for_simple_engineer(team_env):
         user.password_hash = "$argon2id$v=19$m=65536,t=3,p=4$dummy$dummy"  # fake
     # On connecte via session test
     with client.session_transaction() as sess:
-        sess["_user_id"] = user.id
+        sess["_user_id"] = user.get_id()
         sess["_fresh"] = True
 
     resp = client.get("/organization/collaborators")
