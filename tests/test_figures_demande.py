@@ -132,6 +132,13 @@ def test_resolution_bornee(client, projet, dpi):
     assert reponse.status_code == 400
 
 
+@pytest.mark.parametrize('taille', [0, 400, 'grand', None])
+def test_taille_de_texte_bornee(client, projet, taille):
+    reponse = client.post(f'/generate_high_res/{projet.name}', json={
+        'file_path': 'courbes/pressure_time_series.png', 'style_overrides': {'fonts': {'title_size': taille}}})
+    assert reponse.status_code == 400 and 'points' in reponse.get_json()['error']
+
+
 @pytest.mark.parametrize('panne, code', [(ServeurOccupe('Réessayez dans une minute.'), 503), (ProcessusInterrompu('code 139'), 500)])
 def test_echec_lisible(client, projet, monkeypatch, panne, code):
     def echouer(*_a, **_k):

@@ -18,7 +18,7 @@ from sqlalchemy import select
 from core.auth_decorators import resolve_actor
 from core.database import get_db_session
 from core.erreurs_publiques import detail_public
-from core.figures_demande import DPI_MAX, DPI_MIN
+from core.figures_demande import DPI_MAX, DPI_MIN, TEXTE_MAX, TEXTE_MIN
 from core.galerie_sorties import chemin_sur
 from core.models import Project
 from core.processus_epanet import ErreurTache, ProcessusInterrompu, ServeurOccupe, executer
@@ -110,6 +110,9 @@ def generate_high_res_single(project_id):
         if not DPI_MIN <= effective_dpi <= DPI_MAX:
             return jsonify({'success': False, 'error': f'Résolution attendue : {DPI_MIN} à {DPI_MAX} DPI.'}), 400
         style["image_quality"]["dpi"] = effective_dpi
+        tailles = [v for cle, v in style["fonts"].items() if cle.endswith("_size")]
+        if not all(isinstance(v, (int, float)) and TEXTE_MIN <= v <= TEXTE_MAX for v in tailles):
+            return jsonify({'success': False, 'error': f'Taille de texte attendue : {TEXTE_MIN} à {TEXTE_MAX} points.'}), 400
         output_suffix = f"_{style_name}"
 
         project_path = f'projects/{project_id}'

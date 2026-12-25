@@ -21,6 +21,7 @@ from core.results_manager import load_results
 
 DOSSIER_300_DPI = 'graphiques_300_dpi'
 DPI_MIN, DPI_MAX = 72, 600
+TEXTE_MIN, TEXTE_MAX = 4, 40   # points ; à 400, une figure dépasse 300 millions de pixels
 NB_BARRES = 15
 
 
