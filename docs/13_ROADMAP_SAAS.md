@@ -824,13 +824,17 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       à corriger ou à retirer, décision du propriétaire.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
-- [ ] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
+- [x] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
       imposé (un réseau en DN 40 peut être légitime, par exemple à l'intérieur d'une usine) — cartes au gabarit
       commun des diamètres, longueurs, matériaux (ou « non renseigné dans le modèle ») et rugosités, colorées par
       classe avec nombre, pourcentage et linéaire ; alerte factuelle si une même rugosité couvre 100 % des
       conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
       avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
       d'audit) ; affiché à l'import, avant le calcul et en lien depuis une pression négative des résultats.
+      Fait le 25/12/2026 : page `/modele/<projet>`, constats d'unités, rappel à l'import et dans l'atelier, lien depuis une
+      pression négative. Correction confirmée par l'utilisateur, effet chiffré avant : convertir la grandeur contredite, ou
+      corriger l'unité déclarée ; relue par EPANET, original conservé et rétabli à la demande, trace d'audit, avis dans les
+      résultats calculés avant. Reste le test du propriétaire.
 - [x] M Carte des interventions (demande du 25/12/2026) : lieux numérotés, action, défaut mesuré, ordre des agents, effet
       de la variante simulée par EPANET, raison écrite quand il n'y a rien à faire ; export image et CSV. Causes du silence :
       actions jamais transmises à la page, et modèle ignoré quand le nom du projet contient « future » ou « temp ».

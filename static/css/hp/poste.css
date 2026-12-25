@@ -204,6 +204,7 @@
     border-top: 1px solid var(--hp-border-subtle);
     background: transparent;
     text-align: left;
+    text-decoration: none;
     font: inherit;
     color: var(--hp-text);
 }

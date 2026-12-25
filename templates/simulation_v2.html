@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-24
+  Date de modification : 2026-12-25
   Objet : Atelier de simulation et page de résultats (vue = 'atelier' | 'resultats'),
           identité « Poste de pilotage ». Styles : css/hp/poste.css, atelier.css (voile, replis),
           atelier-resultats.css (ancien volet), resultats.css, ouvrages.css et chemins.css (vue résultats), terrain.css (données terrain) ; interface :
@@ -55,7 +55,8 @@
 <script src="{{ url_for('static', filename='js/hp-analyse-cartes.js') }}"></script>
 {% if vue != 'resultats' %}<script src="{{ url_for('static', filename='js/hp-terrain-graphes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-terrain.js') }}"></script>
-<script src="{{ url_for('static', filename='js/hp-debit.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='js/hp-debit.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-qualite-rappel.js') }}"></script>{% endif %}
 {% if vue != 'resultats' %}<script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-infobulle.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/hp-poste.js') }}"></script>

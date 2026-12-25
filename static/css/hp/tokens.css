@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-25
  * Objet : Tokens du design system, identité « Poste de pilotage » : encre profonde (menu, panneaux
  *         sombres), accent eau, neutres ardoise (couleurs, typographie, espacements, rayons, ombres,
  *         états métier). Seule source des valeurs visuelles : aucun template ne doit contenir de
@@ -197,6 +197,23 @@
     --hp-carte-structurel: var(--hp-carte-vanne);   /* interventions au-delà de 7 jours */
     --hp-carte-reservoir: #f5f8fc;
     --hp-carte-texte: #9db4c9;
+    /* Classes d'une grandeur, de la plus petite (sombre) à la plus grande (claire) : une seule teinte */
+    --hp-carte-rampe-1: #1b64be;
+    --hp-carte-rampe-2: #2f80df;
+    --hp-carte-rampe-3: #559fee;
+    --hp-carte-rampe-4: #7db8f5;
+    --hp-carte-rampe-5: #a3cdf9;
+    --hp-carte-rampe-6: #c8e1fc;
+    --hp-carte-rampe-7: #eef6fe;
+    /* Matériaux : teintes distinctes, dans un ordre fixe */
+    --hp-carte-cat-1: #338ced;
+    --hp-carte-cat-2: #e76624;
+    --hp-carte-cat-3: #00a888;
+    --hp-carte-cat-4: #d28e05;
+    --hp-carte-cat-5: #e24d8b;
+    --hp-carte-cat-6: #0aac23;
+    --hp-carte-cat-7: #9887ef;
+    --hp-carte-cat-8: #eb6263;
     /* Plan imprimé sur papier (note de résultats) : fond clair, même sens des couleurs */
     --hp-carte-papier-fond: var(--hp-gray-0);
     --hp-carte-papier-lien: var(--hp-gray-300);

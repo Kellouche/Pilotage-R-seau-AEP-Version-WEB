@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-22
+  Date de modification : 2026-12-25
   Objet : Atelier de simulation, identité « Poste de pilotage ». Deux vues d'une même page :
           - vue = 'atelier'   : colonne des réglages + plan du réseau sur fond encre, lancement
                                 verrouillé tant qu'un réglage est invalide ;
@@ -66,6 +66,12 @@
                     <span class="hp-repli__resume"><span class="hp-atelier__pastille" id="pastilleDonnees" hidden></span><span id="resumeDonnees">Relevés et profil horaire</span></span>
                     <i class="fas fa-chevron-right hp-ligne-repli__fleche" aria-hidden="true"></i>
                 </button>
+                <a class="hp-ligne-repli" href="{{ url_for('qualite.page_qualite', project_id=project_id) }}">
+                    <i class="fas fa-clipboard-check hp-repli__icone" aria-hidden="true"></i>
+                    <span class="hp-repli__titre">Qualité du modèle</span>
+                    <span class="hp-repli__resume" data-qualite-resume="{{ project_id }}">Unités, diamètres, longueurs et rugosités</span>
+                    <i class="fas fa-chevron-right hp-ligne-repli__fleche" aria-hidden="true"></i>
+                </a>
             </div>
             {% if lecture %}
             <div class="hp-poste__lancer">

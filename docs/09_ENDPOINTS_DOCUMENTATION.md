@@ -216,6 +216,15 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/galerie/<project_id>/vignette/<path:chemin>` | Vignette WebP (640 px) d'une figure du dossier des sorties, mise en cache |
 | GET | `/galerie/<project_id>/plans` | Données des cartes interactives : profils de chute de pression par source (CSV déjà écrits), bilan des avertissements EPANET par scénario (`bilan_epanet`, `{}` pour un calcul antérieur), réseau futur proposé (variante retenue, `regles` = nombre de règles réellement écrites dans son modèle ; `.inp` confiné au projet ou ArtifactStore de l'organisation, sinon `null`) et seuils du calcul ; lecture seule |
 
+### Qualité du modèle (2 routes)
+*Module : `web_core/web_routes_qualite.py` (`bp_qualite`) — `require_project_access` (404 discret, ADR 0002) ; analyse : `core/qualite_modele.py`, lecture seule*
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/modele/<project_id>` | Page « Qualité du modèle » : constats, carte et tableau par classe |
+| GET | `/modele/<project_id>/qualite` | Diamètres, longueurs, rugosités et matériaux par classe, constats sur les unités, corrections possibles avec leur effet ; `?constats=1` : les constats seuls ; 422 si le fichier est illisible |
+| POST | `/modele/<project_id>/unites` | Correction des unités confirmée (rôle ingénieur) : `mode` = `valeurs`, `unite` (avec `unite`) ou `retablir`, et `empreinte` du fichier montré. Original gardé dans `originaux/`, trace dans le journal d'audit ; 400 si EPANET n'ouvre pas le modèle corrigé, 409 si un calcul est en cours ou si le modèle a changé |
+
 ### Données terrain
 
 *Module : `web_core/web_routes_terrain.py` (`bp_terrain`) — `require_project_access` (404 discret, ADR 0002) ; règles : ADR 0010*

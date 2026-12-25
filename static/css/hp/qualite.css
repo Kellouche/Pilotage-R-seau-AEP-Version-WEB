@@ -1,0 +1,62 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-25
+ * Date de modification : 2026-12-25
+ * Objet : Page « Qualité du modèle » : constats, choix de la grandeur, plan et tableau des classes.
+ *         Couleurs = jetons de tokens.css ; scène du plan : plan.css ; contenu : js/hp-qualite.js.
+ */
+.hp-qualite__titre { margin: 0; font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); }
+.hp-qualite__constats { margin-bottom: var(--hp-space-5); padding: var(--hp-space-3) var(--hp-space-5); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-md); background: var(--hp-bg-surface); }
+.hp-qualite__constats b { display: block; font-weight: var(--hp-fw-semibold); }
+.hp-qualite__constats span { overflow-wrap: anywhere; }
+
+.hp-qualite__onglets { display: flex; flex-wrap: wrap; gap: var(--hp-space-2); margin-bottom: var(--hp-space-3); }
+.hp-qualite__onglets button { min-height: 36px; padding: 0 var(--hp-space-4); border: 1px solid var(--hp-border); border-radius: var(--hp-radius); background: var(--hp-bg-surface); color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
+.hp-qualite__onglets button:hover { color: var(--hp-text); background: var(--hp-bg-subtle); }
+.hp-qualite__onglets button[aria-pressed="true"] { border-color: var(--hp-accent); color: var(--hp-text); font-weight: var(--hp-fw-semibold); }
+
+.hp-qualite__corps { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--hp-space-4); align-items: start; }
+.hp-qualite .hp-res-scene { height: clamp(380px, 64vh, 760px); }
+.hp-qualite .hp-res-scene svg { min-height: 0; }
+.hp-qualite__panneau { padding: var(--hp-space-4) var(--hp-space-5); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-md); background: var(--hp-bg-surface); }
+.hp-qualite__etendue, .hp-qualite__aide { margin: var(--hp-space-1) 0 var(--hp-space-3); font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.hp-qualite__aide { margin: var(--hp-space-3) 0 0; font-size: var(--hp-fs-xs); }
+
+.hp-qualite__table { width: 100%; border-collapse: collapse; font-size: var(--hp-fs-sm); font-variant-numeric: tabular-nums; }
+.hp-qualite__table th, .hp-qualite__table td { padding: var(--hp-space-1) var(--hp-space-2); border-bottom: 1px solid var(--hp-border-subtle); text-align: right; white-space: nowrap; }
+.hp-qualite__table thead th { color: var(--hp-text-secondary); font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-semibold); }
+.hp-qualite__table th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.hp-qualite__classe { display: flex; align-items: center; gap: var(--hp-space-2); width: 100%; min-height: 32px; padding: 0 var(--hp-space-2); border: 0; border-radius: var(--hp-radius-sm); background: transparent; color: var(--hp-text); font-weight: var(--hp-fw-regular); text-align: left; }
+.hp-qualite__classe:hover { background: var(--hp-bg-subtle); }
+.hp-qualite__classe[aria-pressed="true"] { background: var(--hp-bg-subtle); font-weight: var(--hp-fw-semibold); }
+.hp-qualite__onglets button:focus-visible, .hp-qualite__classe:focus-visible { outline: 2px solid var(--hp-accent); outline-offset: 1px; }
+/* Même fond que le plan : la couleur d'une classe s'y lit à l'identique */
+.hp-qualite__pastille { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 16px; border-radius: var(--hp-radius-sm); background: var(--hp-carte-fond); }
+.hp-qualite__pastille i { width: 18px; height: 4px; border-radius: 2px; }
+
+/* Correction des unités : un article par geste possible */
+.hp-qualite__corrections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--hp-space-5); }
+.hp-qualite__corrections h3 { margin: var(--hp-space-2) 0 var(--hp-space-1); font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-semibold); }
+.hp-qualite__corrections p { margin: 0 0 var(--hp-space-2); font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); overflow-wrap: anywhere; }
+.hp-qualite__corrections .hp-qualite__etat { color: var(--hp-text); }
+.hp-qualite__corrections .hp-qualite__etat:empty { display: none; }
+.hp-qualite__effet { margin-bottom: var(--hp-space-3); }
+.hp-qualite__effet tbody th { font-weight: var(--hp-fw-regular); }
+.hp-qualite__actions { display: flex; flex-wrap: wrap; gap: var(--hp-space-2); margin: var(--hp-space-2) 0; }
+
+@media (max-width: 1199.98px) { .hp-qualite__corps { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599.98px) {
+    /* Les cinq colonnes tiennent dans la largeur d'un téléphone. */
+    .hp-qualite__panneau { padding: var(--hp-space-3); }
+    .hp-qualite__table th, .hp-qualite__table td { padding: var(--hp-space-1) 3px; font-size: var(--hp-fs-xs); }
+    .hp-qualite__classe { gap: 4px; padding: 0; }
+    .hp-qualite__classe span:last-child { overflow-wrap: anywhere; }
+    .hp-qualite__pastille { width: 18px; }
+    .hp-qualite__pastille i { width: 12px; }
+}
+
+/* Rappel des constats à l'import (fenêtre des unités) et dans l'atelier */
+.hp-qualite-rappel { margin: 0 0 var(--hp-space-4); padding: var(--hp-space-3) var(--hp-space-4); border-radius: var(--hp-radius); background: var(--hp-warn-bg); color: var(--hp-text); font-size: var(--hp-fs-sm); }
+.hp-qualite-rappel[hidden] { display: none; }
+.hp-qualite-rappel p { margin: 0 0 var(--hp-space-1); }

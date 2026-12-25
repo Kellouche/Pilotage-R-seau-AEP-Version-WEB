@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-25
  * Objet : Import d'un réseau EPANET depuis l'espace projets : dépôt ou sélection du fichier .inp,
  *         envoi à /upload avec progression MESURÉE (octets envoyés), puis phase d'analyse sans
  *         pourcentage ; erreurs (format, quota) affichées dans la fenêtre ; choix des unités
@@ -184,6 +184,7 @@
             .then(function (d) {
                 if (!d.success) { ouvrirAtelier(); return; }
                 remplirUnites(d.units || {});
+                if (window.HPQualiteRappel) { window.HPQualiteRappel.afficher(document.getElementById('qualiteRappel'), id); }
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('modaleImport')).hide();
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('unitsModal')).show();
             })

@@ -1,0 +1,74 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-25
+  Date de modification : 2026-12-25
+  Objet : Page « Qualité du modèle » (/modele/<projet>) : constats sur les unités, puis une carte et un
+          tableau par thème (diamètres, longueurs, rugosités, matériaux). Outil descriptif, aucun seuil
+          imposé. Remplie par js/hp-qualite.js ; styles : css/hp/qualite.css.
+#}
+{% from "partials/_plan_scene.html" import plan_scene %}
+{% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
+
+{% block title %}HydroPilot — Qualité du modèle {{ project_id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/plan.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/avertissements.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/qualite.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Qualité du modèle</li>{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation', project_id=project_id) }}"><i class="fas fa-sliders" aria-hidden="true"></i>&nbsp;Atelier</a>
+{% endblock %}
+
+{% block content %}
+<div class="hp-qualite" id="qualite" data-projet="{{ project_id }}">
+    <header class="hp-page-header">
+        <div>
+            <p class="hp-page-header__eyebrow">Qualité du modèle</p>
+            <h1 class="hp-page-header__title">{{ nom_projet }}</h1>
+            <p class="hp-page-header__subtitle" id="qualiteResume" role="status">Lecture du fichier…</p>
+        </div>
+    </header>
+
+    <section class="hp-qualite__constats" id="qualiteConstatsBloc" aria-labelledby="qualiteConstatsTitre" hidden>
+        <h2 class="hp-qualite__titre" id="qualiteConstatsTitre">Ce que dit le fichier</h2>
+        <ul class="hp-avis" id="qualiteConstats"></ul>
+    </section>
+
+    <section class="hp-qualite__constats" id="qualiteCorrection" aria-labelledby="qualiteCorrectionTitre" hidden>
+        <h2 class="hp-qualite__titre" id="qualiteCorrectionTitre">Unités du modèle</h2>
+        <div id="qualiteCorrectionCorps"></div>
+    </section>
+
+    <section id="qualiteThemesBloc" aria-label="Répartition des conduites" hidden>
+        <div class="hp-qualite__onglets" id="qualiteThemes" role="group" aria-label="Grandeur affichée"></div>
+        <div class="hp-qualite__corps">
+            {{ plan_scene('Plan du réseau', '', false, attributs='id="qualiteScene"') }}
+            <div class="hp-qualite__panneau">
+                <h2 class="hp-qualite__titre" id="qualiteTitre"></h2>
+                <p class="hp-qualite__etendue" id="qualiteEtendue"></p>
+                <div class="table-responsive">
+                    <table class="hp-qualite__table" aria-labelledby="qualiteTitre">
+                        <thead><tr><th scope="col">Classe</th><th scope="col">Conduites</th><th scope="col">Part</th><th scope="col">Linéaire</th><th scope="col">Part</th></tr></thead>
+                        <tbody id="qualiteClasses"></tbody>
+                    </table>
+                </div>
+                <p class="hp-qualite__aide">Choisissez une classe pour la repérer sur le plan. Les classes décrivent le modèle, elles ne le jugent pas.</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-qualite-correction.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-qualite.js') }}"></script>
+{% endblock %}

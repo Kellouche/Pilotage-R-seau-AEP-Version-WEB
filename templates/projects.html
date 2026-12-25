@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-22
+  Date de modification : 2026-12-25
   Objet : Espace projets de l'organisation : bandeau de la version démo, barre d'outils (recherche,
           filtre, tri, cartes ou tableau), accueil sans projet, section des démonstrations,
           fenêtres d'import (progression mesurée), des unités et de suppression. Comportements :
@@ -16,6 +16,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/vitrine.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hp/projets.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/qualite.css') }}">
 {% endblock %}
 
 {% block breadcrumb %}<li class="breadcrumb-item">Espace de travail</li><li class="breadcrumb-item active" aria-current="page">Projets</li>{% endblock %}
@@ -194,6 +195,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-qualite-rappel.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/hp-import.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/hp-projets.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/hp-demonstrations.js') }}" defer></script>

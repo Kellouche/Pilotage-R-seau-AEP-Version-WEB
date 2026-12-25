@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-25
   Objet : Fenêtres de l'espace projets : import d'un réseau .inp (dépôt, progression mesurée de
           l'envoi puis analyse, erreurs dans la fenêtre), unités du projet, confirmation de
           suppression. Identifiants utilisés par static/js/hp-import.js et hp-projets.js.
@@ -76,6 +76,7 @@
             </div>
             <div class="modal-body">
                 <p class="hp-text-secondary small mb-4">Unités détectées dans le fichier. Ajustez-les si besoin avant d'ouvrir l'atelier de simulation.</p>
+                <div class="hp-qualite-rappel" id="qualiteRappel" role="status" hidden></div>
                 <fieldset class="mb-3">
                     <legend class="fs-6 fw-semibold">Débit</legend>
                     <div class="row g-2">

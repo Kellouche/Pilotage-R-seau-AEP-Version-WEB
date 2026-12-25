@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-25
   Objet : Menu latéral de l'application (espace client) et de la console opérateur (hp_espace = 'admin').
           Fixe à partir de 992 px, repliable en rail d'icônes (préférence mémorisée, voir
           layouts/app.html) ; panneau coulissant (offcanvas) en dessous.
@@ -57,6 +57,7 @@
                 </div>
                 <ul class="hp-nav">
                     {{ lien(url_for('simulation.simulation', project_id=projet_actif), 'fa-sliders', 'Atelier', ep == 'simulation.simulation') }}
+                    {{ lien(url_for('qualite.page_qualite', project_id=projet_actif), 'fa-clipboard-check', 'Qualité du modèle', ep == 'qualite.page_qualite') }}
                     {{ lien(url_for('simulation.simulation_resultats', project_id=projet_actif), 'fa-chart-column', 'Résultats', ep == 'simulation.simulation_resultats') }}
                     {{ lien(url_for('report.report', project_id=projet_actif), 'fa-file-lines', 'Rapport', ep in ['report.report', 'report.view_text_report', 'outputs.outputs_viewer']) }}
                 </ul>

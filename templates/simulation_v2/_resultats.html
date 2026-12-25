@@ -5,7 +5,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-24
+  Date de modification : 2026-12-25
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
           groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
@@ -33,7 +33,7 @@
 {% macro theme(id, titre, sous_plan, titre_graphe, sous_graphe, entetes, titre_courbe, sous_courbe, choix_libelle=none) -%}
 <section class="hp-res-theme" id="theme-{{ id }}" aria-labelledby="theme-{{ id }}-titre">
     <header class="hp-res-theme__tete"><h3 id="theme-{{ id }}-titre">{{ titre }}</h3><span class="hp-res-etat" data-role="etat"></span></header>
-    {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p><div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
+    {% call etape('Constat') %}<p class="hp-res-constat" data-role="phrase"></p>{% if id == 'pressions' %}<p data-role="modele" hidden>Une pression négative peut venir du modèle lui-même (unités, diamètres, longueurs) : <a href="{{ url_for('qualite.page_qualite', project_id=project_id) }}">vérifier la qualité du modèle</a>.</p>{% endif %}<div class="hp-res-chiffres" data-role="chiffres"></div>{% endcall %}
     {% call etape('Preuve') %}
     <div class="hp-res-preuve">
         {{ plan_scene(titre_graphe[0], sous_plan) }}

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
@@ -255,6 +255,7 @@
             ? (d.surP > d.sousA ? 'Surpression ' : 'Sous-pression ') + (part > 0.5 ? 'étendue' : 'localisée') + ' : ' + majorite(part) + ' ' + d.nomsP + ' sortent de la plage ' + fr(s.min) + ' à ' + fr(s.max) + ' m ' + periode + ' (' + fr(d.sousA) + ' en dessous, ' + fr(d.surP) + ' au-dessus).'
             : 'Les ' + d.nomsP + ' restent entre ' + fr(s.min) + ' et ' + fr(s.max) + ' m ' + periode + '.')
             + (k ? ' ' + fr(k) + ' ' + pluriel(k, 'point') + ' sans abonné ' + pluriel(k, 'est', 'sont') + ' aussi en défaut' + (negatifs ? ', dont ' + fr(negatifs) + ' en pression négative.' : '.') : '');
+        role(sec, 'modele').hidden = !d.noeuds.some(function (n) { return n.min < 0; });
         role(sec, 'chiffres').innerHTML = d.pire
             ? chiffre(fr(d.pire.min, 1), ' m', 'pression minimale · ' + esc(d.pire.id) + (d.pire.abonne ? '' : ' (' + window.HPLecture.role(d.lecture, d.pire.id) + ')') + (isFinite(d.heurePire) ? ' à ' + heure(d.heurePire) : ''), d.pire.etat === 'crit' ? 'crit' : 'ok')
               + chiffre(fr(d.sousToujours), '', d.nomsP + ' sous ' + fr(s.min) + ' m ' + pendant, d.sousToujours ? 'crit' : 'ok')
@@ -685,6 +686,9 @@
             avis = (etat.status === 'cancelled' ? 'Le dernier calcul a été arrêté.'
                 : (etat.status === 'interrupted' ? 'Le dernier calcul a été interrompu.' : 'Le dernier calcul a échoué.'))
                 + ' Les résultats affichés sont ceux du dernier calcul terminé.';
+        }
+        if (etat.modele_remplace) {
+            avis += (avis ? ' ' : '') + 'Les unités du modèle ont changé depuis ce calcul : relancez-le pour des résultats à jour.';
         }
         $('resAvis').textContent = avis;
         $('resAvis').hidden = !avis;
