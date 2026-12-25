@@ -10,7 +10,7 @@ signalé comme tel. Les adresses citées sont détaillées dans [09_ENDPOINTS_DO
 | --- | --- | --- |
 | `GET /health` | `200` : le processus web répond | Le serveur est arrêté ou figé : voir § 2 |
 | `GET /ready` | `200`, `database: connected`, `storage: LocalStore` ou `S3Store` | `503` : la base ou le stockage manque, voir § 3 ; le détail est dans le journal, jamais dans la réponse |
-| `GET /admin/metrics` (super-administrateur) | Comptes des simulations par état | Beaucoup de `failed` récents : voir § 2 |
+| `GET /admin/metrics` (super-administrateur) | Comptes des simulations par état, espace disque, taille de la base | Beaucoup de `failed` récents : voir § 2 ; disque presque plein : voir § 3 |
 | Journal du serveur | Lignes JSON (`LOG_FORMAT`), chacune avec le numéro de requête et, pour un calcul, son numéro de travail | Chercher le numéro de travail de la simulation en cause |
 
 ## 2. Incident de simulation
@@ -50,6 +50,20 @@ Dans toute autre configuration (`staging` comprise), le serveur se replie en sil
 `S3_BUCKET_NAME`, `S3_REGION_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`). `storage: unavailable` dans
 `/ready` : compartiment absent, clés invalides ou service injoignable. Avec Docker : `docker compose ps minio`.
 
+**Disque plein.** Les calculs, les journaux et le stockage local s'arrêtent tous quand le disque est plein. Alertes à
+poser dans l'outil de supervision qui lit `/admin/metrics` (texte Prometheus) :
+
+```yaml
+- alert: DisquePresquePlein
+  expr: hydropilot_disque_libre_octets / hydropilot_disque_total_octets < 0.10
+  for: 10m
+- alert: BaseEnForteCroissance
+  expr: delta(hydropilot_base_octets[7d]) > 5e9
+```
+
+Les journaux des conteneurs sont limités par `docker-compose.yml` (5 fichiers de 10 Mo chacun). Hors Docker, la
+rotation revient à la plateforme d'hébergement, qui lit la sortie standard du serveur.
+
 ## 4. Sauvegarde et restauration
 
 La sauvegarde automatique n'existe pas encore (phase 4 de la feuille de route). D'ici là, à la main :
@@ -83,6 +97,6 @@ contrôler `/ready`. Ne jamais écrire un secret dans le dépôt.
 
 ## 6. Ce qui manque encore
 
-Suivi des erreurs (Sentry) et alertes, sauvegarde automatique avec essai de restauration, rotation des
-journaux, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
+Suivi des erreurs (Sentry), outil de supervision qui envoie les alertes du § 3, sauvegarde automatique avec essai
+de restauration, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
 [13_ROADMAP_SAAS.md](13_ROADMAP_SAAS.md).

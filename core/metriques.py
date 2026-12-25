@@ -2,20 +2,21 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Métriques métier minimales de la plateforme (phase 4), au format texte de Prometheus : simulations
         par état (depuis l'origine et sur 30 jours), durée médiane des simulations abouties sur 30 jours,
-        artefacts présents dans le stockage. Uniquement des comptes lus dans la base et le stockage : une
+        artefacts présents dans le stockage, espace du disque de travail, taille de la base. Uniquement des comptes lus dans la base et le stockage : une
         valeur qui ne peut pas être mesurée (aucune simulation aboutie, stockage illisible) n'est pas publiée.
         Les comparaisons de scénarios et calculs détaillés, sans travail en base, n'y figurent pas.
         Aucun calcul hydraulique ici.
 """
 
+import shutil
 import statistics
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from core.models import Job
 
@@ -26,7 +27,17 @@ def _utc(instant: datetime) -> datetime:
     return instant if instant.tzinfo else instant.replace(tzinfo=timezone.utc)   # SQLite : sans fuseau
 
 
-def mesurer(session, stockage=None, maintenant: Optional[datetime] = None) -> dict[str, Any]:
+def _taille_base(session) -> Optional[int]:
+    """Taille de la base en octets, demandée au moteur ; None s'il ne sait pas la donner."""
+    requetes = {
+        "postgresql": "SELECT pg_database_size(current_database())",
+        "sqlite": "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()",
+    }
+    requete = requetes.get(session.get_bind().dialect.name)
+    return int(session.execute(text(requete)).scalar_one()) if requete else None
+
+
+def mesurer(session, stockage=None, maintenant: Optional[datetime] = None, dossier_travail: str = ".") -> dict[str, Any]:
     """Comptes et durée médiane des simulations ; nombre d'artefacts stockés si le stockage est lisible."""
     maintenant = maintenant or datetime.now(timezone.utc)
     depuis = maintenant - timedelta(days=FENETRE_JOURS)
@@ -43,6 +54,12 @@ def mesurer(session, stockage=None, maintenant: Optional[datetime] = None) -> di
     if durees:
         mesures["duree_mediane_s"] = statistics.median(durees)
         mesures["abouties_mesurees"] = len(durees)
+    try:
+        disque = shutil.disk_usage(dossier_travail)
+        mesures["disque_libre"], mesures["disque_total"] = disque.free, disque.total
+    except OSError:
+        pass
+    mesures["base_octets"] = _taille_base(session)
     if stockage is not None:
         try:
             mesures["artefacts"] = len(stockage.list_keys(""))
@@ -82,4 +99,11 @@ def format_prometheus(mesures: dict[str, Any]) -> str:
             "# TYPE hydropilot_artefacts_stockes gauge",
             f"hydropilot_artefacts_stockes {mesures['artefacts']}",
         ]
+    for cle, nom, aide in (
+        ("disque_libre", "hydropilot_disque_libre_octets", "Espace libre du disque où tournent les calculs."),
+        ("disque_total", "hydropilot_disque_total_octets", "Taille du disque où tournent les calculs."),
+        ("base_octets", "hydropilot_base_octets", "Taille de la base de données."),
+    ):
+        if mesures.get(cle) is not None:
+            lignes += [f"# HELP {nom} {aide}", f"# TYPE {nom} gauge", f"{nom} {mesures[cle]}"]
     return "\n".join(lignes) + "\n"

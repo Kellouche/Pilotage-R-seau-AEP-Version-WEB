@@ -1,7 +1,15 @@
+# Journaux : au plus 5 fichiers de 10 Mo par conteneur, les plus anciens sont supprimés.
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: hydropilot-postgres
+    logging: *journaux
     restart: unless-stopped
     environment:
       POSTGRES_DB: hydropilot
@@ -20,6 +28,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: hydropilot-redis
+    logging: *journaux
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -34,6 +43,7 @@ services:
   minio:
     image: minio/minio:latest
     container_name: hydropilot-minio
+    logging: *journaux
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -53,6 +63,7 @@ services:
   minio-init:
     image: minio/mc:latest
     container_name: hydropilot-minio-init
+    logging: *journaux
     depends_on:
       minio:
         condition: service_healthy
@@ -60,13 +71,14 @@ services:
       /bin/sh -c "
       mc alias set local http://minio:9000 minioadmin minioadmin_secret_2026;
       mc mb --ignore-existing local/hydropilot-artifacts;
-      mc anonymous set download local/hydropilot-artifacts;
+      mc anonymous set none local/hydropilot-artifacts;
       exit 0;
       "
 
   mailpit:
     image: axllent/mailpit:latest
     container_name: hydropilot-mailpit
+    logging: *journaux
     restart: unless-stopped
     ports:
       - "8025:8025"  # Interface Web de consultation des emails
@@ -79,6 +91,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: hydropilot-web
+    logging: *journaux
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -114,6 +127,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: hydropilot-worker
+    logging: *journaux
     restart: unless-stopped
     command: ["python", "-m", "core.worker"]
     environment:

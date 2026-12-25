@@ -555,7 +555,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] M (M) Sauvegardes automatiques : `pg_dump` quotidien + versioning du bucket ; test de
       restauration documenté et répété.
 - [ ] S Politique de rétention des artefacts par plan (purge Cron).
-- [ ] S Rotation des logs applicatifs ; alerting disque/base.
+- [x] S Rotation des logs applicatifs ; alerting disque/base. Fait le 25/12/2026 : journaux des conteneurs limités à 5 fichiers de
+      10 Mo ; espace disque et taille de la base dans `/admin/metrics` ; règles d'alerte dans le [runbook](16_RUNBOOK_PLATEFORME.md).
+      Reste l'outil de supervision qui les envoie. Composition Docker non essayée (Docker absent du poste).
+- [x] H Compartiment des artefacts lisible sans connexion : `docker-compose.yml` ouvrait en lecture publique les modèles et
+      résultats de toutes les organisations. Fermé le 25/12/2026 ; un site déjà déployé avec ce fichier doit relancer `minio-init`.
+- [ ] M Composition Docker : PostgreSQL, Redis et MinIO sont ouverts sur toutes les interfaces, avec des mots de passe écrits dans le
+      dépôt ; à limiter au réseau interne et à fournir par l'hébergeur avant toute mise en ligne.
 - [x] M (S) Runbook : incident simulation, incident base, restauration, rotation de secrets.
       Fait le 24/12/2026 : [16_RUNBOOK_PLATEFORME.md](16_RUNBOOK_PLATEFORME.md).
 

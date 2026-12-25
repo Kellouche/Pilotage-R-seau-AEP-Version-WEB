@@ -2,12 +2,13 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Métriques métier minimales (core/metriques.py, GET /admin/metrics) : comptes par état, fenêtre de
         30 jours, durée médiane mesurée, valeurs non mesurables omises, accès réservé au super-administrateur.
 """
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine
@@ -91,3 +92,17 @@ def test_route_reservee_au_super_administrateur(connecter):
     assert reponse.status_code == 200
     assert reponse.content_type.startswith("text/plain; version=0.0.4")
     assert "# TYPE hydropilot_simulations_total gauge" in reponse.get_data(as_text=True)
+
+
+def test_disque_et_base_mesures_ou_omis(session, tmp_path):
+    texte = format_prometheus(mesurer(session, maintenant=MAINTENANT, dossier_travail=str(tmp_path)))
+    valeurs = {ligne.split()[0]: float(ligne.split()[1]) for ligne in texte.splitlines() if not ligne.startswith("#")}
+    assert 0 < valeurs["hydropilot_disque_libre_octets"] <= valeurs["hydropilot_disque_total_octets"]
+    assert valeurs["hydropilot_base_octets"] > 0
+    assert "disque" not in format_prometheus(mesurer(session, maintenant=MAINTENANT, dossier_travail=str(tmp_path / "absent")))
+
+
+def test_composition_docker_sans_stockage_public_et_journaux_limites():
+    composition = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "mc anonymous set none" in composition and "anonymous set download" not in composition
+    assert composition.count("logging: *journaux") == composition.count("container_name:") > 0
