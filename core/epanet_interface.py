@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Ouverture d'un réseau EPANET et calcul hydraulique. Chaque ouverture travaille sur une copie
         privée du modèle, et une erreur d'EPANET arrête le calcul au lieu de produire un résultat faux.
         Le réseau ouvert est toujours en unités métriques : m, mm, m/s, kW (ADR 0012).
@@ -22,6 +22,7 @@ import numpy as np
 from epyt.epanet import epanet
 
 from core import memoire_calculs
+from core.controle_modele import exiger_modele_accepte
 from core.inp_parser import MARQUE_RESTITUTION, UNITES_US
 
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
@@ -113,6 +114,7 @@ def charger_reseau(fichier_inp: str):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         try:
+            exiger_modele_accepte(inp_for_epanet)
             wn = epanet(inp_for_epanet, display_msg=False)
         except BaseException:
             shutil.rmtree(dossier, ignore_errors=True)

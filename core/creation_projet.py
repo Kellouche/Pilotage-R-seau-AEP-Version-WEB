@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Création commune d'un projet à partir d'un fichier EPANET (.inp) :
         contrôle des quotas (taille du réseau, nombre de projets), réservation
         atomique de l'identifiant par mkdir(exist_ok=False) sous projects/,
@@ -28,6 +28,7 @@ from core.acces_projet import IdentifiantDejaUtilise, resoudre_identifiant_impor
 from core.database import get_db_session
 from core.models import Organization, Project
 from core.processus_epanet import (
+    ErreurTache,
     ProcessusInterrompu,
     ServeurOccupe,
     executer,
@@ -143,6 +144,10 @@ def creer_projet_depuis_inp(
             raise ErreurCreationProjet(MSG_SERVEUR_OCCUPE, 503) from exc
         except ProcessusInterrompu as exc:
             raise ErreurCreationProjet(MSG_EPANET_INTERROMPU, 422) from exc
+        except ErreurTache as exc:
+            if exc.type_erreur != 'ModeleRefuse':
+                raise
+            raise ErreurCreationProjet(exc.message_erreur, 422) from exc
 
         if prep.get('avertissement_profils'):
             logger.warning("Erreur lors de la génération des profils réseau: %s", prep['avertissement_profils'])

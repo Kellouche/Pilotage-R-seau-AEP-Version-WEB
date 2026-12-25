@@ -792,6 +792,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] S Résultats : les derniers résultats valides s'affichent quel que soit l'état du dernier calcul, avec un avis
       discret s'il n'a pas abouti — reste le test du propriétaire.
 - [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
+- [x] H Modèle refusé par EPANET : il était importé puis calculé sur un réseau amputé, sans avertissement. L'import dit maintenant
+      quelle ligne corriger, et un modèle fautif n'est plus calculé ([ADR 0024](adr/0024-un-modele-refuse-par-epanet-n-est-pas-calcule.md), 25/12/2026).
+- [x] H Import d'un modèle dont les accents viennent de l'EPANET classique de Windows : refusé à tort, il est converti (25/12/2026).
 - [x] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
       même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés
       arrêtent tout le serveur (5 essais sur 6). Décision : chaque travail EPANET dans son propre processus — E1a imports,

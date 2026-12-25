@@ -118,6 +118,15 @@ def _tache_apercu_debit(arguments: dict[str, Any]) -> dict[str, Any]:
         return {'refus': str(exc)}
 
 
+def _tache_controler_modele(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Lève ModeleRefuse, avec les lignes en cause, si EPANET ne peut pas calculer ce modèle."""
+    from core.controle_modele import ModeleRefuse, message_refus, refus_epanet
+    raisons = refus_epanet(arguments['chemin'])
+    if raisons:
+        raise ModeleRefuse(message_refus(raisons))
+    return {'accepte': True}
+
+
 def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
     """Prépare un projet (dossier disque et profils réseau) en ouvrant le modèle une seule fois."""
     inp_source = Path(arguments['inp_source'])
@@ -125,6 +134,7 @@ def _tache_preparer_projet(arguments: dict[str, Any]) -> dict[str, Any]:
     creer_disque = bool(arguments.get('creer_disque', True))
     generer_profils = bool(arguments.get('generer_profils', True))
 
+    _tache_controler_modele({'chemin': str(inp_source)})
     resultat: dict[str, Any] = {
         'project_id': project_id,
         'network_profile': None,
@@ -210,6 +220,7 @@ def _tache_figure(nom: str) -> Callable[[dict[str, Any]], Any]:
 TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
     'apercu_debit': _tache_apercu_debit,
+    'controler_modele': _tache_controler_modele,
     'preparer_projet': _tache_preparer_projet,
     'carte_initiale': _tache_carte_initiale,
     'figure_avec_style': _tache_figure('figure_avec_style'),

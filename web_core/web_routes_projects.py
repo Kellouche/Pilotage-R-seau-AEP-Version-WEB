@@ -37,10 +37,24 @@ bp_projects = Blueprint('projects', __name__)
 
 from werkzeug.utils import secure_filename
 from sqlalchemy import select, delete
+from core.controle_modele import ModeleRefuse, normaliser_modele
 from core.inp_parser import parse_inp_file
+from core.processus_epanet import ErreurTache, ProcessusInterrompu, ServeurOccupe, executer
 from core.auth_decorators import resolve_actor, require_project_access
 from core.database import get_db_session
 from core.models import Project
+
+def _raison_illisible(chemin: str) -> str:
+    """Nos lecteurs ont échoué : EPANET dit à quelle ligne, dans son processus isolé."""
+    try:
+        executer('controler_modele', {'chemin': os.path.abspath(chemin)})
+    except ErreurTache as exc:
+        if exc.type_erreur == 'ModeleRefuse':
+            return exc.message_erreur
+    except (ServeurOccupe, ProcessusInterrompu):
+        pass
+    return "Ce fichier .inp est illisible. Ouvrez-le dans EPANET, puis utilisez Fichier, Exporter, Réseau."
+
 
 def _chemin_temporaire_unique(nom_fichier: str) -> tuple[str, str]:
     """Crée un dossier temporaire unique dans UPLOAD_FOLDER et retourne (dossier, chemin_fichier)."""
@@ -77,11 +91,15 @@ def upload_file():
 
         # Validation de syntaxe EPANET (.inp)
         try:
+            normaliser_modele(temp_path)
             nodes, links, coords = parse_inp_file(temp_path)
             if not nodes and not links:
-                return jsonify({'error': 'Le fichier .inp ne contient aucun composant réseau valide (nœuds/conduites).'}), 400
+                return jsonify({'error': "Ce fichier ne contient aucun nœud ni aucune conduite. Dans EPANET, utilisez Fichier, Exporter, Réseau."}), 400
+        except ModeleRefuse as refus:
+            return jsonify({'error': str(refus)}), 400
         except Exception as pe:
-            return jsonify({'error': f'Le fichier .inp est invalide ou corrompu : {str(pe)}'}), 400
+            logger.info("Modèle illisible à l'import : %s", pe)
+            return jsonify({'error': _raison_illisible(temp_path)}), 400
 
         # Création commune (quotas, identifiant, ArtifactStore, disque, base)
         try:

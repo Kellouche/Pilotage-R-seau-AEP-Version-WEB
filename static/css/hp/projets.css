@@ -328,6 +328,12 @@
     vertical-align: middle;
 }
 
+/* Refus d'un modèle par EPANET : une raison par ligne, identifiants longs coupés. */
+.hp-texte-lignes {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .hp-projet,
     .hp-depot {
