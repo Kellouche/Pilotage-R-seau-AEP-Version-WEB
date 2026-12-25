@@ -118,7 +118,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | POST | `/projets/<project_id>/copier` | Copie du modèle d'une démonstration dans l'organisation active (201 ; `engineer` min ; 404 hors démo ; mêmes quotas que `/upload`) |
 | DELETE | `/delete_project/<project_id>` | Archivage / suppression sécurisée d'un projet et de ses artefacts |
 | GET | `/load_project/<project_id>` | Chargement des métadonnées et résultats d'un projet (JSON) |
-| GET | `/get_project_results/<project_id>` | Résultats consolidés du projet (JSON) |
+| GET | `/get_project_results/<project_id>` | Résultats consolidés du projet (JSON, compressé si le navigateur l'accepte ; sans le détail nœud par nœud des heures critiques, gardé dans le fichier du projet) |
 | POST | `/save_scenario/<project_id>` | Sauvegarde d'un scénario de fonctionnement paramétré |
 | GET | `/list_scenarios/<project_id>` | Liste des scénarios enregistrés pour un projet |
 

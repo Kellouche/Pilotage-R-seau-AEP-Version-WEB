@@ -23,9 +23,14 @@
         return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
     }
 
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '-'; }
-        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }).replace('-', '\u2212');
+        return formateur(n || 0).format(Number(v)).replace('-', '\u2212');
     }
 
     /* Qualifie une pression négative : dépression ou demande non satisfaite. */

@@ -18,7 +18,12 @@
     var ZOOM_MAX = 40, PAS = 1.5, PIED = 0.3048;
 
     function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
-    function fr(v, n) { return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 }); }
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
+    function fr(v, n) { return formateur(n || 0).format(Number(v)); }
     function el(nom, attrs, parent) {
         var e = document.createElementNS(NS, nom);
         Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });

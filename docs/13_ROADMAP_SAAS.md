@@ -794,6 +794,16 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Mode décisionnel : exige aussi l'accord entre relevés et calcul (tolérances de l'ADR 0010, 22/12/2026).
 - [x] H Modèle refusé par EPANET : il était importé puis calculé sur un réseau amputé, sans avertissement. L'import dit maintenant
       quelle ligne corriger, et un modèle fautif n'est plus calculé ([ADR 0024](adr/0024-un-modele-refuse-par-epanet-n-est-pas-calcule.md), 25/12/2026).
+- [x] H Essai du calcul complet sur 38 réseaux de référence (19 à 12 523 nœuds), 25/12/2026 : chaque nœud et chaque heure comparés
+      à EPANET seul. Vingt-six réseaux sans écart ; sur dix autres, avec pompes, un écart du même ordre que celui d'EPANET avec lui-même
+      quand on resserre sa précision. Un calcul n'aboutit pas (EPANET ne converge plus à la 21e heure), un modèle est refusé.
+- [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
+- [x] M Page de résultats lente sur les grands réseaux : résultats téléchargés deux fois, sans compression, avec un détail que rien
+      ne lit. Sur 2 347 nœuds, 36 Mo reçus deviennent 2 Mo et l'affichage passe de 17,6 à 7 s ; 10,5 s à 12 523 nœuds (25/12/2026).
+- [x] M Modèle dont l'auteur a choisi un pas d'une minute : tous ses instants étaient gardés (248 Mo sur ky15). Un par quart
+      d'heure, comme après affinage ([ADR 0025](adr/0025-un-instant-par-quart-d-heure-pour-tout-pas-fin.md), 25/12/2026).
+- [x] S Répartition des pressions illisible quand EPANET rend des valeurs extrêmes : les valeurs lointaines sont regroupées à
+      chaque bout, les seuils restent visibles (25/12/2026).
 - [x] H Import d'un modèle dont les accents viennent de l'EPANET classique de Windows : refusé à tort, il est converti (25/12/2026).
 - [x] H Calculs simultanés : la bibliothèque EPANET n'ouvre qu'un réseau par processus ; deux simulations lancées en
       même temps dans le serveur web (threads) peuvent se mélanger. Mesuré le 22/12/2026 : deux imports simultanés

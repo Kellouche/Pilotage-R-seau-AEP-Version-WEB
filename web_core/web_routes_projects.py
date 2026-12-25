@@ -369,6 +369,19 @@ def _est_comparaison(results: dict) -> bool:
     return (results.get('workflow_auto') or {}).get('phase') == 'screening_completed'
 
 
+def _alleger(results: dict) -> dict:
+    """Retire de la réponse le détail nœud par nœud des heures critiques : aucune page ne le lit, et il en fait les deux tiers.
+
+    Il reste dans le fichier de résultats du projet ; seul ce qui est envoyé au navigateur est allégé.
+    """
+    croisement = (results.get('desktop_result') or {}).get('crossing_analysis')
+    if isinstance(croisement, dict):
+        croisement.pop('critical_hours', None)
+        if isinstance(croisement.get('temporal_spatial_crossing'), dict):
+            croisement['temporal_spatial_crossing'].pop('critical_hours_data', None)
+    return results
+
+
 def _signaler_comparaison(results: dict, project_id: str) -> dict:
     """Résultat d'un calcul seul : une comparaison plus ancienne est signalée, jamais mêlée à lui."""
     projet = Path('projects') / project_id
@@ -414,7 +427,7 @@ def get_project_results(project_id):
                 results['params_used'] = racine['params_used']
         except ResultsNotFoundError:
             pass
-        return jsonify(completer_criteres_anterieurs(results))
+        return jsonify(_alleger(completer_criteres_anterieurs(results)))
     try:
         actor, org, role = resolve_actor()
 
@@ -427,7 +440,7 @@ def get_project_results(project_id):
                     project_id=project_id,
                     load_export=True,
                 )
-                return jsonify(_signaler_comparaison(completer_criteres_anterieurs(results), project_id))
+                return jsonify(_signaler_comparaison(_alleger(completer_criteres_anterieurs(results)), project_id))
             except ResultsNotFoundError:
                 # Fallback vers filesystem local
                 pass
@@ -439,7 +452,7 @@ def get_project_results(project_id):
         except ResultsNotFoundError:
             return jsonify({'error': 'Résultats non trouvés'}), 404
 
-        return jsonify(_signaler_comparaison(completer_criteres_anterieurs(results), project_id))
+        return jsonify(_signaler_comparaison(_alleger(completer_criteres_anterieurs(results)), project_id))
 
     except Exception as e:
         return jsonify({'error': detail_public(e)}), 500

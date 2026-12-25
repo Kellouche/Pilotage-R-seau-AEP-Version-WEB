@@ -414,7 +414,8 @@ async function checkReadiness() {
             document.getElementById('noResultsBlock').style.display = 'none';
             document.getElementById('resultsContent').style.display = 'none';
             document.getElementById('loadingResultsBlock').style.display = 'block';
-            loadResults();
+            // Déjà téléchargés : seul un autre scénario demandé dans l'adresse impose une seconde lecture.
+            loadResults(new URLSearchParams(window.location.search).get('scenario') ? {} : { resultats: results });
         } else {
             signalerSansResultats('absent', etat);
         }

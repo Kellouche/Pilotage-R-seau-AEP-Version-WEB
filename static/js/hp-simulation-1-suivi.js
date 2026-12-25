@@ -237,8 +237,8 @@ async function loadResults(options = {}) {
         document.getElementById('loadingResultsBlock').style.display = 'block';
 
         const scenarioChoisi = new URLSearchParams(window.location.search).get('scenario');
-        const response = await fetch(`/get_project_results/${projectId}` + (scenarioChoisi ? `?scenario=${encodeURIComponent(scenarioChoisi)}` : ''));
-        if (!response.ok) {
+        const response = options.resultats ? null : await fetch(`/get_project_results/${projectId}` + (scenarioChoisi ? `?scenario=${encodeURIComponent(scenarioChoisi)}` : ''));
+        if (response && !response.ok) {
             if (response.status === 404) {
                 document.getElementById('loadingResultsBlock').style.display = 'none';
                 document.getElementById('noResultsBlock').style.display = 'block';
@@ -252,7 +252,7 @@ async function loadResults(options = {}) {
             }
             throw new Error('Erreur HTTP: ' + response.status);
         }
-        const results = await response.json();
+        const results = options.resultats || await response.json();
 
         if (results.error) {
             console.error('Erreur chargement résultats:', results.error);

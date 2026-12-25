@@ -115,6 +115,9 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    from hydropilot.compression import compresser_json
+    app.after_request(compresser_json)
+
     # Initialisation de la base de données et de l'authentification Flask-Login
     try:
         init_db(production=app.config.get("ENVIRONMENT") == "production")

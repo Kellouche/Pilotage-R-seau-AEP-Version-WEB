@@ -15,8 +15,13 @@
     // m/km : une teinte, du clair au foncé ; mêmes couleurs sur le graphe et dans la légende (jetons --hp-piezo-*).
     var CLASSES_PERTE = [[1, 'moins de 1'], [5, '1 à 5'], [10, '5 à 10'], [Infinity, 'plus de 10']].map(function (c, k) { return { sous: c[0], libelle: c[1], jeton: '--hp-piezo-perte-' + (k + 1) }; });
 
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
     function fr(v, n) {
-        var x = Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+        var x = formateur(n || 0).format(Number(v));
         return /[1-9]/.test(x) ? x.replace('-', '\u2212') : x.replace('-', '');
     }
     function vc(v) { return fr(v, Number(v) % 1 ? 1 : 0); }

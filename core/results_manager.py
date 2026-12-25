@@ -158,7 +158,7 @@ def load_results_core(project_path: Path) -> Dict[str, Any]:
             raise ResultsFormatError(f"Format invalide: attendu dict, obtenu {type(data)}")
         
         if "summary" not in data and "project_info" not in data:
-            raise ResultsFormatError("Fichier core invalide:缺少 summary ou project_info")
+            raise ResultsFormatError("Fichier de résultats invalide : il manque « summary » ou « project_info »")
         
         logger.info(f"Chargé: {core_path}")
         return data
@@ -249,7 +249,7 @@ def load_results(
     load_export: bool = False
 ) -> Dict[str, Any]:
     """
-    Charge les résultats aveclazy loading optionnel des données d'export.
+    Charge les résultats, avec chargement optionnel des données d'export.
     
     Args:
         project_path: Chemin du projet

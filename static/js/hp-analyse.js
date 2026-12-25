@@ -16,9 +16,14 @@
 
     var NS = 'http://www.w3.org/2000/svg';
 
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '—'; }
-        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+        return formateur(n || 0).format(Number(v));
     }
     function nombre(v, defaut) { var x = parseFloat(v); return isFinite(x) ? x : defaut; }
     function jeton(nom) { return getComputedStyle(document.documentElement).getPropertyValue(nom).trim(); }
@@ -61,6 +66,9 @@
     }
 
     // ---------- Histogramme (barres colorées par zone, seuils en pointillés) ----------
+    /* Au-delà de CLASSES_MAX barres, les valeurs lointaines (une pression de -61 000 m rendue par EPANET sur un modèle
+       faux, par exemple) écrasent tout : elles sont regroupées dans une classe à chaque bout, « < » et « > ». */
+    var CLASSES_MAX = 24, CLASSES_SOUS = 5;
     function histogramme(svg, valeurs, pas, bornes, unite, zone) {
         svg.textContent = '';
         var c = couleurs(), W = 520, H = 230, g = 34, b = 34, t = 12;
@@ -69,8 +77,17 @@
         var lo = Math.floor(Math.min.apply(null, valeurs) / pas) * pas;
         var hi = Math.ceil(Math.max.apply(null, valeurs) / pas) * pas;
         if (hi <= lo) { hi = lo + pas; }
-        var n = Math.round((hi - lo) / pas), compte = new Array(n).fill(0);
-        valeurs.forEach(function (v) { compte[Math.min(n - 1, Math.floor((v - lo) / pas))]++; });
+        var n = Math.round((hi - lo) / pas), sous = false, sur = false;
+        if (n > CLASSES_MAX) {
+            var bas = bornes.length ? Math.floor(bornes[0][0] / pas) * pas - CLASSES_SOUS * pas : lo;
+            sous = lo < bas - pas;
+            if (sous || (bornes.length && lo > bornes[bornes.length - 1][0])) { lo = bas - pas; }   // les seuils restent visibles
+            sur = hi > lo + CLASSES_MAX * pas;
+            if (sur) { hi = lo + CLASSES_MAX * pas; }
+            n = Math.round((hi - lo) / pas);
+        }
+        var compte = new Array(n).fill(0);
+        valeurs.forEach(function (v) { compte[Math.max(0, Math.min(n - 1, Math.floor((v - lo) / pas)))]++; });
         var m = Math.max.apply(null, compte) || 1, bw = (W - g - 8) / n, dec = pas < 1 ? 1 : 0;
         var Y = function (k) { return t + (1 - k / m) * (H - t - b); };
         [0, m / 2, m].forEach(function (k) {
@@ -80,8 +97,9 @@
         compte.forEach(function (k, i) {
             var x0 = lo + i * pas, x1 = x0 + pas, haut = Math.max(k ? 2 : 0, H - b - Y(k));
             var barre = el('rect', { x: g + i * bw + 1, y: H - b - haut, width: Math.max(1, bw - 2), height: haut, rx: 3, fill: zone(x0, x1, c) }, svg);
-            bulle(barre, fr(x0, dec) + ' à ' + fr(x1, dec) + ' ' + unite + ' : ' + k);
-            if (n <= 16 || i % 2 === 0) { etiquette(svg, g + i * bw, H - b + 16, fr(x0, dec), 'middle'); }
+            var bout = sous && i === 0 ? '< ' + fr(x1, dec) : (sur && i === n - 1 ? '> ' + fr(x0, dec) : '');
+            bulle(barre, (bout || fr(x0, dec) + ' à ' + fr(x1, dec)) + ' ' + unite + ' : ' + k);
+            if (bout) { etiquette(svg, g + (i + 0.5) * bw, H - b + 16, bout, 'middle'); } else if (n <= 16 || (i % 2 === 0 && !(sous && i === 2) && !(sur && i === n - 2))) { etiquette(svg, g + i * bw, H - b + 16, fr(x0, dec), 'middle'); }
         });
         bornes.forEach(function (bo) {
             if (bo[0] < lo || bo[0] > hi) { return; }
@@ -454,11 +472,11 @@
 
     // ---------- Pas de calcul (ADR 0013) ----------
     function dureePas(s) { return s % 3600 === 0 ? fr(s / 3600) + ' h' : s % 60 === 0 ? fr(s / 60) + ' min' : fr(s) + ' s'; }
-    /* « 1 min (modèle : 1 h) · 97 instants » ; null si le pas n'est pas connu. */
+    /* « 1 min (modèle : 1 h) · 97 instants (un par quart d'heure) » ; null si le pas n'est pas connu. */
     function pasCalcul(p, meta, instants) {
         var s = nombre(p.time_step_s, NaN), modele = nombre((meta.pas_calcul || {}).modele_s, NaN);
         if (!(s > 0)) { return null; }
-        return dureePas(s) + (isFinite(modele) && modele !== s ? ' (modèle : ' + dureePas(modele) + ')' : '') + (instants ? ' · ' + fr(instants) + (instants > 1 ? ' instants' : ' instant') : '');
+        return dureePas(s) + (isFinite(modele) && modele !== s ? ' (modèle : ' + dureePas(modele) + ')' : '') + (instants ? ' · ' + fr(instants) + (instants > 1 ? ' instants' : ' instant') + (s < 900 && instants > 1 ? " (un par quart d'heure)" : '') : '');
     }
     /* {etat, titre, texte} si des réservoirs oscillaient artificiellement, sinon null. */
     function messagePas(pas) {

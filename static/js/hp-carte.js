@@ -36,9 +36,14 @@
         return getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
     }
 
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '—'; }
-        return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+        return formateur(n || 0).format(Number(v));
     }
 
     function nombre(v, defaut) {

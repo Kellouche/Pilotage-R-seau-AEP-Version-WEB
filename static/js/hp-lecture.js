@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Lecture automatique des graphes horaires (window.HPLecture), commune aux résultats, à la note et à la galerie :
  *         un point, une enveloppe ou un même point dans plusieurs scénarios.
  *         Règles fixes appliquées aux séries déjà calculées par EPANET, sans aucun nouveau calcul : rôle du
@@ -21,8 +21,13 @@
     var PART_CONSEIL = 0.10;        // même règle que la pression maximale (core/limites_pression.py)
     var RANG = { crit: 0, warn: 1, info: 2, ok: 3 };
 
+    // Un formateur par nombre de décimales : toLocaleString en recrée un à chaque appel (des secondes sur un grand réseau).
+    var formateurs = {};
+    function formateur(n) {
+        return formateurs[n] || (formateurs[n] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n, maximumFractionDigits: n }));
+    }
     function fr(v, n) {
-        var x = Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+        var x = formateur(n || 0).format(Number(v));
         return /[1-9]/.test(x) ? x : x.replace('-', '');
     }
     function echapper(t) {
