@@ -733,7 +733,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [ ] L Scénario de secours : choisir la ou les sources arrêtées et la période, puis verdict, chemins, tronçon
       limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
 - [ ] M « Arrêter un ouvrage » (pompe, réservoir, conduite) depuis l'atelier et comparer au fonctionnement normal :
-      maquette à préparer et à faire valider par le propriétaire avant de coder. Proche du scénario de secours ci-dessus.
+      maquette préparée le 25/12/2026 sur SC2026-Base (deux conduites, une source, deux créneaux, calculés par EPANET) ;
+      à valider par le propriétaire avant de coder. Proche du scénario de secours ci-dessus.
 - [x] M Session de vérification des calculs : unifier les deux analyses de chemins critiques. Fait le 24/12/2026 : cartes,
       profils, CSV et rapport texte suivent le trajet réel de l'eau ([ADR 0021](adr/0021-chemins-critiques-trajet-reel.md)).
       Les pressions très négatives du scénario source seule sont traitées par les ADR 0009 et 0019.
