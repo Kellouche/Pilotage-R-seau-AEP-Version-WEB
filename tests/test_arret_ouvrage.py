@@ -11,6 +11,8 @@ Objet : Arrêt d'ouvrage (ADR 0028) : effet mesuré sur SC2026-Base, fermeture t
 import json
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -390,3 +392,18 @@ def test_page_et_menu(projet):
     assert page.status_code == 200 and 'id="arret"' in texte and 'hp-arret.js' in texte
     ouvrages = client.get('/arret/reseau-a/ouvrages', headers=_entetes(cles['a'])).get_json()
     assert ouvrages['reference']['etat'] == 'valable' and len(ouvrages['ouvrages']) == 8
+
+
+# ---------- Plan où l'on choisit les ouvrages ----------
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_classes_de_diametre_de_l_adr_0029():
+    """Bornes de l'étude nationale, puis tailles courantes en pouces : 2, 3, 4, 6, 8 et 12 dans six classes différentes."""
+    script = """
+        global.window = { HPArret: {} };
+        require('./static/js/hp-arret-plan.js');
+        const rang = window.HPArretPlan.classeDn;
+        console.log(JSON.stringify([[50, 55, 55.1, 90, 90.1, 113, 113.1, 175, 175.1, 275, 275.1, 1200, 0, undefined].map(rang), [2, 3, 4, 6, 8, 12].map(p => rang(p * 25.4))]));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, text=True).stdout
+    assert json.loads(sortie) == [[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, -1, -1], [0, 1, 2, 3, 4, 5]]

@@ -739,7 +739,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M « Arrêter un ouvrage » : page « Arrêt d'ouvrage » du projet, livrée le 25/12/2026 d'après la maquette validée
       ([ADR 0028](adr/0028-arret-d-ouvrage.md)). Cinq types (travaux prévus, entretien, panne ou casse, source indisponible,
       étude) ; conduites, pompes, vannes, sources et réservoirs ; comparaison sans et avec l'arrêt, cartes, points touchés,
-      meilleur créneau ou effet selon la durée, rapport A4. Contrôlée par des calculs EPANET séparés sur sept réseaux.
+      meilleur créneau ou effet selon la durée, rapport A4. Contrôlée par des calculs EPANET séparés sur sept réseaux. Ouvrages choisis
+      d'un clic sur le plan, conduites colorées par classe de diamètre ([ADR 0029](adr/0029-classes-de-diametre.md)).
 - [x] M Session de vérification des calculs : unifier les deux analyses de chemins critiques. Fait le 24/12/2026 : cartes,
       profils, CSV et rapport texte suivent le trajet réel de l'eau ([ADR 0021](adr/0021-chemins-critiques-trajet-reel.md)).
       Les pressions très négatives du scénario source seule sont traitées par les ADR 0009 et 0019.

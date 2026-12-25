@@ -13,8 +13,9 @@
     var ORDRE = ['conduite', 'pompe', 'vanne', 'source', 'reservoir'];
     var INTITULES = { conduite: 'Choisir des conduites', pompe: 'Choisir des pompes', vanne: 'Choisir des vannes', source: 'Choisir des sources', reservoir: 'Choisir des réservoirs' };
 
-    /* zone : élément à remplir ; ouvrages : inventaire ; genres : genres proposés ; choisis() : clés retenues ; basculer(cle). */
-    function construire(zone, ouvrages, genres, choisis, basculer) {
+    /* zone : élément à remplir ; ouvrages : inventaire ; genres : genres proposés ; choisis() : clés retenues ; basculer(cle) ;
+       ouverte(genre) : une liste vient de s'ouvrir. */
+    function construire(zone, ouvrages, genres, choisis, basculer, ouverte) {
         var parGenre = {};
         ouvrages.forEach(function (o) { (parGenre[o.genre] = parGenre[o.genre] || []).push(o); });
         var presents = ORDRE.filter(function (g) { return parGenre[g] && (!genres || genres.indexOf(g) >= 0); });
@@ -22,7 +23,7 @@
             return '<div class="ao-liste" data-genre="' + g + '"><button type="button" class="form-select" aria-expanded="false" aria-haspopup="listbox">' + INTITULES[g] + ' (' + nb(parGenre[g].length) + ')</button><div class="ao-liste__panneau" hidden>'
                 + '<input type="search" class="form-control form-control-sm" autocomplete="off" placeholder="Rechercher un identifiant" aria-label="Rechercher : ' + A.GENRES[g][1] + '"><ul class="ao-liste__options" role="listbox" aria-multiselectable="true" aria-label="' + INTITULES[g] + '"></ul></div></div>';
         }).join('') || '<p class="ao-aide">Ce réseau ne contient aucun ouvrage de ce genre.</p>';
-        zone.querySelectorAll('.ao-liste').forEach(function (boite) { animer(boite, parGenre[boite.dataset.genre], choisis, basculer); });
+        zone.querySelectorAll('.ao-liste').forEach(function (boite) { animer(boite, parGenre[boite.dataset.genre], choisis, basculer, ouverte); });
     }
 
     function fermerTout() {
@@ -32,7 +33,7 @@
         });
     }
 
-    function animer(boite, liste, choisis, basculer) {
+    function animer(boite, liste, choisis, basculer, ouverte) {
         var bouton = boite.querySelector('button'), panneau = boite.querySelector('.ao-liste__panneau'), champ = boite.querySelector('input'), options = boite.querySelector('ul'), vise = 0;
 
         function remplir() {
@@ -54,7 +55,7 @@
             fermerTout();
             panneau.hidden = !ouvert;
             bouton.setAttribute('aria-expanded', String(ouvert));
-            if (ouvert) { champ.value = ''; vise = 0; remplir(); champ.focus(); }
+            if (ouvert) { champ.value = ''; vise = 0; remplir(); champ.focus(); ouverte(boite.dataset.genre); }
         }
         bouton.addEventListener('click', function () { ouvrir(panneau.hidden); });
         champ.addEventListener('input', function () { vise = 0; remplir(); });

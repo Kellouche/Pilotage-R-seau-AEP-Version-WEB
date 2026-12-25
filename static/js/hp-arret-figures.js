@@ -154,5 +154,5 @@
         return '<div class="ao-defile"><svg class="ao-g-svg" viewBox="0 0 ' + L + ' ' + HT + '" role="img" aria-label="Eau non fournie selon l\'heure de début de l\'arrêt">' + s + '</svg></div><p class="ao-aide">Heure de début de l\'arrêt. Le classement retient d\'abord le moins de points sans eau, puis le moins d\'eau non fournie.</p>';
     }
 
-    window.HPArretFigures = { plan: plan, carte: carte, viser: viser, legende: legende, debit: debit, creneaux: creneaux };
+    window.HPArretFigures = { plan: plan, milieu: milieu, rond: rond, carte: carte, viser: viser, legende: legende, debit: debit, creneaux: creneaux };
 }());

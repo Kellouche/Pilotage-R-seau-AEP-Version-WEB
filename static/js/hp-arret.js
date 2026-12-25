@@ -16,8 +16,8 @@
     var TYPES = [['travaux', 'Travaux prévus'], ['entretien', 'Entretien'], ['panne', 'Panne ou casse'], ['source', 'Source indisponible'], ['etude', 'Étude']];
     var LIGNES = 15, SUIVI_MS = 2500;
     // type, cles, a (début), b (fin), inconnue : ce que l'utilisateur choisit ; r : comparaison affichée ; e : étude affichée.
-    var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 0, filtre: '', tout: false, calcul: false };
-    var reseau = null, plan = null, reference = null, parCle = {}, suivi = null;
+    var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 0, filtre: '', tout: false, calcul: false, perime: false };
+    var reseau = null, plan = null, choixPlan = null, reference = null, parCle = {}, suivi = null;
 
     function seuil() { return A.seuil((S.r || S.e || reference || { seuil: 20 }).seuil); }
     function effets() { return { sec: ['Sans eau', 'crit'], passe: ['Passe sous ' + seuil(), 'warn'], aggrave: ['Déjà sous ' + seuil() + ', baisse encore', 'info'] }; }
@@ -26,11 +26,18 @@
 
     /* ---- Choix ---- */
     function dessinerListes() {
-        window.HPArretChoix.construire($('aoListes'), reseau.ouvrages, S.type === 'source' ? ['source', 'reservoir'] : null, function () { return S.cles; }, function (cle) {
-            var i = S.cles.indexOf(cle);
-            if (i >= 0) { S.cles.splice(i, 1); } else if (S.cles.length < reseau.ouvrages_max) { S.cles.push(cle); }
-            change();
+        var genres = S.type === 'source' ? ['source', 'reservoir'] : null;
+        window.HPArretChoix.construire($('aoListes'), reseau.ouvrages, genres, function () { return S.cles; }, basculer, function (genre) {
+            if (!choixPlan) { return; }
+            if ((S.r || S.e) && S.onglet !== 'plan') { S.onglet = 'plan'; dessinerResultats(); }
+            choixPlan.montrer(genre);
         });
+        if (choixPlan) { choixPlan.limiter(genres); }
+    }
+    function basculer(cle) {
+        var i = S.cles.indexOf(cle);
+        if (i >= 0) { S.cles.splice(i, 1); } else if (S.cles.length < reseau.ouvrages_max) { S.cles.push(cle); }
+        change();
     }
     function dessinerReference() {
         var etats = {
@@ -67,7 +74,13 @@
     }
     function change() {
         dessinerChoix();
-        if (S.r || S.e) { $('aoResultats').classList.add('est-perime'); message('info', 'Vos choix ont changé. Relancez la comparaison pour mettre les résultats à jour.'); }
+        if (choixPlan) { choixPlan.rafraichir(); }
+        S.perime = !!(S.r || S.e);
+        signalerPerime();
+    }
+    function signalerPerime() {
+        $('aoResultats').classList.toggle('est-perime', S.perime);
+        if (S.perime) { message('info', 'Vos choix ont changé. Relancez la comparaison pour mettre les résultats à jour.'); }
     }
 
     /* ---- Serveur ---- */
@@ -96,9 +109,9 @@
                 S.r = A.lire(lu, d);
                 if (!d.etude) { S.e = null; }
                 S.heure = S.r.pireH; S.filtre = ''; S.tout = false;
-                if (!garder) { S.onglet = 'comparaison'; }
+                if (!garder || S.onglet === 'plan') { S.onglet = 'comparaison'; }
             }
-            S.calcul = false;
+            S.calcul = S.perime = false;
             dessinerChoix();
             dessinerResultats();
             if ($('aoResultats').getBoundingClientRect().top > window.innerHeight * 0.6) { $('aoResultats').scrollIntoView(); }   // petit écran : les résultats sont sous le formulaire
@@ -190,6 +203,11 @@
     function dessinerResultats() {
         var zone = $('aoResultats'), r = S.r, etude = S.e && !r;
         zone.classList.remove('est-perime');
+        if (!r && !etude && choixPlan) {
+            zone.innerHTML = '<div class="hp-panel ao-choisir"><h2>Choisissez les ouvrages à arrêter sur le plan</h2></div>';
+            zone.firstChild.appendChild(choixPlan.element);
+            return;
+        }
         if (!r && !etude) {
             zone.innerHTML = '<div class="hp-panel ao-attente"><h2>Aucun arrêt comparé</h2><p>Choisissez le type, les ouvrages et la période, puis lancez la comparaison.</p></div>';
             return;
@@ -202,11 +220,14 @@
                 suite = '<div class="ao-verdict__suite"><span>De ' + x.debut + ' h à ' + hj(x.debut + r.b - r.a) + ', l\'arrêt gêne moins : ' + pl(x.sec, 'point', 'points') + ' sans eau, ' + A.vol(Math.max(x.perdu, 0)) + ' non fournis.</span><button type="button" class="btn btn-outline-primary btn-sm" data-debut="' + x.debut + '">Prendre ce créneau</button></div>';
             }
         }
-        if (!onglets.some(function (o) { return o[0] === S.onglet; })) { S.onglet = onglets[0][0]; }
+        if (choixPlan) { onglets.unshift(['plan', 'Plan']); }
+        if (!onglets.some(function (o) { return o[0] === S.onglet; })) { S.onglet = etude ? 'classement' : 'comparaison'; }
         zone.innerHTML = (r && S.e ? '<button type="button" class="btn btn-ghost btn-sm ao-retour" id="aoRetour"><i class="fas fa-arrow-left" aria-hidden="true"></i>&nbsp;Retour au classement</button>' : '')
             + '<div class="hp-panel ao-verdict"><h2>' + (r && S.e ? esc(A.nom(parCle[r.demande.cles[0]])) + ' : ' : '') + p.titre + '</h2><p>' + p.suite + '</p>' + suite + '</div>' + (r ? T.reserves(r, ouvrages(r.demande.cles)) : '')
             + '<ul class="nav nav-tabs ao-onglets" role="tablist">' + onglets.map(function (o) { return '<li class="nav-item" role="presentation"><button type="button" class="nav-link' + (o[0] === S.onglet ? ' active' : '') + '" role="tab" aria-selected="' + (o[0] === S.onglet) + '" data-onglet="' + o[0] + '">' + o[1] + '</button></li>'; }).join('')
-            + '</ul><div class="hp-panel ao-theme" role="tabpanel">' + THEMES[S.onglet](r) + '</div>';
+            + '</ul><div class="hp-panel ao-theme' + (S.onglet === 'plan' ? ' ao-theme--plan' : '') + '" role="tabpanel">' + (S.onglet === 'plan' ? '' : THEMES[S.onglet](r)) + '</div>';
+        if (S.onglet === 'plan') { zone.lastChild.appendChild(choixPlan.element); }
+        signalerPerime();
     }
 
     function exporterCsv() {
@@ -259,6 +280,14 @@
     });
 
     var bulle = $('aoBulle');
+    function placerBulle(texte, x, y) {
+        bulle.hidden = !texte;
+        if (!texte) { return; }
+        bulle.textContent = texte;
+        var b = bulle.getBoundingClientRect();
+        bulle.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - b.width - 8)) + 'px';
+        bulle.style.top = (y + 18 + b.height > window.innerHeight ? y - b.height - 12 : y + 18) + 'px';
+    }
     function texteDuPoint(dessin, x, y) {
         var r = S.r, i = F.viser(plan, r, dessin, x, y), vise = dessin.querySelector('.ao-c-vise');
         if (i < 0) { vise.setAttribute('cx', -50); return ''; }
@@ -268,14 +297,10 @@
         return r.points[i] + ', à ' + hj(k) + '\nPression au sol sans arrêt : ' + etat(0) + '\nPression au sol avec l\'arrêt : ' + etat(1) + '\nDemande : ' + nb(besoin, 2) + ' m³/h';
     }
     racine.addEventListener('pointermove', function (e) {
+        if (e.target.closest('.ao-plan')) { return; }   // le plan de choix gère sa propre bulle
         var cible = e.target.closest('[data-bulle]'), dessin = e.target.closest('[data-carte]');
         var texte = cible ? cible.dataset.bulle : dessin && S.r && plan ? texteDuPoint(dessin, e.clientX, e.clientY) : '';
-        bulle.hidden = !texte;
-        if (!texte) { return; }
-        bulle.textContent = texte;
-        var b = bulle.getBoundingClientRect();
-        bulle.style.left = Math.max(8, Math.min(e.clientX + 14, window.innerWidth - b.width - 8)) + 'px';
-        bulle.style.top = (e.clientY + 18 + b.height > window.innerHeight ? e.clientY - b.height - 12 : e.clientY + 18) + 'px';
+        placerBulle(texte, e.clientX, e.clientY);
     });
     racine.addEventListener('pointerleave', function () { bulle.hidden = true; });
 
@@ -287,8 +312,10 @@
         reference = lu.reference;
         lu.ouvrages.forEach(function (o) { parCle[o.cle] = o; });
         plan = F.plan(lu);
+        if (plan) { choixPlan = window.HPArretPlan.creer({ plan: plan, milieu: F.milieu, rond: F.rond, choisis: function () { return S.cles; }, basculer: basculer, annoncer: placerBulle }); }
         dessinerListes();
         dessinerChoix();
+        dessinerResultats();
         if (reference.etat === 'en_cours') { suivre(); }
     }).catch(function (erreur) { $('aoManque').textContent = ''; message('danger', erreur.message); });
 }());
