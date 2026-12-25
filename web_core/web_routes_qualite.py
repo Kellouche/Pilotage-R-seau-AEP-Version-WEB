@@ -26,7 +26,7 @@ from core.acces_projet import PROJETS_DEMONSTRATION
 from core.auth_decorators import has_sufficient_role, require_project_access
 from core.correction_unites import CorrectionImpossible, corriger, empreinte, proposer
 from core.inp_parser import find_inp_file
-from core.processus_epanet import ServeurOccupe, executer
+from core.processus_epanet import ErreurTache, ServeurOccupe, executer
 from core.project_manager_saas import get_project_manager_saas
 from core.qualite_modele import analyser
 from core.versions_modele import ModeleChange, derniere_operation, lire_original, remplacer
@@ -164,7 +164,12 @@ def _verifier_par_epanet(contenu: bytes) -> None:
     with tempfile.TemporaryDirectory() as dossier:
         copie = Path(dossier) / 'modele.inp'
         copie.write_bytes(contenu)
-        bilan = executer('preparer_projet', {'inp_source': str(copie), 'creer_disque': False})
+        try:
+            bilan = executer('preparer_projet', {'inp_source': str(copie), 'creer_disque': False})
+        except ErreurTache as erreur:
+            if erreur.type_erreur != 'ModeleRefuse':
+                raise
+            raise CorrectionImpossible(erreur.message_erreur) from erreur
     if bilan.get('avertissement_profils'):
         logger.warning("Modèle corrigé refusé par EPANET : %s", bilan['avertissement_profils'])
         raise CorrectionImpossible('EPANET n\'ouvre pas le modèle corrigé : rien n\'a été modifié.')

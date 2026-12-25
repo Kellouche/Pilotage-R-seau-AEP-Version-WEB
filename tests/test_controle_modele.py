@@ -144,3 +144,10 @@ def test_un_projet_existant_fautif_n_est_plus_calcule_sur_un_autre_reseau(tmp_pa
 def test_message_court_quand_les_erreurs_sont_nombreuses():
     texte = message_refus([f"raison {i}" for i in range(12)])
     assert "raison 4" in texte and "raison 5" not in texte and texte.endswith("… et 7 autres.")
+
+
+def test_corriger_les_unites_d_un_modele_fautif_dit_pourquoi_c_est_impossible(client):
+    from core.correction_unites import CorrectionImpossible
+    from web_core.web_routes_qualite import _verifier_par_epanet
+    with client.application.app_context(), pytest.raises(CorrectionImpossible, match="nœud inconnu : J2"):
+        _verifier_par_epanet(FAUTIFS["noeud_manquant"][0].encode("utf-8"))
