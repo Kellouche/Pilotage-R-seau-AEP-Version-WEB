@@ -22,6 +22,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | Moyenne | Écritures possibles depuis un autre site avec la session ouverte | Cookies `SameSite=Lax` ; écriture refusée si le navigateur la déclare venue d'un autre site | `tests/test_protections.py` |
 | Moyenne | Réponses d'erreur contenant chemins du serveur ou texte SQL, parfois renvoyées comme une page | Référence à l'écran, détail dans le journal | `tests/test_erreurs_publiques.py` |
 | Faible | Justificatif d'un bon de commande : tout fichier accepté ; durée négative ou illisible | PDF, PNG ou JPG reconnus au contenu, 10 Mo ; durée de 1 à 60 mois | `tests/test_erreurs_publiques.py` |
+| Haute | Console d'administration : le nom d'une organisation, choisi par le client, était écrit dans un `onclick` ; un nom piégé exécutait du code dans la session de l'administrateur, une simple apostrophe cassait le bouton | Arguments en `data-args`, plus aucun script dans les pages, `script-src 'self'` | `tests/test_console_noms_pieges.py` |
 | Faible | En-têtes de sécurité absents | `nosniff`, `SAMEORIGIN`, politique de contenu, HSTS en production sous HTTPS | `tests/test_protections.py` |
 
 ## 2. État par chapitre
@@ -34,7 +35,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | V2 Authentification | Partiel | Argon2, essais limités, liens signés à durée limitée. Longueur minimale de 8 caractères, inférieure aux 12 du niveau 2 ; pas de second facteur ; pas de contrôle des mots de passe déjà divulgués |
 | V3 Sessions | Partiel | Cookies protégés, fermeture au changement de mot de passe. Pas de liste des sessions ouvertes ; déconnexion possible par simple lien |
 | V4 Contrôle d'accès | Conforme | Garde commune sur projets et travaux, filtre par organisation, 404 pour toute ressource d'un tiers (ADR 0002) |
-| V5 Entrées et sorties | Partiel | Requêtes paramétrées, pas d'exécution de texte, sorties échappées. Des scripts restent écrits dans les pages : la politique de contenu ne peut pas encore les interdire |
+| V5 Entrées et sorties | Partiel | Requêtes paramétrées, pas d'exécution de texte, sorties échappées, scripts écrits dans les pages refusés par le navigateur |
 | V6 Chiffrement | Partiel | Mots de passe hachés, jetons signés. Chiffrement des disques et des sauvegardes : à la charge de l'hébergement |
 | V7 Erreurs et journaux | Partiel | Détail au journal seulement ; actions sensibles tracées. Pas d'envoi d'alerte |
 | V8 Données personnelles | Partiel | Export et effacement du compte. Registre et contrat type à rédiger |
@@ -58,7 +59,6 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 
 **À faire sans décision**
 
-- Sortir les scripts des pages, puis interdire les scripts en ligne.
 - Les compteurs (essais de connexion, calculs, fichiers) sont propres à chaque processus : les partager par Redis si le site tourne sur plusieurs processus.
 
 ## 4. À régler sur le serveur

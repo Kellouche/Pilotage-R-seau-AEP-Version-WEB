@@ -2,12 +2,13 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-25
   Objet : Scripts du design system HydroPilot (hébergés localement, sans CDN), à inclure en fin de <body>.
           Chart.js et son thème ne sont chargés que si la page définit hp_charts = true :
           {% set hp_charts = true %}{% include "partials/_hp_scripts.html" %}
 #}
 <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.9/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-actions.js') }}"></script>
 {% if hp_charts %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.1/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-charts.js') }}"></script>

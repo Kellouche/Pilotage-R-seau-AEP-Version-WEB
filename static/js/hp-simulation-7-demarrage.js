@@ -399,3 +399,14 @@ async function checkInitialSimulationStatus() {
 
 checkReadiness();
 checkInitialSimulationStatus();
+
+// Boutons de la page (data-action), avant tout affichage de résultats.
+HPActions.declarer({
+    centerFigure, continueWithBestScenario, copyToClipboard, downloadAllCurves, downloadAllMaps,
+    downloadCriticalPathMapPng, exportForPublication, printCriticalPathMap, printFigure, recordFeedback,
+    resetCriticalPathMapView, resetStyleOverrides, selectCustomScenario, stopSimulation, toggleStyleCustomizer,
+    zoomCriticalPathMap, zoomIn, zoomOut,
+    onStyleSelectChange() { onStyleSelectChange(this.value); },
+    'HPReglages.charger': () => HPReglages.charger(),
+    'HPReglages.enregistrer': () => HPReglages.enregistrer(),
+});

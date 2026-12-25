@@ -434,7 +434,7 @@ function displayAgentActions(results) {
                             ${agentBadge}
                             <strong>${escapeHtml(action.action || 'Action non spécifiée')}</strong>
                         </div>
-                        <button class="btn btn-sm btn-outline-primary" onclick="recordFeedback()">
+                        <button class="btn btn-sm btn-outline-primary" data-action="recordFeedback">
                             <i class="fas fa-comment-dots me-1"></i>Feedback
                         </button>
                     </div>

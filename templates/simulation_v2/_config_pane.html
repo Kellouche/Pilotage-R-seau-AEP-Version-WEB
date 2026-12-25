@@ -28,10 +28,10 @@
         <div class="hp-panel__body">
             <div id="scenarioRanking"></div>
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <button type="button" class="btn btn-primary" id="continueWithBestBtn" onclick="continueWithBestScenario()">
+                <button type="button" class="btn btn-primary" id="continueWithBestBtn" data-action="continueWithBestScenario">
                     <i class="fas fa-play me-1" aria-hidden="true"></i> Simuler le scénario le plus défavorable
                 </button>
-                <button type="button" class="btn btn-outline-secondary" onclick="selectCustomScenario()">
+                <button type="button" class="btn btn-outline-secondary" data-action="selectCustomScenario">
                     Choisir un autre scénario
                 </button>
             </div>
@@ -46,8 +46,8 @@
             <i class="fas fa-ellipsis" aria-hidden="true"></i>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li><button type="button" class="dropdown-item" onclick="HPReglages.charger()"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
-            <li{% if lecture_seule(project_id) %} hidden{% endif %}><button type="button" class="dropdown-item" onclick="HPReglages.enregistrer()"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
+            <li><button type="button" class="dropdown-item" data-action="HPReglages.charger"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Charger des réglages</button></li>
+            <li{% if lecture_seule(project_id) %} hidden{% endif %}><button type="button" class="dropdown-item" data-action="HPReglages.enregistrer"><i class="fas fa-floppy-disk me-2" aria-hidden="true"></i>Enregistrer les réglages</button></li>
         </ul>
     </div>
 </div>

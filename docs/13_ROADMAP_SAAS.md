@@ -1021,6 +1021,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `.github/dependabot.yml` (paquets Python chaque semaine, actions GitHub et image Docker chaque mois, vers `develop`).
       pip-audit ne trie pas par gravité : toute vulnérabilité connue bloque. Premier passage réel à la prochaine PR vers
       `main` ; les alertes de sécurité de GitHub restent à activer par le propriétaire dans les réglages du dépôt.
+- [x] H Scripts écrits dans les pages : tous sortis dans `static/js/` et refusés par le navigateur (`script-src 'self'`). Fait le
+      25/12/2026 : le script de l'atelier (2 778 lignes dans la page) devient sept fichiers identiques, les clics passent par
+      `static/js/hp-actions.js`. Corrigé en même temps : dans la console d'administration, un nom d'organisation piégé
+      s'exécutait et une apostrophe cassait les boutons. Gabarits `admin/licenses.html` et `admin/subscribers.html` :
+      plus servis (leurs adresses ouvrent la console unique), suppression à décider par le propriétaire.
 - [ ] M (M) Test d'intrusion léger (interne ou prestataire) avant lancement commercial.
 - [ ] M (M) Conformité données personnelles : export et suppression du compte (droit à la
       portabilité/effacement), registre de traitement, DPA type pour les clients.

@@ -24,7 +24,7 @@
                     </p>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Organisation abonnée :</label>
-                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
+                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" data-masquer-si-choisi="custom_sub_org_div">
                             <option value="">-- Autre ou nouveau prospect (saisie libre) --</option>
                             {% for item in subscribers %}
                                 <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>
@@ -577,7 +577,7 @@
                                     <td class="text-end text-nowrap" style="min-width: 170px; width: 170px;">
                                         <div class="d-inline-flex align-items-center justify-content-end gap-1">
                                             <!-- Action Rapide 1-Clic : Prolonger Essai de 14 Jours -->
-                                            <form method="POST" action="{{ url_for('admin.extend_subscriber_trial', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Prolonger de 14 jours l\'essai de « {{ org.name }} » ?');">
+                                            <form method="POST" action="{{ url_for('admin.extend_subscriber_trial', org_id=org.id) }}" class="d-inline" data-confirmer="Prolonger de 14 jours l'essai de « {{ org.name }} » ?">
                                                 <input type="hidden" name="days" value="14">
                                                 <button type="submit" class="btn btn-sm btn-outline-info rounded-3 px-2 py-1" title="Prolonger de 14 jours l'essai en 1 clic">
                                                     <i class="fas fa-calendar-plus me-1"></i>+14j
@@ -590,7 +590,7 @@
                                             </button>
 
                                             <!-- Bascule Suspension / Activation -->
-                                            <form method="POST" action="{{ url_for('admin.toggle_subscriber_status', org_id=org.id) }}" class="d-inline" onsubmit="return confirm('Modifier le statut de « {{ org.name }} » ?');">
+                                            <form method="POST" action="{{ url_for('admin.toggle_subscriber_status', org_id=org.id) }}" class="d-inline" data-confirmer="Modifier le statut de « {{ org.name }} » ?">
                                                 <button type="submit" class="btn btn-sm {% if item.effective_status == 'suspended' %}btn-outline-success{% else %}btn-outline-danger{% endif %} rounded-3 px-2 py-1" title="{% if item.effective_status == 'suspended' %}Réactiver le compte{% else %}Suspendre le compte{% endif %}">
                                                     <i class="fas {% if item.effective_status == 'suspended' %}fa-play{% else %}fa-ban{% endif %}"></i>
                                                 </button>
@@ -696,7 +696,7 @@
                     </p>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Organisation abonnée :</label>
-                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_sub_org_div').style.display='none'; } else { document.getElementById('custom_sub_org_div').style.display='block'; }">
+                        <select name="org_id" id="proforma_sub_org_id" class="form-select form-select-sm py-2" data-masquer-si-choisi="custom_sub_org_div">
                             <option value="">-- Autre ou nouveau prospect (saisie libre) --</option>
                             {% for item in subscribers %}
                                 <option value="{{ item.org.id }}">{{ item.org.name }} ({{ item.org.slug }})</option>

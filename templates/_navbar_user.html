@@ -153,18 +153,4 @@
     </div>
 </div>
 
-<script>
-    (function() {
-        function moveCreatorModalToBody() {
-            var modal = document.getElementById('aboutCreatorModal');
-            if (modal && modal.parentElement !== document.body) {
-                document.body.appendChild(modal);
-            }
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', moveCreatorModalToBody);
-        } else {
-            moveCreatorModalToBody();
-        }
-    })();
-</script>
+<script src="{{ url_for('static', filename='js/hp-fenetre-createur.js') }}"></script>

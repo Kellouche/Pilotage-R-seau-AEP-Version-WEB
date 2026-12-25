@@ -146,7 +146,7 @@
             </div>
             <div class="col-lg-5 text-lg-end">
                 <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                    <button type="button" class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm" onclick="openCommercialModal('', '', '', 'devis')">
+                    <button type="button" class="btn btn-primary fw-semibold px-3 py-2 rounded-3 shadow-sm" data-action="openCommercialModal" data-args='["", "", "", "devis"]'>
                         <i class="fas fa-file-invoice me-1.5"></i> Émettre devis ou proforma
                     </button>
                     <button type="button" class="btn btn-outline-light fw-semibold px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#directTokenModal">
@@ -448,18 +448,18 @@
                                                 <i class="fas fa-bolt me-1"></i> Valider 1-clic
                                             </button>
                                         </form>
-                                        <button type="button" class="btn btn-sm btn-outline-danger px-2" title="Rejeter ce bon de commande" onclick="openRejectModal('{{ item.pending_po.id }}', '{{ item.pending_po.order_ref }}', '{{ item.org.name }}')">
+                                        <button type="button" class="btn btn-sm btn-outline-danger px-2" title="Rejeter ce bon de commande" data-action="openRejectModal" data-args="{{ [item.pending_po.id, item.pending_po.order_ref, item.org.name]|tojson|forceescape }}">
                                             <i class="fas fa-times"></i>
                                         </button>
                                     {% endif %}
 
                                     <!-- Émettre Devis / Proforma ou Renouveler selon le statut -->
                                     {% if item.effective_status == 'active' %}
-                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-muted fw-semibold rounded-3" title="Anticiper le renouvellement de la licence ou émettre un devis d'avenant" onclick="openCommercialModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.owner_email|escape }}', 'proforma')">
+                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-muted fw-semibold rounded-3" title="Anticiper le renouvellement de la licence ou émettre un devis d'avenant" data-action="openCommercialModal" data-args="{{ [item.org.id, item.org.name, item.owner_email, 'proforma']|tojson|forceescape }}">
                                             <i class="fas fa-redo text-info me-1"></i> Renouveler / Proforma
                                         </button>
                                     {% else %}
-                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-dark fw-semibold rounded-3" title="Émettre un Devis ou une Facture Proforma pour ce prospect" onclick="openCommercialModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.owner_email|escape }}', 'devis')">
+                                        <button type="button" class="btn btn-sm btn-light border px-2.5 py-1 text-dark fw-semibold rounded-3" title="Émettre un Devis ou une Facture Proforma pour ce prospect" data-action="openCommercialModal" data-args="{{ [item.org.id, item.org.name, item.owner_email, 'devis']|tojson|forceescape }}">
                                             <i class="fas fa-file-invoice text-primary me-1"></i> Devis/Proforma
                                         </button>
                                     {% endif %}
@@ -481,7 +481,7 @@
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
                                             <li>
-                                                <button class="dropdown-menu-item dropdown-item small py-2" onclick="openChangePlanModal('{{ item.org.id }}', '{{ item.org.name|escape }}', '{{ item.plan }}')">
+                                                <button class="dropdown-menu-item dropdown-item small py-2" data-action="openChangePlanModal" data-args="{{ [item.org.id, item.org.name, item.plan]|tojson|forceescape }}">
                                                     <i class="fas fa-sliders-h me-2 text-primary"></i> Modifier la formule et le statut
                                                 </button>
                                             </li>
@@ -542,12 +542,12 @@
                 <!-- Radio Selector Devis vs Facture Proforma -->
                 <div class="d-flex justify-content-center mb-4">
                     <div class="btn-group p-1 bg-light rounded-pill border" role="group">
-                        <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_devis" value="devis" checked onchange="handleDocTypeChange()">
+                        <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_devis" value="devis" checked data-action-choix="handleDocTypeChange">
                         <label class="btn btn-sm px-4 py-2 rounded-pill fw-bold text-dark border-0" for="modal_doc_type_devis" id="label_doc_type_devis">
                             <i class="fas fa-file-contract me-1.5 text-primary"></i> Devis estimatif officiel
                         </label>
 
-                        <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_proforma" value="proforma" onchange="handleDocTypeChange()">
+                        <input type="radio" class="btn-check" name="modal_doc_type" id="modal_doc_type_proforma" value="proforma" data-action-choix="handleDocTypeChange">
                         <label class="btn btn-sm px-4 py-2 rounded-pill fw-bold text-dark border-0" for="modal_doc_type_proforma" id="label_doc_type_proforma">
                             <i class="fas fa-file-invoice-dollar me-1.5 text-info"></i> Facture proforma officielle
                         </label>
@@ -563,7 +563,7 @@
                             <!-- 1. Destinataire et organisme -->
                             <div class="mb-3">
                                 <label class="form-label small fw-bold">Organisme destinataire :</label>
-                                <select name="org_id" id="modal_org_id" class="form-select form-select-sm" onchange="handleOrgSelection()">
+                                <select name="org_id" id="modal_org_id" class="form-select form-select-sm" data-action-choix="handleOrgSelection">
                                     <option value="">-- Nouveau prospect / saisie libre --</option>
                                     {% for o in organizations %}
                                         <option value="{{ o.id }}" data-name="{{ o.name|escape }}" data-email="{{ o.billing_email|default('', true)|escape }}">{{ o.name }}</option>
@@ -573,17 +573,17 @@
 
                             <div class="mb-3" id="div_custom_org">
                                 <label class="form-label small fw-bold">Nom de l'organisme ou prospect :</label>
-                                <input type="text" name="org_name" id="modal_org_name" class="form-control form-control-sm" placeholder="ex: Entreprise de gestion des eaux ou BET Hydraulique" oninput="updateDocPreview()">
+                                <input type="text" name="org_name" id="modal_org_name" class="form-control form-control-sm" placeholder="ex: Entreprise de gestion des eaux ou BET Hydraulique" data-action-saisie="updateDocPreview">
                             </div>
 
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
                                     <label class="form-label small fw-bold">Contact responsable :</label>
-                                    <input type="text" name="contact_name" id="modal_contact_name" class="form-control form-control-sm" placeholder="M. le Directeur technique" oninput="updateDocPreview(); updateEmailDraft();">
+                                    <input type="text" name="contact_name" id="modal_contact_name" class="form-control form-control-sm" placeholder="M. le Directeur technique" data-action-saisie="actualiserDocumentEtCourriel">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small fw-bold">Email du destinataire :</label>
-                                    <input type="email" name="to_email" id="modal_to_email" class="form-control form-control-sm" placeholder="contact@client.dz" required oninput="updateDocPreview(); updateEmailDraft();">
+                                    <input type="email" name="to_email" id="modal_to_email" class="form-control form-control-sm" placeholder="contact@client.dz" required data-action-saisie="actualiserDocumentEtCourriel">
                                 </div>
                             </div>
 
@@ -591,14 +591,14 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-7">
                                     <label class="form-label small fw-bold">Formule commerciale :</label>
-                                    <select name="target_plan" id="modal_target_plan" class="form-select form-select-sm" onchange="updateDocPreview(); updateEmailDraft();" required>
+                                    <select name="target_plan" id="modal_target_plan" class="form-select form-select-sm" data-action-choix="actualiserDocumentEtCourriel" required>
                                         <option value="bet" selected>Bureau d'Études (35 000 DA/m)</option>
                                         <option value="exploitation">Entreprise de gestion des eaux et régies communales (75 000 DA/m)</option>
                                     </select>
                                 </div>
                                 <div class="col-5">
                                     <label class="form-label small fw-bold">Durée :</label>
-                                    <select name="duration_months" id="modal_duration_months" class="form-select form-select-sm" onchange="updateDocPreview(); updateEmailDraft();" required>
+                                    <select name="duration_months" id="modal_duration_months" class="form-select form-select-sm" data-action-choix="actualiserDocumentEtCourriel" required>
                                         <option value="6">6 mois</option>
                                         <option value="12" selected>12 mois (1 an)</option>
                                         <option value="24">24 mois (2 ans)</option>
@@ -629,7 +629,7 @@
 
                             <!-- Boutons d'Action -->
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="downloadPdfDirectly()">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-action="downloadPdfDirectly">
                                     <i class="fas fa-download me-1"></i> Télécharger PDF
                                 </button>
                                 <button type="submit" class="btn btn-sm btn-primary fw-semibold rounded-3 flex-grow-1" id="btnSendCommercialEmail">
@@ -645,7 +645,7 @@
                             <span class="small fw-bold text-dark">
                                 <i class="fas fa-eye me-1 text-info"></i> Aperçu Interactif en Direct :
                             </span>
-                            <button type="button" class="btn btn-sm btn-light border py-0.5 px-2 text-muted" onclick="updateDocPreview()" title="Actualiser le rendu">
+                            <button type="button" class="btn btn-sm btn-light border py-0.5 px-2 text-muted" data-action="updateDocPreview" title="Actualiser le rendu">
                                 <i class="fas fa-sync-alt me-1"></i> Actualiser
                             </button>
                         </div>
@@ -812,184 +812,9 @@
     </div>
 </div>
 
-<script>
-    // Gestion du cockpit commercial et modale devis / proforma
-    let previewDebounceTimer = null;
+{% endblock %}
 
-    function handleDocTypeChange() {
-        const isDevis = document.getElementById('modal_doc_type_devis').checked;
-        const docType = isDevis ? 'devis' : 'proforma';
-        document.getElementById('form_doc_type').value = docType;
-
-        // Mise à jour de l'apparence des boutons radio
-        const labelDevis = document.getElementById('label_doc_type_devis');
-        const labelProforma = document.getElementById('label_doc_type_proforma');
-        if (isDevis) {
-            labelDevis.classList.add('bg-primary', 'text-white');
-            labelDevis.classList.remove('text-dark');
-            labelProforma.classList.remove('bg-primary', 'text-white');
-            labelProforma.classList.add('text-dark');
-        } else {
-            labelProforma.classList.add('bg-primary', 'text-white');
-            labelProforma.classList.remove('text-dark');
-            labelDevis.classList.remove('bg-primary', 'text-white');
-            labelDevis.classList.add('text-dark');
-        }
-
-        updateEmailDraft();
-        updateDocPreview();
-    }
-
-    function handleOrgSelection() {
-        const select = document.getElementById('modal_org_id');
-        const customDiv = document.getElementById('div_custom_org');
-        const selectedOption = select.options[select.selectedIndex];
-
-        if (select.value) {
-            customDiv.style.display = 'none';
-            document.getElementById('modal_org_name').value = selectedOption.getAttribute('data-name') || '';
-            const email = selectedOption.getAttribute('data-email');
-            if (email) {
-                document.getElementById('modal_to_email').value = email;
-            }
-        } else {
-            customDiv.style.display = 'block';
-            document.getElementById('modal_org_name').value = '';
-        }
-
-        updateEmailDraft();
-        updateDocPreview();
-    }
-
-    function updateEmailDraft() {
-        const isDevis = document.getElementById('modal_doc_type_devis').checked;
-        const docTypeLabel = isDevis ? "Devis Estimatif" : "Facture Proforma";
-        const orgName = document.getElementById('modal_org_name').value || "votre organisme";
-        const contact = document.getElementById('modal_contact_name').value || "Madame, Monsieur";
-        const plan = document.getElementById('modal_target_plan').value === "bet" ? "Bureau d'Études (BET)" : "Entreprise de gestion des eaux et régies communales";
-        const duration = document.getElementById('modal_duration_months').value;
-
-        // Subject
-        document.getElementById('modal_email_subject').value = `HydroPilot Solutions — ${docTypeLabel} Officiel (${orgName})`;
-
-        // Body
-        const bodyText = `Bonjour ${contact},
-
-Veuillez trouver ci-joint votre ${docTypeLabel} officiel pour ${orgName}.
-
-Détails de la proposition d'abonnement :
-- Formule retenue : ${plan}
-- Durée d'engagement : ${duration} mois
-- Validité commerciale : 60 jours
-
-Pour finaliser votre souscription et déverrouiller l'accès complet :
-1. Renvoyer le document joint revêtu de votre signature et cachet administratif.
-2. Ou déposer votre Bon de Commande correspondant sur votre portail HydroPilot.
-
-Nous restons à votre entière disposition pour tout renseignement technique ou financier complémentaire.
-
-Bien cordialement,
-Dr Abdelhakim KELLOUCHE
-HydroPilot Solutions — Direction Commerciale
-contact@hydropilot.local`;
-
-        document.getElementById('modal_email_body').value = bodyText;
-    }
-
-    // Le nom de l'organisme, le contact et son courriel partent dans le corps d'un formulaire (POST),
-    // jamais dans l'adresse : elle finirait dans les journaux du serveur et l'historique du navigateur.
-    function champsDevis() {
-        const isDevis = document.getElementById('modal_doc_type_devis').checked;
-        return {
-            doc_type: isDevis ? 'devis' : 'proforma',
-            org_id: document.getElementById('modal_org_id').value,
-            custom_org_name: document.getElementById('modal_org_name').value || '',
-            contact_name: document.getElementById('modal_contact_name').value || '',
-            contact_email: document.getElementById('modal_to_email').value || '',
-            target_plan: document.getElementById('modal_target_plan').value,
-            duration_months: document.getElementById('modal_duration_months').value,
-        };
-    }
-
-    function envoyerDevis(action, cible) {
-        const formulaire = document.createElement('form');
-        formulaire.method = 'POST';
-        formulaire.action = action;
-        formulaire.target = cible;
-        formulaire.hidden = true;
-        Object.entries(champsDevis()).forEach(([nom, valeur]) => {
-            const champ = document.createElement('input');
-            champ.type = 'hidden';
-            champ.name = nom;
-            champ.value = valeur;
-            formulaire.appendChild(champ);
-        });
-        document.body.appendChild(formulaire);
-        formulaire.submit();
-        formulaire.remove();
-    }
-
-    function updateDocPreview() {
-        clearTimeout(previewDebounceTimer);
-        previewDebounceTimer = setTimeout(() => {
-            const frame = document.getElementById('docPreviewFrame');
-            const loader = document.getElementById('previewLoader');
-            if (loader) loader.classList.remove('d-none');
-            frame.onload = function() {
-                if (loader) loader.classList.add('d-none');
-            };
-            envoyerDevis('{{ url_for("admin.stream_proforma_pdf") }}', 'docPreviewFrame');
-        }, 300);
-    }
-
-    function downloadPdfDirectly() {
-        envoyerDevis('{{ url_for("admin.generate_admin_proforma") }}', '_blank');
-    }
-
-    function openCommercialModal(orgId, orgName, email, initialType) {
-        const modal = new bootstrap.Modal(document.getElementById('commercialDocModal'));
-        const orgSelect = document.getElementById('modal_org_id');
-
-        if (initialType === 'proforma') {
-            document.getElementById('modal_doc_type_proforma').checked = true;
-        } else {
-            document.getElementById('modal_doc_type_devis').checked = true;
-        }
-
-        if (orgId) {
-            orgSelect.value = orgId;
-            document.getElementById('div_custom_org').style.display = 'none';
-            document.getElementById('modal_org_name').value = orgName || '';
-            document.getElementById('modal_to_email').value = email || '';
-        } else {
-            orgSelect.value = '';
-            document.getElementById('div_custom_org').style.display = 'block';
-            document.getElementById('modal_org_name').value = orgName || '';
-            document.getElementById('modal_to_email').value = email || '';
-        }
-
-        handleDocTypeChange();
-        modal.show();
-    }
-
-    function openRejectModal(orderId, orderRef, entityName) {
-        const form = document.getElementById('rejectOrderForm');
-        form.action = `/admin/licenses/${orderId}/reject`;
-        document.getElementById('rejectModalIntro').innerText = `Rejet du bon de commande ${orderRef} émis pour « ${entityName} ».`;
-        const modal = new bootstrap.Modal(document.getElementById('rejectOrderModal'));
-        modal.show();
-    }
-
-    function openChangePlanModal(orgId, orgName, currentPlan) {
-        const form = document.getElementById('changePlanForm');
-        form.action = `/admin/subscribers/${orgId}/change-plan`;
-        document.getElementById('changePlanOrgName').value = orgName;
-        document.getElementById('changePlanSelect').value = (currentPlan === 'exploitation' || currentPlan === 'bet') ? currentPlan : 'trial';
-        const modal = new bootstrap.Modal(document.getElementById('changePlanModal'));
-        modal.show();
-    }
-
-    // L'aperçu PDF est coûteux : openCommercialModal() le demande à l'ouverture de la fenêtre, jamais la page seule.
-</script>
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-admin-cockpit.js') }}" data-apercu="{{ url_for('admin.stream_proforma_pdf') }}" data-telechargement="{{ url_for('admin.generate_admin_proforma') }}"></script>
 {% endblock %}
 

@@ -129,10 +129,10 @@
                                 {% endif %}
                             </ul>
                             <div class="btn-group">
-                                <a class="btn btn-sm btn-outline-primary" href="#" onclick="downloadAllCurves(); return false;">
+                                <a class="btn btn-sm btn-outline-primary" href="#" data-action="downloadAllCurves">
                                     <i class="fas fa-download me-1"></i>Courbes (ZIP)
                                 </a>
-                                <a class="btn btn-sm btn-outline-success" href="#" onclick="downloadAllMaps(); return false;">
+                                <a class="btn btn-sm btn-outline-success" href="#" data-action="downloadAllMaps">
                                     <i class="fas fa-download me-1"></i>Cartes (ZIP)
                                 </a>
                             </div>
@@ -372,19 +372,19 @@
                                     <div class="card-body">
                                         <div id="criticalPathMapSummary" class="alert alert-warning py-2 mb-3"></div>
                                         <div class="d-flex flex-wrap gap-2 mb-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomCriticalPathMap(1.2)">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-action="zoomCriticalPathMap" data-args="[1.2]">
                                                 <i class="fas fa-search-plus me-1"></i>Zoom +
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="zoomCriticalPathMap(1 / 1.2)">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-action="zoomCriticalPathMap" data-args="[0.8333333333333334]">
                                                 <i class="fas fa-search-minus me-1"></i>Zoom -
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetCriticalPathMapView()">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="resetCriticalPathMapView">
                                                 <i class="fas fa-crosshairs me-1"></i>Recentrer
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="printCriticalPathMap()">
+                                            <button type="button" class="btn btn-sm btn-outline-dark" data-action="printCriticalPathMap">
                                                 <i class="fas fa-print me-1"></i>Imprimer
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="downloadCriticalPathMapPng()">
+                                            <button type="button" class="btn btn-sm btn-outline-success" data-action="downloadCriticalPathMapPng">
                                                 <i class="fas fa-download me-1"></i>PNG
                                             </button>
                                         </div>

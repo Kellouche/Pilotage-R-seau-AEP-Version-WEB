@@ -148,7 +148,7 @@
                                                             </button>
                                                             <form method="POST" action="{{ url_for('organization.remove_collaborator', membership_id=m.id) }}"
                                                                   class="d-inline"
-                                                                  onsubmit="return confirm('Confirmez-vous le retrait de ce collaborateur ? Ses calculs et projets resteront attachés à l\'organisation.');">
+                                                                  data-confirmer="Confirmez-vous le retrait de ce collaborateur ? Ses calculs et projets resteront attachés à l'organisation.">
                                                                 <button type="submit" class="btn btn-outline-danger btn-sm" title="Retirer de l'organisation">
                                                                     <i class="fas fa-user-minus"></i>
                                                                 </button>

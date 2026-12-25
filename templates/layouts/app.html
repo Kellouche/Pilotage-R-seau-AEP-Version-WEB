@@ -14,17 +14,7 @@
 {% block body_class %}hp-app{% endblock %}
 
 {% block body %}
-<script>
-    /* État initial du menu avant affichage (évite le clignotement) — bascule : js/hp-menu.js */
-    (function () {
-        var contexte = '{{ hp_menu|default("gestion") }}', valeur = null;
-        try { valeur = window.localStorage.getItem('hp.menu.' + contexte); } catch (e) { valeur = null; }
-        document.documentElement.dataset.hpMenu = contexte;
-        if (valeur === null ? contexte === 'poste' : valeur === 'replie') {
-            document.documentElement.classList.add('hp-menu-replie');
-        }
-    }());
-</script>
+<script src="{{ url_for('static', filename='js/hp-menu-etat.js') }}" data-contexte="{{ hp_menu|default('gestion') }}"></script>
 <a class="hp-skip" href="#contenu">Aller au contenu</a>
 <div class="hp-shell">
     {% include "partials/_sidebar.html" %}

@@ -8,30 +8,30 @@
                 </div>
                 <div class="modal-body" style="position: relative; overflow: hidden; background: #f5f5f5;">
                     <div class="toolbar mb-3 d-flex gap-2 justify-content-center align-items-center flex-wrap">
-                        <button class="btn btn-sm btn-primary" onclick="zoomIn()" title="Zoom avant">
+                        <button class="btn btn-sm btn-primary" data-action="zoomIn" title="Zoom avant">
                             <i class="fas fa-search-plus"></i> Zoom +
                         </button>
-                        <button class="btn btn-sm btn-primary" onclick="zoomOut()" title="Zoom arrière">
+                        <button class="btn btn-sm btn-primary" data-action="zoomOut" title="Zoom arrière">
                             <i class="fas fa-search-minus"></i> Zoom -
                         </button>
-                        <button class="btn btn-sm btn-primary" onclick="centerFigure()" title="Centrer">
+                        <button class="btn btn-sm btn-primary" data-action="centerFigure" title="Centrer">
                             <i class="fas fa-crosshairs"></i> Centrer
                         </button>
-                        <button class="btn btn-sm btn-success" onclick="printFigure()" title="Imprimer">
+                        <button class="btn btn-sm btn-success" data-action="printFigure" title="Imprimer">
                             <i class="fas fa-print"></i> Imprimer
                         </button>
-                        <button class="btn btn-sm btn-info" onclick="copyToClipboard()" title="Copier dans le presse-papier">
+                        <button class="btn btn-sm btn-info" data-action="copyToClipboard" title="Copier dans le presse-papier">
                             <i class="fas fa-copy"></i> Copier
                         </button>
                         <div class="d-flex align-items-center gap-2">
                             <label for="exportStyleSelect" class="fw-bold mb-0" style="font-size:0.85rem;">Style :</label>
-                            <select id="exportStyleSelect" class="form-select form-select-sm" style="width:220px;" onchange="onStyleSelectChange(this.value)">
+                            <select id="exportStyleSelect" class="form-select form-select-sm" style="width:220px;" data-action-choix="onStyleSelectChange">
                                 <option value="" disabled>Chargement...</option>
                             </select>
-                            <button class="btn btn-sm btn-outline-secondary" onclick="toggleStyleCustomizer()" id="customizeStyleBtn" title="Personnaliser le style">
+                            <button class="btn btn-sm btn-outline-secondary" data-action="toggleStyleCustomizer" id="customizeStyleBtn" title="Personnaliser le style">
                                 <i class="fas fa-sliders-h"></i>
                             </button>
-                            <button class="btn btn-sm btn-success" onclick="exportForPublication()" title="Exporter avec le style sélectionné">
+                            <button class="btn btn-sm btn-success" data-action="exportForPublication" title="Exporter avec le style sélectionné">
                                 <i class="fas fa-print"></i> Exporter
                             </button>
                         </div>
@@ -41,7 +41,7 @@
                     <div id="styleCustomizer" class="d-none mb-3 p-3 rounded" style="background:#fff; border:1px solid #dee2e6;">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="mb-0 fw-bold"><i class="fas fa-sliders-h me-2"></i>Personnaliser le style</h6>
-                            <button class="btn btn-sm btn-outline-danger" onclick="resetStyleOverrides()">
+                            <button class="btn btn-sm btn-outline-danger" data-action="resetStyleOverrides">
                                 <i class="fas fa-undo me-1"></i>Réinitialiser
                             </button>
                         </div>

@@ -403,7 +403,7 @@
             <div class="modal fade" id="approveModal{{ o.id }}" tabindex="-1" aria-labelledby="approveModalLabel{{ o.id }}" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content rounded-4 border-0 shadow-lg">
-                        <form action="{{ url_for('admin.approve_license', order_id=o.id) }}" method="POST" onsubmit="setTimeout(function(){ var b=document.getElementById('approveSubmitBtn{{ o.id }}'); if(b){ b.disabled=true; b.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span> Activation...'; } }, 10);">
+                        <form action="{{ url_for('admin.approve_license', order_id=o.id) }}" method="POST" data-patienter="Activation…">
                             <div class="modal-header border-bottom py-3 px-4 bg-success text-white">
                                 <h5 class="modal-title h6 fw-bold mb-0" id="approveModalLabel{{ o.id }}">
                                     <i class="fas fa-check-circle me-1"></i> Validation du Bon : {{ o.order_ref }}
@@ -438,7 +438,7 @@
             <div class="modal fade" id="rejectModal{{ o.id }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ o.id }}" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content rounded-4 border-0 shadow-lg">
-                        <form action="{{ url_for('admin.reject_license', order_id=o.id) }}" method="POST" onsubmit="setTimeout(function(){ var b=document.getElementById('rejectSubmitBtn{{ o.id }}'); if(b){ b.disabled=true; b.innerHTML='<span class=\'spinner-border spinner-border-sm me-1\'></span> Rejet...'; } }, 10);">
+                        <form action="{{ url_for('admin.reject_license', order_id=o.id) }}" method="POST" data-patienter="Rejet…">
                             <div class="modal-header border-bottom py-3 px-4 bg-danger text-white">
                                 <h5 class="modal-title h6 fw-bold mb-0" id="rejectModalLabel{{ o.id }}">
                                     <i class="fas fa-times-circle me-1"></i> Rejet du dossier : {{ o.order_ref }}
@@ -482,7 +482,7 @@
                     </p>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Organisation existante :</label>
-                        <select name="org_id" id="proforma_org_id" class="form-select form-select-sm py-2" onchange="if(this.value){ document.getElementById('custom_org_div').style.display='none'; } else { document.getElementById('custom_org_div').style.display='block'; }">
+                        <select name="org_id" id="proforma_org_id" class="form-select form-select-sm py-2" data-masquer-si-choisi="custom_org_div">
                             <option value="">-- Autre ou nouveau prospect (saisie libre) --</option>
                             {% for org in organizations %}
                                 <option value="{{ org.id }}">{{ org.name }} ({{ org.slug }})</option>
@@ -592,16 +592,8 @@
     </div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-    var urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('open') === 'proforma') {
-        var modalEl = document.getElementById('adminProformaModal');
-        if (modalEl) {
-            var modal = new bootstrap.Modal(modalEl);
-            modal.show();
-        }
-    }
-});
-</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-admin-licences.js') }}"></script>
 {% endblock %}

@@ -197,11 +197,13 @@ function printFigure() {
             </style>
         </head>
         <body>
-            <img src="${escapeHtml(img.src)}" alt="${escapeHtml(currentFigure.name)}" onload="window.print(); window.close();">
+            <img src="${escapeHtml(img.src)}" alt="${escapeHtml(currentFigure.name)}">
         </body>
         </html>
     `);
     printWindow.document.close();
+    const image = printWindow.document.querySelector('img'), imprimer = () => { printWindow.print(); printWindow.close(); };
+    if (image.complete) { imprimer(); } else { image.addEventListener('load', imprimer); }
 }
 
 async function copyToClipboard() {

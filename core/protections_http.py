@@ -18,9 +18,10 @@ ENTETES = {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 }
-# Les pages gardent des scripts en ligne : ils restent permis. Tout le reste vient du site et n'envoie rien ailleurs.
+# Un script écrit dans une page ou un attribut (onclick) ne s'exécute pas : seuls les fichiers du site, data-action sinon
+# (static/js/hp-actions.js). Rien ne vient d'ailleurs et rien n'y part.
 POLITIQUE_PAGE = "; ".join((
-    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self' data: blob:", "frame-src 'self' blob:",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
 ))
