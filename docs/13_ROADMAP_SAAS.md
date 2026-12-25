@@ -907,11 +907,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
       classe jamais (repli systématique sur le disque) — la galerie retire ce préfixe.
       Fait le 23/12/2026 : préfixe retiré, même classement que la lecture du disque.
+- [ ] H (S) Devis, proforma et page de licence : le registre de commerce, le NIF, le NIS et le RIB imprimés semblent être des
+      valeurs d'exemple. Un client pourrait payer sur ce compte. Vraies valeurs à fournir par le propriétaire.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
       suppression différée, à confirmer par le propriétaire.
-- [ ] S (fichiers supprimés le 23/12/2026, avec l'accord du propriétaire ; restent les styles) Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
+- [x] S (fichiers supprimés le 23/12/2026, avec l'accord du propriétaire ; styles retirés le 25/12/2026) Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
       `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
-      `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`) — à supprimer.
+      `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`).
 - [x] M Sécurité multi-tenant : `POST /project/<project_id>/feedback` n'a pas de `require_project_access`
       ni de filtrage par `org_id` (écrit dans `projects/<id>/`) — à aligner sur l'ADR 0002 (404 discret).
       Fait le 23/12/2026 : garde d'accès globale (404 discrète), vérifiée par un test qui parcourt toutes les routes à `project_id`.
