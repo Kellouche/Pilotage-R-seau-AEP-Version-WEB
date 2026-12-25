@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -340,3 +340,10 @@ def test_resultat_anterieur_au_controle_de_l_accord():
 ])
 def test_resultat_recent_ou_incomplet_inchange(verifs, manque):
     assert completer_criteres_anterieurs(_resultat(dict(verifs), manque)) == _resultat(dict(verifs), manque)
+
+
+def test_le_reseau_attend_tous_les_scripts():
+    """Une réponse arrivée avant hp-resultats.js était perdue : la page restait sur « Chargement des résultats… »."""
+    source = (Path(__file__).resolve().parents[1] / 'static/js/hp-poste.js').read_text(encoding='utf-8')
+    assert 'Promise.all([lecture, scriptsPrets])' in source and source.count("new CustomEvent('hp:reseau'") == 1
+    assert "'DOMContentLoaded'" in source

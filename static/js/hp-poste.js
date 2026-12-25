@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Poste de pilotage de l'atelier (lecture seule, aucune logique de calcul) :
  *         - sélecteurs segmentés (select[data-hp-segment]) synchronisés avec le champ d'origine ;
  *         - plan du réseau : neutre sans résultat, coloré par les pressions du dernier calcul ;
@@ -231,18 +231,19 @@
         rendre();
     });
 
-    fetch('/network_data/' + encodeURIComponent(projetId))
+    /* Le réseau n'est publié qu'une fois tous les scripts en place : reçu plus tôt, il serait perdu pour ceux qui
+       l'attendent (hp-resultats.js est chargé après celui-ci) et la page resterait sur « Chargement des résultats… ». */
+    var scriptsPrets = document.readyState !== 'loading' ? Promise.resolve()
+        : new Promise(function (suite) { document.addEventListener('DOMContentLoaded', suite, { once: true }); });
+    var lecture = fetch('/network_data/' + encodeURIComponent(projetId))
         .then(function (rep) { return rep.ok ? rep.json() : null; })
-        .then(function (donnees) {
-            reseau = donnees && donnees.success !== false ? donnees : { nodes: [], links: [] };
-            rendre();
-            document.dispatchEvent(new CustomEvent('hp:reseau', { detail: reseau }));
-        })
-        .catch(function () {
-            reseau = { nodes: [], links: [] };
-            document.dispatchEvent(new CustomEvent('hp:reseau', { detail: reseau }));
-            $('sceneSous').textContent = 'plan indisponible';
-        });
+        .catch(function () { return 'indisponible'; });
+    Promise.all([lecture, scriptsPrets]).then(function (recu) {
+        var donnees = recu[0], panne = donnees === 'indisponible';
+        reseau = donnees && !panne && donnees.success !== false ? donnees : { nodes: [], links: [] };
+        if (panne) { $('sceneSous').textContent = 'plan indisponible'; } else { rendre(); }
+        document.dispatchEvent(new CustomEvent('hp:reseau', { detail: reseau }));
+    });
 
     // ---------- Frise des phases du calcul (jalons réels du serveur) ----------
     var PHASES = [[0, 'Préparation du réseau'], [35, 'Simulation EPANET'], [55, 'Post-traitement'], [62, 'Rapports et cartes'], [85, 'Finalisation']];
