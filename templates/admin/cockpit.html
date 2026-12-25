@@ -6,135 +6,16 @@
 
 {% block content_class %}hp-content--full{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/admin.css') }}">{% endblock %}
+
 {% block content %}
-<style>
-    /* Executive Cockpit SaaS Styling */
-    .cockpit-hero {
-        background: linear-gradient(135deg, #090e17 0%, #1e293b 100%);
-        border-radius: 20px;
-        color: #ffffff;
-        padding: 2rem 2.25rem;
-        box-shadow: 0 10px 30px -10px rgba(9, 14, 23, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        position: relative;
-        overflow: hidden;
-    }
-    .cockpit-hero::before {
-        content: "";
-        position: absolute;
-        top: -60px;
-        right: -60px;
-        width: 240px;
-        height: 240px;
-        background: radial-gradient(circle, rgba(14, 165, 233, 0.25) 0%, rgba(14, 165, 233, 0) 70%);
-        pointer-events: none;
-    }
-    .pipeline-card {
-        background: #ffffff;
-        border-radius: 16px;
-        border: 1px solid #e2e8f0;
-        padding: 1.35rem 1.5rem;
-        transition: all 0.25s ease;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-        height: 100%;
-        text-decoration: none;
-        color: inherit;
-        display: block;
-    }
-    .pipeline-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.1);
-        border-color: #cbd5e1;
-        color: inherit;
-    }
-    .pipeline-card.active-filter {
-        border: 2px solid #0284c7;
-        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
-    }
-    .pipeline-card.urgent {
-        border-color: #f59e0b;
-        background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
-    }
-    .kpi-icon-pill {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.15rem;
-    }
-    .kpi-number {
-        font-size: 1.85rem;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        color: #0f172a;
-    }
-    .cockpit-table {
-        border-collapse: separate;
-        border-spacing: 0;
-        width: 100%;
-    }
-    .cockpit-table thead th {
-        background: #f8fafc;
-        color: #64748b;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        font-weight: 700;
-        padding: 12px 14px;
-        border-bottom: 1px solid #e2e8f0;
-    }
-    .cockpit-table tbody td {
-        padding: 14px 14px;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 0.88rem;
-        vertical-align: middle;
-        background: #ffffff;
-    }
-    .cockpit-table tbody tr:hover td {
-        background: #f8fafc;
-    }
-    .badge-pill-plan {
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        padding: 4px 9px;
-        border-radius: 6px;
-        text-transform: uppercase;
-    }
-    .btn-quick-validate {
-        background: #10b981;
-        color: #ffffff;
-        font-weight: 600;
-        border: none;
-        padding: 6px 12px;
-        border-radius: 8px;
-        transition: all 0.15s ease;
-    }
-    .btn-quick-validate:hover {
-        background: #059669;
-        color: #ffffff;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
-    }
-    .doc-type-radio:checked + label {
-        background: #0284c7 !important;
-        color: #ffffff !important;
-        border-color: #0284c7 !important;
-    }
-</style>
-
 <div class="hp-page">
-
-
     <!-- Hero Header Cockpit Commercial -->
     <div class="cockpit-hero mb-4">
         <div class="row align-items-center g-3">
             <div class="col-lg-7">
-                <div class="d-flex align-items-center mb-2">
-                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-2.5 py-1 rounded-pill me-2">
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                    <span class="cockpit-hero__badge me-2">
                         <i class="fas fa-compass me-1"></i> Cockpit commercial 360° — Console opérateur SaaS
                     </span>
                     <span class="text-white-50 small">Administration des licences B2B et parc des abonnés</span>
@@ -164,7 +45,7 @@
             <a href="{{ url_for('admin.cockpit', stage='pending') }}" class="pipeline-card {% if stage_filter == 'pending' %}active-filter{% endif %} {% if count_pending > 0 %}urgent{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-semibold text-uppercase">Bons de commande</span>
-                    <span class="kpi-icon-pill {% if count_pending > 0 %}bg-warning bg-opacity-20 text-warning{% else %}bg-light text-muted{% endif %}">
+                    <span class="kpi-icon-pill {% if count_pending > 0 %}bg-warning bg-opacity-10 text-warning{% else %}bg-light text-muted{% endif %}">
                         <i class="fas fa-clock"></i>
                     </span>
                 </div>
@@ -188,7 +69,7 @@
             <a href="{{ url_for('admin.cockpit', stage='active') }}" class="pipeline-card {% if stage_filter == 'active' %}active-filter{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-semibold text-uppercase">Abonnés actifs</span>
-                    <span class="kpi-icon-pill bg-success bg-opacity-15 text-success">
+                    <span class="kpi-icon-pill bg-success bg-opacity-10 text-success">
                         <i class="fas fa-check-double"></i>
                     </span>
                 </div>
@@ -208,7 +89,7 @@
             <a href="{{ url_for('admin.cockpit', stage='expiring') }}" class="pipeline-card {% if stage_filter == 'expiring' %}active-filter{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-semibold text-uppercase">Échéances &lt; 30j</span>
-                    <span class="kpi-icon-pill {% if count_expiring > 0 %}bg-danger bg-opacity-15 text-danger{% else %}bg-light text-muted{% endif %}">
+                    <span class="kpi-icon-pill {% if count_expiring > 0 %}bg-danger bg-opacity-10 text-danger{% else %}bg-light text-muted{% endif %}">
                         <i class="fas fa-hourglass-half"></i>
                     </span>
                 </div>
@@ -228,7 +109,7 @@
             <a href="{{ url_for('admin.cockpit', stage='trial') }}" class="pipeline-card {% if stage_filter == 'trial' %}active-filter{% endif %}">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-semibold text-uppercase">Périodes d'essai</span>
-                    <span class="kpi-icon-pill bg-info bg-opacity-15 text-info">
+                    <span class="kpi-icon-pill bg-info bg-opacity-10 text-info">
                         <i class="fas fa-seedling"></i>
                     </span>
                 </div>
@@ -255,7 +136,7 @@
                             Tous ({{ total_clients }})
                         </a>
                         <a href="{{ url_for('admin.cockpit', stage='pending') }}" class="btn btn-sm {% if stage_filter == 'pending' %}btn-warning fw-bold text-dark{% else %}btn-light text-muted{% endif %} rounded-3 px-3">
-                            <i class="fas fa-bolt me-1 text-warning"></i> À Valider ({{ count_pending }})
+                            <i class="fas fa-bolt me-1 text-warning"></i> À valider ({{ count_pending }})
                         </a>
                         <a href="{{ url_for('admin.cockpit', stage='active') }}" class="btn btn-sm {% if stage_filter == 'active' %}btn-success fw-semibold text-white{% else %}btn-light text-muted{% endif %} rounded-3 px-3">
                             <i class="fas fa-check me-1"></i> Actifs ({{ count_paying }})
@@ -279,7 +160,7 @@
                             <span class="input-group-text bg-light border-end-0 text-muted">
                                 <i class="fas fa-search"></i>
                             </span>
-                            <input type="text" name="q" value="{{ search_query }}" class="form-control bg-light border-start-0" placeholder="Rechercher par organisme, email, réf...">
+                            <input type="text" name="q" value="{{ search_query }}" class="form-control bg-light border-start-0" placeholder="Rechercher par organisme, email, réf..." aria-label="Rechercher un client ou une commande">
                             {% if search_query %}
                                 <a href="{{ url_for('admin.cockpit', stage=stage_filter) }}" class="btn btn-light border" title="Réinitialiser">
                                     <i class="fas fa-times"></i>
@@ -357,7 +238,7 @@
                                 </div>
                                 <div class="mt-1">
                                     {% if item.latest_po and item.latest_po.status == 'approved' and not item.latest_po.activated_at %}
-                                        <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 rounded-pill small" title="Clé transmise au client — En attente du premier clic d'activation (délai max 30j)">
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill small" title="Clé transmise au client — En attente du premier clic d'activation (délai max 30j)">
                                             <i class="fas fa-paper-plane me-1"></i>Clé transmise (Non activée)
                                         </span>
                                     {% elif item.latest_po and item.latest_po.status == 'approved' and item.latest_po.activated_at %}
@@ -426,7 +307,7 @@
                                                 <i class="fas fa-check-double me-1"></i>Activée le {{ item.latest_po.activated_at.strftime('%d/%m') }}
                                             </span>
                                         {% elif item.latest_po.status == 'approved' %}
-                                            <span class="badge bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25" style="font-size: 0.68rem;">
+                                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25" style="font-size: 0.68rem;">
                                                 <i class="fas fa-paper-plane me-1"></i>Clé transmise
                                             </span>
                                         {% else %}
@@ -440,7 +321,7 @@
 
                             <!-- 5. Actions de Pilotage -->
                             <td class="text-end">
-                                <div class="d-inline-flex gap-1.5 align-items-center">
+                                <div class="d-flex flex-wrap justify-content-end gap-1 align-items-center">
                                     <!-- Si Bon de Commande en attente : Bouton ⚡ Valider en 1 clic -->
                                     {% if item.pending_po %}
                                         <form action="{{ url_for('admin.quick_approve_license', order_id=item.pending_po.id) }}" method="POST" class="d-inline">
@@ -448,7 +329,7 @@
                                                 <i class="fas fa-bolt me-1"></i> Valider 1-clic
                                             </button>
                                         </form>
-                                        <button type="button" class="btn btn-sm btn-outline-danger px-2" title="Rejeter ce bon de commande" data-action="openRejectModal" data-args="{{ [item.pending_po.id, item.pending_po.order_ref, item.org.name]|tojson|forceescape }}">
+                                        <button type="button" class="btn btn-sm btn-outline-danger px-2" title="Rejeter ce bon de commande" aria-label="Rejeter ce bon de commande" data-action="openRejectModal" data-args="{{ [item.pending_po.id, item.pending_po.order_ref, item.org.name]|tojson|forceescape }}">
                                             <i class="fas fa-times"></i>
                                         </button>
                                     {% endif %}
@@ -468,7 +349,7 @@
                                     {% if item.effective_status in ('trial', 'expired') %}
                                         <form action="{{ url_for('admin.extend_subscriber_trial', org_id=item.org.id) }}" method="POST" class="d-inline">
                                             <input type="hidden" name="days" value="14">
-                                            <button type="submit" class="btn btn-sm btn-outline-info px-2 py-1 rounded-3" title="Accorder +14 jours d'évaluation">
+                                            <button type="submit" class="btn btn-sm cockpit-prolonger px-2 py-1 rounded-3" title="Accorder +14 jours d'évaluation">
                                                 +14j
                                             </button>
                                         </form>
@@ -476,7 +357,7 @@
 
                                     <!-- Menu déroulant actions avancées -->
                                     <div class="dropdown d-inline">
-                                        <button class="btn btn-sm btn-light border px-2 py-1 rounded-3" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <button class="btn btn-sm btn-light border px-2 py-1 rounded-3" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Autres actions">
                                             <i class="fas fa-ellipsis-v text-muted"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">

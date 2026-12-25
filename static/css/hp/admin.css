@@ -1,0 +1,71 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-25
+ * Date de modification : 2026-12-25
+ * Objet : Console d'administration (templates/admin/cockpit.html) : bandeau, étapes, tableau des clients. Couleurs : tokens.css.
+ */
+.cockpit-hero {
+    padding: var(--hp-space-6);
+    border: 1px solid var(--hp-rail-border);
+    border-radius: var(--hp-radius-lg);
+    background: var(--hp-bg-inverse);
+    color: var(--hp-rail-text-strong);
+}
+.cockpit-hero__badge { max-width: 100%; padding: var(--hp-space-1) var(--hp-space-3); border: 1px solid var(--hp-rail-border); border-radius: var(--hp-radius-pill); color: var(--hp-rail-active-text); font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-semibold); }
+.pipeline-card {
+    display: block;
+    height: 100%;
+    padding: var(--hp-space-5);
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius-lg);
+    background: var(--hp-bg-surface);
+    box-shadow: var(--hp-shadow-xs);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pipeline-card:hover { border-color: var(--hp-border-strong); box-shadow: var(--hp-shadow-md); color: inherit; }
+.pipeline-card.active-filter { border-color: var(--hp-accent); box-shadow: 0 0 0 2px var(--hp-accent-border); }
+.pipeline-card.urgent { border-color: var(--hp-warn-mark); background: var(--hp-warn-bg); }
+.kpi-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--hp-radius-lg);
+    font-size: var(--hp-fs-lg);
+}
+.kpi-number { color: var(--hp-text); font-size: var(--hp-fs-2xl); font-weight: var(--hp-fw-bold); line-height: 1.15; }
+.kpi-number.text-warning { color: var(--hp-warn-text) !important; }
+.cockpit-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.cockpit-table thead th {
+    padding: var(--hp-space-3);
+    border-bottom: 1px solid var(--hp-border);
+    background: var(--hp-bg-subtle);
+    color: var(--hp-text-secondary);
+    font-size: var(--hp-fs-xs);
+    font-weight: var(--hp-fw-semibold);
+}
+.cockpit-table tbody td {
+    padding: var(--hp-space-3);
+    border-bottom: 1px solid var(--hp-border);
+    background: var(--hp-bg-surface);
+    font-size: var(--hp-fs-base);
+    vertical-align: middle;
+}
+.cockpit-table tbody tr:hover td { background: var(--hp-bg-subtle); }
+.cockpit-table .btn { min-height: 28px; }
+.cockpit-table .badge.text-warning { color: var(--hp-warn-text) !important; }
+.badge-pill-plan { padding: 4px 9px; border-radius: var(--hp-radius-sm); font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-bold); text-transform: uppercase; }
+.btn-quick-validate, .btn-quick-validate:hover, .btn-quick-validate:focus-visible {
+    border: 1px solid var(--hp-ok-text);
+    background: var(--hp-ok-text);
+    color: var(--hp-text-inverse);
+    font-weight: var(--hp-fw-semibold);
+}
+.btn-quick-validate:hover { box-shadow: var(--hp-shadow-sm); }
+.cockpit-prolonger, .cockpit-prolonger:hover { border: 1px solid var(--hp-info-text); color: var(--hp-info-text); }
+.cockpit-prolonger:hover { background: var(--hp-info-bg); }
+.doc-type-radio:checked + label { border-color: var(--hp-accent); background: var(--hp-accent); color: var(--hp-text-inverse); }

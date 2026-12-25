@@ -631,7 +631,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       messages flash ; FR seule activée au début (décision D7).
 - [x] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
       tablette/mobile ; corrections ciblées. Mesuré le 25/12/2026 à 1440, 820 et 390 px sur 15 pages : aucun débordement.
-      Non mesurées : les pages du super-administrateur.
+      Console du super-administrateur mesurée le même jour : contrastes, noms des boutons, icônes et colonne des actions corrigés ;
+      ses styles sont passés de la page à `static/css/hp/admin.css`.
 - [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un
       script de mesure maison (axe-core n'est pas installé) : textes gris, extraits de code, badge de la version démo et jours restants
       relevés à 4,5 au moins ; titre principal sur les résultats et la licence ; boutons à icône agrandis. Aucun champ sans nom.
