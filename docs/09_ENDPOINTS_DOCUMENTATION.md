@@ -101,6 +101,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 |---------|----------|-------------|
 | GET | `/api/jobs/<job_id>` | Suivi de progression temps réel d'un job de calcul asynchrone (JSON) |
 | POST | `/api/jobs/<job_id>/cancel` | Annulation immédiate d'un job de calcul en cours d'exécution |
+| GET, POST | `/simulation/<project_id>/avis-fin` | Email à la fin du calcul en cours, à l'adresse du compte connecté. GET : `en_cours`, `possible`, `demande`. POST `voulu` (booléen) ; 409 si l'envoi est impossible ou le calcul terminé |
 | GET | `/api/projects/<project_id>/jobs` | Historique de tous les jobs asynchrones rattachés à un projet |
 | GET | `/api/projects/<project_id>/simulations` | Historique des simulations enregistrées avec 23 KPIs de synthèse (JSON) |
 

@@ -6,6 +6,7 @@ from web_core.web_routes_admin import bp_admin
 from web_core.web_routes_arret import bp_arret
 from web_core.web_routes_auth import bp_auth
 from web_core import web_routes_adresse  # noqa: F401  (ajoute sa route à bp_auth)
+from web_core.web_routes_avis import bp_avis
 from web_core.web_routes_export import bp_export
 from web_core.web_routes_galerie import bp_galerie
 from web_core.web_routes_misc import bp_misc
@@ -30,6 +31,7 @@ ALL_BLUEPRINTS = (
     bp_outputs,
     bp_galerie,
     bp_arret,
+    bp_avis,
     bp_qualite,
     bp_network,
     bp_export,
@@ -49,6 +51,7 @@ __all__ = [
     "bp_outputs",
     "bp_galerie",
     "bp_arret",
+    "bp_avis",
     "bp_qualite",
     "bp_network",
     "bp_export",

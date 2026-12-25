@@ -217,6 +217,11 @@ body.hp-atelier-verrouille {
     color: var(--hp-text-secondary);
 }
 
+.hp-voile__avis { margin-top: var(--hp-space-4); font-size: var(--hp-fs-sm); }
+.hp-voile__avis label { cursor: pointer; }
+.hp-voile__avis p { margin: var(--hp-space-1) 0 0; color: var(--hp-text-secondary); overflow-wrap: anywhere; }
+.hp-voile__avis p:empty { display: none; }
+
 .hp-voile__actions {
     margin-top: var(--hp-space-6);
     padding-top: var(--hp-space-4);

@@ -67,6 +67,12 @@ def _sans_serveur_courriel(serveur: Optional[str], utilisateur: Optional[str]) -
     return not serveur or not (utilisateur or sans_compte)
 
 
+def envoi_possible() -> bool:
+    """Vrai si un serveur de courriel est réglé."""
+    return not _sans_serveur_courriel(os.environ.get("MAIL_SERVER") or os.environ.get("SMTP_HOST"),
+                                      os.environ.get("MAIL_USERNAME") or os.environ.get("SMTP_USER"))
+
+
 def _en_production() -> bool:
     from flask import current_app, has_app_context
     if has_app_context():

@@ -339,7 +339,7 @@ async function stopSimulation() {
 }
 
 window.addEventListener('beforeunload', function(e) {
-    if (window.isSimulationRunning) {
+    if (window.isSimulationRunning && !document.getElementById('avisFin').checked) {   // email demandé : on peut fermer la page
         e.preventDefault();
         e.returnValue = 'Une simulation est actuellement en cours de calcul.';
         return e.returnValue;

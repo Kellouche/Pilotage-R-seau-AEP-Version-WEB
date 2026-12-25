@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-10-26
-  Date de modification : 2026-12-17
+  Date de modification : 2026-12-25
   Objet : Voile plein écran affiché pendant le calcul (déplacé sous <body> et rendu modal par
           static/js/hp-atelier.js). Identifiants lus par simulation_v2/_scripts.html :
           simRunningBlock, simulationModeIndicator, simStatusText, simProgressBar, simTimer,
@@ -21,6 +21,10 @@
             </div>
             <ol class="hp-frise" id="friseCalcul" aria-label="Phases du calcul"></ol>
             <p class="hp-voile__temps mb-0">Temps écoulé : <span id="simTimer" class="hp-num">00:00</span></p>
+            <div class="hp-voile__avis" id="voileAvis" data-adresse="{{ url_for('avis.avis_fin', project_id=project_id) }}" hidden>
+                <label><input type="checkbox" class="form-check-input" id="avisFin"> M'envoyer un email à la fin</label>
+                <p id="avisFinEtat" role="status"></p>
+            </div>
 
             <div class="hp-voile__actions">
                 <div id="zoneArret">

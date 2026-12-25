@@ -24,6 +24,7 @@ from core.acces_projet import PROJETS_DEMONSTRATION
 from core.database import get_db_session
 from core.demonstrations import obtenir_demonstration
 from core.identite_processus import identite_courante
+from core.avis_fin import avertir_interrompus
 from core.jobs import clore_travaux_interrompus
 from core.journalisation import configurer
 from core.models import Job, Organization
@@ -61,6 +62,7 @@ def clore_interrompus() -> None:
         nombre = clore_travaux_interrompus()
         if nombre:
             logger.warning("%d travail(aux) interrompu(s) clos.", nombre)
+        avertir_interrompus()
     except Exception as e:
         logger.error("Erreur lors de la clôture des travaux interrompus : %s", e)
 

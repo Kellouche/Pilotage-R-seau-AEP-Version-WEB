@@ -20,6 +20,7 @@ from typing import Any, Callable
 from sqlalchemy import select
 
 from core.app_config import BaseConfig, get_config
+from core.avis_fin import avertir_fin
 from core.database import get_db_session
 from core.etat_calcul import ecrire_etat, lire_etat, remplacer_fichier
 from core.jobs import create_job
@@ -142,16 +143,20 @@ def executer_calcul(
             if annule():
                 raise CalculAnnule("Calcul arrêté à la demande.")
             publier_resultats(project_id, dossier)
-            publier(progress=100, **etat_final(resultat))
+            final = etat_final(resultat)
+            publier(progress=100, **final)
+            avertir_fin(project_id, job_id, 'comparaison' if final['status'] == 'awaiting_confirmation' else 'termine')
         except CalculAnnule:
             logger.info("Calcul %s arrêté (projet=%s)", tache, project_id)
             _rendre_resultats(sauvegarde, dossier)
+            avertir_fin(project_id, job_id, None)
             return
         except Exception as exc:
             logger.exception("Échec du calcul %s (projet=%s)", tache, project_id)
             _rendre_resultats(sauvegarde, dossier)
             detail = (exc.message_erreur if isinstance(exc, ErreurTache) else str(exc))[:300]
             publier(status='error', progress=0, message=f'Erreur de calcul : {detail}', error=detail)
+            avertir_fin(project_id, job_id, 'echec')
             return
     publier_annexes(project_id, dossier)
     if a_supprimer:

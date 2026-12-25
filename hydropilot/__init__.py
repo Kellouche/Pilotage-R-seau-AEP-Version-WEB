@@ -125,8 +125,10 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
         app.logger.warning("Erreur non bloquante lors de init_db: %s", e)
     # Un calcul coupé par l'arrêt précédent du serveur est clos « interrompu » dès le redémarrage.
     try:
+        from core.avis_fin import avertir_interrompus
         from core.jobs import clore_travaux_interrompus
         clore_travaux_interrompus()
+        avertir_interrompus()
     except Exception as e:
         app.logger.warning("Clôture des calculs interrompus impossible : %s", e)
     # Injection du contexte multi-tenant (organisation active, rôle, fonctionnalités autorisées et statut démo)

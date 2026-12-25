@@ -102,6 +102,7 @@
 
     window.setSimulationLocked = function (verrouiller) {
         window.isSimulationRunning = !!verrouiller;
+        document.dispatchEvent(new CustomEvent('hp:calcul-suivi', { detail: { actif: !!verrouiller } }));   // case « M'envoyer un email » (hp-avis-fin.js)
         if (verrouiller) {
             finDemarrage();
             presenterVoile(false);

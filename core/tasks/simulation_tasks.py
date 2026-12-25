@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Exécution asynchrone découplée des simulations EPANET (ADR 0003). La simulation simple tourne dans son propre processus (core/processus_epanet.py) ;
         comparaison des scénarios et calcul détaillé : core/tasks/workflow_tasks.py.
         À la fin, seul le début du fichier de résultats est relu (synthèse) : le relire en entier (plus de
@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 from typing import Optional, Dict, Any
 
+from core.avis_fin import avertir_fin
 from core.jobs import calcul_annule, update_job_progress
 from core.journalisation import suivre_travail
 from core.processus_epanet import CalculAnnule, ErreurTache, executer_suivi
@@ -95,6 +96,7 @@ def execute_simulation_task(
             project_slug=project_id,
         )
 
+        avertir_fin(project_id, job_id, 'termine')
         publier_annexes(project_id, project_path)
 
         # Enregistrement dans l'historique des simulations de la base multi-tenant
@@ -137,6 +139,7 @@ def execute_simulation_task(
         logger.info("Simulation arrêtée par l'utilisateur (job=%s)", job_id)
         # Aligne l'état du projet quand l'arrêt est passé par le travail seul ; « cancelled » reste acquis.
         update_job_progress(job_id=job_id, status="cancelled", project_slug=project_id)
+        avertir_fin(project_id, job_id, None)
         return {"execution_status": "cancelled", "message": "Simulation arrêtée par l'utilisateur"}
     except Exception as e:
         logger.exception("Échec lors de l'exécution de la simulation (job=%s) : %s", job_id, e)
@@ -149,6 +152,7 @@ def execute_simulation_task(
             error_message=detail,
             project_slug=project_id,
         )
+        avertir_fin(project_id, job_id, 'echec')
         raise
     finally:
         gc.collect()

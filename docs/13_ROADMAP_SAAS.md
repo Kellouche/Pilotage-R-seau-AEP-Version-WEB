@@ -347,8 +347,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 **2.3 Ergonomie asynchrone** — ✅ *réalisé le 2026-10-25*
 - [x] M (M) Historique des simulations par projet (table `simulations`), avec persistance relationnelle des 23 KPIs de synthèse (`summary_kpis`), durée d'exécution et endpoint de consultation `GET /api/projects/<project_id>/simulations` (`tests/test_tasks.py` PASS).
-- [ ] M (S) Notifications fin de simulation (email — préparation phase 3 ; hook interne pour
-      brancher WhatsApp ensuite).
+- [x] M (S) Email à la fin du calcul, demandé par une case sur l'écran d'attente (simulation, comparaison, calcul
+      détaillé) : issue et lien, à la seule adresse du compte ; rien si l'utilisateur arrête le calcul. Point d'entrée unique
+      `core/avis_fin.py:avertir_fin` pour brancher WhatsApp ensuite. Invisible sans `MAIL_SERVER` et `ADRESSE_SITE`.
 - [x] S File d'attente prioritaire : clients Entreprise > Pro > Découverte. Fait le 25/12/2026 dans `core/worker.py`, sans Celery :
       la formule la plus élevée passe d'abord, puis l'ordre d'arrivée ; après 15 minutes d'attente un travail passe devant
       tous les autres. N'agit que si les simulations sont confiées au worker (`CALCULS_PAR_WORKER`).
