@@ -13,6 +13,7 @@ import pytest
 
 from core import proforma_generator
 from core.proforma_generator import generate_proforma_pdf, generate_purchase_order_pdf
+from core.quotas import get_plan_limits
 
 NOMS = ["Bureau <A&B>", "Régie <b>des eaux", '<img src="http://127.0.0.1:9/x.png" width="5" height="5"/>Régie', "R&D </font>"]
 
@@ -46,3 +47,20 @@ def test_bon_de_commande(ecrits, nom, statut):
                                duration_months=12, amount_dzd=1000.0, admin_notes=nom, license_token="HP-ESSAI")
     pdf = generate_purchase_order_pdf(commande)
     assert pdf.startswith(b"%PDF") and sum(t.count(nom) for t in ecrits) >= (5 if statut == "rejected" else 4)
+
+
+def test_le_devis_ne_promet_que_les_limites_appliquees(ecrits):
+    """Il annonçait 15 000 nœuds au bureau d'études, qui en a 1 500, et une télégestion qui n'existe pas (25/12/2026)."""
+    generate_proforma_pdf("Régie", "C", "c@regie-eaux.test", "bet")
+    generate_proforma_pdf("Régie", "C", "c@regie-eaux.test", "exploitation")
+    texte, limites = " ".join(ecrits), get_plan_limits("bet")
+    assert limites["max_nodes"] == 1500
+    assert f"jusqu'à 1 500 nœuds, {limites['max_projects']} projets, {limites['max_members']} collaborateurs" in texte
+    assert not [mot for mot in ("15 000", "télégestion", "Sonelgaz", "certifi") if mot in texte]
+
+
+def test_un_seul_format_de_montant():
+    """Le bon de commande écrivait « 378,000 DA », lisible comme 378 dinars."""
+    from core.proforma_generator import _montant
+    assert _montant(378000) == "378 000,00"
+    assert _montant(1234567.5) == "1 234 567,50"

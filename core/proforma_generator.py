@@ -19,6 +19,8 @@ from reportlab.lib.units import cm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 
+from core.quotas import get_plan_limits
+
 
 def amount_to_french_words(amount: float) -> str:
     """
@@ -109,6 +111,11 @@ def amount_to_french_words(amount: float) -> str:
     return res
 
 
+def _montant(valeur: float) -> str:
+    """449820.5 → « 449 820,50 »."""
+    return f"{valeur:,.2f}".replace(',', ' ').replace('.', ',')
+
+
 def _texte(valeur) -> str:
     """Texte venu d'un formulaire : ReportLab lit les balises, dont les images ; ici elles s'écrivent telles quelles."""
     return escape(str(valeur or ""))
@@ -181,7 +188,7 @@ def generate_proforma_pdf(
         [
             Paragraph(
                 "<b>HydroPilot Solutions SAS</b><br/>"
-                "Plateforme SaaS de Modélisation & Optimisation AEP<br/>"
+                "Plateforme SaaS de modélisation et d'optimisation AEP<br/>"
                 "Registre du Commerce (RC) : 16/00-0987654B20<br/>"
                 "NIF : 002016098765432 — NIS : 002016098765432<br/>"
                 "RIB BNA (Agence Alger-Centre) : 001 00624 0300 000123 45",
@@ -209,7 +216,7 @@ def generate_proforma_pdf(
     client_data = [
         [
             Paragraph("<b>CLIENT / ORGANISATION DESTINATAIRE :</b>", bold_style),
-            Paragraph("<b>CONDITIONS DE RÈGLEMENT & LIVRAISON :</b>", bold_style)
+            Paragraph("<b>RÈGLEMENT ET LIVRAISON :</b>", bold_style)
         ],
         [
             Paragraph(
@@ -242,20 +249,20 @@ def generate_proforma_pdf(
     # 3. Détail des Prestations (Uniquement formules professionnelles marchandes)
     clean_plan = plan.lower().strip()
     if clean_plan in ("exploitation", "entreprise", "regie"):
-        plan_label = "Abonnement HydroPilot Entreprises de Gestion des Eaux & Régies Communales (Illimité)"
+        plan_label = "Abonnement HydroPilot, entreprises de gestion des eaux et régies communales"
         plan_desc = (
-            "Accès illimité pour entreprise de gestion des eaux et régies communales. "
-            "Modélisation dynamique multi-scénarios, diagnostic pression/énergie, optimisation Sonelgaz, "
-            "calcul des chemins critiques, rapports d'audit certifiés sans filigrane, télégestion temps réel."
+            "Nœuds, projets et comptes collaborateurs sans limite. Calculs EPANET, diagnostics de pression et d'énergie, "
+            "chemins critiques, variantes de renforcement, optimisation énergétique du pompage, rapports sans filigrane."
         )
         monthly_ht = 75000.0
     else:
-        # Formule BET par défaut
-        plan_label = "Abonnement HydroPilot Bureau d'Études Techniques (BET)"
+        # Formule BET par défaut ; les limites annoncées sont celles que le logiciel applique.
+        limites = get_plan_limits("bet")
+        plan_label = "Abonnement HydroPilot, bureau d'études techniques (BET)"
+        noeuds = f"{limites['max_nodes']:,}".replace(',', ' ')
         plan_desc = (
-            "Formule professionnelle pour bureaux d'études et ingénierie AEP (jusqu'à 15 000 nœuds). "
-            "Diagnostics hydrauliques complets, profils de chute de pression, calcul des branches critiques, "
-            "exports EPANET et fiches de synthèse décisionnelle."
+            f"Réseaux jusqu'à {noeuds} nœuds, {limites['max_projects']} projets, {limites['max_members']} collaborateurs. "
+            "Calculs EPANET, diagnostics, chemins critiques, redimensionnement normalisé des conduites, rapports sans filigrane."
         )
         monthly_ht = 35000.0
 
@@ -265,23 +272,24 @@ def generate_proforma_pdf(
         remise_pct = 10
         remise_amt = total_ht * 0.10
         total_ht -= remise_amt
-        remise_text = f" (Remise annuelle de {remise_pct}% appliquée pour engagement ferme >= 12 mois)"
+        remise_text = f" Remise de {remise_pct} % appliquée pour un engagement d'au moins 12 mois."
 
     tva = total_ht * 0.19
     total_ttc = total_ht + tva
 
     # 4. Tableau des Postes
+    entete_style = ParagraphStyle('EnTete', parent=bold_style, textColor=colors.white)
     items_header = [
-        Paragraph("<b>Désignation de la Prestation Logicielle</b>", bold_style),
-        Paragraph("<b>Période</b>", bold_style),
-        Paragraph("<b>P.U. Mensuel HT</b>", bold_style),
-        Paragraph("<b>Montant HT (DZD)</b>", bold_style),
+        Paragraph("<b>Désignation de la Prestation Logicielle</b>", entete_style),
+        Paragraph("<b>Période</b>", entete_style),
+        Paragraph("<b>P.U. Mensuel HT</b>", entete_style),
+        Paragraph("<b>Montant HT (DZD)</b>", entete_style),
     ]
     items_row = [
         Paragraph(f"<b>{plan_label}</b><br/><font color='#475569'>{plan_desc}{remise_text}</font>", normal_style),
         Paragraph(f"<b>{duration_months} mois</b>", normal_style),
-        Paragraph(f"{monthly_ht:,.2f} DA".replace(',', ' '), normal_style),
-        Paragraph(f"<b>{total_ht:,.2f} DA</b>".replace(',', ' '), normal_style),
+        Paragraph(f"{_montant(monthly_ht)} DA", normal_style),
+        Paragraph(f"<b>{_montant(total_ht)} DA</b>", normal_style),
     ]
 
     items_table = Table([items_header, items_row], colWidths=[9 * cm, 2.3 * cm, 3.3 * cm, 3.4 * cm])
@@ -300,9 +308,9 @@ def generate_proforma_pdf(
 
     # 5. Synthèse Financière
     totals_data = [
-        ["Total Général Hors Taxes (HT) :", f"{total_ht:,.2f} DA".replace(',', ' ')],
-        ["Taxe sur la Valeur Ajoutée (T.V.A. 19.00%) :", f"{tva:,.2f} DA".replace(',', ' ')],
-        ["TOTAL GÉNÉRAL TOUTES TAXES COMPRISES (TTC) :", f"{total_ttc:,.2f} DA".replace(',', ' ')],
+        ["Total Général Hors Taxes (HT) :", f"{_montant(total_ht)} DA"],
+        ["Taxe sur la Valeur Ajoutée (TVA 19 %) :", f"{_montant(tva)} DA"],
+        ["TOTAL GÉNÉRAL TOUTES TAXES COMPRISES (TTC) :", f"{_montant(total_ttc)} DA"],
     ]
     totals_table = Table(totals_data, colWidths=[11.5 * cm, 6.5 * cm])
     totals_table.setStyle(TableStyle([
@@ -319,7 +327,7 @@ def generate_proforma_pdf(
 
     # 6. Arrêté en toutes lettres
     montant_en_lettres = amount_to_french_words(total_ttc)
-    formatted_numeric = f"{total_ttc:,.2f} DA TTC".replace(',', ' ')
+    formatted_numeric = f"{_montant(total_ttc)} DA TTC"
     doc_nom = "le présent devis estimatif" if clean_type == "devis" else "la présente facture proforma"
     mention_text = f"Arrêté {doc_nom} à la somme totale de : <b>{montant_en_lettres}</b> ({formatted_numeric})."
     story.append(Paragraph(mention_text, normal_style))
@@ -331,7 +339,7 @@ def generate_proforma_pdf(
             "<b>Procédure de Validation du Devis :</b><br/>"
             "1. Pour acceptation, apposer la mention manuscrite « Bon pour Accord », date, cachet et signature.<br/>"
             "2. Retourner l'exemplaire signé ou établir votre Bon de Commande avec la référence <b>" + ref + "</b>.<br/>"
-            "3. Dès transmission, votre accès illimité et votre clé de licence sont activés."
+            "3. Dès transmission, votre accès et votre clé de licence sont activés."
         )
         footer_sign = (
             "<b>Pour acceptation du Devis :</b><br/>"
@@ -339,14 +347,14 @@ def generate_proforma_pdf(
         )
     else:
         footer_instructions = (
-            "<b>Procédure d'Engagement & Souscription :</b><br/>"
+            "<b>Procédure d'engagement et de souscription :</b><br/>"
             "1. Établir votre Bon de Commande administratif en mentionnant la référence <b>" + ref + "</b>.<br/>"
-            "2. Transmettre le document scanné visé et tamponné sur votre portail <i>Licence & Facturation</i>.<br/>"
+            "2. Transmettre le document scanné visé et tamponné sur votre portail <i>Licence et facturation</i>.<br/>"
             "3. Dès réception, votre licence officielle et votre clé d'activation sont activées immédiatement."
         )
         footer_sign = (
             "<b>Pour HydroPilot Solutions SAS</b><br/>"
-            "Direction Commerciale & Relations Marchés<br/><br/>"
+            "Direction commerciale et relations marchés<br/><br/>"
             "<i>Document officiel proforma établi pour valoir ce que de droit.</i>"
         )
 
@@ -476,12 +484,12 @@ def generate_purchase_order_pdf(order) -> bytes:
         [
             Paragraph(
                 f"Abonnement SaaS HydroPilot Réseau AEP<br/>"
-                f"<font size='8' color='#64748b'>Calculs hydrauliques, conformité technique réglementaire, simulations illimitées.</font>",
+                f"<font size='8' color='#64748b'>Calculs hydrauliques EPANET, diagnostics et rapports, dans les limites de la formule souscrite.</font>",
                 normal_style
             ),
             Paragraph(f"<b>{target_plan}</b>", normal_style),
             Paragraph(f"<b>{duration_months} mois</b>", normal_style),
-            Paragraph(f"<b>{amount_dzd:,.0f} DA</b>".replace(',', ' '), bold_style),
+            Paragraph(f"<b>{_montant(amount_dzd)} DA</b>", bold_style),
         ]
     ]
     main_table = Table(table_data, colWidths=[9 * cm, 3 * cm, 3 * cm, 3 * cm])
@@ -497,7 +505,7 @@ def generate_purchase_order_pdf(order) -> bytes:
 
     # 4. Montant en toutes lettres
     montant_lettres = amount_to_french_words(amount_dzd)
-    story.append(Paragraph(f"Montant total engagé : <b>{montant_lettres}</b> ({amount_dzd:,.0f} DA).", normal_style))
+    story.append(Paragraph(f"Montant total engagé : <b>{montant_lettres}</b> ({_montant(amount_dzd)} DA).", normal_style))
     story.append(Spacer(1, 14))
 
     # 5. Bloc de REJET avec Motif Officiel si statut rejeté
@@ -548,7 +556,7 @@ def generate_purchase_order_pdf(order) -> bytes:
     if status_raw == 'rejected':
         visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#dc2626'><b>DOSSIER NON VALIDÉ / REJETÉ</b></font><br/><br/><i>Motif notifié à l'organisme souscripteur</i>", normal_style)
     elif status_raw == 'approved':
-        visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#16a34a'><b>DOSSIER CONFORME & APPROUVÉ</b></font><br/><br/><i>Conforme pour exécution et déploiement</i>", normal_style)
+        visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#16a34a'><b>DOSSIER CONFORME ET APPROUVÉ</b></font><br/><br/><i>Conforme pour exécution et déploiement</i>", normal_style)
     else:
         visa_right = Paragraph("<b>Visa de Contrôle Plateforme HydroPilot</b><br/><br/><font color='#d97706'><b>EN COURS D'INSTRUCTION</b></font><br/><br/><i>En attente du visa administratif</i>", normal_style)
 
