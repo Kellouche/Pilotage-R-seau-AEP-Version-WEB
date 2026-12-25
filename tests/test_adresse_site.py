@@ -6,6 +6,9 @@ Date de modification : 2026-12-25
 Objet : Les liens des courriels viennent du réglage ADRESSE_SITE, jamais de l'en-tête Host envoyé par le visiteur.
 """
 
+import threading
+import time
+
 import pytest
 
 from core import limite_tentatives, mailer
@@ -92,3 +95,37 @@ def test_apres_connexion_on_reste_sur_le_site(app, suite, attendu):
     reponse = app.test_client().post("/login", query_string={"next": suite}, data={"email": CLIENT, "password": "Essai-2026-solide!"})
     assert reponse.status_code == 302
     assert reponse.headers["Location"].startswith(attendu)
+
+
+def test_mot_de_passe_oublie_repond_sans_attendre_le_courriel(app, monkeypatch):
+    """Attendre le serveur de courriel pour les seuls comptes existants permettait de les reconnaître au chronomètre."""
+    from web_core import web_routes_auth
+    parti, libere = threading.Event(), threading.Event()
+
+    def lent(*_):
+        parti.set()
+        libere.wait(10)
+        return True, "sent"
+
+    monkeypatch.setattr(web_routes_auth, "send_password_reset_email", lent)
+    app.testing = False
+    try:
+        debut = time.monotonic()
+        reponse = app.test_client().post("/forgot_password", data={"email": CLIENT})
+        assert reponse.status_code == 302 and time.monotonic() - debut < 5
+        assert parti.wait(5), "le courriel doit tout de même partir"
+    finally:
+        libere.set()
+
+
+def test_reglages_absents_signales_au_demarrage(monkeypatch, caplog):
+    from core.adresse_site import signaler_reglages_absents
+    for nom in ("MAIL_SERVER", "SMTP_HOST", "ADRESSE_SITE", "RENDER_EXTERNAL_URL"):
+        monkeypatch.delenv(nom, raising=False)
+    signaler_reglages_absents()
+    assert "MAIL_SERVER" in caplog.text and "ADRESSE_SITE" in caplog.text
+    caplog.clear()
+    monkeypatch.setenv("MAIL_SERVER", "smtp.essai")
+    monkeypatch.setenv("ADRESSE_SITE", SITE)
+    signaler_reglages_absents()
+    assert caplog.text == ""

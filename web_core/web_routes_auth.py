@@ -6,6 +6,7 @@ Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
 
 import hmac
 import logging
+import threading
 import time
 
 from flask import (
@@ -355,6 +356,25 @@ def logout():
 MESSAGE_DEMANDE_RESET = "Si cette adresse est enregistrée, les instructions de réinitialisation vous ont été envoyées."
 
 
+def _envoyer_sans_attendre(adresse: str, nom: str, lien: str) -> None:
+    """Le lien part en arrière-plan : attendre le serveur de courriel pour les seuls comptes existants les révélerait."""
+    app = current_app._get_current_object()
+
+    def envoi():
+        with app.app_context():
+            try:
+                envoye, statut = send_password_reset_email(adresse, nom, lien)
+                if not envoye:
+                    logger.warning("Échec de l'envoi du lien de réinitialisation (statut : %s)", statut)
+            except Exception as e:
+                logger.error("Erreur lors de l'envoi du lien de réinitialisation : %s", e)
+
+    fil = threading.Thread(target=envoi, daemon=True)
+    fil.start()
+    if app.testing:
+        fil.join()
+
+
 @bp_auth.route("/forgot_password", methods=["GET", "POST"])
 def forgot_password():
     """Demande de réinitialisation de mot de passe.
@@ -377,9 +397,7 @@ def forgot_password():
                         if user and user.is_active:
                             token = generate_password_reset_token(user.id, user.email, user.password_hash)
                             lien = lien_courriel("auth.reset_password", token=token)
-                            envoye, statut = send_password_reset_email(user.email, user.full_name or "", lien)
-                            if not envoye:
-                                logger.warning("Échec de l'envoi du lien de réinitialisation (statut : %s)", statut)
+                            _envoyer_sans_attendre(user.email, user.full_name or "", lien)
                 except Exception as e:
                     logger.error("Erreur lors de la demande de réinitialisation : %s", e)
         flash(MESSAGE_DEMANDE_RESET, "info")

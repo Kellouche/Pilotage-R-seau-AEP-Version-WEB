@@ -13,6 +13,7 @@ matplotlib.use('Agg')
 from flask import Flask
 from flask_login import LoginManager
 
+from core.adresse_site import signaler_reglages_absents
 from core.app_config import get_config, BaseConfig
 from core.database import init_db
 from core.journalisation import configurer, installer
@@ -83,6 +84,8 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
 
     configurer(production=app.config.get("ENVIRONMENT") == "production")
     installer(app)
+    if app.config.get("ENVIRONMENT") == "production":
+        signaler_reglages_absents()
 
     # Répertoires nécessaires
     upload_folder = app.config.get("UPLOAD_FOLDER", "uploads")

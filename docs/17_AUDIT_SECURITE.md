@@ -29,6 +29,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | Moyenne | Licence : une clé achetée par une organisation en activait n'importe quelle autre, autant de fois que voulu ; une licence créée par l'administrateur repartait pour toute sa durée quand le client saisissait sa clé | Clé liée à son organisation, durée comptée une seule fois | `tests/test_licence_une_organisation.py` |
 | Moyenne | Utilisateur membre de deux organisations : celle où partaient ses imports dépendait de l'ordre rendu par la base | Toujours la première rejointe | `tests/test_licence_une_organisation.py` |
 | Moyenne | Connexion : un lien piégé (`?next=///site`) faisait quitter HydroPilot juste après une vraie connexion | Seul un chemin de ce site est suivi | `tests/test_adresse_site.py` |
+| Faible | Mot de passe oublié : la réponse attendait le serveur de courriel pour les seuls comptes existants, ce qui les révélait au chronomètre | Courriel envoyé en arrière-plan | `tests/test_adresse_site.py` |
 | Faible | Export d'une figure : une taille de texte démesurée produisait une image de 300 millions de pixels | 4 à 40 points | `tests/test_figures_demande.py` |
 | Faible | Données brutes CSV : un identifiant du modèle commençant par « = » devenait une formule à l'ouverture dans un tableur | Apostrophe ajoutée, nombres inchangés | `tests/test_csv_formules.py` |
 | Faible | Adresses de courriel des clients en clair dans le journal de production | Masquées (`p…@domaine`) | `tests/test_journalisation.py` |

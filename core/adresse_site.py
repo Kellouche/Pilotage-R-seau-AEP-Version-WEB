@@ -32,6 +32,14 @@ def adresse_site() -> str:
     return ""
 
 
+def signaler_reglages_absents() -> None:
+    """Au démarrage en production : le dire tout de suite, plutôt qu'au premier client qui attend son courriel."""
+    if not (os.environ.get("MAIL_SERVER") or os.environ.get("SMTP_HOST")):
+        logger.error("MAIL_SERVER n'est pas réglé : aucun courriel ne partira (docs/16_RUNBOOK_PLATEFORME.md, § 6).")
+    if not adresse_site():
+        logger.error("ADRESSE_SITE n'est pas réglée : aucun lien ne partira par courriel (docs/16_RUNBOOK_PLATEFORME.md, § 6).")
+
+
 def lien_courriel(route: str, **valeurs) -> str:
     """Lien complet à écrire dans un courriel ; chaîne vide en production si l'adresse du site n'est pas réglée."""
     site = adresse_site()
