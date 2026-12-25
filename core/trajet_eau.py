@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Trajet de l'eau jusqu'à l'abonné le plus défavorable, pour la figure de publication de la ligne piézométrique.
         Charges, vitesses et marche des pompes sont celles qu'EPANET a calculées : aucune grandeur hydraulique n'est
         recalculée. Même règle que static/js/hp-trajet.js (pages de résultats et galerie) ; décision : ADR 0018.
@@ -98,8 +98,10 @@ class Trajets:
             charge, cote = self.charge(noeud, i), self.cote(noeud)
             longueur = float(lien.get('length') or 0) if lien and lien['type'] == 'pipe' else 0.0
             x += longueur
+            jonction = self.noeuds[noeud]['type'] == 'junction'
             points.append({
-                'noeud': noeud, 'type': self.noeuds[noeud]['type'], 'x': x, 'terrain': cote, 'charge': charge,
+                # Terrain connu aux seules jonctions : une bâche n'a que son niveau d'eau, un réservoir la cote de son radier.
+                'noeud': noeud, 'type': self.noeuds[noeud]['type'], 'x': x, 'terrain': cote if jonction else None, 'charge': charge,
                 'pression': charge - cote, 'lien': lien['id'] if lien else None, 'type_lien': lien['type'] if lien else None,
             })
             if noeud == cible:

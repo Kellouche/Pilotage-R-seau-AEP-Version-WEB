@@ -114,7 +114,8 @@
             .sort(function (a, b) { return a.h - b.h; });
     }
 
-    /* Trajet { source, cible, points, bilan } ; sans source imposée, la plus rapide. null si l'eau n'y parvient pas. */
+    /* Le terrain n'est connu qu'aux jonctions : une bâche EPANET n'a que son niveau d'eau, un réservoir la cote de son radier.
+       Trajet { source, cible, points, bilan } ; sans source imposée, la plus rapide. null si l'eau n'y parvient pas. */
     function trajet(m, depart, cible, i) {
         if (!m.noeuds[cible]) { return null; }
         var r = remonter(m, cible, i);
@@ -125,7 +126,7 @@
         if (!depart || depart === cible || r.t[depart] === undefined) { return null; }
         var x = 0, points = [], bilan = { depart: charge(m, depart, i), pompes: 0, conduites: 0, vannes: 0 }, id = depart, lien = null;
         for (;;) {
-            var n = m.noeuds[id], ch = charge(m, id, i), avant = points[points.length - 1], p = { id: id, type: n.type, desservi: n.desservi, douteux: n.douteux, terrain: n.cote, charge: ch, pression: ch - n.cote, lien: null };
+            var n = m.noeuds[id], ch = charge(m, id, i), avant = points[points.length - 1], p = { id: id, type: n.type, desservi: n.desservi, douteux: n.douteux, cote: n.cote, terrain: n.type === 'junction' ? n.cote : null, charge: ch, pression: ch - n.cote, lien: null };
             if (lien) {
                 var L = lien.type === 'pump' || lien.type === 'valve' ? 0 : Number(lien.length) || 0, perte = avant.charge - ch;
                 x += L;

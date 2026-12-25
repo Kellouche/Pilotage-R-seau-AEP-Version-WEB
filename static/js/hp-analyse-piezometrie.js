@@ -106,12 +106,13 @@
         var W = Math.max(300, Math.round(options.largeur)), H = Math.max(300, Math.round(options.hauteur)), police = options.police || 11, etroit = W < 560;
         var g = 14 + police * 2.9, d = 18, haut = police * 3.6, pied = police * 5.6 + 14, bas = H - pied, y2 = bas + 14, h2 = 14, L = t.longueur || 1, pts = t.points;
         var plage = isFinite(seuils.min) && isFinite(seuils.max), encre = jeton('--hp-text-secondary'), noir = jeton('--hp-text'), fond = jeton('--hp-bg-surface');
-        var bleu = jeton('--hp-info-mark'), rouge = jeton('--hp-crit-mark'), fin = pts[pts.length - 1];
+        var bleu = jeton('--hp-info-mark'), rouge = jeton('--hp-crit-mark'), fin = pts[pts.length - 1], sols = pts.filter(function (p) { return p.terrain !== null; });
         svg.textContent = '';
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         svg.setAttribute('aria-label', 'Ligne piézométrique de ' + t.source + ' à ' + t.cible + ', de ' + fr(pts[0].charge) + ' à ' + fr(fin.charge) + ' m de charge');
         var ys = [];
-        pts.forEach(function (p) { ys.push(p.charge, p.terrain); if (plage) { ys.push(p.terrain + seuils.min); } });
+        pts.forEach(function (p) { ys.push(p.charge); });
+        sols.forEach(function (p) { ys.push(p.terrain); if (plage) { ys.push(p.terrain + seuils.min); } });
         var v0 = Math.min.apply(null, ys), v1 = Math.max.apply(null, ys), marge = (v1 - v0) * 0.06 || 1;
         v0 -= marge; v1 += marge;
         var X = function (x) { return g + x / L * (W - g - d); }, Y = function (v) { return haut + (v1 - v) / (v1 - v0) * (bas - haut); };
@@ -124,7 +125,7 @@
         ecrire(6, police + 4, 'Hauteur (m)', 'start', encre);
 
         var contour = function (f, retour) {
-            return (retour ? pts.slice().reverse() : pts).map(function (p, k) {
+            return (retour ? sols.slice().reverse() : sols).map(function (p, k) {
                 return (k || retour ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Math.max(haut, Math.min(bas, Y(f(p)))).toFixed(1);
             }).join('');
         };
@@ -133,13 +134,13 @@
             el('path', { d: contour(function (p) { return p.terrain + seuils.max; }) + contour(function (p) { return p.terrain + seuils.min; }, true) + 'Z', fill: jeton('--hp-piezo-admise') }, svg);
             // Les deux seuils en pointillés ; celui du haut est absent quand il sort du graphe.
             [seuils.min, seuils.max].forEach(function (s) {
-                pts.forEach(function (p, k) {
-                    var a = pts[k - 1];
+                sols.forEach(function (p, k) {
+                    var a = sols[k - 1];
                     if (k && X(p.x) - X(a.x) > 3 && p.terrain + s <= v1 && a.terrain + s <= v1) { el('line', { x1: X(a.x), y1: Y(a.terrain + s), x2: X(p.x), y2: Y(p.terrain + s), stroke: jeton('--hp-ok-mark'), 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg); }
                 });
             });
         }
-        el('path', { d: contour(sol) + 'L' + X(L) + ' ' + bas + 'L' + X(0) + ' ' + bas + 'Z', fill: jeton('--hp-piezo-terrain') }, svg);
+        el('path', { d: contour(sol) + 'L' + X(L) + ' ' + bas + 'L' + X(sols[0].x) + ' ' + bas + 'Z', fill: jeton('--hp-piezo-terrain') }, svg);
         el('path', { d: contour(sol), fill: 'none', stroke: jeton('--hp-gray-500'), 'stroke-width': 1.5 }, svg);
         // Bleue ; rouge jusqu'au nœud où la pression manque.
         pts.forEach(function (p, k) {
@@ -199,7 +200,9 @@
             trait.setAttribute('x1', x); trait.setAttribute('x2', x);
             rond.setAttribute('cx', x); rond.setAttribute('cy', c.Y(p.charge));
             bulle.innerHTML = '<strong>' + esc(p.id) + '</strong>' + (p.type !== 'junction' ? (p.type === 'tank' ? 'réservoir' : 'bâche') : p.desservi ? 'nœud desservi' : 'nœud sans abonné')
-                + '<dl>' + rang('Charge', fr(p.charge, 1) + ' m') + rang('Terrain', fr(p.terrain, 1) + ' m') + (p.type === 'junction' ? rang('Pression au sol', fr(p.pression, 1) + ' m') : '')
+                + '<dl>' + (p.type === 'junction' ? rang('Charge', fr(p.charge, 1) + ' m') + rang('Terrain', fr(p.terrain, 1) + ' m') + rang('Pression au sol', fr(p.pression, 1) + ' m')
+                    : rang('Niveau d\'eau', fr(p.charge, 1) + ' m') + (p.type === 'tank' ? rang('Cote du radier', fr(p.cote, 1) + ' m') + rang('Hauteur d\'eau', fr(p.pression, 1) + ' m') : '')
+                        + rang('Terrain', '<small>non renseigné<br>dans le modèle</small>'))
                 + (l ? rang('Arrivée par', esc(court(l.id))) : '')
                 + (conduite(p) ? (isFinite(l.diametre) ? rang('Diamètre', fr(l.diametre) + ' mm') : '') + rang('Vitesse', fr(l.vitesse, 2) + ' m/s') + (isFinite(l.unitaire) ? rang('Perte', fr(l.unitaire, 1) + ' m/km') : '')
                     : l ? rang(l.type === 'pump' ? 'Pompe' : 'Vanne', (l.perte < 0 ? '+' : '\u2212') + fr(Math.abs(l.perte), 1) + ' m') : '') + '</dl>';

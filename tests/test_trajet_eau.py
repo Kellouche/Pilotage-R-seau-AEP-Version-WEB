@@ -96,7 +96,7 @@ def test_meme_trajet_dans_la_page(trajets):
 const T = window.HPTrajet, P = window.HPAnalysePiezo, lecture = window.HPLecture.preparer(x.reseau, x.r), m = T.preparer(x.reseau, x.r, lecture);
 const n = window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [0, 1] }, x.reseau);
 const seuils = { min: 20, max: 70 }, sortie = {};
-['A', 'B', 'C', 'D'].forEach(c => [0, 1].forEach(i => { const t = T.trajet(m, null, c, i); sortie[c + i] = t && t.points.map(p => [p.id, p.charge]); }));
+['A', 'B', 'C', 'D'].forEach(c => [0, 1].forEach(i => { const t = T.trajet(m, null, c, i); sortie[c + i] = t && t.points.map(p => [p.id, p.charge, p.terrain]); }));
 const t = T.trajet(m, null, 'C', 0), impose = T.trajet(m, 'T', 'C', 0);
 console.log(JSON.stringify({ fichiers: [0, 1].map(i => window.HPChemins.nomFichier('Mon projet', m, T.trajet(m, 'T', 'C', i), '.png')), trajets: sortie, bilan: P.bilan(t).map(c => [c.signe, c.valeur]), pertes: P.pertes(t, 2).map(l => l.id), phrase: P.phrase(m, t, seuils),
     sources: [0, 1].map(i => T.sources(m, 'C', i).map(s => s.id)), impose: impose.source, top: T.defavorables(m, 5).map(e => [e.id, e.i]),
@@ -106,7 +106,10 @@ console.log(JSON.stringify({ fichiers: [0, 1].map(i => window.HPChemins.nomFichi
     r = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True, encoding='utf-8', timeout=30).stdout)
     for cle, points in r['trajets'].items():
         t = trajets.trajet(cle[0], int(cle[1]))
-        assert points == ([[p['noeud'], p['charge']] for p in t['points']] if t else None), cle
+        assert points == ([[p['noeud'], p['charge'], p['terrain']] for p in t['points']] if t else None), cle
+    # Le terrain n'est connu qu'aux jonctions : ni sous une bâche (niveau d'eau), ni sous un réservoir (radier).
+    types = {n['id']: n['type'] for n in NOEUDS}
+    assert all((p[2] is None) == (types[p[0]] != 'junction') for points in r['trajets'].values() if points for p in points)
     # Image PNG : un nom par chemin et par heure, accepté par Windows.
     assert r['fichiers'] == ['Mon_projet_ligne_piezometrique_T_C_0_h.png', 'Mon_projet_ligne_piezometrique_T_C_1_h.png']
     # Départ + pompes − conduites − vannes − altitude = pression.

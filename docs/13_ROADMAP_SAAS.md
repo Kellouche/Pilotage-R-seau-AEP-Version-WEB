@@ -868,6 +868,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       puis de l'un de ses cinq chemins les plus critiques, remplace le choix libre d'un nœud ([ADR 0023](adr/0023-seuls-les-chemins-critiques-se-tracent.md)).
 - [x] S Chemins critiques, bouton « Image PNG » (25/12/2026) : exporte le chemin affiché, à l'heure choisie, à 300 points par pouce, avec
       sa légende, sa phrase et son bilan ; un nom de fichier par chemin et par heure, dans la page de résultats comme dans la galerie.
+- [x] S Ligne piézométrique : le niveau d'eau d'une bâche était aussi affiché comme altitude du terrain (signalé le 25/12/2026).
+      Terrain et plage admise partent de la première jonction ; l'infobulle d'une source donne son niveau d'eau et dit que le terrain
+      n'est pas dans le modèle. Même règle pour un réservoir, dont le modèle donne le radier. Pressions, pertes et bilan inchangés.
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
 - [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).

@@ -55,7 +55,10 @@ def figure_piezometrie(trajet: dict[str, Any], seuils: dict[str, Any], chemin_pn
     km = trajet["longueur"] >= 1000
     div = 1000.0 if km else 1.0
     xs = [p["x"] / div for p in points]
-    charges, terrains = [p["charge"] for p in points], [p["terrain"] for p in points]
+    charges = [p["charge"] for p in points]
+    # Terrain et plage : à partir de la première jonction, le modèle ne donne pas l'altitude du sol sous la source.
+    sols = [p for p in points if p["terrain"] is not None]
+    xs_sol, terrains = [p["x"] / div for p in sols], [p["terrain"] for p in sols]
     pmin, pmax = seuils.get("pression_min"), seuils.get("pression_max")
 
     def en_defaut(p) -> bool:
@@ -68,10 +71,10 @@ def figure_piezometrie(trajet: dict[str, Any], seuils: dict[str, Any], chemin_pn
     haut = max(charges + [t + (pmin or 0) for t in terrains])
     marge = (haut - bas) * 0.08 or 1.0
     if pmin is not None and pmax is not None:
-        ax.fill_between(xs, [t + pmin for t in terrains], [t + pmax for t in terrains], color=COULEUR_PLAGE, alpha=0.10, lw=0,
+        ax.fill_between(xs_sol, [t + pmin for t in terrains], [t + pmax for t in terrains], color=COULEUR_PLAGE, alpha=0.10, lw=0,
                         label=f"Plage de service ({vc(pmin)} à {vc(pmax)} m au-dessus du terrain)")
-    ax.fill_between(xs, bas - marge, terrains, color=COULEUR_TERRAIN, alpha=0.30, lw=0, label="Terrain")
-    ax.plot(xs, terrains, color=COULEUR_TERRAIN, lw=1.4)
+    ax.fill_between(xs_sol, bas - marge, terrains, color=COULEUR_TERRAIN, alpha=0.30, lw=0, label="Terrain")
+    ax.plot(xs_sol, terrains, color=COULEUR_TERRAIN, lw=1.4)
     legendes = set()
     for i in range(1, len(points)):
         saut = points[i]["type_lien"] != "pipe"

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Ligne piézométrique de publication : trajet lu dans le modèle et les séries du calcul, figure écrite avec une pompe,
         une pression insuffisante ou négative, et sans seuil.
 """
@@ -49,6 +49,8 @@ def test_trajet_a_publier(modele):
     trajet, exclus = trajet_a_publier(modele, SIM, ['J1'], OUVRAGES)
     assert exclus == {'J1'} and (trajet['source'], trajet['cible'], trajet['heure']) == ('R1', 'J3', 1)
     assert [p['charge'] for p in trajet['points']] == [100, 99, 148, 126]
+    # Bâche : son niveau d'eau n'est pas l'altitude du terrain.
+    assert [p['terrain'] for p in trajet['points']] == [None, 95, 110, 112]
     # Une altitude douteuse n'est pas le point le plus défavorable.
     assert trajet_a_publier(modele, SIM, ['J1'], OUVRAGES, ['J3'])[0]['cible'] == 'J2'
 
