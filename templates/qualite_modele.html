@@ -25,6 +25,8 @@
 <a class="btn btn-outline-secondary btn-sm d-none d-sm-inline-flex" href="{{ url_for('simulation.simulation', project_id=project_id) }}"><i class="fas fa-sliders" aria-hidden="true"></i>&nbsp;Atelier</a>
 {% endblock %}
 
+{% block content_class %}hp-content--full{% endblock %}
+
 {% block content %}
 <div class="hp-qualite" id="qualite" data-projet="{{ project_id }}">
     <header class="hp-page-header">

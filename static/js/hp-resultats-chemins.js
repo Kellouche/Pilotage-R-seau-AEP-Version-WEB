@@ -69,12 +69,15 @@
                     return '<tr>' + l.map(function (x, k) { return k < 2 ? '<td>' + esc(x) + '</td>' : '<td class="hp-col-num">' + (x === null || !isFinite(x) ? '' : P.fr(x, tab.decimales[k])) + '</td>'; }).join('') + '</tr>';
                 }).join('') + '</tbody>';
             var plus = P.pertes(t, NB_PERTES);
-            A.barres(role('graphe'), plus.map(function (l, k) {
+            var pertes = role('graphe'), lignes = plus.map(function (l, k) {
                 return { id: l.id, perte: l.perte, detail: isFinite(l.diametre) ? 'DN ' + fr(l.diametre) : '', description: fr(l.longueur / 1000, 2) + ' km', forte: !k };
-            }), 'm', function (x) {
-                C.cibler(svg, x.id);
-                o.rafraichir(svg);
-                svg.closest('.hp-res-scene').scrollIntoView({ block: 'nearest' });
+            });
+            A.ajuster(pertes, function () {
+                A.barres(pertes, lignes, 'm', function (x) {
+                    C.cibler(svg, x.id);
+                    o.rafraichir(svg);
+                    svg.closest('.hp-res-scene').scrollIntoView({ block: 'nearest' });
+                });
             });
         }
         /* Seul le trajet affiché est en couleur ; ses deux bouts sont nommés. */

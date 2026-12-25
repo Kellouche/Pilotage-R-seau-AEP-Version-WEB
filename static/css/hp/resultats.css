@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Vue résultats (simulation_v2/_resultats.html), identité « Poste de pilotage » :
  *         barre latérale encre (sommaire et tableau de bord), quatre groupes (décision,
  *         diagnostic, leviers, fiabilité), grammaire constat → preuve → détail → implications,
@@ -78,7 +78,8 @@
 .hp-res-nav__legende li { display: inline-flex; align-items: center; gap: 0.375rem; }
 .hp-res-nav__legende i { width: 8px; height: 8px; border-radius: 50%; }
 
-.hp-res-corps { flex: 1; min-width: 0; max-width: 1180px; padding: var(--hp-space-6) var(--hp-space-8) var(--hp-space-16); }
+.hp-res-corps { flex: 1; min-width: 0; padding: var(--hp-space-6) var(--hp-space-6) var(--hp-space-16); }   /* cartes et graphes sur toute la largeur ; les phrases gardent une ligne courte */
+.hp-res-constat, .hp-res-coordinateur__texte, .hp-res-verdict p, .hp-res-avis, .hp-res-groupe__tete p { max-width: var(--hp-prose-max); }
 .hp-res-mobile { display: none; }
 .hp-res-attente { margin: 0; padding: var(--hp-space-12) var(--hp-space-4); text-align: center; color: var(--hp-text-secondary); }
 .hp-res-avis { margin: 0 0 var(--hp-space-5); padding: var(--hp-space-3) var(--hp-space-4); border-left: 4px solid var(--hp-warn-mark); border-radius: var(--hp-radius); background: var(--hp-bg-subtle); font-size: var(--hp-fs-sm); }
@@ -187,7 +188,8 @@
 .hp-res-chiffre__valeur small { margin-left: 2px; font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-medium); color: var(--hp-text-tertiary); }
 .hp-res-chiffre__libelle { margin: var(--hp-space-1) 0 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
 
-.hp-res-preuve { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--hp-space-4); align-items: stretch; }
+.hp-res-preuve { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--hp-space-4); align-items: stretch; }
+.hp-res-preuve .hp-res-scene { max-height: calc(100vh - var(--hp-topbar-height) - var(--hp-space-8)); }   /* une carte tient toujours dans l'écran */
 .hp-res-graphe__titre { margin: var(--hp-space-1) 0 0; font-size: var(--hp-fs-sm); font-weight: var(--hp-fw-semibold); }
 .hp-res-graphe__sous { margin: 0; font-size: var(--hp-fs-xs); color: var(--hp-text-tertiary); }
 .hp-res-graphe svg { width: 100%; height: auto; margin-top: var(--hp-space-2); }
@@ -314,6 +316,14 @@
 .hp-res-scenario-chip { margin-left: var(--hp-space-2); padding: 1px 8px; border-radius: var(--hp-radius-pill); background: var(--hp-bg-subtle); font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-medium); color: var(--hp-text-secondary); white-space: nowrap; }
 
 
+/* Écran moyen : l'étape (constat, preuve, détail) passe au-dessus de son contenu, qui gagne sa colonne */
+@media (max-width: 1599.98px) {
+    .hp-res-etape { grid-template-columns: minmax(0, 1fr); }
+    .hp-res-etape__nom { padding: var(--hp-space-2) var(--hp-space-5); border-right: 0; border-bottom: 1px solid var(--hp-border-subtle); }
+    .hp-res-detail { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+    #theme-vitesses .hp-res-duree__jauge { display: none; } #theme-vitesses .hp-res-table :is(th, td) { padding-inline: var(--hp-space-1); }   /* huit colonnes : la durée écrite suffit, aucune colonne n'est cachée */
+}
+
 /* ---------- Tablette et mobile ---------- */
 @media (max-width: 1199.98px) {
     .hp-res-preuve, .hp-res-detail, .hp-res-variantes, .hp-res-horizons, .hp-res-fiabilite { grid-template-columns: minmax(0, 1fr); }
@@ -348,8 +358,7 @@
     .hp-res-verdict__mot { font-size: var(--hp-fs-2xl); }
     .hp-res-verdict__sceau { width: 48px; height: 48px; font-size: 1.375rem; }
     .hp-res-priorites, .hp-res-chiffres, .hp-res-theses { grid-template-columns: minmax(0, 1fr); }
-    .hp-res-etape { grid-template-columns: minmax(0, 1fr); }
-    .hp-res-etape__nom { padding: 0.625rem var(--hp-space-4); border-right: 0; border-bottom: 1px solid var(--hp-border-subtle); }
+    .hp-res-etape__nom { padding: 0.625rem var(--hp-space-4); }
     .hp-res-etape__corps { padding: 0.875rem var(--hp-space-4); }
     .hp-res-compare__ligne { grid-template-columns: 90px minmax(0, 1fr); }
     .hp-res-compare__effet { grid-column: 2; text-align: left; }

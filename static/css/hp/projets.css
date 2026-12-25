@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-22
+ * Date de modification : 2026-12-25
  * Objet : Espace projets : bandeau de la version démo, barre d'outils (recherche, filtre, tri,
  *         bascule cartes / tableau), cartes et tableau des projets, badges de démonstration et
  *         de projet local, section des démonstrations, accueil sans projet, fenêtre d'import.
@@ -162,6 +162,7 @@
 
 .hp-projet__actions .btn {
     flex: 1 1 auto;
+    padding-inline: var(--hp-space-2);   /* les quatre actions tiennent sur une ligne */
 }
 
 .hp-projet__actions .hp-projet__plus {

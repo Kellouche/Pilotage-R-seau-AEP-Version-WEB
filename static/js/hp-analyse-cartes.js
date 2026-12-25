@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-19
+ * Date de modification : 2026-12-25
  * Objet : Cartes et classes de vitesse de window.HPAnalyse, séparées de hp-analyse.js pour rester
  *         sous 600 lignes : carte des heures hors plage par jonction, classes de vitesse de pointe
  *         (bornes 0,1 et 0,3 m/s gardées sous le seuil d'autocurage), répartition du linéaire,
@@ -125,12 +125,12 @@
     /* Barres horizontales du linéaire par classe : km, pourcentage et effectif écrits. */
     function repartition(svg, lignes, total) {
         svg.textContent = '';
-        var c = couleurs(), W = 640, g = 150, d = 210, H = 18 + lignes.length * 30;
+        var c = couleurs(), W = o.largeur(svg, 640), serre = W < 520, pas = serre ? 42 : 30, g = serre ? 4 : 150, d = serre ? 150 : 210, H = 18 + lignes.length * pas;   // serré : le nom passe au-dessus de sa barre
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var m = Math.max.apply(null, lignes.map(function (l) { return l.valeur; }).concat([0])) || 1;
         lignes.forEach(function (l, i) {
-            var y = 8 + i * 30, larg = l.valeur / m * (W - g - d);
-            etiquette(svg, g - 8, y + 14, l.libelle, 'end');
+            var y = 8 + i * pas + (serre ? 12 : 0), larg = l.valeur / m * (W - g - d);
+            etiquette(svg, serre ? g : g - 8, serre ? y - 1 : y + 14, l.libelle, serre ? 'start' : 'end');
             var barre = el('rect', { x: g, y: y + 4, width: Math.max(1, larg), height: 14, rx: 3, fill: l.couleur }, svg);
             var pct = total > 0 ? l.valeur / total * 100 : 0;
             etiquette(svg, g + larg + 6, y + 15, fr(l.valeur, l.valeur < 1 ? 2 : 1) + ' km · ' + fr(pct, pct < 1 ? 1 : 0) + ' % · ' + fr(l.n), 'start', c.encre);

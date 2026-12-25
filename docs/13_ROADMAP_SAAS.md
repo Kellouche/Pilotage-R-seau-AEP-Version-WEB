@@ -637,6 +637,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       messages flash ; FR seule activée au début (décision D7).
 - [x] M (M) Responsive : audit des pages principales (dashboard, simulation, rapports) sur
       tablette/mobile ; corrections ciblées. Mesuré le 25/12/2026 à 1440, 820 et 390 px sur 15 pages : aucun débordement.
+      Repris le même jour de 360 à 1920 px : aucun débordement, mais largeur plafonnée et textes des graphes de « Résultats » à 6 px
+      sur un écran de 1366. Corrigé ([ADR 0030](adr/0030-pages-a-cartes-sur-toute-la-largeur.md)).
+- [ ] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
+      25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne.
       Console du super-administrateur mesurée le même jour : contrastes, noms des boutons, icônes et colonne des actions corrigés ;
       ses styles sont passés de la page à `static/css/hp/admin.css`.
 - [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un

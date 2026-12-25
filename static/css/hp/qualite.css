@@ -9,6 +9,8 @@
 .hp-qualite__titre { margin: 0; font-size: var(--hp-fs-md); font-weight: var(--hp-fw-semibold); }
 .hp-qualite__constats { margin-bottom: var(--hp-space-5); padding: var(--hp-space-3) var(--hp-space-5); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-md); background: var(--hp-bg-surface); }
 .hp-qualite__constats b { display: block; font-weight: var(--hp-fw-semibold); }
+.hp-qualite__constats .hp-avis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--hp-space-6); }   /* constats côte à côte : le plan remonte */
+.hp-qualite__constats li + li { border-top: 0; }
 .hp-qualite__constats span { overflow-wrap: anywhere; }
 
 .hp-qualite__onglets { display: flex; flex-wrap: wrap; gap: var(--hp-space-2); margin-bottom: var(--hp-space-3); }
@@ -16,8 +18,8 @@
 .hp-qualite__onglets button:hover { color: var(--hp-text); background: var(--hp-bg-subtle); }
 .hp-qualite__onglets button[aria-pressed="true"] { border-color: var(--hp-accent); color: var(--hp-text); font-weight: var(--hp-fw-semibold); }
 
-.hp-qualite__corps { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--hp-space-4); align-items: start; }
-.hp-qualite .hp-res-scene { height: clamp(380px, 64vh, 760px); }
+.hp-qualite__corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 28rem); gap: var(--hp-space-4); align-items: start; }
+.hp-qualite .hp-res-scene { height: clamp(380px, 72vh, 1000px); }
 .hp-qualite .hp-res-scene svg { min-height: 0; }
 .hp-qualite__panneau { padding: var(--hp-space-4) var(--hp-space-5); border: 1px solid var(--hp-border); border-radius: var(--hp-radius-md); background: var(--hp-bg-surface); }
 .hp-qualite__etendue, .hp-qualite__aide { margin: var(--hp-space-1) 0 var(--hp-space-3); font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }

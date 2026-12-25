@@ -18,15 +18,18 @@
 
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Arrêt d'ouvrage</li>{% endblock %}
 
+{% block content_class %}hp-content--full{% endblock %}
+
 {% block content %}
 <div id="arret" data-projet="{{ project_id }}" data-nom="{{ nom_projet }}">
     <header class="hp-page-header">
         <div>
             <h1 class="hp-page-header__title">Arrêt d'ouvrage</h1>
-            <p class="hp-page-header__subtitle">Comparez le réseau sans et avec un arrêt. Votre simulation normale n'est pas modifiée.</p>
+            <p class="hp-page-header__subtitle" id="aoRappel" data-accueil="Comparez le réseau sans et avec un arrêt. Votre simulation normale n'est pas modifiée.">Comparez le réseau sans et avec un arrêt. Votre simulation normale n'est pas modifiée.</p>
         </div>
+        <div class="hp-page-header__actions"><button type="button" class="btn btn-outline-primary" id="aoModifier" aria-controls="aoForm" aria-expanded="false" hidden></button></div>
     </header>
-    <div class="ao-page">
+    <div class="ao-page" id="aoPage">
         <form class="hp-panel ao-choix" id="aoForm" aria-label="Préparer l'arrêt">
             <fieldset><legend>1. Type d'arrêt</legend><div id="aoTypes" class="ao-types"></div></fieldset>
             <fieldset>

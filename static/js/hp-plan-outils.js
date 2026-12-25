@@ -113,7 +113,7 @@
             var cadre = svg.getBoundingClientRect();
             var mx = Math.max(0, (cadre.width / ppu - vue[2]) / 2), my = Math.max(0, (cadre.height / ppu - vue[3]) / 2);
             var x0 = vue[0] - mx, y0 = vue[1] - my, x1 = vue[0] + vue[2] + mx, y1 = vue[1] + vue[3] + my;
-            var depart = Math.ceil(rep.x(x0) / pas) * pas;
+            var depart = Math.ceil(rep.x(x0) / pas) * pas, coin = (depart - rep.x(0)) / rep.k < x0 + 62 * parPixel;   // coin bas gauche déjà pris par la première abscisse
             for (var vx = depart; (vx - rep.x(0)) / rep.k <= x1; vx += pas) {
                 var u = (vx - rep.x(0)) / rep.k;
                 el('line', { x1: u, x2: u, y1: y0, y2: y1, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
@@ -131,6 +131,7 @@
             for (var vy = Math.ceil(basModele / pas) * pas; vy <= hautModele; vy += pas) {
                 var v = (rep.y(0) - vy) / rep.k;
                 el('line', { x1: x0, x2: x1, y1: v, y2: v, stroke: c.trait, 'stroke-opacity': 0.35, 'stroke-width': parPixel, 'stroke-dasharray': (3 * parPixel) + ' ' + (4 * parPixel) }, grille);
+                if (coin && v > y1 - 16 * parPixel) { continue; }
                 el('text', { x: x0 + 4 * parPixel, y: v - 3 * parPixel, 'font-size': police, fill: c.texte }, grille).textContent = fr(vy, dec);
             }
             el('text', { x: x1 - 4 * parPixel, y: y0 + 12 * parPixel, 'font-size': police, 'text-anchor': 'end', fill: c.texte }, grille)

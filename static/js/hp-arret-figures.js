@@ -127,10 +127,13 @@
         return { s: s + '<text class="ao-g-axe" x="' + G + '" y="14">' + unite + '</text>', y: y };
     }
 
-    function debit(r) {
+    /* largeur : place disponible, en pixels ; le graphe est tracé à cette longueur, ses textes gardent leur taille (608 : largeur minimale, au-delà de l'écran on fait défiler). */
+    function longueur(largeur) { return Math.max(608, Math.round(largeur || 860)); }
+
+    function debit(r, largeur) {
         var vue = r.courbe.filter(function (x) { return r.f <= 24 && r.courbe[0].k <= 0 || x.k >= r.a - 3; }), d0 = vue[0].k, d1 = vue[vue.length - 1].k + 1;
         if (r.f <= 24 && d0 >= 0) { vue = vue.filter(function (x) { return x.k < d0 + 24; }); d1 = vue[vue.length - 1].k + 1; }
-        var L = 860, HT = 270, G = 56, X = function (k) { return G + (k - d0) / (d1 - d0) * (L - G - 12); };
+        var L = longueur(largeur), HT = L > 1200 ? 330 : 270, G = 56, X = function (k) { return G + (k - d0) / (d1 - d0) * (L - G - 12); };
         var c = cadre(L, HT, G, Math.max.apply(null, vue.map(function (x) { return Math.max(x.sans, x.avec); })) * 1.12, 'm³/h');
         var marche = function (q) { return vue.map(function (x, j) { return (j ? 'L' : 'M') + f(X(x.k)) + ' ' + f(c.y(x[q])) + 'H' + f(X(x.k + 1)); }).join(''); };
         var s = '<rect class="ao-g-zone" x="' + f(X(r.a)) + '" y="24" width="' + f(X(r.b) - X(r.a)) + '" height="' + (HT - 58) + '"/>' + c.s, k;
@@ -152,8 +155,8 @@
     }
 
     /* Une barre par heure de début : [{ debut, sec, passe, perdu }]. */
-    function creneaux(r, tous, mieux) {
-        var L = 860, HT = 250, G = 56, pas = (L - G - 12) / 24, c = cadre(L, HT, G, Math.max.apply(null, tous.map(function (x) { return x.perdu; }).concat(0.1)) * 1.15, 'm³ non fournis'), s = c.s, marques = [];
+    function creneaux(r, tous, mieux, largeur) {
+        var L = longueur(largeur), HT = L > 1200 ? 310 : 250, G = 56, pas = (L - G - 12) / 24, c = cadre(L, HT, G, Math.max.apply(null, tous.map(function (x) { return x.perdu; }).concat(0.1)) * 1.15, 'm³ non fournis'), s = c.s, marques = [];
         tous.forEach(function (x, i) {
             var X = G + i * pas, y = c.y(Math.max(x.perdu, 0)), choisi = x.debut === r.a, meilleur = x.debut === mieux;
             s += '<rect class="ao-g-barre' + (choisi ? ' ao-g-barre--choix' : meilleur ? ' ao-g-barre--mieux' : '') + '" x="' + f(X + pas * 0.15) + '" width="' + f(pas * 0.7) + '" y="' + f(y) + '" height="' + f(Math.max(c.y(0) - y, 1)) + '" rx="2"/><text class="ao-g-axe" x="' + f(X + pas / 2) + '" y="' + (HT - 16) + '" text-anchor="middle">' + x.debut + ' h</text>';

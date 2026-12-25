@@ -40,6 +40,28 @@
         if (parent) { parent.appendChild(e); }
         return e;
     }
+    /* Dessin ajusté à sa place : il est tracé à la largeur réellement disponible, puis retracé quand elle change. Ses textes gardent
+       leur taille au lieu de rétrécir avec lui. « dessiner » trace le graphe dans svg et renvoie son résultat. */
+    var LARGEUR_MIN = 160, LARGEUR_MAX = 1000;
+    function ajuster(svg, dessiner) {
+        var place = function () { var l = Math.round(svg.getBoundingClientRect().width); return l ? Math.max(LARGEUR_MIN, Math.min(LARGEUR_MAX, l)) : 0; };
+        svg.hpDessiner = dessiner;
+        svg.hpLargeur = place();
+        if (!svg.hpSuivi && window.ResizeObserver) {
+            svg.hpSuivi = new ResizeObserver(function () {
+                var l = place();
+                if (!l || l === svg.hpLargeur) { return; }
+                var choisie = Array.prototype.findIndex.call(svg.children, function (x) { return x.getAttribute('aria-pressed') === 'true'; });
+                svg.hpLargeur = l;
+                svg.hpDessiner();
+                if (choisie >= 0) { svg.children[choisie].setAttribute('aria-pressed', 'true'); }
+            });
+            svg.hpSuivi.observe(svg);
+        }
+        return dessiner();
+    }
+    function largeur(svg, defaut) { return svg.hpLargeur || defaut; }
+    function hauteur(svg, defaut, part, max) { return svg.hpLargeur ? Math.round(Math.max(defaut * 0.9, Math.min(max, svg.hpLargeur * part))) : defaut; }
     function bulle(parent, contenu) { el('title', {}, parent).textContent = contenu; }
     function etiquette(svg, x, y, contenu, ancre, couleur) {
         var t = el('text', { x: x, y: y, 'text-anchor': ancre || 'start', 'font-size': 11, fill: couleur || jeton('--hp-chart-ink-secondary') }, svg);
@@ -71,7 +93,7 @@
     var CLASSES_MAX = 24, CLASSES_SOUS = 5;
     function histogramme(svg, valeurs, pas, bornes, unite, zone) {
         svg.textContent = '';
-        var c = couleurs(), W = 520, H = 230, g = 34, b = 34, t = 12;
+        var c = couleurs(), W = largeur(svg, 520), H = hauteur(svg, 230, 0.44, 380), g = 34, b = 34, t = 12;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         if (!valeurs.length) { etiquette(svg, W / 2, H / 2, 'Aucune valeur calculée', 'middle'); return; }
         var lo = Math.floor(Math.min.apply(null, valeurs) / pas) * pas;
@@ -126,7 +148,7 @@
     }
     /* Graduations de temps toutes les 3 h (journée courte) ou 6 h ; heures entières « 9 h ». */
     function graduationsTemps(svg, h0, h1, X, y) {
-        var pas = (h1 - h0) <= 36 ? 3 : 6;
+        var pas = (h1 - h0) <= 36 && X(h0 + 3) - X(h0) >= 34 ? 3 : 6;   // place serrée : une heure sur deux, sans chevauchement
         for (var v = Math.ceil(h0 / pas) * pas; v <= h1 + 1e-9; v += pas) {
             var ancre = Math.abs(v - h0) < 1e-9 ? 'start' : (Math.abs(v - h1) < 1e-9 ? 'end' : 'middle');
             etiquette(svg, X(v), y, fr(v, pas % 1 ? 2 : 0) + ' h', ancre);
@@ -138,7 +160,7 @@
     /* Régime permanent : un seul instant simulé (modèle sans variation horaire). Une valeur,
        les seuils concernés, aucune durée à lire. */
     function permanent(svg, valeur, lo, hi, unite) {
-        var c = couleurs(), W = 600, H = 200, g = 44, d = 12, t = 14, b = 28;
+        var c = couleurs(), W = largeur(svg, 600), H = 200, g = 44, d = 12, t = 14, b = 28;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var vals = [valeur];
         if (isFinite(lo)) { vals.push(lo); }
@@ -161,7 +183,7 @@
     function courbe(svg, serie, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = 600, H = Math.max(200, nombre(options.hauteur, 200)), g = 44, d = 12, t = 10, b = 24;
+        var c = couleurs(), W = largeur(svg, 600), H = Math.max(hauteur(svg, 200, 0.34, 340), nombre(options.hauteur, 0)), g = 44, d = 12, t = 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         if (!serie || !serie.length || !heures || !heures.length) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
         var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
@@ -349,7 +371,7 @@
 
     // ---------- Barres horizontales : conduites qui perdent le plus de charge, sélection au clic ou au clavier ----------
     function barres(svg, lignes, unite, choisir) {
-        var c = couleurs(), W = 360, H = 30, g = 84, fin = 288;
+        var c = couleurs(), W = largeur(svg, 360), H = 30, g = 84, fin = W - 72;
         var m = Math.max.apply(null, lignes.map(function (l) { return l.perte; }).concat([0])) || 1;
         function selectionner(groupe) {
             Array.prototype.forEach.call(svg.children, function (x) { x.setAttribute('aria-pressed', x === groupe ? 'true' : 'false'); });
@@ -390,7 +412,7 @@
     // ---------- Haltère : taux actuel → taux avec la variante (0 à 100 %) ----------
     function haltere(svg, avant, apres) {
         svg.textContent = '';
-        var c = couleurs(), W = 300, g = 8, d = 8;
+        var c = couleurs(), W = largeur(svg, 300), g = 8, d = 8;
         svg.setAttribute('viewBox', '0 0 ' + W + ' 44');
         var X = function (x) { return g + Math.max(0, Math.min(100, x)) / 100 * (W - g - d); };
         el('line', { x1: X(0), x2: X(100), y1: 16, y2: 16, stroke: c.grille, 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
@@ -500,8 +522,8 @@
     window.HPAnalyse = {
         pasCalcul: pasCalcul, sensConfiance: sensConfiance, messagePas: messagePas,
         fr: fr, nombre: nombre, texte: texte, scenario: formaterScenario, dureeHors: dureeHors, histogramme: histogramme, courbe: courbe, enveloppe: enveloppe,
-        profilCharge: profilCharge, barres: barres, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
+        profilCharge: profilCharge, barres: barres, ajuster: ajuster, jauge: jauge, haltere: haltere, tableau: tableau, barreDuree: barreDuree,
         // Outils internes partagés avec hp-analyse-cartes.js (cartes des durées et des vitesses).
-        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs, pointsEnveloppe: pointsEnveloppe }
+        _outils: { fr: fr, nombre: nombre, jeton: jeton, valeurCourte: valeurCourte, el: el, bulle: bulle, etiquette: etiquette, couleurs: couleurs, largeur: largeur, hauteur: hauteur, pointsEnveloppe: pointsEnveloppe }
     };
 }());

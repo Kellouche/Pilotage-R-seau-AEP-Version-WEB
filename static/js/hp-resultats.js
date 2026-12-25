@@ -199,7 +199,8 @@
         var lecture = theme === 'pressions' ? L.pression(derniers.lecture, e.id) : L.vitesse(derniers.lecture, e.id);
         if (lecture) { lo = lecture.repere.min; hi = lecture.repere.max; options = Object.assign({}, options, { libelleSeuilMin: lecture.repere.libelleSeuilMin, libelleSeuilMax: lecture.repere.libelleSeuilMax }); }
         L.afficher(role(sec, 'lecture'), lecture);
-        var m = A.courbe(role(sec, 'courbe'), series[e.id], derniers.heures, lo, hi, unite, options);
+        var zone = role(sec, 'courbe'), heures = derniers.heures;
+        var m = A.ajuster(zone, function () { return A.courbe(zone, series[e.id], heures, lo, hi, unite, options); });
         var jumeaux = liste.filter(function (x) { return x !== e && memeSerie(series[x.id], series[e.id]); }).map(function (x) { return x.id; });
         role(sec, 'resume').innerHTML = m
             ? (m.permanent
@@ -265,8 +266,10 @@
         nav('theme-pressions', etat, fr(d.horsA.length) + '<small> / ' + fr(nb) + '</small>');
         var svg = preparerPlan(sec, 'pressions', modele, { mode: 'pression', rayon: 3.5, epaisseur: 2.2 });
         legende(role(sec, 'legende'), [['ok', 'Conforme'], ['crit', modele.seuils.bas], ['warn', modele.seuils.haut], ['reservoir', 'Réservoir, bâche']]);
-        A.histogramme(role(sec, 'graphe'), d.abonnes.map(function (n) { return n.min < s.min ? n.min : n.max; }), 10,
-            [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
+        var graphe = role(sec, 'graphe'), extremes = d.abonnes.map(function (n) { return n.min < s.min ? n.min : n.max; });
+        A.ajuster(graphe, function () {
+            A.histogramme(graphe, extremes, 10, [[s.min, fr(s.min) + ' m'], [s.max, fr(s.max) + ' m']], 'm', function (a, b, c) { return b <= s.min ? c.sous : (a >= s.max ? c.sur : c.ok); });
+        });
         vide(sec, d.horsP.length ? '' : 'Aucun nœud ne sort de ses limites de pression ' + periode + '.');
         var api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsP, function (n) {
             var r = n.etat === 'douteux' ? 'altitude à vérifier' : window.HPLecture.role(d.lecture, n.id);
@@ -309,7 +312,8 @@
             if (it.forme === 'carre') { style += ';border-radius:2px'; }
             return '<li><span class="hp-res-pastille-carte" style="' + style + '"></span>' + it.libelle + '</li>';
         }).join('') : '';
-        A.repartition(role(sec, 'graphe'), d.repartitionV, d.totalKm);
+        var lineaire = role(sec, 'graphe');
+        A.ajuster(lineaire, function () { A.repartition(lineaire, d.repartitionV, d.totalKm); });
         vide(sec, d.horsV.length ? '' : 'Aucune conduite ne sort de la plage de vitesse admissible.');
         api = A.tableau(role(sec, 'lignes'), role(sec, 'plus'), d.horsV, function (l) {
             var etatClasse = l.classe === 'haut' ? 'crit' : (l.classe === 'ok' ? 'ok' : (l.classe === 'nul' ? 'neutre' : 'warn'));
@@ -380,7 +384,9 @@
                 + (contenu.length ? '<ul>' + contenu.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
                 + (nonSimulees.length ? '<p class="hp-res-variante__score">Proposé mais non simulé, effet inconnu : ' + nonSimulees.map(esc).join(' ') + '</p>' : '')
                 + '<p class="hp-res-variante__score">Score de la variante : ' + fr(v.score, 1) + ' · ' + fr(liste.length) + ' ' + pluriel(liste.length, 'variante simulée', 'variantes simulées') + '</p></div></div>';
-            corps.querySelectorAll('svg[data-avant]').forEach(function (svg) { A.haltere(svg, num(svg.dataset.avant, 0), num(svg.dataset.apres, 0)); });
+            corps.querySelectorAll('svg[data-avant]').forEach(function (svg) {
+                A.ajuster(svg, function () { A.haltere(svg, num(svg.dataset.avant, 0), num(svg.dataset.apres, 0)); });
+            });
         }
         nav('resVariantes', liste.length ? (cf.has_gain ? 'ok' : 'warn') : 'neutre', fr(liste.length));
 
@@ -488,7 +494,7 @@
     function comparerCourbes(svg, series, heures, unite, lo, hi, noms) {
         if (!svg) { return; }
         svg.textContent = '';
-        var W = 640, H = 230, g = 48, d = 12, t = 12, b = 28, n = 0;
+        var W = O.largeur(svg, 640), H = O.hauteur(svg, 230, 0.36, 340), g = 48, d = 12, t = 12, b = 28, n = 0;
         series.forEach(function (s) { n = Math.max(n, (s.valeurs || []).length); });
         if (!n) { return; }
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -563,9 +569,10 @@
             // Repères et lecture propres au point choisi, comme sur les autres graphes (hp-lecture.js).
             var tracer = function (id, cle, grandeur, element, unite, lo, hi) {
                 var lu = window.HPLecture.comparer(d.lecture, comparaison, element, grandeur), rep = lu ? lu.repere : { min: lo, max: hi };
-                comparerCourbes($(id), noms.map(function (nom) {
+                var zone = $(id), series = noms.map(function (nom) {
                     return { nom: nom, couleur: couleurs[nom], valeurs: (comparaison[nom][cle] || {})[element] || [] };
-                }), heures, unite, rep.min, rep.max, [rep.libelleSeuilMin || 'seuil min', rep.libelleSeuilMax || 'seuil max']);
+                });
+                A.ajuster(zone, function () { comparerCourbes(zone, series, heures, unite, rep.min, rep.max, [rep.libelleSeuilMin || 'seuil min', rep.libelleSeuilMax || 'seuil max']); });
                 window.HPLecture.afficher($(id + 'Lecture'), lu);
             };
             tracer('comparePression', 'pressions_serie', 'pression', noeud, 'm', d.s.min, d.s.max);

@@ -15,6 +15,12 @@
         source: 'Source indisponible', etude: 'Étude d\'arrêt'
     };
 
+    /* L'arrêt affiché, en une ligne : « Travaux prévus : conduite GD379, de 6 h à 12 h ». */
+    function rappel(d, ouvrages, type) {
+        var noms = ouvrages.slice(0, 3).map(function (o) { return A.GENRES[o.genre][0].toLowerCase() + ' ' + o.id; });
+        if (ouvrages.length > 3) { noms.push(A.pl(ouvrages.length - 3, 'autre ouvrage', 'autres ouvrages')); }
+        return type + ' : ' + A.enListe(noms) + (d.inconnue ? ', à partir de ' + d.a + ' h, fin inconnue' : ', de ' + d.a + ' h à ' + A.hj(d.b));
+    }
     function phrases(r) {
         var t = r.t, s = A.seuil(r.seuil), inconnue = r.demande.inconnue;
         var p = inconnue ? 'à partir de ' + r.a + ' h' : (r.suites ? 'pour un arrêt ' : '') + 'de ' + r.a + ' h à ' + hj(r.b);
@@ -148,7 +154,7 @@
     }
 
     window.HPArretTextes = {
-        phrases: phrases, touches: touches, malDesservis: malDesservis, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
+        rappel: rappel, phrases: phrases, touches: touches, malDesservis: malDesservis, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
         verdictEtude: verdictEtude, classement: classement, rapportEtude: rapportEtude
     };
 }());
