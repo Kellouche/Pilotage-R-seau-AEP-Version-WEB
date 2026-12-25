@@ -183,14 +183,14 @@ class TestProposalsToDesign:
         assert design["global_roughness_factor"] == 1.10
         assert design["schedule_rules"] is False
 
-    def test_schedule_from_pump_schedule(self):
+    def test_pump_schedule_ne_manoeuvre_aucune_conduite(self):
         proposals = [
             create_proposal(agent="p", category=CAT_PUMP_SCHEDULE,
                             target_elements=["PU1"],
                             params={"action": "extend_hours"}),
         ]
         design = _proposals_to_design(proposals)
-        assert design["schedule_rules"] is True
+        assert design["schedule_rules"] is False
 
 
 class TestCoordinatorReport:

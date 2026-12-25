@@ -851,8 +851,15 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       actions jamais transmises à la page, et modèle ignoré quand le nom du projet contient « future » ou « temp ».
       Corrigé aussi : manœuvres horaires annoncées par une variante sans être dans son modèle ; consigne de vitesse de
       pompe donnée à un réseau sans pompe ; image publiée en français, avec les noms des lieux.
-- [ ] S Variantes : quand les règles horaires sont écrites, les conduites manœuvrées sont à défaut les deux premières du
-      fichier (`core/future_network.py`), sans raison hydraulique ; choix à revoir au travail sur les variantes.
+- [x] M Variantes : le modèle simulé contient ce qui est annoncé (25/12/2026). Numéro et valeur étaient inversés dans les
+      appels à EPANET : diamètres, rugosités et réservoirs modifiés sur d'autres éléments (une conduite de 34,6 mm à
+      646 mm sur un projet réel). Règles horaires écrites après `[END]`, jamais lues : supprimées pour les conduites,
+      réelles pour les régulateurs, posés dans le sens de l'eau avec leur diamètre. Conduites à renforcer choisies sur
+      la perte de charge mesurée en amont des nœuds en déficit ; multiplicateur de demande du modèle conservé ;
+      rugosité diminuée (et non augmentée) hors Hazen-Williams. Une variante sans effet n'est plus simulée ni retenue.
+- [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
+      courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
+- [ ] M Variantes déjà calculées : résultats à refaire en relançant le calcul du projet (rien n'est effacé).
 - [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
       (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses
       maximales est livrée en 6c-ter, la ligne piézométrique y est rattachée.

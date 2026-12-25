@@ -9,6 +9,7 @@ Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variante
         (PDA) avec le seuil de pression du projet (ADR 0009). Les relevés ne modifient jamais le
         modèle ici : le calage éventuel est déjà inscrit dans le .inp reçu (ADR 0010).
 """
+import logging
 from datetime import datetime
 from pathlib import Path
 import json
@@ -54,6 +55,9 @@ from core.velocity_hotspots import velocity_hotspots
 from core.synthesis_report import generate_synthesis_from_project
 from core.critical_crossing import run_critical_crossing_analysis
 from core.hydraulic_path_analysis import analyze_critical_hydraulic_paths, format_critical_paths_summary
+
+
+logger = logging.getLogger(__name__)
 
 
 def _progress(progress_cb, pct, msg):
@@ -706,12 +710,15 @@ def execute_simulation(args, progress_cb=None):
         else:
             future_base = Path(str(args.inp)).parent if args.inp else Path(".")
 
+        rien_a_simuler = False
         # --- Nouveau système multi-agent : collecte de propositions ---
         try:
             from core.variant_coordinator import (
                 collect_all_proposals,
                 build_variants,
                 coordinator_report,
+                propositions_non_simulees,
+                variante_sans_calcul,
             )
             coordinator_proposals = collect_all_proposals(
                 final_analysis=final_analysis,
@@ -731,6 +738,15 @@ def execute_simulation(args, progress_cb=None):
             )
             if coordinator_report_text:
                 agent_variant_assessment.append(coordinator_report_text)
+            for variant in variant_defs:
+                for effet in propositions_non_simulees(variant):
+                    agent_variant_assessment.append(
+                        f"Coordinateur: {variant['label']} - proposition non simulée, son effet n'est pas calculé : {effet}."
+                    )
+            # Une variante sans aucune modification du modèle redonnerait l'état actuel.
+            sans_calcul = [v for v in variant_defs if variante_sans_calcul(v)]
+            rien_a_simuler = bool(variant_defs) and len(sans_calcul) == len(variant_defs)
+            variant_defs = [v for v in variant_defs if not variante_sans_calcul(v)]
         except Exception as _coord_err:
             variant_defs = []
             agent_variant_assessment.append(
@@ -738,7 +754,7 @@ def execute_simulation(args, progress_cb=None):
             )
 
         # --- Fallback legacy si le coordinateur ne produit rien ---
-        if not variant_defs:
+        if not variant_defs and not rien_a_simuler:
             variant_defs_legacy, hydraulic_notes = propose_hydraulic_variants(
                 final_analysis=final_analysis,
                 pressure_diag=pressure_diag,
@@ -771,6 +787,10 @@ def execute_simulation(args, progress_cb=None):
                     withdrawal_peaks=final_analysis.get("withdrawal_peaks", []),
                     design=variant.get("design", {}),
                 )
+                if not future_build.get("modifie", True):
+                    agent_variant_assessment.append(f"Coordinateur: {v_label} ne modifie rien dans le modèle ; elle n'est pas simulée.")
+                    Path(v_inp_path).unlink(missing_ok=True)
+                    continue
                 v_actions = list(future_build.get("actions", []) or [])
                 v_start = future_build.get("applied_consigne", final["consigne"])
                 v_rounds = run_dialogue(
@@ -809,7 +829,9 @@ def execute_simulation(args, progress_cb=None):
                         "score": score,
                     }
                 )
-            except Exception:
+            except Exception as exc:
+                logger.warning("Variante %s non simulée", v_label, exc_info=True)
+                agent_variant_assessment.append(f"Coordinateur: {v_label} n'a pas pu être simulée ({type(exc).__name__}).")
                 continue
 
         if future_variants:

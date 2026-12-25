@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -379,8 +379,10 @@
         el('line', { x1: X(avant), x2: X(apres), y1: 16, y2: 16, stroke: c.encre, 'stroke-width': 2 }, svg);
         el('circle', { cx: X(avant), cy: 16, r: 6, fill: jeton('--hp-neutral-mark') }, svg);
         el('circle', { cx: X(apres), cy: 16, r: 6, fill: c.trait }, svg);
-        etiquette(svg, X(avant), 40, fr(avant, 1) + ' %', avant < apres ? 'end' : 'start');
-        etiquette(svg, X(apres), 40, fr(apres, 1) + ' %', avant < apres ? 'start' : 'end', c.encre);
+        // Près des bords, les étiquettes s'écartent de leur point pour rester entières.
+        var bas = Math.max(42, Math.min(W - 50, X(Math.min(avant, apres)))), haut = Math.max(bas + 6, Math.min(W - 44, X(Math.max(avant, apres))));
+        etiquette(svg, avant < apres ? bas : haut, 40, fr(avant, 1) + ' %', avant < apres ? 'end' : 'start');
+        etiquette(svg, avant < apres ? haut : bas, 40, fr(apres, 1) + ' %', avant < apres ? 'start' : 'end', c.encre);
     }
 
     // ---------- Tableau classé : une ligne choisie à la fois, 8 lignes puis « tout afficher » ----------

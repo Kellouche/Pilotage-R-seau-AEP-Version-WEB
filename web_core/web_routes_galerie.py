@@ -256,6 +256,8 @@ def _nombre_de_regles(inp: Path) -> int:
     dans_regles, nombre = False, 0
     for ligne in inp.read_text(encoding='utf-8', errors='replace').splitlines():
         mot = ligne.split()[0].upper() if ligne.split() else ''
+        if mot == '[END]':     # EPANET s'arrête là : des variantes anciennes portent leurs règles après cette ligne
+            break
         if mot.startswith('['):
             dans_regles = mot == '[RULES]'
         elif dans_regles and mot == 'RULE':

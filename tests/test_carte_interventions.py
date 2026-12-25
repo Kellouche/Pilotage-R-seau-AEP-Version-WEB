@@ -147,19 +147,13 @@ def test_modele_d_un_projet_au_nom_de_variante(tmp_path, monkeypatch, fichiers, 
     assert find_inp_file("p") == (attendu and f"projects/p/data/{attendu}")
 
 
-@pytest.mark.parametrize("ecrire", [True, False])
-def test_manoeuvre_annoncee_seulement_si_elle_est_ecrite(tmp_path, ecrire):
-    from core.future_network import build_future_inp
+@pytest.mark.parametrize("texte, attendu", [("[RULES]\nRULE A\nRULE B\n[END]\n", 2), ("[END]\n\n[RULES]\nRULE A\n", 0)])
+def test_regles_apres_la_fin_du_modele_non_comptees(tmp_path, texte, attendu):
+    """EPANET cesse de lire à [END] : une règle écrite après n'a jamais été simulée."""
     from web_core.web_routes_galerie import _nombre_de_regles
-
-    sortie = tmp_path / "futur.inp"
-    actions = build_future_inp(
-        inp_path=str(RACINE / "tests" / "fixtures" / "mini_network.inp"), output_inp_path=str(sortie), pump_id=None, mode_pompe="speed",
-        consigne=1.0, pressure_diag={}, seuil_min=20, seuil_max=70, pressure_mean_nonconformity=0,
-        variant_name="pilotage", withdrawal_peaks=[], design={"schedule_rules": ecrire, "demand_multiplier": 0.9},
-    )["actions"]
-    assert any("programmation horaire" in a for a in actions) is ecrire
-    assert (_nombre_de_regles(sortie) > 0) is ecrire
+    modele = tmp_path / "m.inp"
+    modele.write_text(texte, encoding="utf-8")
+    assert _nombre_de_regles(modele) == attendu
 
 
 def test_consignes_d_un_reseau_sans_pompe():

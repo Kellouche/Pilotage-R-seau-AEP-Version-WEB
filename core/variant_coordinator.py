@@ -1,5 +1,9 @@
 """
-Coordinateur de variantes multi-agent.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-31
+Date de modification : 2026-12-25
+Objet : Coordinateur de variantes multi-agent.
 
 Reçoit les propositions de tous les agents (hydraulique, pression, énergie),
 évalue la compatibilité, et les assemble en 1 à 4 variantes optimisées
@@ -14,6 +18,12 @@ from core.modification_proposal import (
     deduplicate,
     sort_by_gain,
     filter_by_category_group,
+    CAT_DIAMETER_UP,
+    CAT_FLOW_REBALANCE,
+    CAT_PUMP_SPEED,
+    CAT_ROUGHNESS_REHAB,
+    CAT_TANK_ADJUST,
+    CAT_VALVE_ADD,
     HYDRAULIC_CATEGORIES,
     PRESSURE_CATEGORIES,
     ENERGY_CATEGORIES,
@@ -23,6 +33,22 @@ from core.modification_proposal import (
 )
 
 MAX_VARIANTS = 4
+
+# Seules ces propositions modifient le modèle remis à EPANET. Les autres (surpresseur, horaires de pompage,
+# rendement, variateur) demandent une courbe de pompe ou un choix d'exploitation que le modèle ne contient pas.
+CATEGORIES_SIMULEES = {CAT_FLOW_REBALANCE, CAT_DIAMETER_UP, CAT_ROUGHNESS_REHAB, CAT_TANK_ADJUST, CAT_PUMP_SPEED, CAT_VALVE_ADD}
+
+
+def propositions_non_simulees(variante) -> list:
+    """Effet annoncé des propositions de la variante qu'EPANET ne calcule pas."""
+    return [str(p.get("expected_effect") or p["category"]) for p in variante.get("proposals", [])
+            if p["category"] not in CATEGORIES_SIMULEES]
+
+
+def variante_sans_calcul(variante) -> bool:
+    """Vrai si aucune proposition de la variante ne modifie le modèle : il n'y a rien à simuler."""
+    propositions = variante.get("proposals", [])
+    return bool(propositions) and len(propositions_non_simulees(variante)) == len(propositions)
 
 
 def collect_all_proposals(final_analysis, pressure_diag, energy_diag, assets,
@@ -225,6 +251,7 @@ def _proposals_to_design(proposals):
         "tank_diameter_factor": 1.0,
         "tank_level_delta_m": 0.0,
         "pump_speed_delta": 0.0,
+        "prv_count": 0,
         "schedule_rules": False,
     }
 
@@ -245,9 +272,6 @@ def _proposals_to_design(proposals):
             design["global_roughness_factor"] = max(
                 design["global_roughness_factor"], params.get("roughness_factor", 1.05)
             )
-            design["global_upsize_factor"] = max(
-                design["global_upsize_factor"], 1.10
-            )
         elif cat == "tank_adjust":
             design["tank_diameter_factor"] = max(
                 design["tank_diameter_factor"], params.get("diameter_factor", 1.05)
@@ -256,10 +280,9 @@ def _proposals_to_design(proposals):
                 design["tank_level_delta_m"], params.get("level_delta_m", 0.0)
             )
         elif cat == "pump_speed":
-            design["pump_speed_delta"] = abs(params.get("speed_delta", 0.0))
-        elif cat == "pump_schedule":
-            design["schedule_rules"] = True
+            design["pump_speed_delta"] = params.get("speed_delta", 0.0)
         elif cat == "valve_add":
+            design["prv_count"] = max(design["prv_count"], params.get("count", 2))
             design["schedule_rules"] = True
 
     return design

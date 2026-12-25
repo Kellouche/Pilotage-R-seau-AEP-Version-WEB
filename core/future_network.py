@@ -1,9 +1,32 @@
-﻿import warnings
-from pathlib import Path
+"""
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-03-27
+Date de modification : 2026-12-25
+Objet : Fabrication du modèle d'une variante : demande, pompe, régulateurs de pression, diamètres, rugosité
+        et réservoirs. N'est annoncé que ce qui se trouve dans le modèle remis à EPANET.
+"""
+
+import logging
 import re
+import warnings
+from pathlib import Path
 
 from core.epanet_interface import charger_reseau, restitution_du_modele
 from core.inp_parser import MARQUE_RESTITUTION
+from core.organes_variante import (
+    FIN_DE_POINTE,
+    agrandir,
+    conduites_alimentant,
+    conduites_limitantes,
+    ecrire,
+    hazen_williams,
+    poser_regulateur,
+    programmer_regulateur,
+    rehabiliter,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def _safe_float(value, default=0.0):
@@ -55,25 +78,6 @@ def _build_link_index(wn):
     return edges, by_node
 
 
-def _pick_pipe_candidates(edges, by_node, priority_nodes, max_count=3, junction_only=False):
-    out = []
-    seen = set()
-    for node in priority_nodes:
-        for lid in by_node.get(str(node), []):
-            if lid in seen:
-                continue
-            meta = edges.get(lid, {})
-            if meta.get("type") != "PIPE":
-                continue
-            if junction_only and not (meta.get("from_type") == "JUNCTION" and meta.get("to_type") == "JUNCTION"):
-                continue
-            seen.add(lid)
-            out.append(lid)
-            if len(out) >= int(max_count):
-                return out
-    return out
-
-
 def _hhmm_from_hour(hour_value):
     h = float(_safe_float(hour_value, 0.0))
     total_min = int(round(h * 60.0))
@@ -86,34 +90,6 @@ def _is_rule_safe_id(link_id):
     s = str(link_id or "").strip()
     # Évite les IDs purement numériques ou avec caractères ambigus pour parser RULES EPANET.
     return bool(re.match(r"^[A-Za-z_][A-Za-z0-9_\\-\\.]*$", s))
-
-
-def _append_rules_block(inp_path, rules_lines):
-    if not rules_lines:
-        return
-    p = Path(inp_path)
-    txt = p.read_text(encoding="utf-8", errors="ignore")
-    lines = txt.splitlines()
-    # Supprime un ancien bloc [RULES] si présent.
-    out = []
-    skipping = False
-    for line in lines:
-        s = line.strip()
-        if s.startswith("[") and s.endswith("]"):
-            if s.upper() == "[RULES]":
-                skipping = True
-                continue
-            if skipping:
-                skipping = False
-        if not skipping:
-            out.append(line)
-    # Ajoute le nouveau bloc en fin de fichier.
-    if out and out[-1].strip():
-        out.append("")
-    out.append("[RULES]")
-    out.extend(rules_lines)
-    out.append("")
-    p.write_text("\n".join(out), encoding="utf-8", newline="\n")
 
 
 def build_future_inp(
@@ -133,8 +109,10 @@ def build_future_inp(
     """
     Crée un INP futur en appliquant automatiquement une variante simulable:
     - réglage pompe (si pompe pilotable),
-    - ajout de PRV via conversion de conduites (surpression),
-    - renforcement de diamètre sur conduites critiques (sous-pression).
+    - ajout de PRV sur la conduite qui alimente chaque nœud en surpression,
+    - renforcement des conduites où se perd la pression qui manque aux nœuds en sous-pression.
+
+    `modifie` vaut False quand rien ne change dans le modèle : la variante n'a alors rien à simuler.
     """
     out = Path(output_inp_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -170,15 +148,14 @@ def build_future_inp(
             ),
             1.0,
         )
-        try:
-            wn.setOptionsPatternDemandMultiplier(float(demand_mult))
-            if demand_mult < 0.999:
-                actions.append(
-                    f"Exploitation sectorisée: multiplicateur global de demande réglé à {demand_mult:.2f} "
-                    "(écrêtage pointe)."
-                )
-        except Exception:
-            pass
+        if abs(demand_mult - 1.0) > 1e-9:
+            # Le modèle a parfois déjà son propre multiplicateur : la variante s'y ajoute, elle ne l'efface pas.
+            demande_du_modele = float(wn.getOptionsPatternDemandMultiplier())
+            wn.setOptionsPatternDemandMultiplier(demande_du_modele * demand_mult)
+            actions.append(
+                f"Exploitation sectorisée: multiplicateur global de demande réglé à {demand_mult:.2f} "
+                "(écrêtage pointe)."
+            )
 
         # 1) Ajustement pompe
         if pump_id is not None:
@@ -203,7 +180,7 @@ def build_future_inp(
                     0.0,
                 )
                 c = max(0.40, min(1.40, c + pump_speed_delta))
-                wn.setLinkInitialSetting(float(c), pump_idx)
+                wn.setLinkInitialSetting(pump_idx, float(c))
                 applied_consigne = float(c)
                 if abs(c - c0) > 1e-9:
                     actions.append(f"Pompe {pump_id}: consigne initiale réglée à {c:.2f}.")
@@ -217,7 +194,8 @@ def build_future_inp(
                     s = 0 if over_ratio >= under_ratio else 1
                 wn.setLinkInitialStatus(pump_idx, int(s))
                 applied_consigne = int(s)
-                actions.append(f"Pompe {pump_id}: état initial {'MARCHE' if s >= 1 else 'ARRÊT'}.")
+                if s != int(_safe_float(consigne, 1)):
+                    actions.append(f"Pompe {pump_id}: état initial {'MARCHE' if s >= 1 else 'ARRÊT'}.")
 
         # 2) Surpression -> conversion de conduites en PRV (jonction-jonction uniquement)
         created_prv_ids = []
@@ -232,22 +210,20 @@ def build_future_inp(
                     2.0,
                 )
             )
-            prv_pipes = _pick_pipe_candidates(edges, by_node, over_nodes, max_count=prv_count, junction_only=True)
             target_prv = max(float(seuil_min) + 1.0, min(float(seuil_max) - 2.0, float(seuil_max) * 0.85))
-            for lid in prv_pipes:
+            alimentations = conduites_alimentant(wn, over_nodes, edges, by_node) if prv_count > 0 else []
+            for lid, amont, aval in alimentations[:max(prv_count, 0)]:
                 try:
-                    wn.setLinkTypeValvePRV(lid)
-                    wn.setLinkInitialSetting(float(target_prv), wn.getLinkIndex(lid))
-                    created_prv_ids.append(lid)
-                    actions.append(f"{lid}: convertie en PRV, réglage initial {target_prv:.1f} m.")
+                    if poser_regulateur(wn, lid, amont, aval, target_prv):
+                        created_prv_ids.append(lid)
+                        actions.append(f"{lid}: convertie en PRV, réglage initial {target_prv:.1f} m.")
                 except Exception:
-                    continue
+                    logger.warning("Régulateur non posé sur %s", lid, exc_info=True)
 
         # 3) Sous-pression sans solution de pompage -> renforcement diamètre
         #    (utile sur réseaux sans pompe pilotable)
-        scheduled_pipes = []
         if persistent_under:
-            under_nodes = [x[0] for x in sorted(under_items, key=lambda t: float(t[1]), reverse=True)[:5]]
+            under_nodes = [x[0] for x in under_items]
             upsize_count = int(
                 _safe_float(
                     design.get(
@@ -257,71 +233,40 @@ def build_future_inp(
                     3.0,
                 )
             )
-            upsize_pipes = _pick_pipe_candidates(edges, by_node, under_nodes, max_count=upsize_count, junction_only=False)
+            upsize_pipes = conduites_limitantes(wn, under_nodes, edges, by_node, upsize_count)
+            # Si pas de pompe pilotable, effort plus marqué sur les diamètres.
+            default_factor = (
+                (1.20 if not has_pump else 1.12)
+                if is_reglage
+                else ((1.35 if not has_pump else 1.18) if is_renforcement else (1.50 if not has_pump else 1.25))
+            )
+            factor = _safe_float(design.get("targeted_pipe_upsize_factor", default_factor), default_factor)
             for lid in upsize_pipes:
-                try:
-                    li = wn.getLinkIndex(lid)
-                    d0 = float(wn.getLinkDiameter(li))
-                    if d0 <= 0:
-                        continue
-                    # Si pas de pompe pilotable, effort plus marqué sur les diamètres.
-                    default_factor = (
-                        (1.20 if not has_pump else 1.12)
-                        if is_reglage
-                        else ((1.35 if not has_pump else 1.18) if is_renforcement else (1.50 if not has_pump else 1.25))
-                    )
-                    factor = _safe_float(design.get("targeted_pipe_upsize_factor", default_factor), default_factor)
-                    d1 = d0 * factor
-                    wn.setLinkDiameter(float(d1), li)
-                    scheduled_pipes.append(lid)
-                    actions.append(f"{lid}: diamètre augmenté {d0:.1f} -> {d1:.1f} (renforcement sous-pression).")
-                except Exception:
-                    continue
+                change = None if lid in created_prv_ids else agrandir(wn, lid, factor)
+                if change:
+                    actions.append(f"{lid}: diamètre augmenté de {change[0]:.1f} à {change[1]:.1f} mm (renforcement sous-pression).")
 
         # 4) Sous-pression diffuse et massive: variante d'investissement globale.
         #    On renforce un ensemble plus large de conduites pour rendre la variante future
         #    réellement différenciée pour l'aide à la décision.
         severe_under = _safe_float(pressure_mean_nonconformity, 0.0) >= 40.0
-        apply_global = _safe_float(design.get("global_upsize_factor", 1.0), 1.0) > 1.001 or (
-            is_invest or (is_renforcement and (len(under_items) >= 20 or severe_under))
-        )
-        if persistent_under and apply_global:
-            pipe_ids = [lid for lid, meta in edges.items() if meta.get("type") == "PIPE"]
-            touched = 0
-            for lid in pipe_ids:
-                try:
-                    li = wn.getLinkIndex(lid)
-                    d0 = float(wn.getLinkDiameter(li))
-                    if d0 <= 0:
-                        continue
-                    base = _safe_float(
-                        design.get(
-                            "global_upsize_factor",
-                            (1.25 if is_invest else 1.15) + (0.05 if severe_under else 0.0),
-                        ),
-                        1.10,
-                    )
-                    d1 = d0 * base
-                    wn.setLinkDiameter(float(d1), li)
-                    # Rugosité légèrement améliorée (réhabilitation conduite).
-                    r0 = _safe_float(wn.getLinkRoughnessCoeff(li), 0.0)
-                    if r0 > 0:
-                        rr = _safe_float(
-                            design.get(
-                                "global_roughness_factor",
-                                (1.12 if is_invest else 1.06) + (0.03 if severe_under else 0.0),
-                            ),
-                            1.03,
-                        )
-                        wn.setLinkRoughnessCoeff(float(r0 * rr), li)
-                    touched += 1
-                except Exception:
-                    continue
-            if touched > 0:
-                actions.append(
-                    f"Variante investissement: renforcement global appliqué sur {touched} conduites "
-                    f"(diamètre majoré, rugosité majorée quand disponible)."
-                )
+        global_defaut = persistent_under and (is_invest or (is_renforcement and (len(under_items) >= 20 or severe_under)))
+        majoration = 0.05 if severe_under else 0.0
+        diametres = _safe_float(design.get(
+            "global_upsize_factor", (1.25 if is_invest else 1.15) + majoration if global_defaut else 1.0), 1.0)
+        majoration = 0.03 if severe_under else 0.0
+        rugosites = _safe_float(design.get(
+            "global_roughness_factor", (1.12 if is_invest else 1.06) + majoration if global_defaut else 1.0), 1.0)
+        conduites = [lid for lid, meta in edges.items() if meta.get("type") == "PIPE" and lid not in created_prv_ids]
+        if diametres > 1.001:
+            touchees = sum(1 for lid in conduites if agrandir(wn, lid, diametres))
+            if touchees:
+                actions.append(f"Renforcement global: diamètre multiplié par {diametres:.2f} sur {touchees} conduites.")
+        if rugosites > 1.001:
+            touchees = sum(1 for lid in conduites if rehabiliter(wn, lid, rugosites))
+            if touchees:
+                sens = "coefficient de Hazen-Williams multiplié" if hazen_williams(wn) else "rugosité divisée"
+                actions.append(f"Réhabilitation des conduites: {sens} par {rugosites:.2f} sur {touchees} conduites.")
 
         # 4-bis) Investissement stockage: augmentation capacité utile des bâches/réservoirs.
         tank_ids = [str(x) for x in wn.getNodeTankNameID()]
@@ -329,125 +274,42 @@ def build_future_inp(
         tank_level_delta = _safe_float(design.get("tank_level_delta_m", 0.0), 0.0)
         if tank_ids and (tank_factor > 1.001 or abs(tank_level_delta) > 1e-9):
             for tid in tank_ids:
-                try:
-                    ti = wn.getNodeIndex(tid)
-                    d0 = _safe_float(wn.getNodeTankDiameter(ti), 0.0)
-                    max0 = _safe_float(wn.getNodeTankMaximumWaterLevel(ti), 0.0)
-                    if d0 > 0 and tank_factor > 1.001:
-                        wn.setNodeTankDiameter(float(d0 * tank_factor), ti)
-                    if max0 > 0 and abs(tank_level_delta) > 1e-9:
-                        wn.setNodeTankMaximumWaterLevel(float(max0 + tank_level_delta), ti)
+                ti = wn.getNodeIndex(tid)
+                d0 = _safe_float(wn.getNodeTankDiameter(ti), 0.0)
+                max0 = _safe_float(wn.getNodeTankMaximumWaterLevel(ti), 0.0)
+                changes = []
+                if d0 > 0 and tank_factor > 1.001 and ecrire(
+                        wn.getNodeTankDiameter, wn.setNodeTankDiameter, ti, d0 * tank_factor):
+                    changes.append(f"diamètre x{tank_factor:.2f}")
+                if max0 > 0 and abs(tank_level_delta) > 1e-9 and ecrire(
+                        wn.getNodeTankMaximumWaterLevel, wn.setNodeTankMaximumWaterLevel, ti, max0 + tank_level_delta):
+                    changes.append(f"niveau max {tank_level_delta:+.1f} m")
+                if changes:
+                    actions.append(f"{tid}: capacité stockage renforcée ({', '.join(changes)}).")
+
+        # 5) Réglage horaire des régulateurs posés. Les conduites ne sont jamais manœuvrées : aucune mesure
+        #    ne désigne laquelle fermer, et couper une conduite prive d'eau ce qu'elle dessert.
+        if bool(design.get("schedule_rules", True)):
+            pointe = (list(withdrawal_peaks or []) or [{}])[0]
+            debut_h, fin_h = _safe_float(pointe.get("start_hour"), 6.0), _safe_float(pointe.get("end_hour"), 10.0)
+            debut = _hhmm_from_hour(debut_h if abs(fin_h - debut_h) >= 0.25 else 6.0)
+            jour = max(float(seuil_min) + 1.0, min(float(seuil_max), target_prv + 2.0)) if created_prv_ids else 0.0
+            nuit = max(float(seuil_min), min(float(seuil_max) - 1.0, target_prv - 2.0)) if created_prv_ids else 0.0
+            for vid in filter(_is_rule_safe_id, created_prv_ids):
+                if programmer_regulateur(wn, vid, debut, jour, nuit):
                     actions.append(
-                        f"{tid}: capacité stockage renforcée (diamètre x{tank_factor:.2f}, niveau max +{tank_level_delta:.1f} m)."
+                        f"{vid}: programmation horaire PRV (dès {debut}: {jour:.1f} m, dès {FIN_DE_POINTE}: {nuit:.1f} m)."
                     )
-                except Exception:
-                    continue
 
-        # 5) Manœuvre horaire des organes (règles EPANET).
-        #    Objectif: dépasser la simple pose d'organes et tester une conduite d'exploitation.
-        peaks = list(withdrawal_peaks or [])
-        if peaks:
-            p0 = peaks[0]
-            peak_start_h = _safe_float(p0.get("start_hour"), 6.0)
-            peak_end_h = _safe_float(p0.get("end_hour"), 10.0)
-        else:
-            peak_start_h = 6.0
-            peak_end_h = 10.0
-        if abs(peak_end_h - peak_start_h) < 0.25:
-            peak_start_h = 6.0
-            peak_end_h = 10.0
-        hh_peak_start = _hhmm_from_hour(peak_start_h)
-        hh_peak_end = _hhmm_from_hour(peak_end_h)
-        if hh_peak_end == hh_peak_start:
-            hh_peak_start = "06:00"
-            hh_peak_end = "10:00"
-        hh_night = "23:00"
-
-        # Une manœuvre n'est annoncée que si ses règles sont écrites dans le modèle simulé.
-        programmer = bool(design.get("schedule_rules", True))
-        rules = []
-        rule_idx = 1
-        # PRV: plus permissive en pointe, plus restrictive hors pointe.
-        safe_prv_ids = [x for x in created_prv_ids[:3] if _is_rule_safe_id(x)]
-        for vid in safe_prv_ids:
-            try:
-                v_idx = wn.getLinkIndex(vid)
-                base_set = _safe_float(wn.getLinkSettings(v_idx), _safe_float(seuil_min, 20.0))
-            except Exception:
-                base_set = _safe_float(seuil_min, 20.0)
-            peak_set = max(float(seuil_min) + 1.0, min(float(seuil_max), base_set + 2.0))
-            night_set = max(float(seuil_min), min(float(seuil_max) - 1.0, base_set - 2.0))
-            rules.extend(
-                [
-                    f"RULE R_{rule_idx}",
-                    f"IF SYSTEM CLOCKTIME >= {hh_peak_start}",
-                    f"THEN VALVE {vid} SETTING = {peak_set:.2f}",
-                    "PRIORITY 5",
-                    "",
-                ]
-            )
-            rule_idx += 1
-            rules.extend(
-                [
-                    f"RULE R_{rule_idx}",
-                    f"IF SYSTEM CLOCKTIME >= {hh_night}",
-                    f"THEN VALVE {vid} SETTING = {night_set:.2f}",
-                    "PRIORITY 5",
-                    "",
-                ]
-            )
-            rule_idx += 1
-            if programmer:
-                actions.append(
-                    f"{vid}: programmation horaire PRV (pointe {hh_peak_start}=>{peak_set:.1f} m, nuit {hh_night}=>{night_set:.1f} m)."
-                )
-
-        # Conduites sectorielles: ouverture en pointe, fermeture hors pointe (test d'exploitation).
-        safe_sched_pipes = [x for x in scheduled_pipes[:2] if _is_rule_safe_id(x)]
-        if not safe_sched_pipes:
-            safe_sched_pipes = [
-                lid
-                for lid, meta in edges.items()
-                if meta.get("type") == "PIPE" and _is_rule_safe_id(lid)
-            ][:2]
-        for lid in safe_sched_pipes:
-            rules.extend(
-                [
-                    f"RULE R_{rule_idx}",
-                    f"IF SYSTEM CLOCKTIME >= {hh_peak_start}",
-                    f"THEN PIPE {lid} STATUS = OPEN",
-                    "PRIORITY 4",
-                    "",
-                ]
-            )
-            rule_idx += 1
-            rules.extend(
-                [
-                    f"RULE R_{rule_idx}",
-                    f"IF SYSTEM CLOCKTIME >= {hh_peak_end}",
-                    f"THEN PIPE {lid} STATUS = CLOSED",
-                    "PRIORITY 4",
-                    "",
-                ]
-            )
-            rule_idx += 1
-            if programmer:
-                actions.append(
-                    f"{lid}: programmation horaire vanne virtuelle (OUVERT en pointe {hh_peak_start}, FERMÉ hors pointe dès {hh_peak_end})."
-                )
-
-        if not actions:
+        modifie = bool(actions)
+        wn.saveInputFile(str(out))
+        if not modifie:
             actions.append(
                 "Aucun organe/paramètre exploitable détecté: "
                 "le scénario futur reste proche du scénario actuel."
             )
-
-        wn.saveInputFile(str(out))
     finally:
         wn.unload()
-
-        if rules and programmer:
-            _append_rules_block(str(out), rules)
 
     # EPANET ne réécrit pas les commentaires : l'écart entre instants gardés suit le modèle (ADR 0013).
     restitution_s = restitution_du_modele(inp_path)
@@ -457,6 +319,7 @@ def build_future_inp(
 
     return {
         "future_inp_path": str(out),
+        "modifie": modifie,
         "applied_consigne": applied_consigne,
         "actions": actions,
     }

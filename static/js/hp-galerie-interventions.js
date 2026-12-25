@@ -76,7 +76,7 @@
         (cf.future_actions || []).forEach(function (a) {
             var t = String(a), m = t.match(/multiplicateur global de demande réglé à ([\d.]+)/);
             if (/programmation horaire/.test(t) && !regles) { ecartees += 1; return; }
-            contenu.push(m ? 'Demande de tout le réseau multipliée par ' + virgule(m[1]) + '.' : phrase(virgule(t)));
+            contenu.push(m ? 'Demande de tout le réseau multipliée par ' + virgule(m[1]) + '.' : (/^\S+: /.test(t) ? virgule(t) : phrase(virgule(t))));   // un identifiant garde sa casse
         });
         return {
             nom: String(cf.selected_variant || '').replace(/^Variante \d+ - /, ''), contenu: contenu, ecartees: ecartees, verifie: regles === 0, gain: !!cf.has_gain,
