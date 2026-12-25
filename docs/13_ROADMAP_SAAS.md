@@ -911,6 +911,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Sorties : `/get_outputs_list` lit les clés de l'ArtifactStore avec le préfixe `outputs/` et ne les
       classe jamais (repli systématique sur le disque) — la galerie retire ce préfixe.
       Fait le 23/12/2026 : préfixe retiré, même classement que la lecture du disque.
+- [ ] H (S) Prix à trancher par le propriétaire, relevés le 25/12/2026. Formule exploitation : 150 000 DA HT par mois sur la page de
+      licence et dans `core/licensing.py`, 75 000 dans le PDF du devis et la console ; « sur consultation » dans docs/15. Bureau
+      d'études sur un an : 378 000 DA dans le code, 350 000 dans docs/15. Bon de commande : le montant enregistré est hors taxes
+      mais imprimé sous « Montant TTC ». Une fois tranché, un seul endroit doit porter les prix.
 - [ ] H (S) Devis, proforma et page de licence : le registre de commerce, le NIF, le NIS et le RIB imprimés semblent être des
       valeurs d'exemple. Un client pourrait payer sur ce compte. Vraies valeurs à fournir par le propriétaire.
 - [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :

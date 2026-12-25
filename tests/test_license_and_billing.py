@@ -52,11 +52,11 @@ def test_proforma_generator():
 def test_amount_to_french_words():
     # 249 900 DA (montant TTC BET semestriel avec TVA 19%)
     words_249900 = amount_to_french_words(249900.0)
-    assert "Deux cent quarante-neuf mille neuf cents Dinars Algériens" in words_249900
+    assert "Deux cent quarante-neuf mille neuf cents dinars algériens" in words_249900
 
     # 35 000 DA
     words_35000 = amount_to_french_words(35000.0)
-    assert "Trente-cinq mille Dinars Algériens" in words_35000
+    assert "Trente-cinq mille dinars algériens" in words_35000
 
     # Avec centimes
     words_cents = amount_to_french_words(41650.50)

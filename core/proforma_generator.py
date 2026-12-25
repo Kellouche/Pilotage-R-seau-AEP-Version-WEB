@@ -24,7 +24,7 @@ def amount_to_french_words(amount: float) -> str:
     """
     Convertit un montant numérique en dinars algériens en toutes lettres selon les règles
     grammaticales françaises (norme de facturation algérienne).
-    Exemple : 249900.0 -> 'Deux cent quarante-neuf mille neuf cents Dinars Algériens'
+    Exemple : 249900.0 -> 'Deux cent quarante-neuf mille neuf cents dinars algériens'
     """
     units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
     teens = ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf']
@@ -82,7 +82,11 @@ def amount_to_french_words(amount: float) -> str:
             m_str = 'un million' if millions == 1 else f'{_convert_below_thousand(millions)} millions'
             parts.append(m_str)
         if thousands > 0:
-            th_str = 'mille' if thousands == 1 else f'{_convert_below_thousand(thousands)} mille'
+            # « cent » et « vingt » ne prennent pas d's devant « mille » : deux cent mille, quatre-vingt mille.
+            milliers = _convert_below_thousand(thousands)
+            if thousands % 100 == 80 or (thousands >= 200 and thousands % 100 == 0):
+                milliers = milliers.removesuffix('s')
+            th_str = 'mille' if thousands == 1 else f'{milliers} mille'
             parts.append(th_str)
         if rem > 0:
             parts.append(_convert_below_thousand(rem))
@@ -95,10 +99,13 @@ def amount_to_french_words(amount: float) -> str:
         centimes = 0
 
     dinars_words = _convert_integer(dinars)
-    res = dinars_words[0].upper() + dinars_words[1:] + ' Dinars Algériens'
+    monnaie = 'dinars algériens' if dinars >= 2 else 'dinar algérien'
+    if dinars >= 1000000 and dinars % 1000000 == 0:
+        monnaie = 'de ' + monnaie   # un million de dinars
+    res = f'{dinars_words[0].upper()}{dinars_words[1:]} {monnaie}'
     if centimes > 0:
         centimes_words = _convert_integer(centimes)
-        res += f' et {centimes_words} centimes'
+        res += f" et {centimes_words} centime{'s' if centimes > 1 else ''}"
     return res
 
 
