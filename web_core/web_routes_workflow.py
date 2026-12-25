@@ -367,7 +367,7 @@ def _register_routes_on(app):
                 return jsonify({'success': False, 'error': MESSAGE_DEJA_EN_COURS, 'deja_en_cours': True}), 409
             pending_file = f'{project_path}/workflow_auto_pending.json'
             if not os.path.exists(pending_file):
-                return jsonify({'success': False, 'error': 'Aucun screening en attente de confirmation trouvé.'}), 400
+                return jsonify({'success': False, 'error': "Aucune comparaison de scénarios n'attend votre choix : relancez-la."}), 400
 
             with open(pending_file, 'r', encoding='utf-8') as f:
                 pending = json.load(f)
