@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-04-07
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Export des données brutes des courbes de simulation dans data_csv/ (formats tabulaires
         reproductibles sous Excel). Le nuage pression-vitesse graphique est supprimé (phase 6c).
 """
@@ -42,6 +42,16 @@ def _ensure_data_csv_dir(project_path: str | Path) -> Path:
     return d
 
 
+def _cellule(valeur: Any) -> Any:
+    """Un identifiant qui commence par = + - @ serait lu comme une formule par le tableur ; un nombre reste un nombre."""
+    if isinstance(valeur, str) and valeur[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        try:
+            float(valeur)
+        except ValueError:
+            return "'" + valeur
+    return valeur
+
+
 def _write_csv_with_meta(
     filepath: Path,
     curve_type: str,
@@ -79,9 +89,9 @@ def _write_csv_with_meta(
         writer.writerow([])
 
         # En-têtes + données
-        writer.writerow(headers)
+        writer.writerow([_cellule(v) for v in headers])
         for row in rows:
-            writer.writerow(row)
+            writer.writerow([_cellule(v) for v in row])
 
     return str(filepath)
 
