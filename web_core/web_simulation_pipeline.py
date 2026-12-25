@@ -26,7 +26,7 @@ from core.simulation_pipeline import execute_simulation
 from core.simulation_profiles import apply_profile
 from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_simulation
 from core.network_inventory import as_list
-from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, profil_type
+from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, lire_scenario, profil_type
 from core.limites_pression import completer_rapports, controler_pressions
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
 from core.ouvrages import calculer_ouvrages
@@ -297,7 +297,10 @@ def _build_args(project_id, inp_path, scenario, config_overrides):
             if text in enum_fields[key]:
                 setattr(args, key, text)
             continue
-        setattr(args, key, value)
+        # Tout le reste (modèle, dossiers, journaux, rapports) est fixé ici, jamais par la demande : sinon elle pourrait
+        # faire lire ou écrire dans le projet d'une autre organisation.
+        if key == "profile":
+            setattr(args, key, value)
 
     return args
 
@@ -1125,6 +1128,7 @@ class WebSimulationPipeline:
         self.project_path = Path("projects") / project_id
 
     def run_web_simulation(self, scenario="normal", config_overrides=None):
+        scenario = lire_scenario(scenario)
         from core.high_res_output import set_default_dpi
         set_default_dpi()
         

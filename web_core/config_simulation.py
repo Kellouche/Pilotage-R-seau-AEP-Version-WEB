@@ -2,13 +2,14 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Traduction des réglages de l'atelier en configuration de calcul, commune à la simulation
         simple et à la comparaison des scénarios.
 """
 
 import math
 
+from core.epanet_patterns import lire_scenario
 from core.limites_pression import lire_pn
 from core.modification_debit import lire_modification
 
@@ -70,7 +71,7 @@ def construire_config(payload) -> dict:
         return as_bool(_premier(reglages, cles, defaut), defaut)
 
     return {
-        'scenario': _premier(reglages, ['scenario', 'scenario_name'], 'normal'),
+        'scenario': lire_scenario(_premier(reglages, ['scenario', 'scenario_name'], 'normal')),
         'mode_pompe': _mode_pompe(_premier(reglages, ['pumpMode', 'pump_mode', 'mode_pompe'])),
         'seuil': nombre(['pressureMin', 'pressure_min'], 20),
         'seuil_max': nombre(['pressureMax', 'pressure_max'], 70),

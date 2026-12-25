@@ -18,6 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 from core.bornes_metier import chemin_bornes, enregistrer_bornes, lire_bornes
 from core.decision_intelligence import build_workflow_readiness_gate
 from core.decision_readiness import evaluate_data_readiness
+from core.epanet_patterns import ScenarioInconnu, lire_scenario
 from core.erreurs_publiques import detail_public
 from core.etat_calcul import ecrire_etat, lire_etat
 from core.lecture_documents import (
@@ -189,7 +190,7 @@ def _register_routes_on(app):
                 'document_thresholds_applied': appliquer_seuils_du_document(payload, Path(project_path), construire_config(payload))[1],
             })
 
-        except ModificationImpossible as e:
+        except (ModificationImpossible, ScenarioInconnu) as e:
             return jsonify({'error': str(e)}), 400
         except Exception as e:
             return jsonify({'error': f'Erreur lors du démarrage: {detail_public(e)}'}), 500
@@ -347,7 +348,7 @@ def _register_routes_on(app):
                 },
             })
 
-        except ModificationImpossible as e:
+        except (ModificationImpossible, ScenarioInconnu) as e:
             return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {detail_public(e)}'}), 500
@@ -373,6 +374,7 @@ def _register_routes_on(app):
 
             scenarios = [str(x.get('scenario', '')).upper() for x in pending.get('screening_summary') or []]
             scenario_retenu = str(data.get('selected_scenario') or pending.get('worst_scenario') or 'NORMAL').upper()
+            lire_scenario(scenario_retenu)
             if scenarios and scenario_retenu not in scenarios:
                 return jsonify({'success': False, 'error': f"Scénario absent de la comparaison : {scenario_retenu}."}), 400
 
@@ -390,6 +392,8 @@ def _register_routes_on(app):
                 'status': 'running',
             })
 
+        except ScenarioInconnu as e:
+            return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
             return jsonify({'success': False, 'error': f'Erreur lors du lancement détaillé: {detail_public(e)}'}), 500
 

@@ -521,6 +521,16 @@ class TestRunWebSimulationRoute:
                           json={"project_id": "_inexistant_999", "scenario": "normal"})
         assert resp.status_code == 404
 
+    @pytest.mark.parametrize("route", ["/run_web_simulation", "/run_simulation", "/run_auto_workflow"])
+    def test_scenario_hors_catalogue_refuse_avant_tout_calcul(self, client, monkeypatch, route):
+        """Le nom du scénario sert à nommer des fichiers : « ../ » écrivait hors du projet (25/12/2026)."""
+        def interdit(*a, **k):
+            raise AssertionError("aucun calcul ne doit être lancé")
+        monkeypatch.setattr("core.tasks.execute_simulation_task", interdit)
+        monkeypatch.setattr("web_core.web_routes_workflow.lancer_en_arriere_plan", interdit)
+        resp = client.post(route, json={"project_id": TEST_PROJECT_ID, "scenario": "x/../../../autre/depose"})
+        assert resp.status_code == 400 and "Scénario inconnu" in resp.get_json()["error"]
+
 
 @pytest.fixture
 def projet_variantes():

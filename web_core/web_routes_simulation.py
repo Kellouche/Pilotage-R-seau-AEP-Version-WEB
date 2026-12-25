@@ -11,6 +11,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from core.erreurs_publiques import detail_public
 from core.auth_decorators import require_auth, resolve_actor
 from core.database import get_db_session
+from core.epanet_patterns import ScenarioInconnu, lire_scenario
 from core.models import Organization, Project
 from sqlalchemy import select
 from web_core.etat_resultats import fichier_local
@@ -148,7 +149,7 @@ def run_web_simulation():
     try:
         data = request.get_json() or {}
         project_id = data.get('project_id')
-        scenario = data.get('scenario', 'normal')
+        scenario = lire_scenario(data.get('scenario', 'normal'))
         config_overrides = data.get('config_overrides', {})
 
         actor, org, role = resolve_actor()
@@ -242,6 +243,8 @@ def run_web_simulation():
             'status': job.status
         })
 
+    except ScenarioInconnu as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
     except Exception as e:
         import traceback
         traceback.print_exc()

@@ -290,6 +290,18 @@ def get_available_scenarios() -> Dict[str, Dict[str, Any]]:
     return {k: v for k, v in DEFAULT_SCENARIOS.items() if k not in SCENARIOS_NON_MODELISES}
 
 
+class ScenarioInconnu(ValueError):
+    """Le scénario demandé n'est pas au catalogue."""
+
+
+def lire_scenario(valeur) -> str:
+    """Scénario demandé, tel quel s'il est au catalogue. Son nom sert à nommer des fichiers : tout autre texte est refusé."""
+    nom = str(valeur or "NORMAL").strip()
+    if nom.upper() not in DEFAULT_SCENARIOS:
+        raise ScenarioInconnu("Scénario inconnu : choisissez l'un de ceux que propose l'atelier.")
+    return nom
+
+
 def facteur_demande(scenario: Optional[str]) -> float:
     """Facteur appliqué à toutes les demandes pour ce scénario ; 1 s'il est inconnu."""
     return float(DEFAULT_SCENARIOS.get(str(scenario or "").strip().upper(), {}).get("demand_factor", 1.0))

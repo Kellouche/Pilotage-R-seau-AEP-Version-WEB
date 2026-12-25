@@ -25,6 +25,7 @@ from core.donnees_terrain import (
     types_elements,
     valider,
 )
+from core.epanet_patterns import ScenarioInconnu
 from core.modele_inp import profil_du_modele
 from core.modification_debit import ModificationImpossible
 from core.processus_epanet import ServeurOccupe, executer
@@ -136,7 +137,7 @@ def apercu_modification_debit(project_id):
         if not config['modification_debit']:
             raise ModificationImpossible('Saisissez le débit à ajouter ou à retirer, en l/s.')
         recu = executer('apercu_debit', {'project_id': project_id, 'inp': str(inp), 'config': config}, delai_s=DELAI_APERCU_S)
-    except ModificationImpossible as exc:
+    except (ModificationImpossible, ScenarioInconnu) as exc:
         return jsonify({'success': False, 'error': str(exc)}), 400
     except ServeurOccupe:
         return _serveur_occupe()

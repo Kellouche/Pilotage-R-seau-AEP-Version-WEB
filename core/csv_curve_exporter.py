@@ -42,6 +42,11 @@ def _ensure_data_csv_dir(project_path: str | Path) -> Path:
     return d
 
 
+def _nom_sur(scenario: Any) -> str:
+    """Partie de nom de fichier : le scénario ne peut pas désigner un autre dossier."""
+    return "".join(c if c.isalnum() or c in "_- " else "_" for c in str(scenario or "sim"))
+
+
 def _cellule(valeur: Any) -> Any:
     """Un identifiant qui commence par = + - @ serait lu comme une formule par le tableur ; un nombre reste un nombre."""
     if isinstance(valeur, str) and valeur[:1] in ("=", "+", "-", "@", "\t", "\r"):
@@ -125,7 +130,7 @@ def export_pressure_time_series(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"pression_temporelle_{scenario or 'sim'}.csv"
+    filename = f"pression_temporelle_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     node_ids = sorted(node_pressure_ts.keys())[:max_nodes]
@@ -180,7 +185,7 @@ def export_velocity_time_series(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"vitesse_temporelle_{scenario or 'sim'}.csv"
+    filename = f"vitesse_temporelle_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     link_ids = sorted(link_velocity_ts.keys())[:max_links]
@@ -303,7 +308,7 @@ def export_pressure_velocity_scatter(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"equilibre_pression_vitesse_{scenario or 'sim'}.csv"
+    filename = f"equilibre_pression_vitesse_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     headers = ["Noeud", "Distance_km", "Pression_m", "Vitesse_m_s"]
@@ -350,7 +355,7 @@ def export_pressure_by_node(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"comparatif_pression_jonctions_{scenario or 'sim'}.csv"
+    filename = f"comparatif_pression_jonctions_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     headers = ["Noeud", "Distance_km", "Pression_m", "Statut_conformite"]
@@ -407,7 +412,7 @@ def export_velocity_by_link(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"comparatif_vitesse_troncons_{scenario or 'sim'}.csv"
+    filename = f"comparatif_vitesse_troncons_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     headers = ["Troncon", "Distance_km", "Vitesse_m_s", "Statut_conformite"]
@@ -470,7 +475,7 @@ def export_pressure_heatmap(
         Chemin absolu du fichier CSV généré.
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"heatmap_pression_{scenario or 'sim'}.csv"
+    filename = f"heatmap_pression_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     headers = ["Temps_h"] + [f"{nid}" for nid in node_ids]
@@ -509,7 +514,7 @@ def export_crossing_results(
     (le graphique de croisement dédié a été supprimé en phase 6c).
     """
     data_dir = _ensure_data_csv_dir(project_path)
-    filename = f"croisement_temporel_spatial_{scenario or 'sim'}.csv"
+    filename = f"croisement_temporel_spatial_{_nom_sur(scenario)}.csv"
     filepath = data_dir / filename
 
     headers = [
