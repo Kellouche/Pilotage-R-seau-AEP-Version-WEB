@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Deux limites de pression distinctes : la pression maximale de service (protège l'abonné) et la
         pression nominale des conduites (PN, protège le tuyau ; saisie par l'utilisateur, absente du format
         EPANET). Sépare les nœuds desservis des points sans abonné, repère les altitudes douteuses et
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from core.donnees_terrain import nombre, sections_inp
-from core.epanet_interface import calculer_series, charger_reseau
+from core.epanet_interface import calculer_series, charger_reseau, pompes_a_puissance_seule
 from core.inp_parser import unites_modele
 from core.modele_inp import UNITES_PAR_LS
 
@@ -27,6 +27,7 @@ DEMANDE_NULLE_LS = 1e-6
 ALTITUDE_VOISINE_MIN_M = 20.0  # un nœud à 0 m n'est douteux que si le reste du réseau est nettement plus haut
 PART_CONSEIL = 0.10            # à partir de cette part de nœuds desservis, la limite elle-même est à revoir
 LISTE_MAX = 50
+PRESSION_IMPOSSIBLE_M = 100 * M_PAR_BAR   # 100 bar : plus haute classe de pression des tuyaux en fonte (EN 545, C100)
 
 
 def _fr(valeur, chiffres=0) -> str:
@@ -123,14 +124,33 @@ def avertissement_altitude(altitudes, pressions=None) -> dict | None:
     }
 
 
+def _avertissement_impossible(impossible) -> dict:
+    """Pression qu'aucune conduite ne supporte : c'est le modèle qui est en cause, pas le réseau."""
+    k, pompes = impossible['nombre'], impossible['pompes_puissance']
+    texte = (f"{_fr(k)} point{'s' if k > 1 else ''} au-dessus de {_fr(PRESSION_IMPOSSIBLE_M)} m (100 bar), jusqu'à "
+             f"{_fr(impossible['max_m'], 1)} m ({impossible['id']}) : aucune conduite d'eau potable ne supporte une telle pression, "
+             "ce résultat n'est pas physique. ")
+    if pompes:
+        plusieurs = len(pompes) > 1
+        texte += (f"{'Les pompes' if plusieurs else 'La pompe'} {_noms(pompes)} {'sont décrites' if plusieurs else 'est décrite'} "
+                  "par une puissance seule : la hauteur calculée grandit alors sans limite quand le débit devient très faible. "
+                  "Remplacez cette puissance par la courbe du constructeur.")
+    else:
+        texte += 'Vérifiez les unités, les courbes de pompe et les altitudes du modèle.'
+    return {'code': 'impossible', 'etat': 'crit', 'titre': 'Pression impossible.', 'texte': texte}
+
+
 def _avertissements(bloc) -> list:
     messages = [avertissement_altitude(bloc['altitudes'], bloc.get('altitudes_pressions'))]
+    if bloc.get('impossible'):
+        messages.append(_avertissement_impossible(bloc['impossible']))
     pn, seuil, n = bloc['pn'], bloc['seuil_max_m'], bloc['desservis_dessus']
     if n:
         texte = (f"{_fr(n)} nœud{'s' if n > 1 else ''} desservi{'s' if n > 1 else ''} sur {_fr(bloc['desservis'])} "
                  f"dépasse{'nt' if n > 1 else ''} {_fr(seuil)} m, jusqu'à {_fr(bloc['desservis_max']['max_m'], 1)} m "
                  f"({bloc['desservis_max']['id']}).")
-        if n >= PART_CONSEIL * bloc['desservis']:
+        # Une pression impossible ne se règle pas en relevant la limite de service.
+        if n >= PART_CONSEIL * bloc['desservis'] and bloc['desservis_max']['max_m'] <= PRESSION_IMPOSSIBLE_M:
             texte += (" Si votre réseau est conçu pour une pression plus élevée, modifiez la pression maximale dans les "
                       "paramètres ; sinon, une réduction de pression est à prévoir.")
         messages.append({'code': 'service', 'etat': 'warn', 'titre': 'Pression élevée chez les abonnés.', 'texte': texte})
@@ -181,6 +201,7 @@ def controler_pressions(inp_path, seuil_max_m, pn_bar=None) -> dict:
         bouts = [(int(a) - 1, int(b) - 1) for a, b in wn.getLinkNodesIndex()]
         types = [str(t).upper() for t in np.atleast_1d(wn.getLinkType())]
         par_ls = UNITES_PAR_LS[wn.getFlowUnits()]
+        pompes_puissance = pompes_a_puissance_seule(wn)
         series, _ = calculer_series(wn, ['Pressure', 'Demand'])
     finally:
         wn.unload()
@@ -209,6 +230,10 @@ def controler_pressions(inp_path, seuil_max_m, pn_bar=None) -> dict:
     sans = sorted((i for i in fiables if i not in servis and maxima[i] > seuil_max_m), key=lambda i: -maxima[i])
     dessus = sorted((i for i in desservis if maxima[i] > seuil_max_m), key=lambda i: -maxima[i])
 
+    impossibles = [i for i in fiables if maxima[i] > PRESSION_IMPOSSIBLE_M]
+    impossible = {**fiche(max(impossibles, key=lambda i: maxima[i])), 'nombre': len(impossibles),
+                  'pompes_puissance': pompes_puissance} if impossibles else None
+
     pn = None
     if pn_bar:
         limite = pn_bar * M_PAR_BAR
@@ -227,5 +252,7 @@ def controler_pressions(inp_path, seuil_max_m, pn_bar=None) -> dict:
         'sans_abonne': [{**fiche(i), 'role': roles.get(i, 'passage')} for i in sans[:LISTE_MAX]],
         'altitudes': altitudes, 'altitudes_pressions': pressions_douteuses, 'pn': pn,
     }
+    if impossible:
+        bloc['impossible'] = impossible
     bloc['avertissements'] = _avertissements(bloc)
     return bloc

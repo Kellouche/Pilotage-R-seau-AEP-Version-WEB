@@ -125,3 +125,20 @@ def test_rapports_texte_completes(modele, tmp_path):
 def test_pn_lue_dans_les_reglages(saisie, attendu):
     assert lire_pn(saisie) == attendu
     assert construire_config({'pressionNominale': saisie})['pn_bar'] == attendu
+
+
+def test_pression_impossible_d_une_pompe_a_puissance_seule(modele):
+    """Puissance constante et débit très faible : la hauteur d'EPANET s'envole ; on ne conseille pas de relever la limite."""
+    contenu = MODELE.format(cote3=100, sup='', conduite='').replace('HEAD 1', 'POWER 20').replace(' C1 NR R2 500 200 130 0 Open\n', '')
+    contenu = contenu.replace(' V1 NR N2 200 PRV 90 0\n', '').replace('[PIPES]\n', '[PIPES]\n C4 NR N2 10 200 130 0 Open\n')
+    contenu = contenu.replace(' N3 100 5', ' N3 100 0.1').replace(' N4 150 2', ' N4 150 0.1')
+    bloc = controler_pressions(modele(contenu=contenu), 70)
+    avis = {a['code']: a for a in bloc['avertissements']}
+    assert bloc['impossible']['max_m'] > 1020 and bloc['impossible']['pompes_puissance'] == ['P1']
+    assert avis['impossible']['etat'] == 'crit' and 'La pompe P1 est décrite par une puissance seule' in avis['impossible']['texte']
+    assert 'modifiez la pression maximale' not in avis['service']['texte']
+
+
+def test_pression_normale_sans_avertissement_impossible(modele):
+    bloc = controler_pressions(modele(), 70)
+    assert 'impossible' not in bloc and 'impossible' not in {a['code'] for a in bloc['avertissements']}

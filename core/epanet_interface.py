@@ -102,6 +102,13 @@ def _en_unites_metriques(wn) -> None:
         api.ENsetlinkvalue(i, _PUISSANCE_POMPE, chevaux * KW_PAR_CH)
 
 
+def pompes_a_puissance_seule(wn) -> list:
+    """Pompes décrites par leur seule puissance (POWER), sans courbe hauteur-débit."""
+    api, pompe = wn.api, wn.ToolkitConstants.EN_PUMP
+    return [str(nom) for i, nom in enumerate(wn.getLinkNameID(), start=1)
+            if api.ENgetlinktype(i) == pompe and api.ENgetpumptype(i) == _POMPE_A_PUISSANCE]
+
+
 def charger_reseau(fichier_inp: str):
     """Charge un réseau EPANET depuis un fichier .inp."""
     if not os.path.exists(fichier_inp):

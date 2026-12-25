@@ -805,6 +805,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       avant de juger le réseau. Sur 12 réseaux à pompe : chiffres « actuels » faussés sur 7, verdict « OK » au lieu de « ALERTE » sur
       Anytown, calcul impossible sur Micropolis. La consigne ne change plus que dans une variante, jugée sur le fichier livré.
       Corrigé le 25/12/2026 ([ADR 0027](adr/0027-l-etat-actuel-est-le-modele-du-client.md)) ; projets à pompe à recalculer.
+- [x] M **Pression impossible signalée** *(25/12/2026)* : une pompe décrite par sa seule puissance donne dans EPANET une hauteur sans
+      limite quand son débit devient très faible (27 318 m sur ky11). Au-delà de 100 bar, un avertissement le dit, cite les pompes et
+      demande leur courbe ; le conseil de relever la pression maximale n'est plus donné dans ce cas.
+      Les scénarios jour, nuit et pointe ont été comparés à EPANET seul sur 30 réseaux : identiques sur 23 ; les 7 autres ont de telles
+      pompes, et EPANET y varie déjà face à lui-même pour un millionième de demande.
 - [ ] S Route `POST /export_csv/<projet>` : plus appelée par l'interface ; son repli « équilibre » met la pression d'un nœud en face de
       la vitesse d'une conduite sans rapport. À retirer avec le code inutilisé.
 - [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
