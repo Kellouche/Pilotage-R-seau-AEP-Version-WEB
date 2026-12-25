@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from core import arret_ouvrage
 from core.arret_epanet import ReseauArretable
 from core.arret_ouvrage import ArretImpossible, analyser, choisir, comparer, inventaire
 from core.epanet_interface import charger_reseau
@@ -87,9 +88,9 @@ def _comparer(inp, type_arret, ouvrages, debut, duree, **autres):
 # ---------- Effet mesuré sur SC2026-Base : valeurs de la maquette validée, contrôlées par des calculs séparés ----------
 
 @pytest.mark.parametrize('ouvrages,debut,duree,sec,passe,aggrave,perdu', [
-    (['conduite:GD379'], 6, 6, 1, 188, 0, 59.2),
-    (['conduite:GD379', 'conduite:GD376'], 6, 6, 15, 167, 19, 83.4),
-    (['conduite:GD379', 'conduite:GD376'], 22, 6, 14, 178, 1, 54.7),
+    (['conduite:GD379'], 6, 6, 1, 53, 135, 59.2),
+    (['conduite:GD379', 'conduite:GD376'], 6, 6, 15, 53, 133, 83.4),
+    (['conduite:GD379', 'conduite:GD376'], 22, 6, 14, 152, 27, 54.7),
     (['conduite:GD5049'], 20, 10, 145, 0, 0, 669.6),
     (['source:RV800'], 6, 2, 350, 0, 0, 357.0),
 ])
@@ -108,9 +109,27 @@ def test_panne_selon_la_duree_et_meilleur_creneau():
     assert [d['duree'] for d in r['durees']] == [1, 2, 3, 4, 6, 8, 12, 16, 20, 24]
     seize = next(d for d in r['durees'] if d['duree'] == 16)
     assert seize['sec'] == 205 and seize['perdu'] == pytest.approx(1945.0, abs=0.1)
-    c = _comparer(SC2026, 'travaux', ['conduite:GD379', 'conduite:GD376'], 6, 6, creneaux='oui')['creneaux']
-    assert c['mieux'] == 1 and c['tous'][1]['sec'] == 14 and c['tous'][1]['perdu'] == pytest.approx(35.2, abs=0.06)
-    assert c['tous'][6]['perdu'] == pytest.approx(83.4, abs=0.06)
+    deux = ['conduite:GD379', 'conduite:GD376']
+    c = _comparer(SC2026, 'travaux', deux, 6, 6, heures=list(range(24)))['creneaux']
+    assert [x['debut'] for x in c] == list(range(24))
+    assert c[1]['sec'] == 14 and c[1]['perdu'] == pytest.approx(35.2, abs=0.06) and c[6]['perdu'] == pytest.approx(83.4, abs=0.06)
+    assert min(c, key=lambda x: (x['sec'], round(x['perdu'], 1)))['debut'] == 1
+
+
+def test_creneaux_par_lots_puis_estimation(monkeypatch):
+    """Une recherche longue s'arrête après chaque lot et reprend où elle en était, avec les mêmes valeurs."""
+    ouvrage = ['conduite:GD379']
+    entier = _comparer(SC2026, 'travaux', ouvrage, 6, 6, heures=[0, 13, 23])['creneaux']
+    monkeypatch.setattr(arret_ouvrage, 'CRENEAUX_LOT_S', 1e-6)
+    lots, reste = [], [0, 13, 23]
+    while reste:
+        lots += _comparer(SC2026, 'travaux', ouvrage, 6, 6, heures=reste)['creneaux']
+        reste = reste[1:]
+        assert len(lots) == 3 - len(reste)
+    assert lots == [pytest.approx(x) for x in entier]
+    monkeypatch.setattr(arret_ouvrage, 'CRENEAUX_AUTO_S', 0)
+    seul = _comparer(SC2026, 'travaux', ouvrage, 6, 6, creneaux=True)['creneaux']
+    assert set(seul) == {'estime_s'} and seul['estime_s'] >= 0
 
 
 def test_etude_classe_les_ouvrages_arretes_un_par_un():
@@ -378,6 +397,17 @@ def test_messages_d_echec(projet, monkeypatch):
     assert refus.status_code == 500 and 'secret' not in refus.get_data(as_text=True)
 
 
+def test_recherche_du_creneau_par_le_site(projet):
+    client, cles, *_ = projet
+    adresse = '/arret/reseau-a/creneaux'
+    lu = client.post(adresse, json={**DEMANDE, 'heures': [5, 6]}, headers=_entetes(cles['a']))
+    assert lu.status_code == 200 and [x['debut'] for x in lu.get_json()['creneaux']] == [5, 6]
+    for corps in ({**DEMANDE}, {**DEMANDE, 'heures': []}, {**DEMANDE, 'heures': [24]}, {**DEMANDE, 'heures': [1, 1]}, {**DEMANDE, 'heures': ['1']},
+                  {**DEMANDE, 'heures': [1], 'type': 'panne'}):
+        assert client.post(adresse, json=corps, headers=_entetes(cles['a'])).status_code == 400
+    assert client.post(adresse, json={**DEMANDE, 'heures': [5]}, headers=_entetes(cles['b'])).status_code == 404
+
+
 def test_projet_d_une_autre_organisation_introuvable(projet):
     client, cles, *_ = projet
     for adresse in ('/arret/reseau-a', '/arret/reseau-a/ouvrages', '/arret/reseau-a/reference'):
@@ -392,6 +422,30 @@ def test_page_et_menu(projet):
     assert page.status_code == 200 and 'id="arret"' in texte and 'hp-arret.js' in texte
     ouvrages = client.get('/arret/reseau-a/ouvrages', headers=_entetes(cles['a'])).get_json()
     assert ouvrages['reference']['etat'] == 'valable' and len(ouvrages['ouvrages']) == 8
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_un_seul_decompte_des_points_touches():
+    """Cartes, onglet des points touchés et rapport : mêmes nombres, sur toute la période."""
+    r = _comparer(SC2026, 'travaux', ['conduite:GD379', 'conduite:GD376'], 6, 6)
+    script = """
+        global.window = {};
+        ['moteur', 'figures', 'textes'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
+        const r = window.HPArret.lire(JSON.parse(require('fs').readFileSync(0)), { cles: [], type: 'travaux' }), T = window.HPArretTextes;
+        const heures = []; for (let k = r.a; k < r.f; k++) { heures.push([r.compterEffets(k), r.compterSansArret(k), r.compter(0, k), r.compter(1, k)]); }
+        console.log(JSON.stringify([r.compterEffets('periode'), r.touches.length, r.compterSansArret('periode'), T.touches(r, r.t), T.malDesservis([0, 3, 2]), heures,
+            window.HPArret.meilleur([{ debut: 0, sec: 2, perdu: 1 }, { debut: 1, sec: 1, perdu: 9.04 }, { debut: 2, sec: 1, perdu: 9.01 }])]));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, input=json.dumps(r).encode()).stdout
+    effet, touches, normal, texte, mal, heures, mieux = json.loads(sortie)
+    t = r['totaux']
+    assert (effet['sec'], effet['passe'], effet['aggrave']) == (t['sec'], t['passe'], t['aggrave']) and touches == t['sec'] + t['passe'] + t['aggrave']
+    assert sum(effet.values()) == sum(normal) == 350 and normal[2] == t['sec_sans'] and normal[1] + normal[2] == t['bas_sans']
+    assert texte == '201 points touchés : 15 sans eau, 53 passent sous 20 m et 133 déjà mal desservis sont aggravés'
+    assert mal == '5 points mal desservis, dont 2 sans eau' and mieux == 1
+    for e, n, sans, avec in heures:
+        assert sum(e.values()) == 350 and n[1:] == [sans['bas'], sans['sec']]
+        assert e['sec'] == avec['sec'] and all(e[c] <= touches for c in ('sec', 'passe', 'aggrave'))
 
 
 # ---------- Plan où l'on choisit les ouvrages ----------

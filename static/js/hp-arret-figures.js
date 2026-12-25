@@ -49,15 +49,25 @@
     }
     var disque = function (p, r) { return 'M' + f(p[0] - r) + ' ' + f(p[1]) + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; };
 
-    /* cas : 0 sans arrêt, 1 avec l'arrêt ; k : heure affichée. */
+    /* Classes de points d'une carte, de la moins à la plus gênante : [couleur, rayon, libellé]. À gauche le cas normal, à droite ce que
+       l'arrêt y change : le violet ne doit rien à l'arrêt au départ, l'orange et le rouge lui sont dus. */
+    var RAYONS = { ok: 4, normal: 5.5, aggrave: 6.5, bas: 6.5, sec: 8 };
+    function classes(r, cas) {
+        var s = A.seuil(r.seuil);
+        return cas ? { '': ['ok', 'Bien desservi, avec ou sans l\'arrêt'], normal: ['normal', 'Mal desservi dans le cas normal, l\'arrêt n\'aggrave rien'], aggrave: ['aggrave', 'Mal desservi dans le cas normal, l\'arrêt aggrave'],
+            passe: ['bas', 'Bien desservi dans le cas normal, passe sous ' + s + ' à cause de l\'arrêt'], sec: ['sec', 'Sans eau à cause de l\'arrêt'] }
+            : { 0: ['ok', 'Bien desservi (' + s + ' ou plus)'], 1: ['bas', 'Mal desservi (sous ' + s + ')'], 2: ['sec', 'Sans eau'] };
+    }
+
+    /* cas : 0 sans arrêt, 1 avec l'arrêt ; k : heure affichée, ou 'periode'. */
     function carte(P, r, ouvrages, k, cas) {
-        var lots = ['', '', ''], rayons = [4 * P.petit, 6.5 * P.petit, 8 * P.petit], s, i, p;
+        var lots = { ok: '', normal: '', aggrave: '', bas: '', sec: '' }, C = classes(r, cas), s, i, p;
         for (i = 0; i < r.np; i++) {
             p = P.noeud(r.points[i]);
-            if (p) { var e = r.etat[cas](k, i); lots[e] += disque(p, rayons[e]); }
+            if (p) { var c = C[cas ? r.effet(k, i) : r.sansArret(k, i)][0]; lots[c] += disque(p, RAYONS[c] * P.petit); }
         }
         s = '<path class="ao-c-lien" stroke-width="' + 2 * P.petit + '" d="' + P.fond + '"/>';
-        ['ok', 'bas', 'sec'].forEach(function (c, n) { if (lots[n]) { s += '<path class="ao-c-' + c + '" d="' + lots[n] + '"/>'; } });
+        Object.keys(lots).forEach(function (c) { if (lots[c]) { s += '<path class="ao-c-' + c + '" d="' + lots[c] + '"/>'; } });
         var arretes = {};
         ouvrages.forEach(function (o) { o.liens.forEach(function (l) { arretes[l] = 1; }); });
         P.reseau.ouvrages.forEach(function (o) {
@@ -81,7 +91,7 @@
             s += '<path d="M50 ' + (yb - 6) + 'v6h' + f(u) + 'v-6" class="ao-c-arret" stroke-width="2"/><text x="' + f(60 + u) + '" y="' + (yb + 2) + '" font-size="20" class="ao-c-texte">' + (longueur >= 1000 ? nb(longueur / 1000) + ' km' : nb(longueur) + ' m') + '</text>';
         }
         s += '<path d="M' + (P.W - 45) + ' 62l9 -30l9 30l-9 -7z" class="ao-c-nord"/><text x="' + (P.W - 36) + '" y="26" text-anchor="middle" font-size="20" class="ao-c-texte">N</text>';
-        return '<svg viewBox="0 0 ' + P.W + ' ' + P.H + '" role="img" data-carte="' + cas + '" aria-label="Carte du réseau ' + (cas ? 'avec l\'arrêt' : 'sans arrêt') + ' à ' + hj(k) + '">' + s + '<circle class="ao-c-vise" r="13" cx="-50" cy="-50"/></svg>';
+        return '<svg viewBox="0 0 ' + P.W + ' ' + P.H + '" role="img" data-carte="' + cas + '" aria-label="Carte du réseau ' + (cas ? 'avec l\'arrêt' : 'sans arrêt') + (k === 'periode' ? ' sur toute la période' : ' à ' + hj(k)) + '">' + s + '<circle class="ao-c-vise" r="13" cx="-50" cy="-50"/></svg>';
     }
 
     /* Point le plus proche du curseur, à moins de 30 unités du plan ; -1 sinon. */
@@ -96,11 +106,10 @@
         return mieux;
     }
 
-    function legende(r, reserves) {
-        var pastille = function (c, rayon) { return svg(16, 16, '<circle class="ao-c-' + c + '" cx="8" cy="8" r="' + rayon + '"/>'); }, s = A.seuil(r.seuil);
+    function legende(r, reserves, k, cas) {
+        var C = classes(r, cas), n = cas ? r.compterEffets(k) : r.compterSansArret(k), pastille = function (c, combien) { return '<li>' + svg(16, 16, '<circle class="ao-c-' + c[0] + '" cx="8" cy="8" r="' + RAYONS[c[0]] * 0.8 + '"/>') + '<span>' + c[1] + ' : <strong>' + nb(combien) + '</strong></span></li>'; };
         var source = reserves ? 'Source ou réservoir' : 'Source';
-        return '<ul class="ao-legende"><li>' + pastille('ok', 3.5) + 'Servi en entier (' + s + ' ou plus)</li><li>' + pastille('bas', 5) + 'Service réduit (sous ' + s + ')</li><li>' + pastille('sec', 6) + 'Sans eau</li>'
-            + '<li>' + svg(16, 16, '<circle cx="8" cy="8" r="6.5" class="ao-c-marque" stroke-width="1.5"/><path class="ao-c-arret" stroke-width="1.8" d="M5.5 5.5l5 5m0 -5l-5 5"/>') + 'Ouvrage arrêté</li>'
+        return '<ul class="ao-legende">' + Object.keys(C).map(function (e) { return pastille(C[e], n[e]); }).join('') + (!cas ? '' : '<li>' + svg(16, 16, '<circle cx="8" cy="8" r="6.5" class="ao-c-marque" stroke-width="1.5"/><path class="ao-c-arret" stroke-width="1.8" d="M5.5 5.5l5 5m0 -5l-5 5"/>') + 'Ouvrage arrêté</li>')
             + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source"/>') + source + '</li>'
             + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source--fermee" stroke-width="1.8"/>') + source + (reserves ? ' à l\'arrêt' : ' fermée') + '</li></ul>';
     }

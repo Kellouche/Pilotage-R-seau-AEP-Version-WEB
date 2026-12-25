@@ -48,7 +48,8 @@
 .ao-table .n { text-align: right; white-space: nowrap; }
 .ao-table td.ecart { font-weight: var(--hp-fw-semibold); }
 .ao-defile { overflow-x: auto; }
-.ao-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hp-space-4); }
+.ao-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--hp-space-4); }
+.ao-cartes > .ao-carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; margin-bottom: var(--hp-space-4); }   /* cartes à la même hauteur, quel que soit leur titre */
 .ao-carte { margin: 0; }
 .ao-carte figcaption { font-weight: var(--hp-fw-semibold); margin-bottom: var(--hp-space-2); }
 .ao-carte figcaption span { display: block; min-height: 1.5em; font-weight: var(--hp-fw-regular); color: var(--hp-text-secondary); }
@@ -61,6 +62,9 @@
 .ao-c-lien { stroke: var(--hp-gray-400); fill: none; }
 .ao-c-arret { stroke: var(--hp-text); fill: none; }
 .ao-c-ok { fill: var(--hp-neutral-mark); } .ao-c-bas { fill: var(--hp-warn-mark); } .ao-c-sec { fill: var(--hp-crit-mark); }
+.ao-c-normal { fill: var(--hp-bg-surface); stroke: var(--hp-series-7); stroke-width: 2.2; } .ao-c-aggrave { fill: var(--hp-series-7); }
+.hp-status--aggrave { color: var(--hp-series-7); background: color-mix(in srgb, var(--hp-series-7) 12%, var(--hp-bg-surface)); }
+.ao-carte .ao-legende { display: grid; align-content: start; } .ao-carte .ao-legende strong { color: var(--hp-text); }
 .ao-c-source { fill: var(--hp-accent); } .ao-c-source--fermee { fill: var(--hp-bg-surface); stroke: var(--hp-accent); }
 .ao-c-texte { fill: var(--hp-text); font-family: var(--hp-font-sans); } .ao-c-halo { stroke: var(--hp-bg-surface); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
 .ao-c-marque { fill: var(--hp-bg-surface); stroke: var(--hp-text); } .ao-c-nord { fill: var(--hp-text); } .ao-c-vise { fill: none; stroke: var(--hp-text); stroke-width: 2; pointer-events: none; }
@@ -76,6 +80,7 @@
 .ao-attente h2 { font-size: var(--hp-fs-lg); color: var(--hp-text); }
 .ao-change { margin-bottom: var(--hp-space-4); }
 .ao-resultats.est-perime .ao-verdict, .ao-resultats.est-perime .ao-theme { opacity: .45; }
+.ao-avance { display: block; width: min(100%, 26rem); height: .6rem; margin: 0 0 var(--hp-space-4); accent-color: var(--hp-accent); }
 .ao-note { margin: var(--hp-space-3) 0 0; color: var(--hp-text-secondary); max-width: 46rem; }
 .ao-methode { margin-top: var(--hp-space-5); font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
 .ao-methode summary { color: var(--hp-text-link); cursor: pointer; }

@@ -25,10 +25,17 @@
             ? (inconnue ? 'Si l\'arrêt dure 24 heures, ' + vol(t.perdu) + ' ne sont pas fournis' : vol(t.perdu) + ' ne sont pas fournis à cause de l\'arrêt') + ', sur ' + vol(t.demande) + ' demandés.'
             : 'Au total, l\'eau fournie ne baisse pas (' + vol(t.avec) + ')' + (t.sec ? ' : d\'autres points en reçoivent davantage.' : '.');
         var suite = [manque, t.sec_avec > t.sec ? pl(t.sec_avec - t.sec, 'autre point manque', 'autres points manquent') + ' d\'eau même sans l\'arrêt.' : '', t.sec && t.passe ? pl(t.passe, 'autre point passe', 'autres points passent') + ' sous ' + s + '.' : '',
-            t.aggrave ? pl(t.aggrave, 'point déjà sous ' + s + ' baisse', 'points déjà sous ' + s + ' baissent') + ' encore.' : '',
+            t.aggrave ? pl(t.aggrave, 'point déjà mal desservi dans le cas normal est aggravé.', 'points déjà mal desservis dans le cas normal sont aggravés.') : '',
             r.suites ? 'Ces chiffres comptent l\'arrêt et les ' + r.suites + ' heures qui suivent' + (t.encore ? ' ; à la fin, ' + pl(t.encore, 'point reste', 'points restent') + ' sans eau.' : ', car les réservoirs prolongent ou retardent ses effets.') : ''];
         return { titre: titre, suite: suite.filter(Boolean).join(' ') };
     }
+
+    /* Le même décompte partout : cartes, onglet des points touchés et rapport. n : { sec, passe, aggrave }. */
+    function touches(r, n) {
+        var s = A.seuil(r.seuil), l = [n.sec ? nb(n.sec) + ' sans eau' : '', n.passe ? pl(n.passe, 'passe', 'passent') + ' sous ' + s : '', n.aggrave ? pl(n.aggrave, 'déjà mal desservi est aggravé', 'déjà mal desservis sont aggravés') : ''].filter(Boolean);
+        return l.length ? pl(n.sec + n.passe + n.aggrave, 'point touché', 'points touchés') + ' : ' + A.enListe(l) : 'Aucun point touché';
+    }
+    function malDesservis(n) { return pl(n[1] + n[2], 'point mal desservi', 'points mal desservis') + (n[2] ? ', dont ' + nb(n[2]) + ' sans eau' : ''); }
 
     function periode(r) { return 'De ' + r.a + ' h à ' + hj(r.f) + (r.suites ? '<br><small class="hp-text-secondary">arrêt et ' + r.suites + ' h suivantes</small>' : ''); }
 
@@ -101,14 +108,15 @@
     }
 
     function rapport(r, type, ouvrages, reseau, carte) {
-        var sec = r.touches.filter(function (p) { return p.effet === 'sec'; }), passe = r.touches.filter(function (p) { return p.effet === 'passe'; });
+        var sec = r.touches.filter(function (p) { return p.effet === 'sec'; }), passe = r.touches.filter(function (p) { return p.effet === 'passe'; }), aggrave = r.touches.filter(function (p) { return p.effet === 'aggrave'; });
         var ph = phrases(r), quand = r.demande.inconnue ? 'à partir de ' + r.a + ' h, fin inconnue (calcul sur 24 heures d\'arrêt)' : 'de ' + r.a + ' h à ' + hj(r.b);
         return feuille(type, reseau, quand, '<p class="ao-feuille__essentiel">' + ph.titre + '</p><p>' + ph.suite + '</p>'
             + '<h3>Ouvrages arrêtés</h3><table class="ao-table"><tbody>' + ouvrages.map(function (o) { return '<tr><th scope="row">' + esc(A.nom(o)) + '</th><td>' + esc(A.detail(o)) + '</td></tr>'; }).join('') + '</tbody></table>'
             + '<h3>Sans et avec l\'arrêt</h3>' + tableau(r) + '<h3>À faire</h3><ol>' + aFaire(r, type, ouvrages, sec).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
-            + (carte ? '<h3>Réseau avec l\'arrêt, à ' + hj(r.pireH) + (r.t.perdu > SENSIBLE ? ' (heure où il manque le plus d\'eau)' : '') + '</h3>' + carte : '')
+            + (carte ? '<h3>Points touchés par l\'arrêt (' + nb(r.touches.length) + ')</h3>' + carte : '')
             + (sec.length ? '<h3>Points sans eau (' + nb(sec.length) + ')</h3>' + points(sec) : '')
             + (passe.length ? '<h3>Points qui passent sous ' + A.seuil(r.seuil) + ' à cause de l\'arrêt (' + nb(passe.length) + ')</h3>' + points(passe) : '')
+            + (aggrave.length ? '<h3>Points déjà mal desservis dans le cas normal, aggravés par l\'arrêt (' + nb(aggrave.length) + ')</h3>' + points(aggrave) : '')
             + suppositions(r, type === 'panne'));
     }
 
@@ -136,7 +144,7 @@
     }
 
     window.HPArretTextes = {
-        phrases: phrases, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
+        phrases: phrases, touches: touches, malDesservis: malDesservis, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
         verdictEtude: verdictEtude, classement: classement, rapportEtude: rapportEtude
     };
 }());

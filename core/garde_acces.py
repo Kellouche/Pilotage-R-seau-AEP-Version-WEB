@@ -37,6 +37,7 @@ ENDPOINTS_PUBLICS = frozenset({
 # POST qui ne font que lire ou retourner des données déjà présentes (aucune écriture du projet).
 ENDPOINTS_POST_LECTURE = frozenset({
     'arret.comparer_arret',  # calcule sans et avec un arrêt, sans rien enregistrer
+    'arret.creneaux_arret',
     'projects.copier_demonstration',  # lit le modèle d'une démonstration sans la modifier
     'terrain.apercu_donnees',  # compare des relevés au calcul, sans rien enregistrer
     'terrain.apercu_modification_debit',  # avant et après un débit ajouté, sans rien enregistrer

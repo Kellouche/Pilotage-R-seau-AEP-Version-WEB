@@ -25,8 +25,10 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
 6. **Pompe privée d'eau par l'arrêt** : EPANET peut la laisser bloquée après le retour de l'eau, un débit nul restant une solution numérique
    d'une pompe décrite par sa puissance. Elle est relancée si elle marche au même instant sans l'arrêt.
 7. **Réseau à réservoirs** : les 24 heures qui suivent la remise en service sont comptées, car les réservoirs retardent les effets.
-8. **Définitions.** Point : jonction qui a une demande. Sans eau : reçoit au plus 1 % de sa demande pendant une heure. Passe sous le seuil :
-   au-dessus sans l'arrêt, en dessous avec. Aggravé : déjà dessous, et baisse de plus de 0,1 m. Seuil : pression minimale du projet.
+8. **Définitions.** Point : jonction qui a une demande. Sans eau : reçoit au plus 1 % de sa demande pendant une heure. Mal desservi : sous
+   le seuil ou sans eau pendant au moins une heure de la période. Passe sous le seuil : bien desservi sans l'arrêt, sous le seuil avec. Aggravé :
+   déjà mal desservi sans l'arrêt, qui passe sous le seuil à d'autres heures ou baisse encore de plus de 0,1 m. Seuil : pression minimale du
+   projet. (Modifié le 25/12/2026 : « passe » comptait des points déjà mal desservis à d'autres heures ; 135 sur 188 pour GD379.)
 9. **Meilleur créneau** : les 24 heures de début sont calculées ; d'abord le moins de points sans eau, puis le moins d'eau non fournie.
    Au-delà de 10 secondes estimées, seulement si l'utilisateur le demande.
 10. **Étude** : chaque ouvrage est arrêté seul, puis classé du plus gênant au moins gênant ; 50 ouvrages au plus.
@@ -37,6 +39,14 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
     amortissement de 0,1, puis de 10. S'il reste sans équilibre, il n'est pas compté ; si toute l'heure l'est, ses valeurs sont gardées et la
     page le dit. Le calcul en demande imposée, qui doit rester celui de la simulation normale, n'est pas repris.
 13. **Pression bornée à 0 m** : en dessous, le point ne reçoit plus d'eau et la valeur d'EPANET ne décrit plus rien.
+14. **Recherche du créneau par lots** (ajout du 25/12/2026) : la page demande les heures de début par lots d'environ 40 secondes, montre
+    l'avancement et peut s'arrêter puis reprendre. Une seule demande dépassait le délai du serveur : sur ky9, les 24 créneaux prennent environ
+    5 minutes. Le calcul n'est pas simplifié pour aller plus vite : chaque créneau donne les chiffres qu'aurait sa propre comparaison.
+15. **Un seul décompte** : par défaut les cartes couvrent toute la période. Celle de gauche montre le pire état sans l'arrêt, celle de droite ce
+    que l'arrêt change ; ses nombres sont ceux des points touchés et du rapport. Une heure précise reste au choix.
+16. **Cinq couleurs** (accord du propriétaire, 25/12/2026) : gris, bien desservi avec ou sans l'arrêt ; violet vide, mal desservi dans le cas
+    normal sans que l'arrêt aggrave rien ; violet plein, mal desservi dans le cas normal et aggravé ; orange, passe sous le seuil à cause de l'arrêt ;
+    rouge, sans eau à cause de l'arrêt. La légende donne leur nombre ; le total est celui des points du réseau.
 
 ## Conséquences
 

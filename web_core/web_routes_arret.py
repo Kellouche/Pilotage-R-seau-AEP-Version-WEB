@@ -7,7 +7,8 @@ Objet : Page « Arrêt d'ouvrage » (Blueprint, ADR 0028) :
         - GET  /arret/<projet>           : page ;
         - GET  /arret/<projet>/ouvrages  : ouvrages qui peuvent être arrêtés et état de la simulation normale ;
         - GET  /arret/<projet>/reference : état de la simulation normale seule (suivi de son calcul) ;
-        - POST /arret/<projet>/comparer  : comparaison sans et avec l'arrêt. Rien n'est écrit dans le projet.
+        - POST /arret/<projet>/comparer  : comparaison sans et avec l'arrêt ;
+        - POST /arret/<projet>/creneaux  : le même arrêt commencé à d'autres heures, par lots. Rien n'est écrit dans le projet.
         Cloisonnement multi-tenant : require_project_access (projet d'une autre organisation → 404).
 """
 
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 bp_arret = Blueprint('arret', __name__)
 
 DELAI_S = 170
+TYPES_A_CRENEAU = ('travaux', 'entretien')   # une panne ou une source perdue ne choisit pas son heure
 # Erreurs dont le message s'adresse à l'utilisateur ; les autres restent dans le journal.
 ERREURS_EXPLIQUEES = ('ArretImpossible', 'ErreurCalculEpanet', 'ModeleRefuse', 'CalageImpossible')
 
@@ -84,18 +86,44 @@ def _demande() -> dict:
         raise ValueError('Choisissez au moins un ouvrage.')
     if type(debut) is not int or not 0 <= debut < 24 or type(duree) is not int or not 1 <= duree <= DUREE_MAX_H:
         raise ValueError(f'L\'arrêt commence à une heure de la journée et dure de 1 à {DUREE_MAX_H} heures.')
-    creneaux = {'auto': 'auto', 'oui': 'oui'}.get(corps.get('creneaux')) if corps['type'] not in ('panne', 'source', 'etude') else None
+    creneaux = corps.get('creneaux') == 'auto' and corps['type'] in TYPES_A_CRENEAU
     return {'type': corps['type'], 'ouvrages': ouvrages, 'debut': debut, 'duree': duree, 'creneaux': creneaux}
+
+
+def _heures_de_debut(demande) -> list:
+    """Heures de début encore à calculer ; ValueError si la liste n'a pas de sens."""
+    heures = request.get_json(silent=True).get('heures')
+    if demande['type'] not in TYPES_A_CRENEAU:
+        raise ValueError('Le meilleur créneau ne concerne que les arrêts prévus.')
+    if not isinstance(heures, list) or not heures or not all(type(h) is int and 0 <= h < 24 for h in heures) or len(set(heures)) < len(heures):
+        raise ValueError('Indiquez les heures de début à calculer, de 0 à 23.')
+    return heures
 
 
 @bp_arret.route('/arret/<project_id>/comparer', methods=['POST'])
 @require_project_access(min_role='viewer')
 def comparer_arret(project_id):
-    """Comparaison calculée par EPANET dans un processus à part ; la simulation normale doit être valable."""
     try:
         demande = _demande()
     except ValueError as erreur:
         return _refus(str(erreur), 400)
+    return _calculer(project_id, demande)
+
+
+@bp_arret.route('/arret/<project_id>/creneaux', methods=['POST'])
+@require_project_access(min_role='viewer')
+def creneaux_arret(project_id):
+    """Une partie des heures demandées, dans l'ordre : la page redemande les autres jusqu'à la dernière."""
+    try:
+        demande = _demande()
+        heures = _heures_de_debut(demande)
+    except ValueError as erreur:
+        return _refus(str(erreur), 400)
+    return _calculer(project_id, {**demande, 'heures': heures})
+
+
+def _calculer(project_id, demande):
+    """Calcul EPANET dans un processus à part ; la simulation normale doit être valable."""
     with modele_du_projet(project_id) as chemin:
         if not chemin:
             return _refus('Aucun fichier de modèle dans ce projet.', 404)

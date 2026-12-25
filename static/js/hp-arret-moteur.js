@@ -64,7 +64,7 @@
         r.touches = reponse.touches.map(function (p) { return Object.assign({}, p, { id: reponse.points[p.point], effet: EFFETS[p.effet] }); });
         r.courbe = reponse.par_heure.map(function (x, s) { return { k: a + s - reponse.debut_calcul, sans: x.sans, avec: x.avec }; });
         var v = {
-            p0: decoder(g.pression_sans, Int16Array), p1: decoder(g.pression_avec, Int16Array), e0: decoder(g.etat_sans, Uint8Array),
+            p0: decoder(g.pression_sans, Int16Array), p1: decoder(g.pression_avec, Int16Array), e0: decoder(g.etat_sans, Uint8Array), ef: decoder(g.effet, Uint8Array),
             e1: decoder(g.etat_avec, Uint8Array), d: decoder(g.demande, Float32Array), s0: decoder(g.part_sans, Uint16Array), s1: decoder(g.part_avec, Uint16Array)
         };
         function lecteur(cle, echelle) { return function (k, i) { return v[cle][(k - a) * np + i] / echelle; }; }
@@ -72,6 +72,26 @@
         r.etat = [lecteur('e0', 1), lecteur('e1', 1)];   // 0 servi en entier, 1 sous le seuil, 2 sans eau
         r.recu = [lecteur('s0', 10000), lecteur('s1', 10000)];
         r.besoin = lecteur('d', 1);
+        /* Toute la période : état le plus défavorable de chaque point sans l'arrêt, et ce que l'arrêt lui fait. */
+        r.pire = new Uint8Array(np);
+        v.e0.forEach(function (e, j) { if (e > r.pire[j % np]) { r.pire[j % np] = e; } });
+        /* Effet de l'arrêt sur un point, sur la période ou à une heure : sec, passe (bien desservi sans l'arrêt), aggrave (mal desservi
+           sans l'arrêt), normal (mal desservi sans l'arrêt, rien d'aggravé) ou '' (bien desservi dans les deux cas). */
+        var periode = Array.from(r.pire, function (e) { return e ? 'normal' : ''; });
+        r.touches.forEach(function (p) { periode[p.point] = p.effet; });
+        r.effet = function (k, i) { return k === 'periode' ? periode[i] : EFFETS[v.ef[(k - a) * np + i]] || (v.e0[(k - a) * np + i] ? 'normal' : ''); };
+        r.sansArret = function (k, i) { return k === 'periode' ? r.pire[i] : v.e0[(k - a) * np + i]; };
+        r.compterEffets = function (k) {
+            var n = { '': 0, normal: 0, aggrave: 0, passe: 0, sec: 0 };
+            for (var i = 0; i < np; i++) { n[r.effet(k, i)]++; }
+            return n;
+        };
+        r.compterSansArret = function (k) {
+            var n = [0, 0, 0];
+            for (var i = 0; i < np; i++) { n[r.sansArret(k, i)]++; }
+            return n;
+        };
+        r.plusBasse = function (cas, i) { var m = Infinity; for (var k = r.a; k < r.f; k++) { m = Math.min(m, r.pression[cas](k, i)); } return m; };
         r.compter = function (cas, k) {
             var n = { bas: 0, sec: 0 };
             for (var i = 0; i < np; i++) { var e = r.etat[cas](k, i); if (e === 2) { n.sec++; } else if (e === 1) { n.bas++; } }
@@ -80,7 +100,12 @@
         return r;
     }
 
+    /* Le créneau le moins gênant : d'abord le moins de points sans eau, puis le moins d'eau non fournie. */
+    function meilleur(tous) {
+        return tous.slice().sort(function (x, y) { return x.sec - y.sec || Math.round(x.perdu * 10) - Math.round(y.perdu * 10) || x.debut - y.debut; })[0].debut;
+    }
+
     window.HPArret = {
-        GENRES: GENRES, esc: esc, nb: nb, pl: pl, vol: vol, metres: metres, seuil: seuil, enListe: enListe, heure: heure, hj: hj, nom: nom, detail: detail, lire: lire
+        GENRES: GENRES, esc: esc, nb: nb, pl: pl, vol: vol, metres: metres, seuil: seuil, enListe: enListe, heure: heure, hj: hj, nom: nom, detail: detail, lire: lire, meilleur: meilleur
     };
 }());

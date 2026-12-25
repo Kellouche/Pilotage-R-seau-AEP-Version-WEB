@@ -34,6 +34,7 @@ DUREES_PANNE_H = (1, 2, 3, 4, 6, 8, 12, 16, 20, 24)
 PART_PLAN_A_L_ECHELLE = 0.8   # part des conduites dont la longueur suit le plan : en dessous, aucune échelle affichée
 BUDGET_S = 70                 # temps de calcul admis pour une demande
 CRENEAUX_AUTO_S = 10          # au-delà, le meilleur créneau n'est cherché que sur demande
+CRENEAUX_LOT_S = 40           # une recherche demandée avance par lots de cette durée : aucune requête ne reste sans réponse
 
 
 def cle(genre, identifiant) -> str:
@@ -132,7 +133,9 @@ def analyser(sans, avec, a, f, seuil) -> dict:
     bas0, bas1 = sec0 | (p0 < seuil), sec1 | (p1 < seuil)
     prive, passe = sec1 & ~sec0, bas1 & ~bas0 & ~sec1
     baisse = bas1 & bas0 & ~sec1 & (p0 - p1 > BAISSE_SENSIBLE_M)
-    effet = np.select([prive.any(0), passe.any(0), baisse.any(0)], [1, 2, 3], 0)
+    # Un point déjà bas ou sans eau à une heure de la période est mal desservi dans le cas normal : l'arrêt ne peut que l'aggraver.
+    par_heure, deja = np.select([prive, passe, baisse], [1, 2, 3], 0), bas0.any(0)
+    effet = np.select([prive.any(0), par_heure.any(0) & ~deja, par_heure.any(0)], [1, 2, 3], 0)
     perdu = (f0 - f1).sum(0)
 
     def plus_basse(p, exclus):
@@ -144,7 +147,7 @@ def analyser(sans, avec, a, f, seuil) -> dict:
 
     manque = (f0 - f1).sum(1)
     return {
-        'effet': effet, 'perdu_par_point': perdu, 'heures': (prive | passe | baisse).sum(0),
+        'effet': effet, 'perdu_par_point': perdu, 'heures': (par_heure > 0).sum(0), 'par_heure': par_heure,
         'p0': p0, 'p1': p1, 'sec0': sec0, 'sec1': sec1, 'bas0': bas0, 'bas1': bas1, 'pire_heure': int(np.argmax(manque)),
         'totaux': {
             'demande': float(d.sum()), 'sans': float(f0.sum()), 'avec': float(f1.sum()), 'perdu': float(perdu.sum()),
@@ -191,6 +194,7 @@ def _details(reseau, bilan, sans, avec, a, f, vue) -> dict:
             'pression_sans': _grille(limite(bilan['p0']), '<i2'), 'pression_avec': _grille(limite(bilan['p1']), '<i2'),
             'etat_sans': _grille(np.where(bilan['sec0'], 2, bilan['bas0']), 'u1'),
             'etat_avec': _grille(np.where(bilan['sec1'], 2, bilan['bas1']), 'u1'),
+            'effet': _grille(bilan['par_heure'], 'u1'),
             'demande': _grille(d, '<f4'), 'part_sans': _grille(np.clip(part(sans.fourni[a:f]), 0, 65535), '<u2'),
             'part_avec': _grille(np.clip(part(avec.fourni[a:f]), 0, 65535), '<u2'),
         },
@@ -228,6 +232,10 @@ class Comparaison:
         ici = int((_au_centimetre(self.sans.pression[h]) < self.seuil).sum())
         self.methode = {'heure': (h + self.depart) % 24, 'normale': int(bas_normal[h]), 'ici': ici}
 
+    def horizon(self, debuts) -> int:
+        """Dernière heure à calculer pour des arrêts commencés à ces heures d'horloge."""
+        return max(_periode(h, self.duree, self.depart, self.r.a_reserve)[2] for h in debuts)
+
     def arreter(self, liens, debut, jusqu_a=None):
         a, b, f = _periode(debut, self.duree, self.depart, self.r.a_reserve)
         avec = self.r.calculer(max(f, jusqu_a or 0), liens, a, b)
@@ -238,7 +246,6 @@ def comparer(arguments) -> dict:
     """Tâche isolée (core.processus_epanet) : comparaison sans et avec l'arrêt, ou classement pour une étude."""
     seuil, debut, duree = float(arguments['seuil']), int(arguments['debut']), int(arguments['duree'])
     ouvrages = choisir(arguments['inp'], arguments['type'], arguments['ouvrages'])
-    creneaux = arguments.get('creneaux')   # 'auto', 'oui' ou None
     liens = list(dict.fromkeys(li for o in ouvrages for li in o['liens']))
     effectif = ModeleTerrain(arguments['inp'], arguments['donnees'])
     if arguments.get('pas_s'):   # pas déjà étudié et retenu par la simulation normale (ADR 0013)
@@ -246,16 +253,21 @@ def comparer(arguments) -> dict:
     with effectif as modele, ReseauArretable(modele.chemin, parametres_pda(modele.chemin, seuil), liens) as reseau:
         depart = int(round(float(reseau.wn.getTimeStartTime() or 0) / 3600)) % 24
         c = Comparaison(reseau, seuil, depart, duree)
+        if arguments.get('heures'):
+            c.preparer(c.horizon(arguments['heures']))
+            return {'creneaux': _creneaux(c, liens, arguments['heures'], CRENEAUX_LOT_S)}
         a, b, f = _periode(debut, duree, depart, reseau.a_reserve)
         suites = f - b
         vue = max(24, f if suites else f + 3)   # la courbe montre aussi le retour au fonctionnement normal
-        c.preparer(max(vue, 23 + duree + suites) if creneaux else vue)
+        c.preparer(vue)
         commun = {'depart': depart, 'debut_calcul': a, 'debut': debut, 'duree': duree, 'suites': suites, 'seuil': seuil,
                   'nombre_points': len(reseau.points), 'methode': c.methode, 'coefficient': modele.coefficient,
                   'pda': parametres_pda(modele.chemin, seuil)}
         if arguments['type'] == 'etude':
             return {**commun, 'etude': _etude(c, ouvrages, debut)}
+        chrono = time.perf_counter()
         a, b, f, avec, bilan = c.arreter(liens, debut, vue)
+        s_par_heure = (time.perf_counter() - chrono) / max(f, vue)
         resultat = {
             **commun, 'totaux': bilan['totaux'], **_details(reseau, bilan, c.sans, avec, a, f, vue),
             'debit_des_ouvrages': {o['cle']: float(sum(c.sans.debit[li][a:b].sum() for li in o['liens']) / duree) for o in ouvrages},
@@ -265,8 +277,8 @@ def comparer(arguments) -> dict:
         if arguments['type'] in ('panne', 'source'):
             resultat['durees'] = [{'duree': d, **_resume(analyser(c.sans, avec, a, a + d, seuil))}
                                   for d in sorted({x for x in DUREES_PANNE_H if x < duree} | {duree})]
-        if creneaux:
-            resultat['creneaux'] = _creneaux(c, liens, creneaux == 'oui')
+        if arguments.get('creneaux'):
+            resultat['creneaux'] = _creneaux_auto(c, liens, s_par_heure)
         return resultat
 
 
@@ -286,15 +298,25 @@ def _etude(c, ouvrages, debut) -> list:
     return sorted(lignes, key=lambda x: (-x['sec'], -round(x['perdu'], 3), -x['passe'], x['cle']))
 
 
-def _creneaux(c, liens, demande_explicite) -> dict:
-    """Le même arrêt commencé à chaque heure de la journée. Le moins gênant : d'abord le moins de points sans eau, puis
-    le moins d'eau non fournie. Rien n'est calculé sans accord au-delà de CRENEAUX_AUTO_S."""
-    depart = time.perf_counter()
-    premier = _resume(c.arreter(liens, c.depart)[4])
-    estime = (time.perf_counter() - depart) * 24 * (1 + 12 / max(c.duree, 1) if not c.r.a_reserve else 1.3)
-    if estime > (BUDGET_S if demande_explicite else CRENEAUX_AUTO_S):
-        return {'estime_s': round(estime), 'trop_long': estime > BUDGET_S}
-    lignes = []
-    for h in range(24):
-        lignes.append({'debut': h, **(premier if h == c.depart else _resume(c.arreter(liens, h)[4]))})
-    return {'tous': lignes, 'mieux': min(lignes, key=lambda x: (x['sec'], round(x['perdu'], 1), x['debut']))['debut']}
+def _creneaux(c, liens, heures, limite_s) -> list:
+    """Le même arrêt commencé à chacune de ces heures d'horloge ; au moins une, puis autant que « limite_s » le permet."""
+    depart, lignes = time.perf_counter(), []
+    for h in heures:
+        lignes.append({'debut': h, **_resume(c.arreter(liens, h)[4])})
+        if time.perf_counter() - depart > limite_s:
+            break
+    return lignes
+
+
+def _creneaux_auto(c, liens, s_par_heure) -> dict:
+    """Les 24 heures de début si c'est rapide ; sinon la durée estimée, et l'utilisateur décide. L'estimation part du temps
+    mesuré sur l'arrêt demandé et des heures à simuler : un arrêt tardif oblige à calculer toute la journée qui précède."""
+    a_simuler = c.horizon(range(24)) + sum(c.horizon([h]) for h in range(24))
+    duree = s_par_heure * a_simuler
+    lots = int(np.ceil(duree / CRENEAUX_LOT_S))   # chacun refait le calcul sans arrêt
+    estime = {'estime_s': round(duree + lots * s_par_heure * (24 + c.horizon(range(24))))}
+    if duree > CRENEAUX_AUTO_S:
+        return estime
+    c.sans = c.r.calculer(c.horizon(range(24)))
+    lignes = _creneaux(c, liens, range(24), 2 * CRENEAUX_AUTO_S)
+    return {'tous': lignes} if len(lignes) == 24 else estime

@@ -16,11 +16,11 @@
     var TYPES = [['travaux', 'Travaux prévus'], ['entretien', 'Entretien'], ['panne', 'Panne ou casse'], ['source', 'Source indisponible'], ['etude', 'Étude']];
     var LIGNES = 15, SUIVI_MS = 2500;
     // type, cles, a (début), b (fin), inconnue : ce que l'utilisateur choisit ; r : comparaison affichée ; e : étude affichée.
-    var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 0, filtre: '', tout: false, calcul: false, perime: false };
-    var reseau = null, plan = null, choixPlan = null, reference = null, parCle = {}, suivi = null;
+    var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 'periode', filtre: '', tout: false, calcul: false, perime: false };
+    var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, reference = null, parCle = {}, suivi = null;
 
     function seuil() { return A.seuil((S.r || S.e || reference || { seuil: 20 }).seuil); }
-    function effets() { return { sec: ['Sans eau', 'crit'], passe: ['Passe sous ' + seuil(), 'warn'], aggrave: ['Déjà sous ' + seuil() + ', baisse encore', 'info'] }; }
+    function effets() { return { sec: ['Sans eau', 'crit'], passe: ['Passe sous ' + seuil(), 'warn'], aggrave: ['Déjà mal desservi, aggravé', 'aggrave'] }; }
     function ouvrages(cles) { return cles.map(function (c) { return parCle[c]; }); }
     function finInconnuePossible() { return S.type === 'panne' || S.type === 'source'; }
 
@@ -92,15 +92,17 @@
     }
     function demande() { return { type: S.type, cles: S.cles.slice(), a: S.a, b: S.inconnue ? S.a + 24 : S.b, inconnue: S.inconnue }; }
 
-    /* d : ce qui est demandé ; creneaux : 'auto' ou 'oui' (recherche longue, acceptée par l'utilisateur). */
-    async function comparer(d, creneaux, garder) {
+    function corps(d) { return { type: d.type, ouvrages: d.cles, debut: d.a, duree: d.b - d.a }; }
+
+    /* d : ce qui est demandé ; creneaux : les 24 heures de début déjà calculées pour le même arrêt, s'il y en a. */
+    async function comparer(d, creneaux) {
         if (S.calcul) { return; }
         S.calcul = true;
         dessinerChoix();
         $('aoResultats').classList.add('est-perime');
         message('info', 'Calcul EPANET en cours…');
         try {
-            var lu = await appeler(adresse + '/comparer', { type: d.type, ouvrages: d.cles, debut: d.a, duree: d.b - d.a, creneaux: creneaux || 'auto' });
+            var lu = await appeler(adresse + '/comparer', Object.assign(corps(d), creneaux ? {} : { creneaux: 'auto' }));
             if (d.type === 'etude') {
                 S.r = null;
                 S.e = { a: d.a, b: d.b, np: lu.nombre_points, seuil: lu.seuil, suites: lu.suites, pda: lu.pda, coefficient: lu.coefficient, lignes: lu.etude.map(function (x) { return Object.assign({ ouvrage: parCle[x.cle] }, x); }) };
@@ -108,8 +110,9 @@
             } else {
                 S.r = A.lire(lu, d);
                 if (!d.etude) { S.e = null; }
-                S.heure = S.r.pireH; S.filtre = ''; S.tout = false;
-                if (!garder || S.onglet === 'plan') { S.onglet = 'comparaison'; }
+                if (creneaux) { S.r.creneaux = creneaux; }
+                S.heure = 'periode'; S.filtre = ''; S.tout = false;
+                S.onglet = plan ? 'cartes' : 'comparaison';
             }
             S.calcul = S.perime = false;
             dessinerChoix();
@@ -122,6 +125,30 @@
             if (!S.r && !S.e) { $('aoResultats').classList.remove('est-perime'); }
             message('danger', erreur.message);
         }
+    }
+
+    /* Les 24 heures de début, lot après lot : le serveur en calcule autant qu'il peut à chaque demande. « tour » : la recherche en
+       cours, vide dès que l'utilisateur l'arrête ; un lot déjà parti au serveur est gardé et sert à la reprise. */
+    async function chercherCreneaux() {
+        var r = S.r, c = r.creneaux, tour = {}, t0 = Date.now(), avant = (c.faites || []).length;
+        Object.assign(c, { tour: tour, erreur: '', faites: c.faites || [], reste_s: c.reste_s || c.estime_s });
+        var montrer = function (fini) { if (S.r === r && (fini || S.onglet === 'creneau')) { dessinerResultats(); } };
+        montrer();
+        try {
+            while (c.tour === tour && S.r === r && c.faites.length < 24) {
+                c.lot = c.lot || lotDeCreneaux(r, c);
+                await c.lot;
+                if (c.tour === tour) { c.reste_s = (Date.now() - t0) / 1000 / (c.faites.length - avant) * (24 - c.faites.length); montrer(); }
+            }
+        } catch (erreur) { if (c.tour === tour) { c.erreur = erreur.message; } }
+        if (c.tour !== tour) { return; }
+        c.tour = null;
+        if (c.faites.length === 24) { c.tous = c.faites.sort(function (x, y) { return x.debut - y.debut; }); }
+        montrer(true);
+    }
+    async function lotDeCreneaux(r, c) {
+        var reste = Array.from({ length: 24 }, function (_, h) { return h; }).filter(function (h) { return !c.faites.some(function (x) { return x.debut === h; }); });
+        try { c.faites = c.faites.concat((await appeler(adresse + '/creneaux', Object.assign(corps(r.demande), { heures: reste }))).creneaux); } finally { c.lot = null; }
     }
 
     async function lancerNormale() {
@@ -158,16 +185,17 @@
         comparaison: function (r) { return T.tableau(r) + '<h3>Eau fournie, heure par heure</h3>' + F.debit(r) + T.methode(r); },
         cartes: function (r) {
             if (!plan) { return sansPlan; }
-            var heures = '', k;
+            var heures = '<option value="periode"' + (S.heure === 'periode' ? ' selected' : '') + '>Toute la période</option>', k;
             for (k = r.a; k < r.f; k++) { heures += '<option value="' + k + '"' + (k === S.heure ? ' selected' : '') + '>' + hj(k) + (k === r.pireH && r.t.perdu > 0.05 ? ' (il manque le plus d\'eau)' : k === r.b ? ' (remise en service)' : '') + '</option>'; }
-            return '<div class="ao-outils"><div><label class="form-label" for="aoHeure">Heure affichée</label><select class="form-select" id="aoHeure">' + heures + '</select></div></div><div class="ao-cartes">'
+            return '<div class="ao-outils"><div><label class="form-label" for="aoHeure">Période affichée</label><select class="form-select" id="aoHeure">' + heures + '</select></div></div><div class="ao-cartes">'
                 + [0, 1].map(function (cas) {
-                    var n = r.compter(cas, S.heure);
-                    return '<figure class="ao-carte"><figcaption>' + (cas ? 'Avec l\'arrêt' : 'Sans arrêt') + ' <span>' + (n.sec ? pl(n.sec, 'point', 'points') + ' sans eau, ' : '') + pl(n.bas, 'point', 'points') + ' en service réduit</span></figcaption>' + carteEnBloc(cas) + '</figure>';
-                }).join('') + '</div>' + F.legende(r, reseau.reserves);
+                    var compte = cas ? T.touches(r, r.compterEffets(S.heure)) : T.malDesservis(r.compterSansArret(S.heure));
+                    return '<figure class="ao-carte"><figcaption>' + (cas ? 'Avec l\'arrêt' : 'Cas normal, sans arrêt') + ' <span>' + compte + '</span></figcaption>' + carteEnBloc(cas) + F.legende(r, reseau.reserves, S.heure, cas) + '</figure>';
+                }).join('') + '</div><p class="ao-aide">' + (S.heure === 'periode' ? 'Mal desservi : sous ' + seuil() + ' ou sans eau pendant au moins une heure de la période.'
+                    : 'Ces nombres valent pour cette heure seulement. Sur toute la période, ' + T.touches(r, r.t).replace('Aucun', 'aucun') + '.') + '</p>';
         },
         points: function (r) {
-            if (!r.touches.length) { return '<p>L\'arrêt ne prive aucun point d\'eau, n\'en fait passer aucun sous ' + seuil() + ' et n\'aggrave aucun point déjà bas.</p>'; }
+            if (!r.touches.length) { return '<p>L\'arrêt ne prive aucun point d\'eau, n\'en fait passer aucun sous ' + seuil() + ' et n\'aggrave aucun point déjà mal desservi.</p>'; }
             var E = effets(), l = r.touches.filter(function (p) { return !S.filtre || p.effet === S.filtre; }), v = S.tout ? l : l.slice(0, LIGNES);
             return '<div class="ao-outils"><div><label class="form-label" for="aoFiltre">Effet de l\'arrêt</label><select class="form-select" id="aoFiltre"><option value="">Tous (' + nb(r.touches.length) + ')</option>'
                 + Object.keys(E).filter(function (c) { return r.t[c]; }).map(function (c) { return '<option value="' + c + '"' + (S.filtre === c ? ' selected' : '') + '>' + E[c][0] + ' (' + nb(r.t[c]) + ')</option>'; }).join('')
@@ -178,12 +206,15 @@
         creneau: function (r) {
             var c = r.creneaux, d = r.b - r.a, titre = '<h3>Quand arrêter ' + d + ' h en gênant le moins ?</h3>';
             if (!c.tous) {
-                return titre + (c.trop_long ? '<p>Sur ce réseau, essayer les 24 heures de début demanderait environ ' + nb(Math.ceil(c.estime_s / 60)) + ' minutes de calcul : comparez plutôt deux ou trois horaires de votre choix.</p>'
-                    : '<p>Il faut calculer l\'arrêt à chacune des 24 heures de début : environ ' + nb(c.estime_s) + ' secondes sur ce réseau.</p><button type="button" class="btn btn-outline-primary" id="aoCreneaux">Chercher le meilleur créneau</button>');
+                var n = (c.faites || []).length, avance = pl(n, 'heure de début calculée', 'heures de début calculées') + ' sur 24.';
+                if (c.tour) { return titre + '<p role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>' + avance + ' Il reste environ ' + dureeLisible(c.reste_s) + '. Vous pouvez consulter les autres onglets pendant ce temps.</p><progress class="ao-avance" max="24" value="' + n + '"></progress><button type="button" class="btn btn-outline-secondary" id="aoArreterRecherche">Arrêter la recherche</button>'; }
+                return titre + (c.erreur ? '<p class="ao-erreur" role="alert">' + esc(c.erreur) + '</p>' : '')
+                    + (n ? '<p>' + avance + '</p>' : '<p>Il faut calculer l\'arrêt à chacune des 24 heures de début : environ ' + dureeLisible(c.estime_s) + ' sur ce réseau.</p>')
+                    + '<button type="button" class="btn btn-outline-primary" id="aoCreneaux">' + (n ? 'Continuer la recherche' : 'Chercher le meilleur créneau') + '</button>';
             }
-            var x = c.tous[c.mieux];
+            var x = c.tous[A.meilleur(c.tous)];
             return titre + '<p>' + (x.debut === r.a || identiques(c.tous[r.a], x) ? 'Votre créneau est déjà le moins gênant.' : 'De ' + x.debut + ' h à ' + hj(x.debut + d) + ' : ' + pl(x.sec, 'point', 'points') + ' sans eau, ' + pl(x.passe, 'autre point passe', 'autres points passent') + ' sous ' + seuil() + ' et ' + A.vol(Math.max(x.perdu, 0)) + ' non fournis.') + '</p>'
-                + F.creneaux(r, c.tous, identiques(c.tous[r.a], x) ? r.a : c.mieux) + (x.debut === r.a || identiques(c.tous[r.a], x) ? '' : '<button type="button" class="btn btn-outline-primary mt-3" data-debut="' + x.debut + '">Prendre ce créneau</button>');
+                + F.creneaux(r, c.tous, identiques(c.tous[r.a], x) ? r.a : x.debut) + (x.debut === r.a || identiques(c.tous[r.a], x) ? '' : '<button type="button" class="btn btn-outline-primary mt-3" data-debut="' + x.debut + '">Prendre ce créneau</button>');
         },
         duree: function (r) {
             return '<h3>Si l\'arrêt dure…</h3><div class="ao-defile"><table class="ao-table"><thead><tr><th scope="col">Durée</th><th scope="col">Remise en service</th><th scope="col" class="n">Points sans eau</th><th scope="col" class="n">Autres points passés sous ' + seuil() + '</th><th scope="col" class="n">Eau non fournie</th></tr></thead><tbody>'
@@ -191,18 +222,20 @@
                 + '</tbody></table></div><p class="ao-aide">' + (r.suites ? 'Effet pendant l\'arrêt seul, jusqu\'à la remise en service. Les heures suivantes, quand les réservoirs se remplissent, ne sont pas comptées dans ce tableau.' : 'Ce réseau n\'a pas de réservoir de stockage : le calcul montre un retour au fonctionnement normal dès la remise en service.') + '</p>';
         },
         rapport: function (r) {
-            var o = ouvrages(r.demande.cles), carte = plan ? '<figure class="ao-carte">' + F.carte(plan, r, o, r.pireH, 1) + F.legende(r, reseau.reserves) + '</figure>' : '';
+            var o = ouvrages(r.demande.cles), carte = plan ? '<figure class="ao-carte">' + F.carte(plan, r, o, 'periode', 1) + F.legende(r, reseau.reserves, 'periode', 1) + '</figure>' : '';
             return imprimer + T.rapport(r, r.demande.etude ? 'etude' : r.demande.type, o, { nom: racine.dataset.nom }, carte);
         },
         classement: function () { return T.classement(S.e, true); },
         rapportEtude: function () { return imprimer + T.rapportEtude(S.e, { nom: racine.dataset.nom }); }
     };
     var imprimer = '<div class="ao-outils"><button type="button" class="btn btn-primary" id="aoImprimer">Imprimer ou enregistrer en PDF</button></div>';
+    function dureeLisible(s) { return s < 90 ? nb(Math.max(1, Math.ceil(s / 10)) * 10) + ' secondes' : nb(Math.ceil(s / 60)) + ' minutes'; }
     function identiques(x, y) { return x.sec === y.sec && Math.abs(x.perdu - y.perdu) < 0.05; }
 
     function dessinerResultats() {
         var zone = $('aoResultats'), r = S.r, etude = S.e && !r;
         zone.classList.remove('est-perime');
+        bulle.hidden = true;   // ce qu'elle décrivait n'est peut-être plus affiché
         if (!r && !etude && choixPlan) {
             zone.innerHTML = '<div class="hp-panel ao-choisir"><h2>Choisissez les ouvrages à arrêter sur le plan</h2></div>';
             zone.firstChild.appendChild(choixPlan.element);
@@ -215,7 +248,7 @@
         var p = etude ? T.verdictEtude(S.e) : T.phrases(r), onglets, suite = '';
         if (etude) { onglets = [['classement', 'Classement'], ['rapportEtude', 'Rapport']]; } else {
             onglets = [['comparaison', 'Comparaison'], ['cartes', 'Cartes'], ['points', 'Points touchés (' + nb(r.touches.length) + ')'], r.durees ? ['duree', 'Selon la durée'] : ['creneau', 'Meilleur créneau'], ['rapport', 'Rapport']];
-            var c = r.creneaux, x = c && c.tous && c.tous[c.mieux];
+            var c = r.creneaux, x = c && c.tous && c.tous[A.meilleur(c.tous)];
             if (x && S.onglet !== 'creneau' && !identiques(c.tous[r.a], x)) {
                 suite = '<div class="ao-verdict__suite"><span>De ' + x.debut + ' h à ' + hj(x.debut + r.b - r.a) + ', l\'arrêt gêne moins : ' + pl(x.sec, 'point', 'points') + ' sans eau, ' + A.vol(Math.max(x.perdu, 0)) + ' non fournis.</span><button type="button" class="btn btn-outline-primary btn-sm" data-debut="' + x.debut + '">Prendre ce créneau</button></div>';
             }
@@ -258,28 +291,27 @@
         var c = function (s) { return e.target.closest(s); }, x = c('[data-retirer]');
         if (x) { S.cles = S.cles.filter(function (i) { return i !== x.dataset.retirer; }); change(); }
         if (c('#aoLancer')) { lancerNormale(); }
-        if ((x = c('[data-onglet]'))) { S.onglet = x.dataset.onglet; bulle.hidden = true; dessinerResultats(); racine.querySelector('[data-onglet="' + S.onglet + '"]').focus(); }
+        if ((x = c('[data-onglet]'))) { S.onglet = x.dataset.onglet; dessinerResultats(); racine.querySelector('[data-onglet="' + S.onglet + '"]').focus(); }
         if ((x = c('[data-debut]')) && !S.calcul) {
             var d = Object.assign({}, S.r.demande), duree = d.b - d.a;
             d.a = +x.dataset.debut; d.b = d.a + duree;
-            bulle.hidden = true;
             Object.assign(S, { a: d.a, b: d.b }, d.etude ? {} : { type: d.type, cles: d.cles.slice(), inconnue: false });
             if (!d.etude) { racine.querySelector('[name="aoType"][value="' + d.type + '"]').checked = true; }
-            comparer(d, S.r.creneaux && S.r.creneaux.tous ? 'oui' : 'auto', true);
+            comparer(d, S.r.creneaux.tous ? S.r.creneaux : null);
         }
         if ((x = c('[data-detail]'))) { comparer({ type: 'travaux', etude: true, cles: [x.dataset.detail], a: S.e.a, b: S.e.b, inconnue: false }); }
         if (c('#aoRetour')) { S.r = null; S.onglet = 'classement'; dessinerResultats(); }
-        if (c('#aoCreneaux')) { comparer(S.r.demande, 'oui', true); }
+        if (c('#aoCreneaux')) { chercherCreneaux(); }
+        if (c('#aoArreterRecherche')) { S.r.creneaux.tour = null; dessinerResultats(); }
         if (c('#aoTout')) { S.tout = true; dessinerResultats(); }
         if (c('#aoCsv')) { exporterCsv(); }
         if (c('#aoImprimer')) { window.print(); }
     });
     racine.addEventListener('change', function (e) {
-        if (e.target.id === 'aoHeure') { S.heure = +e.target.value; dessinerResultats(); $('aoHeure').focus(); }
+        if (e.target.id === 'aoHeure') { S.heure = e.target.value === 'periode' ? 'periode' : +e.target.value; dessinerResultats(); $('aoHeure').focus(); }
         if (e.target.id === 'aoFiltre') { S.filtre = e.target.value; S.tout = false; dessinerResultats(); $('aoFiltre').focus(); }
     });
 
-    var bulle = $('aoBulle');
     function placerBulle(texte, x, y) {
         bulle.hidden = !texte;
         if (!texte) { return; }
@@ -291,9 +323,14 @@
     function texteDuPoint(dessin, x, y) {
         var r = S.r, i = F.viser(plan, r, dessin, x, y), vise = dessin.querySelector('.ao-c-vise');
         if (i < 0) { vise.setAttribute('cx', -50); return ''; }
-        var p = plan.noeud(r.points[i]), k = S.onglet === 'rapport' ? r.pireH : S.heure, besoin = r.besoin(k, i);
+        var p = plan.noeud(r.points[i]), k = S.onglet === 'rapport' ? 'periode' : S.heure;
         vise.setAttribute('cx', p[0]); vise.setAttribute('cy', p[1]);
-        var etat = function (cas) { return r.etat[cas](k, i) === 2 ? 'sans eau' : A.metres(r.pression[cas](k, i)) + ', ' + nb(besoin * r.recu[cas](k, i), 2) + ' m³/h reçus'; };
+        if (k === 'periode') {
+            var touche = r.touches.find(function (x) { return x.point === i; }), bas = function (cas) { return A.metres(r.plusBasse(cas, i)); };
+            return r.points[i] + '\n' + (touche ? effets()[touche.effet][0] + ', ' + pl(touche.heures, 'heure touchée', 'heures touchées') : r.pire[i] ? 'Mal desservi dans le cas normal, l\'arrêt n\'aggrave rien' : 'Bien desservi, avec ou sans l\'arrêt')
+                + '\nPression au sol la plus basse sans arrêt : ' + bas(0) + '\nPression au sol la plus basse avec l\'arrêt : ' + bas(1) + (touche ? '\nEau non fournie : ' + nb(touche.perdu, 2) + ' m³' : '');
+        }
+        var besoin = r.besoin(k, i), etat = function (cas) { return r.etat[cas](k, i) === 2 ? 'sans eau' : A.metres(r.pression[cas](k, i)) + ', ' + nb(besoin * r.recu[cas](k, i), 2) + ' m³/h reçus'; };
         return r.points[i] + ', à ' + hj(k) + '\nPression au sol sans arrêt : ' + etat(0) + '\nPression au sol avec l\'arrêt : ' + etat(1) + '\nDemande : ' + nb(besoin, 2) + ' m³/h';
     }
     racine.addEventListener('pointermove', function (e) {
