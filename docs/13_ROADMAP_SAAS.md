@@ -1169,7 +1169,8 @@ Contenu actuel de `projects/<project_id>/` et destination après migration :
 - [ ] Sentry + alertes actives ; `/health` intégré au monitoring d'uptime.
 - [ ] CGU, politique de confidentialité, mentions légales publiées.
 - [ ] Quotas effectifs ; protection anti-abus (rate limits) vérifiée.
-- [ ] Plan de rollback du déploiement documenté et répété.
+- [ ] Plan de rollback du déploiement documenté et répété. Documenté le 25/12/2026 ([runbook](16_RUNBOOK_PLATEFORME.md), § 3) ; avant, un code
+      antérieur refusait de démarrer sur une base migrée. Reste à le répéter sur un vrai déploiement.
 - [ ] Support client opérationnel (email, délais annoncés).
 - [ ] Jeu d'essai de démonstration fonctionnel sur la prod.
 - [ ] Audit isolement inter-tenant final (rejeu complet des tests d'Annexe A).

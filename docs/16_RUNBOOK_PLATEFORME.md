@@ -65,6 +65,20 @@ Dans toute autre configuration (`staging` comprise), le serveur se replie en sil
    Version de la base : `alembic current` ; elle doit être celle de `alembic heads`.
 3. Redémarrer le serveur, puis contrôler `/ready`.
 
+**Revenir à la version précédente.**
+
+1. Avant toute mise à jour : `python -m scripts.sauvegarder creer`, et noter la version en service (`git rev-parse HEAD`).
+2. Si la nouvelle version pose problème : remettre l'ancienne (`git checkout <version notée>`), reconstruire
+   (`docker compose up -d --build`) ou redémarrer, puis contrôler `/ready`. Les calculs confiés au processus de calcul
+   attendent dans la base.
+3. La base n'est jamais ramenée en arrière. Le journal écrit « plus récente que ce code : laissée telle quelle » et le site
+   fonctionne, car une migration ne fait qu'ajouter.
+4. Si le démarrage échoue avec `BaseIncompatible`, le message nomme ce qui manque : remettre la version récente, ou
+   restaurer la sauvegarde de l'étape 1 (§ 4) ; ce qui a été saisi depuis est alors perdu.
+
+Règle pour les développeurs : une migration ajoute (table, colonne facultative ou avec valeur par défaut). Une suppression
+ou un changement de nom attend la version suivante, quand plus aucun code en service n'utilise l'ancien nom.
+
 **Stockage.** `STORAGE_BACKEND` vaut `local` (dossier `STORAGE_LOCAL_ROOT`) ou `s3` (`S3_ENDPOINT_URL`,
 `S3_BUCKET_NAME`, `S3_REGION_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`). `storage: unavailable` dans
 `/ready` : compartiment absent, clés invalides ou service injoignable. Avec Docker : `docker compose ps minio`.

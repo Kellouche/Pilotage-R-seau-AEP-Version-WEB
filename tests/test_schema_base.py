@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from core.database import init_db
 from core.models import Organization, User
-from core.schema_base import ecarts, mettre_a_jour, version_actuelle, version_attendue
+from core.schema_base import BaseIncompatible, ecarts, mettre_a_jour, version_actuelle, version_attendue
 
 
 @pytest.fixture(params=["sqlite", "postgresql"])
@@ -83,3 +83,30 @@ def test_demarrage_de_l_application_pose_la_version(moteur):
     init_db(moteur)
     with moteur.connect() as c:
         assert version_actuelle(c) == version_attendue()
+
+
+def _base_plus_recente(moteur, *evolutions):
+    mettre_a_jour(moteur)
+    with moteur.begin() as c:
+        for e in evolutions:
+            c.execute(text(e))
+        c.execute(text("UPDATE alembic_version SET version_num = '9999'"))
+
+
+def test_retour_a_une_version_anterieure_du_code(moteur):
+    """La base garde les ajouts de la version plus récente : le code antérieur démarre, sans toucher à la base."""
+    _base_plus_recente(moteur, "ALTER TABLE organizations ADD COLUMN ajout_futur VARCHAR(20)",
+                       "ALTER TABLE organizations ADD COLUMN compteur_futur INTEGER NOT NULL DEFAULT 0", "CREATE TABLE table_future (id INTEGER)")
+    assert mettre_a_jour(moteur) is False
+    with sessionmaker(bind=moteur)() as s:
+        s.add(Organization(name="Régie", slug="regie-retour"))
+        s.commit()
+    with moteur.connect() as c:
+        assert version_actuelle(c) == "9999"
+
+
+def test_retour_impossible_dit_ce_qui_manque(moteur):
+    _base_plus_recente(moteur, "ALTER TABLE organizations RENAME COLUMN slug TO identifiant")
+    with pytest.raises(BaseIncompatible) as refus:
+        mettre_a_jour(moteur)
+    assert "organizations.slug absente" in str(refus.value) and "organizations.identifiant obligatoire" in str(refus.value)
