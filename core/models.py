@@ -91,7 +91,9 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now, nullable=False)
 
     # Relations
-    memberships: Mapped[List["Membership"]] = relationship("Membership", back_populates="user", cascade="all, delete-orphan")
+    # La première rejointe est l'organisation active par défaut : l'ordre doit être fixe.
+    memberships: Mapped[List["Membership"]] = relationship("Membership", back_populates="user", cascade="all, delete-orphan",
+                                                           order_by="(Membership.created_at, Membership.id)")
 
     # Propriétés Flask-Login
     @property

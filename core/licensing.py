@@ -332,7 +332,8 @@ def activate_license_by_token(
     ).scalar_one_or_none()
 
     now = _utc_now()
-    if not order:
+    # Une clé est émise pour une organisation : ailleurs, elle n'existe pas (ADR 0002).
+    if not order or str(order.org_id) != str(org_id):
         return False, "Clé de licence invalide ou non reconnue."
 
     if order.status != "approved":

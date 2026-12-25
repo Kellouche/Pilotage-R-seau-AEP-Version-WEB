@@ -590,6 +590,7 @@ def create_direct_token():
                 license_token=token,
                 valid_from=now,
                 valid_until=valid_until,
+                activated_at=now,   # l'organisation est activée ci-dessous : saisir la clé plus tard ne prolonge rien
                 validated_by_id=admin_user.id,
                 validated_at=now,
                 admin_notes="Génération directe par SuperAdmin.",
