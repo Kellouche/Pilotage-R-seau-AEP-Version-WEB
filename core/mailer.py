@@ -18,6 +18,7 @@ from typing import Optional, Tuple
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
+from core.adresse_site import adresse_site
 from core.auth import empreinte_mot_de_passe
 
 logger = logging.getLogger("hydropilot.mailer")
@@ -175,7 +176,7 @@ Votre accès Démo ({days_trial} jours gratuits) a été pré-configuré. Pour a
 Si vous n'êtes pas à l'origine de cette inscription, veuillez simplement ignorer cet e-mail.
 
 L'équipe HydroPilot
-https://hydropilot.local
+{adresse_site()}
 """
 
     html_content = f"""<!DOCTYPE html>
@@ -273,6 +274,10 @@ def _envoyer_email(
 
     if _sans_serveur_courriel(smtp_server, smtp_user):
         return _consigner_sans_envoi(nature, to_email, f"Lien: {lien}")
+
+    if not lien:
+        logger.error("[COURRIEL NON ENVOYÉ] %s : l'adresse publique du site n'est pas réglée (ADRESSE_SITE).", nature)
+        return False, "adresse_site_absente"
 
     if _envoi_bloque_domaine_reserve(to_email, nature):
         return True, STATUT_DOMAINE_RESERVE
@@ -416,10 +421,10 @@ Détails de votre souscription :
 - Durée : {duration_months} mois
 - Clé de Licence Officielle : {license_token}
 
-Votre abonnement a été activé. Vous pouvez dès à présent profiter de toutes les fonctionnalités illimitées de votre espace HydroPilot.
+Votre abonnement a été activé. Vous pouvez dès à présent utiliser votre espace HydroPilot, dans les limites de cette formule.
 
 L'équipe HydroPilot
-https://hydropilot.local
+{adresse_site()}
 """
 
     html_content = f"""<!DOCTYPE html>

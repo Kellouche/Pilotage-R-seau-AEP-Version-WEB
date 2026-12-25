@@ -5,7 +5,7 @@ Conforme à la Fiche Produit (docs/14_FICHE_PRODUIT_CADRAGE.md) et aux Plans Mé
 
 Profils métier :
 1. Académique & Recherche (education / academique / decouverte) : Gratuit, lois physiques, export séries brutes, filigrane.
-2. Bureau d'Études (bet / pro) : 35 000 DZD/mois, dimensionnement, chemins critiques, rapports d'ingénierie certifiés.
+2. Bureau d'Études (bet / pro) : 35 000 DZD/mois, dimensionnement, chemins critiques, rapports sans filigrane.
 3. Régies et exploitants (exploitation / entreprise) : Sur consultation, optimisation énergétique Sonelgaz, variantes d'aménagement, intelligence multi-agents.
 """
 
@@ -99,7 +99,7 @@ FEATURE_LABELS: Dict[str, str] = {
     "can_use_critical_paths": "l'analyse avancée des chemins critiques et conduites limitantes",
     "can_use_energy_sonelgaz": "le module d'optimisation énergétique du pompage (Pointe/Pleine/Creuse)",
     "can_use_whatsapp_alerts": "les alertes opérationnelles d'astreinte WhatsApp",
-    "official_reports": "l'export de rapports officiels certifiés sans filigrane",
+    "official_reports": "l'export de rapports sans filigrane",
 }
 
 

@@ -41,6 +41,7 @@ from core.auth import (
 )
 from core.database import get_db_session
 from core.limite_tentatives import CONNEXION_COMPTE, CONNEXION_POSTE, COURRIELS
+from core.adresse_site import lien_courriel
 from core.mailer import (
     empreinte_mot_de_passe,
     generate_activation_token,
@@ -219,7 +220,7 @@ def register():
                 )
 
                 token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
-                activation_url = url_for("auth.verify_email", token=token, _external=True)
+                activation_url = lien_courriel("auth.verify_email", token=token)
 
                 envoye, _ = send_activation_email(
                     to_email=user.email,
@@ -310,7 +311,7 @@ def resend_verification():
 
             if user:
                 token = generate_activation_token(user.email, secret_key=current_app.config.get("SECRET_KEY"))
-                activation_url = url_for("auth.verify_email", token=token, _external=True)
+                activation_url = lien_courriel("auth.verify_email", token=token)
                 envoye, _ = send_activation_email(user.email, user.full_name, activation_url)
                 dev_tok = token if _jeton_visible() else None
                 _annoncer_envoi(envoye, f"Un nouvel e-mail de validation vient d'être envoyé à {email}.")
@@ -376,7 +377,7 @@ def forgot_password():
                         user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
                         if user and user.is_active:
                             token = generate_password_reset_token(user.id, user.email, user.password_hash)
-                            lien = url_for("auth.reset_password", token=token, _external=True)
+                            lien = lien_courriel("auth.reset_password", token=token)
                             envoye, statut = send_password_reset_email(user.email, user.full_name or "", lien)
                             if not envoye:
                                 logger.warning("Échec de l'envoi du lien de réinitialisation (statut : %s)", statut)

@@ -127,7 +127,7 @@
                                 <li class="mb-2">
                                     <i class="fas fa-check text-success me-2"></i>
                                     {% if current_features.official_reports %}
-                                    Rapports officiels certifiés sans filigrane
+                                    Rapports sans filigrane
                                     {% else %}
                                     <span class="text-muted">Rapports avec filigrane démo</span>
                                     {% endif %}
@@ -321,7 +321,7 @@
                                 </span>
                             </td>
                             <td class="small">{{ order.duration_months }} mois</td>
-                            <td class="small fw-semibold">{{ "{:,.2f}".format(order.amount_dzd).replace(',', ' ') }} DA</td>
+                            <td class="small fw-semibold">{{ "{:,.2f}".format(order.amount_dzd).replace(',', ' ').replace('.', ',') }} DA</td>
                             <td>
                                 {% if order.status == 'approved' %}
                                     {% if order.activated_at %}

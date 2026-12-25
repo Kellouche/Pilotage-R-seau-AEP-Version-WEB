@@ -12,6 +12,7 @@ import logging
 from flask import flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user
 
+from core.adresse_site import lien_courriel
 from core.changement_adresse import adresse_prise, creer_jeton, envoyer_confirmation, lire_jeton, prevenir_ancienne
 from core.database import get_db_session
 from core.limite_tentatives import COURRIELS
@@ -27,7 +28,7 @@ def demander_changement(user, nouvelle: str) -> None:
         flash("Trop de demandes de changement d'adresse. Réessayez dans une heure.", "warning")
         return
     COURRIELS.noter(cle)
-    lien = url_for("auth.confirmer_adresse", jeton=creer_jeton(user, nouvelle), _external=True)
+    lien = lien_courriel("auth.confirmer_adresse", jeton=creer_jeton(user, nouvelle))
     envoye, statut = envoyer_confirmation(user.full_name or "", nouvelle, lien)
     if not envoye:
         logger.warning("Lien de confirmation d'adresse non envoyé (statut : %s)", statut)

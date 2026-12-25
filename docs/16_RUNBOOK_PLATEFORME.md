@@ -176,6 +176,7 @@ l'extérieur. Ces valeurs sont publiques : les remplacer toutes. Le serveur refu
 | Variable | Valeur | Si elle manque |
 |---|---|---|
 | `MAIL_SERVER` (et `MAIL_USERNAME`, `MAIL_PASSWORD`) | serveur d'envoi | Aucun courriel : ni activation de compte, ni mot de passe oublié. Le lien d'activation ne s'affiche plus à l'écran. |
+| `ADRESSE_SITE` | adresse publique, `https://…` | Aucun lien ne part par courriel (activation, mot de passe oublié, changement d'adresse) ; le journal le dit. Avec Docker, la valeur par défaut `http://localhost:5000` ne vaut que sur la machine du serveur. Render la fournit lui-même. |
 | `COOKIES_HTTPS` | `true` (défaut) | À mettre à `false` seulement pour un site servi en HTTP simple : sinon la connexion échoue. |
 | `NB_PROXYS` | nombre de mandataires devant l'application, souvent `1` | À 0, tous les visiteurs ont l'adresse du mandataire et partagent le même compteur d'essais. Trop grand, un visiteur peut falsifier son adresse. |
 

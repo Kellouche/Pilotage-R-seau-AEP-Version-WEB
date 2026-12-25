@@ -1179,6 +1179,7 @@ Contenu actuel de `projects/<project_id>/` et destination après migration :
 - [ ] Quotas effectifs ; protection anti-abus (rate limits) vérifiée.
 - [ ] Plan de rollback du déploiement documenté et répété. Documenté le 25/12/2026 ([runbook](16_RUNBOOK_PLATEFORME.md), § 3) ; avant, un code
       antérieur refusait de démarrer sur une base migrée. Reste à le répéter sur un vrai déploiement.
+- [ ] `MAIL_SERVER` et `ADRESSE_SITE` réglés : activation de compte et mot de passe oublié essayés de bout en bout.
 - [ ] Support client opérationnel (email, délais annoncés).
 - [ ] Jeu d'essai de démonstration fonctionnel sur la prod.
 - [ ] Audit isolement inter-tenant final (rejeu complet des tests d'Annexe A).

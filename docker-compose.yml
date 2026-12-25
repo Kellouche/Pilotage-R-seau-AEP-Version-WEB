@@ -119,6 +119,7 @@ services:
       - MAIL_SANS_AUTHENTIFICATION=true
       - MAIL_DEFAULT_SENDER=HydroPilot SaaS <contact@hydropilot.local>
       - COOKIES_HTTPS=${COOKIES_HTTPS:-true}
+      - ADRESSE_SITE=${ADRESSE_SITE:-http://localhost:5000}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - SAUVEGARDE_DOSSIER=/sauvegardes
@@ -169,6 +170,7 @@ services:
       - MAIL_SANS_AUTHENTIFICATION=true
       - MAIL_DEFAULT_SENDER=HydroPilot SaaS <contact@hydropilot.local>
       - COOKIES_HTTPS=${COOKIES_HTTPS:-true}
+      - ADRESSE_SITE=${ADRESSE_SITE:-http://localhost:5000}
       - WORKER_POLL_INTERVAL=1.5
     depends_on:
       postgres:
