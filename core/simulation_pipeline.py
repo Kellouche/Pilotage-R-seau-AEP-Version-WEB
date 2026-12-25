@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
         Profils critiques des scénarios source seule calculés en demande dépendante de la pression
@@ -647,6 +647,7 @@ def execute_simulation(args, progress_cb=None):
         mode_pompe=args.mode_pompe,
         seuil_min=args.seuil,
         seuil_max=args.seuil_max,
+        sans_pompe=not (int((assets or {}).get("pump_count", 0) or 0) > 0 or (assets or {}).get("has_external_pumping")),
     )
     final_actions_technique = _merge_actions(base_actions_technique, conference.get("technical_actions", []))
     final_actions_exploitation = _merge_actions(base_actions_exploitation, conference.get("operations_actions", []))
@@ -897,7 +898,7 @@ def execute_simulation(args, progress_cb=None):
                 asset_info=assets,
                 agent_recommendations=conference.get("map_recommendations", []),
                 output_path=args.carte_reseau_futur,
-                title=f"Carte future - {selected_variant_label}",
+                title=f"Carte des interventions proposées - {selected_variant_label}",
                 metadata=v_meta,
             )
             future_variant_maps = [{"key": "best", "label": selected_variant_label, "map": network_map_future_path}]
@@ -1249,6 +1250,11 @@ def execute_simulation(args, progress_cb=None):
         "map_future": network_map_future_path or "N/A",
         "map_branches": critical_branches_map_path or "N/A",
         "future_inp": future_inp_path or "N/A",
+        # Temps hors plage de pression de chaque nœud avec la variante retenue (carte des interventions).
+        "future_node_non_conformity": {
+            str(x["node"]): float(x.get("rate_pct", 0.0) or 0.0)
+            for x in (future_analysis or {}).get("node_non_conformity", []) or [] if x.get("node") is not None
+        },
         "curves_dir": (curves_summary or {}).get("output_dir", "N/A"),
         "zone_balance_nodes_csv": (curves_summary or {}).get("zone_balance_nodes_csv", "N/A"),
         "audit_report": audit_report_path or "N/A",

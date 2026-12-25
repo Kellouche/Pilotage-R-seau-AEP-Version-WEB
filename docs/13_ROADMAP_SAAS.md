@@ -831,6 +831,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       conduites ; contrôle de cohérence des unités (`[OPTIONS]` contre valeurs saisies et longueur sur le plan) qui
       avertit sans jamais corriger en silence (conversion seulement sur confirmation, original conservé, trace
       d'audit) ; affiché à l'import, avant le calcul et en lien depuis une pression négative des résultats.
+- [x] M Carte des interventions (demande du 25/12/2026) : lieux numérotés, action, défaut mesuré, ordre des agents, effet
+      de la variante simulée par EPANET, raison écrite quand il n'y a rien à faire ; export image et CSV. Causes du silence :
+      actions jamais transmises à la page, et modèle ignoré quand le nom du projet contient « future » ou « temp ».
+      Corrigé aussi : manœuvres horaires annoncées par une variante sans être dans son modèle ; consigne de vitesse de
+      pompe donnée à un réseau sans pompe ; image publiée en français, avec les noms des lieux.
+- [ ] S Variantes : quand les règles horaires sont écrites, les conduites manœuvrées sont à défaut les deux premières du
+      fichier (`core/future_network.py`), sans raison hydraulique ; choix à revoir au travail sur les variantes.
 - [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
       (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses
       maximales est livrée en 6c-ter, la ligne piézométrique y est rattachée.

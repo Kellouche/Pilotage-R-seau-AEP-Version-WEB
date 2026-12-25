@@ -56,7 +56,7 @@ REGLES = (
     (r"profil_pdc_profils_chute_pression_source_(.+?)_\1$", "chemins", "Profil de perte de charge", "source {0} seule"),
     (r"profil_pdc_ensemble_(.+)$", "chemins", "Profil de perte de charge", "source {0}, sources ensemble"),
     (r"profil_pdc_source_(.+)$", "chemins", "Profil de perte de charge", "source {0} seule"),
-    (r"recommandations", "interventions", "Carte des interventions", "variante proposée"),
+    (r"recommandations", "interventions", "Carte des interventions", "lieux, actions, ordre et effet calculé"),
 )
 
 # Figures retirées de la galerie : la méthode qui les produit est à corriger (roadmap phase 6c).
@@ -108,9 +108,9 @@ def decrire(chemin: str) -> dict:
     return {"ecartee": False, "theme": "annexes", "titre": libelle[:1].upper() + libelle[1:], "sous": "", "rang": len(REGLES)}
 
 
-# Courbes que la page dessine elle-même avec les séries du dernier calcul : toujours proposées, sans fichier image.
+# Courbes et carte des interventions que la page dessine elle-même avec le dernier calcul : toujours proposées, sans fichier image.
 COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png",
-                      "ligne_piezometrique_chemin_critique.png")
+                      "ligne_piezometrique_chemin_critique.png", "recommandations.png")
 
 
 def courbes_de_la_page() -> list[dict]:

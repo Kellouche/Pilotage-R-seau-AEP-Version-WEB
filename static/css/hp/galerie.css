@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html, js/hp-galerie.js),
  *         présentation à onglets : rail des thèmes (style de .hp-res-nav, css/hp/resultats.css),
  *         une figure en grand qui tient dans l'écran sans débordement, panneau de lecture de
@@ -85,6 +85,31 @@
 .gal-chemin[aria-pressed="true"] { border-color: var(--hp-accent); background: var(--hp-bg-subtle); box-shadow: inset 3px 0 0 var(--hp-accent); }
 .gal-chemin__cible { font-size: var(--hp-fs-base); font-weight: 600; }
 .gal-chemin__detail { font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
+.gal-interv { gap: var(--hp-space-1); }
+.gal-interv__tete { display: flex; align-items: center; gap: var(--hp-space-2); }
+.gal-interv__rang { flex: 0 0 auto; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: var(--hp-radius-pill); background: var(--hp-info-text); color: var(--hp-bg-surface); font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-bold); }
+.gal-interv__rang[data-horizon="I"] { background: var(--hp-crit-text); }
+.gal-interv__rang[data-horizon="C"] { background: var(--hp-warn-text); }
+.gal-interv__premiere { font-size: var(--hp-fs-sm); line-height: 1.4; }
+.gal-interv[aria-expanded="true"] .gal-interv__premiere, .gal-interv[aria-expanded="true"] .gal-interv__suite { display: none; }
+.gal-interv__suite { font-size: var(--hp-fs-xs); color: var(--hp-text-tertiary); }
+.gal-interv__ordre, .gal-effet__note { margin: 0; font-size: var(--hp-fs-sm); line-height: 1.4; color: var(--hp-text-secondary); }
+.gal-interv__etapes { display: flex; flex-direction: column; gap: var(--hp-space-2); margin: 0; padding: var(--hp-space-2) var(--hp-space-3); list-style: none; font-size: var(--hp-fs-sm); line-height: 1.4; color: var(--hp-text); }
+.gal-interv__code { display: block; font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-semibold); color: var(--hp-info-text); }
+.gal-interv__code[data-horizon="I"] { color: var(--hp-crit-text); }
+.gal-interv__code[data-horizon="C"] { color: var(--hp-warn-text); }
+.gal-effet__nom { margin: 0; font-size: var(--hp-fs-base); font-weight: var(--hp-fw-semibold); color: var(--hp-text); }
+.gal-effet__note + .gal-effet__note { margin-top: var(--hp-space-2); }
+.gal-effet { width: 100%; margin: var(--hp-space-2) 0; border-collapse: collapse; font-size: var(--hp-fs-sm); color: var(--hp-text); }
+.gal-effet th, .gal-effet td { padding: var(--hp-space-1) 0 var(--hp-space-1) var(--hp-space-2); border-bottom: 1px solid var(--hp-border-subtle); text-align: right; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.gal-effet th:first-child { padding-left: 0; text-align: left; font-weight: var(--hp-fw-medium); }
+.gal-effet thead th { font-size: var(--hp-fs-xs); font-weight: var(--hp-fw-medium); color: var(--hp-text-tertiary); }
+.gal-effet td[data-etat="ok"] { color: var(--hp-ok-text); font-weight: var(--hp-fw-semibold); }
+.gal-effet td[data-etat="crit"] { color: var(--hp-crit-text); font-weight: var(--hp-fw-semibold); }
+.hp-intervention, .hp-interventions text { cursor: pointer; }
+.hp-intervention__visee { display: none; }
+.hp-intervention.is-choisi .hp-intervention__visee { display: inline; }
+.hp-interventions .is-efface { opacity: 0.35; }
 .gal-panneau__bloc { display: flex; flex-direction: column; gap: var(--hp-space-2); }
 .gal-cles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hp-space-3) var(--hp-space-4); margin: 0; padding: 0; list-style: none; }
 .gal-cle__valeur { display: block; font-size: var(--hp-fs-2xl); font-weight: var(--hp-fw-semibold); line-height: 1.1; letter-spacing: var(--hp-tracking-tight); color: var(--hp-text); overflow-wrap: anywhere; }

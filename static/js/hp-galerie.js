@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html), présentation à onglets :
  *         rail des thèmes à gauche (classement, titres, doublons et figures écartées décidés côté
  *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
@@ -11,6 +11,7 @@
  *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
  *         exports PNG et CSV de la figure affichée : js/hp-galerie-export.js ;
  *         bilan de demande des scénarios source seule en PDA (ADR 0009) ;
+ *         carte des interventions : js/hp-galerie-interventions.js ;
  *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
@@ -58,6 +59,7 @@
     function avecCourbes(figures, courbes) {
         var sim = ((plansDonnees || {}).resultats || {}).simulation || {};
         var dispo = courbes.filter(function (c) {
+            if (Plans.typePlan(c)) { return !!(plansDonnees.reseau && plansDonnees.resultats); }   // carte dessinée par la page
             var series = /^vitesses/.test(c.chemin) ? [sim.link_velocity_ts] : /^ligne/.test(c.chemin) ? [sim.link_velocity_ts, sim.node_pressure_ts] : [sim.node_pressure_ts];
             return (sim.time_hours || []).length > 0 && series.every(function (x) { return Object.keys(x || {}).length > 0; });
         });
@@ -181,6 +183,8 @@
         $('galScenario').hidden = true;
         $('galLecture').hidden = true;
         $('galLectureAuto').hidden = true;
+        $('galEffetBloc').hidden = true;
+        $('galListeTitre').textContent = 'Chemins';
         var cles = [], plans = (plansDonnees || {}).plans || {};
         var profils = plans.profils_chute_pression, bilan = plans.bilan_epanet;
         if (Plans.typePlan(f) && Plans.dessiner(scene, f, 'galPlanModele')) {
@@ -207,6 +211,7 @@
                 // La symbologie reste dans la scène : elle est superposée en bas de la carte
                 // (même principe que la légende de /simulation/model).
             }
+            montrerInterventions(f);
         } else if (Profil && Profil.estProfil(f) && Profil.chemins(f, profils, bilan).length) {
             scene.classList.add('gal-scene--courbe');
             var svgP = document.createElementNS(NS, 'svg');
@@ -254,6 +259,18 @@
         $('galListeBloc').hidden = !$('galListe').children.length;
         $('galLegendeBloc').hidden = !$('galLegende').children.length;
         $('galNotesBloc').hidden = !$('galNotes').children.length;
+    }
+
+    /* Carte des interventions : résumé, effet calculé et liste ordonnée des lieux. */
+    function montrerInterventions(f) {
+        var I = Plans.interventions(f), svg = scene.querySelector('svg[data-role="plan"]');
+        if (!I || !svg) { return; }
+        $('galLecture').textContent = window.HPInterventions.resume(I);
+        $('galLecture').hidden = false;
+        $('galEffet').innerHTML = window.HPInterventions.effetHtml(I);
+        $('galEffetBloc').hidden = false;
+        $('galListeTitre').textContent = 'Interventions';
+        window.HPInterventions.lister($('galListe'), I, svg);
     }
 
     function afficherChiffres(cles) {
@@ -430,6 +447,8 @@
             + (date.length === 2 ? ' · calcul du ' + date[0].split('-').reverse().join('/') + ' à ' + date[1] : '') + ' · HydroPilot, EPANET';
         var notes = Array.prototype.map.call($('galNotes').children, function (li) { return li.textContent.trim(); });
         var lue = $('galLectureAuto').hidden ? null : $('galLectureAuto').querySelector('.hp-lecture__titre');
+        var I = Plans.interventions(ordre[courant]);
+        if (I) { return window.HPInterventions.mentions(I).concat($('galSeuils').textContent, origine); }
         var phrase = /^ligne_piezometrique/.test(nomFichier(ordre[courant].chemin)) ? $('galLecture').textContent : '';
         return [phrase, $('galScenario').hidden ? '' : $('galScenario').textContent, lue ? 'Lecture : ' + lue.textContent : ''].concat(notes, $('galSeuils').textContent, origine);
     }
@@ -442,13 +461,18 @@
             document.body.appendChild(lien); lien.click(); lien.remove();
             return;
         }
+        // Tous les lieux sont imprimés nets : la mise en évidence d'un lieu reste à l'écran.
+        var choisi = Plans.interventions(f) ? $('galListe').querySelector('[data-lieu][aria-pressed="true"]') : null;
+        if (choisi) { window.HPInterventions.designer(svg, null); }
         bouton.disabled = true;
         etat('Préparation de l\'image…');
-        Export.png({
+        var image = Export.png({
             svg: svg, titre: f.titre, sous: $('galSous').textContent, mentions: mentions(),
             scene: plan ? plan.closest('.hp-res-scene') : null,
-            legendes: [plan ? scene.querySelector('[data-role="legende"]') : null, $('galLegende'), plan ? $('galListe') : null]
-        }).then(function (b) { Export.telecharger(b, nomExport(f, '.png')); etat('Image PNG téléchargée.'); })
+            legendes: [plan ? scene.querySelector('[data-role="legende"]') : null, $('galLegende'), plan && !Plans.interventions(f) ? $('galListe') : null]
+        });
+        if (choisi) { window.HPInterventions.designer(svg, choisi.dataset.lieu); }
+        image.then(function (b) { Export.telecharger(b, nomExport(f, '.png')); etat('Image PNG téléchargée.'); })
             .catch(function (err) { etat('Export impossible : ' + (err.message || err) + '.'); })
             .then(function () { bouton.disabled = false; });
     });

@@ -181,7 +181,7 @@ def test_route_des_figures_pour_le_proprietaire(client):
     # Courbes dessinées par la page : toujours annoncées, même sans image dans le dossier des sorties.
     assert [(c["titre"], c["theme"]) for c in donnees["courbes"]] == [
         ("Pressions horaires", "pressions"), ("Nœud le plus défavorable", "pressions"), ("Vitesses horaires", "vitesses"),
-        ("Ligne piézométrique", "chemins")]
+        ("Ligne piézométrique", "chemins"), ("Carte des interventions", "interventions")]
     assert {c["theme"] for c in donnees["courbes"]} <= {t["cle"] for t in donnees["libelles_themes"]}
     assert donnees["figures"][0]["vignette"] == "/galerie/reseau-a/vignette/cartes/non_conformites.png"
 
@@ -240,7 +240,7 @@ def test_route_des_plans_pour_le_proprietaire(client):
     bilan = donnees["bilan_epanet"]["source_only:wNode_1"]
     assert bilan["pas_total"] == 25 and bilan["avertissements"]["WARNING: System has negative pressures."] == 25
     futur = donnees["reseau_futur"]
-    assert futur["nodes"] and futur["variante"]["key"] == "pilotage"
+    assert futur["nodes"] and futur["variante"]["key"] == "pilotage" and futur["regles"] == 0
 
 
 def test_plans_d_une_autre_organisation_404_discret(client):

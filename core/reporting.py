@@ -287,7 +287,8 @@ def actions_techniques(
     return actions
 
 
-def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_min, seuil_max):
+def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_min, seuil_max, sans_pompe=False):
+    """Consignes immédiates ; sans_pompe : réseau sans pompage, aucune consigne de vitesse ou de marche à y donner."""
     actions = []
     if mode_pompe == "onoff":
         consigne_txt = "MARCHE" if int(consigne) >= 1 else "ARRÊT"
@@ -295,9 +296,10 @@ def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_mi
         consigne_txt = f"vitesse {float(consigne):.2f}"
 
     if analysis["under"]:
+        pompage = "" if sans_pompe else f"maintenir une consigne favorable ({consigne_txt}) et "
         actions.append(
-            f"Sous-pression sur {analysis['min_node']}: maintenir une consigne favorable ({consigne_txt}) "
-            "et vérifier immédiatement les vannes/PRV/clapets sur la branche concernée."
+            f"Sous-pression sur {analysis['min_node']}: {pompage}"
+            "vérifier immédiatement les vannes/PRV/clapets sur la branche concernée."
         )
         actions.append(
             "Lancer un contrôle fuite prioritaire sur le secteur et réduire temporairement les usages non critiques."
@@ -307,15 +309,16 @@ def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_mi
         )
     if analysis["over"]:
         actions.append(
-            f"Surpression sur {analysis['max_node']}: réduire temporairement la consigne ({consigne_txt}) "
-            "ou appliquer un arrêt temporaire selon procédure."
+            f"Surpression sur {analysis['max_node']}: "
+            + ("réduire temporairement la pression d'alimentation du secteur selon procédure." if sans_pompe
+               else f"réduire temporairement la consigne ({consigne_txt}) ou appliquer un arrêt temporaire selon procédure.")
         )
         actions.append(
             "Vérifier le réglage des PRV et réaliser un basculement de secteur si une alternative d'alimentation existe."
         )
     if not analysis["under"] and not analysis["over"]:
         actions.append(
-            f"Maintenir la consigne {consigne_txt} et surveiller la plage "
+            f"Maintenir {'la conduite actuelle' if sans_pompe else f'la consigne {consigne_txt}'} et surveiller la plage "
             f"[{seuil_min:.0f}, {seuil_max:.0f}] m."
         )
 

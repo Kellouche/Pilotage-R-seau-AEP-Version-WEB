@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-23
+ * Date de modification : 2026-12-25
  * Objet : Cartes en plan de la galerie des sorties (js/hp-galerie.js) : reconnaissance du type de
  *         carte d'après le nom du fichier, dessin sur la scène partagée (HPCarte, HPPlans,
  *         HPPlanOutils) et chiffres clés mesurés de chaque carte. Mêmes calculs que la page de
@@ -13,6 +13,7 @@
  *         sources » = fonctionnement normal ; jamais les chemins du rapport texte.
  *         Scénarios source seule en demande dépendante de la pression (ADR 0009) : débit livré,
  *         déficit, jonctions non servies et nœuds sous la pression minimale dits « non servi ».
+ *         Carte des interventions : contenu et panneau dans js/hp-galerie-interventions.js.
  */
 (function () {
     'use strict';
@@ -53,6 +54,13 @@
         var fr = A.fr;
 
         function plans() { return ctx.plans() || {}; }
+        /* Interventions du dernier calcul, analysées une fois ; null sans résultats. */
+        var interventions;
+        function intervenir() {
+            var d = ctx.donnees(), futur = (plans().plans || {}).reseau_futur;
+            if (interventions === undefined) { interventions = d ? window.HPInterventions.analyser(d, plans().reseau, futur ? futur.regles : null) : null; }
+            return interventions;
+        }
         function demandePDA(f) {
             var profil = window.HPGalerieProfil;
             if (typePlan(f) !== 'branches_source' || !profil || !profil.demandeScenario) { return null; }
@@ -116,7 +124,10 @@
             var pda = demandePDA(f);
             var cadre = PL.cadre(P.reseau), unite = uniteProjet();
             var absent = function (texte) { PL.message(zone, texte); scene.remove(); return true; };
-            if (!P.resultats && type !== 'recommandations') {
+            if (!P.resultats && type === 'recommandations') {
+                return absent('Aucune intervention à montrer : elles sont déduites des défauts mesurés par la simulation, et ce projet n\'a pas de résultats. Lancez une simulation depuis l\'atelier.');
+            }
+            if (!P.resultats) {
                 return absent("Cette carte n'a pas été produite par le dernier calcul : résultats indisponibles.");
             }
             if (type === 'durees' || type === 'vitesses') {
@@ -138,24 +149,12 @@
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
                 ];
             } else if (type === 'recommandations') {
-                var futur = (P.plans || {}).reseau_futur;
-                if (!futur) { return absent("Cette carte n'a pas été produite par le dernier calcul : réseau futur indisponible."); }
-                var modeleFutur = {
-                    noeuds: (futur.nodes || []).map(function (n) {
-                        var c = (futur.coordinates || {})[n.id] || n;
-                        return { id: String(n.id), x: Number(c.x) || 0, y: Number(c.y) || 0, t: n.type, p: null };
-                    }),
-                    liens: (futur.links || []).map(function (l) { return { id: String(l.id), a: String(l.from), b: String(l.to), t: l.type, v: null }; }),
-                    seuils: modele.seuils, avecResultats: false
-                };
-                C.dessiner(svg, modeleFutur, { mode: 'neutre', rayon: 3, epaisseur: 1.4 });
-                cadre = PL.cadre({ nodes: futur.nodes, coordinates: futur.coordinates });
-                items = [
-                    { libelle: 'Réseau futur proposé', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
+                C.dessiner(svg, modele, { mode: 'neutre', rayon: 2.4, epaisseur: 1.2 });
+                items = window.HPInterventions.dessiner(svg, modele, intervenir(), ctx.donnees(), P.reseau, jeton).concat([
+                    { libelle: 'Conduite', couleur: jeton('--hp-carte-lien'), forme: 'trait' },
                     { libelle: 'Jonction', couleur: jeton('--hp-carte-jonction') },
                     { libelle: 'Réservoir, bâche', couleur: jeton('--hp-carte-reservoir'), forme: 'carre' }
-                ];
-                if (futur.variante && futur.variante.label) { items.push({ libelle: futur.variante.label, couleur: jeton('--hp-carte-ok'), forme: 'trait' }); }
+                ]);
             } else {
                 C.dessiner(svg, modele, { mode: 'neutre', rayon: 2.4, epaisseur: 1.2 });
                 var series = [], groupes = groupesProfils(f);
@@ -212,9 +211,7 @@
                 cles.push({ valeur: fr(d.surV.length), unite: '', libelle: 'Au-dessus du seuil haut' });
                 if (d.rapide && isFinite(d.rapide.max)) { cles.push({ valeur: fr(d.rapide.max, 2), unite: 'm/s', libelle: 'Vitesse de pointe maximale (' + d.rapide.id + ')' }); }
             } else if (type === 'recommandations') {
-                var futur = (plans().plans || {}).reseau_futur || {};
-                cles.push({ valeur: fr((futur.nodes || []).length), unite: '', libelle: 'Nœuds du réseau futur' });
-                cles.push({ valeur: fr((futur.links || []).length), unite: '', libelle: 'Conduites du réseau futur' });
+                cles = window.HPInterventions.chiffres(intervenir());
             } else if (type) {
                 var groupes = groupesProfils(f), n = Object.keys(groupes).length;
                 var arrivees = Object.keys(groupes).map(function (c) { var pts = groupes[c]; return Number(pts[pts.length - 1].pression_m); });
@@ -240,7 +237,7 @@
             return cles.slice(0, 4);
         }
 
-        /* Valeurs portées par la carte (export CSV) ; null quand elle n'en trace pas (interventions). */
+        /* Valeurs portées par la carte (export CSV) ; null quand elle n'en trace pas. */
         function tableau(f) {
             var type = typePlan(f), d = ctx.donnees(), P = plans(), nb = function (v) { return estNombre(v) ? Number(v) : null; };
             if (!d || !P.reseau) { return null; }
@@ -267,7 +264,9 @@
                     entetes: ['Conduite', 'Longueur (m)', 'Diamètre (mm)', 'Vitesse de pointe (m/s)', 'Classe'],
                     lignes: d.liens.map(function (l) { return [String(l.id), nb(l.longueur), nb(l.diametre), nb(l.max), l.libelle]; })
                 };
-            } else if (type && type !== 'recommandations') {
+            } else if (type === 'recommandations') {
+                t = window.HPInterventions.tableau(intervenir(), P.reseau);
+            } else if (type) {
                 var groupes = groupesProfils(f), pda = demandePDA(f);
                 var limite = pda && estNombre(pda.pmin) ? Number(pda.pmin) : NaN;
                 t = { entetes: ['Arrivée du chemin', 'Rang', 'Nœud', 'x', 'y', 'Distance depuis la source (km)', 'Pression (m)', 'État'], lignes: [] };
@@ -284,6 +283,7 @@
 
         return {
             typePlan: typePlan, dessiner: dessiner, chiffres: chiffres, tableau: tableau,
+            interventions: function (f) { return typePlan(f) === 'recommandations' ? intervenir() : null; },
             scenario: function (f) {
                 var type = typePlan(f), profil = window.HPGalerieProfil;
                 var cle = type === 'branches_source' ? 'source_only:' + sourceDe(f) : 'ensemble';

@@ -194,6 +194,7 @@
     --hp-carte-faible: #4b6b88;
     --hp-carte-pompe: #ffd166;
     --hp-carte-vanne: #c9a4ff;
+    --hp-carte-structurel: var(--hp-carte-vanne);   /* interventions au-delà de 7 jours */
     --hp-carte-reservoir: #f5f8fc;
     --hp-carte-texte: #9db4c9;
     /* Plan imprimé sur papier (note de résultats) : fond clair, même sens des couleurs */

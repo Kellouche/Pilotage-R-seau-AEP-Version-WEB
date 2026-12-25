@@ -22,8 +22,14 @@ def find_inp_file(project_id):
     data_dir = f'projects/{project_id}/data'
     if not os.path.exists(data_dir):
         return None
-    inp_files = [f for f in os.listdir(data_dir)
-                 if f.endswith('.inp') and 'temp' not in f and 'future' not in f]
+    tous = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
+    inp_files = [f for f in tous if 'temp' not in f and 'future' not in f]
+    if not inp_files:
+        # Le nom du modèle contient lui-même « future » ou « temp » (projet créé à partir d'une variante) : seuls les
+        # fichiers que le calcul en a tirés sont écartés, « <modèle>_temp.inp » et « <modèle>_future_<variante>.inp ».
+        noms = [f[:-4] for f in tous]
+        inp_files = sorted((f'{x}.inp' for x in noms if not x.endswith('_temp')
+                            and not any(x.startswith(f'{autre}_future_') for autre in noms if autre != x)), key=len)
     if not inp_files:
         return None
     return f'{data_dir}/{inp_files[0]}'

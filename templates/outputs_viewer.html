@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-03-27
-  Date de modification : 2026-12-24
+  Date de modification : 2026-12-25
   Objet : Galerie des sorties graphiques (/outputs/<projet>), présentation à onglets : rail des thèmes
           (Pressions, Vitesses, Chemins critiques, Interventions, Annexes) et de leurs figures, une
           seule figure en grand, panneau de lecture (chiffres clés mesurés, légende, navigation,
@@ -89,8 +89,12 @@
                 <ul class="gal-notes" id="galNotes"></ul>
             </div>
             <div class="gal-panneau__bloc" id="galListeBloc" hidden>
-                <p class="gal-panneau__label">Chemins</p>
+                <p class="gal-panneau__label" id="galListeTitre">Chemins</p>
                 <div class="gal-liste" id="galListe"></div>
+            </div>
+            <div class="gal-panneau__bloc" id="galEffetBloc" hidden>
+                <p class="gal-panneau__label">Effet calculé par EPANET</p>
+                <div id="galEffet"></div>
             </div>
         </div>
         <div class="gal-panneau__pied">
@@ -122,6 +126,7 @@
 <script src="{{ url_for('static', filename='js/hp-carte.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plan-outils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-plans.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-galerie-interventions.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-plans.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-profil.js') }}"></script>
 <script src="{{ url_for('static', filename='js/hp-galerie-export.js') }}"></script>

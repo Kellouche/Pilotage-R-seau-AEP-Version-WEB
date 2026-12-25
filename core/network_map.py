@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-25
 Objet : Cartes réseau de non-conformité et de recommandations. L'habillage et la signature en pied
         passent par core.plot_layout.habiller_figure (point unique des figures du calcul).
 """
@@ -16,6 +16,8 @@ import matplotlib.pyplot as plt
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
+from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 from core.plot_layout import (
     add_slim_colorbar,
@@ -425,7 +427,7 @@ def export_non_conformity_map(
                 ScalarMappable(norm=norm, cmap=cmap),
                 "Taux de non-conformité de pression (%)",
                 width="2.5%",
-                pad=0.2,
+                pad=0.06,
                 ticksize=8,
             )
     else:
@@ -448,6 +450,32 @@ def export_non_conformity_map(
     note_sim = f"Simulation : {metadata['datetime']}" if metadata and metadata.get("datetime") else None
     habiller_figure(fig, title, note_pied=note_sim)
     return _save_figure(fig, output_path)
+
+
+def _nommer_lieux(fig, ax, lieux):
+    """Nom de chaque lieu près de son repère ; décalé tant qu'il en recouvre un autre, avec un trait de rappel."""
+    fig.canvas.draw()
+    rendu, poses, demi = fig.canvas.get_renderer(), [], 5.5 * fig.dpi / 72   # demi-largeur d'un repère, en pixels
+    centres = [ax.transData.transform(lieu) for lieu in lieux.values()]
+    reperes = [Bbox.from_extents(x - demi, y - demi, x + demi, y + demi) for x, y in centres]
+    ecarts = [(dx, dy) for dy in (7, -13, 21, -27, 35, -41, 49, -55) for dx in (9, -9)]
+    for nom, (x, y) in lieux.items():
+        # Sans place libre de tout, un nom peut passer sur un autre repère, jamais sur un autre nom.
+        for evites, (dx, dy) in [(reperes, e) for e in ecarts] + [([], e) for e in ecarts]:
+            texte = ax.annotate(
+                nom, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=7.5, fontweight="bold",
+                ha="left" if dx > 0 else "right", color="#10151c", zorder=7,
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 0.8},
+                arrowprops={"arrowstyle": "-", "color": "#10151c", "linewidth": 0.6} if abs(dy) > 14 else None,
+            )
+            # Zone du texte seul : le trait de rappel, lui, part du repère.
+            texte.update_positions(rendu)
+            zone = Text.get_window_extent(texte, rendu)
+            dedans = not evites or (zone.y1 <= ax.bbox.y1 and zone.y0 >= ax.bbox.y0 and zone.x0 >= ax.bbox.x0 and zone.x1 <= ax.bbox.x1)
+            if dedans and not any(zone.overlaps(autre) for autre in poses + evites):
+                poses.append(zone)
+                break
+            texte.remove()
 
 
 def export_recommended_map(
@@ -476,14 +504,15 @@ def export_recommended_map(
 
     proposed_handles = []
     style_by_kind = {
-        "pump_vsd": {"marker": "D", "size": 96, "color": "#1565c0", "label": "Recommended booster/VSD"},
-        "prv_psv": {"marker": "P", "size": 104, "color": "#d32f2f", "label": "Recommended PRV/PSV"},
-        "surge_control": {"marker": "X", "size": 92, "color": "#7c3aed", "label": "Recommended surge protection"},
-        "flush": {"marker": "v", "size": 88, "color": "#d97706", "label": "Recommended flushing"},
+        "pump_vsd": {"marker": "D", "size": 96, "color": "#1565c0", "label": "Renforcement à étudier"},
+        "prv_psv": {"marker": "P", "size": 104, "color": "#d32f2f", "label": "Régulation de pression à étudier"},
+        "surge_control": {"marker": "X", "size": 92, "color": "#7c3aed", "label": "Protection anti-bélier à étudier"},
+        "flush": {"marker": "v", "size": 88, "color": "#d97706", "label": "Rinçage à planifier"},
     }
 
     plotted_kinds = set()
     plotted_nodes = set()
+    noms_poses = {}
     recs = list(agent_recommendations or [])
     if not recs:
         under_nodes = [n for n, _ in pressure_diag.get("persistent_under_nodes", [])]
@@ -507,6 +536,8 @@ def export_recommended_map(
         plotted_kinds.add(kind)
         x, y = geometry["node_coords"][node]
         ax.scatter([x], [y], s=st["size"], marker=st["marker"], c=st["color"], edgecolors="white", linewidths=1.2, zorder=6)
+        if node not in noms_poses:
+            noms_poses[node] = (x, y)
 
     for kind in sorted(plotted_kinds):
         st = style_by_kind[kind]
@@ -537,9 +568,9 @@ def export_recommended_map(
         add_slim_colorbar(
             ax,
             ScalarMappable(norm=norm, cmap=cmap),
-            "Taux de non-conformité de pression (%)",
+            "Temps hors plage avec la variante (%)",
             width="2.5%",
-            pad=0.2,
+            pad=0.06,
             ticksize=8,
         )
     else:
@@ -554,5 +585,6 @@ def export_recommended_map(
     ax.set_ylabel("Y (plan)")
     if metadata and metadata.get('show_cartouche'):
         _add_simulation_cartouche(ax, metadata)
+    _nommer_lieux(fig, ax, noms_poses)
     habiller_figure(fig, title)
     return _save_figure(fig, output_path)

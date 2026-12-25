@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-22
+Date de modification : 2026-12-25
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
@@ -251,17 +251,29 @@ def _lire_inp_artifact(project_id: str, nom: str) -> bytes | None:
     return None
 
 
+def _nombre_de_regles(inp: Path) -> int:
+    """Règles réellement écrites dans le modèle : une manœuvre annoncée sans règle n'a pas été simulée."""
+    dans_regles, nombre = False, 0
+    for ligne in inp.read_text(encoding='utf-8', errors='replace').splitlines():
+        mot = ligne.split()[0].upper() if ligne.split() else ''
+        if mot.startswith('['):
+            dans_regles = mot == '[RULES]'
+        elif dans_regles and mot == 'RULE':
+            nombre += 1
+    return nombre
+
+
 def _reseau_futur(project_id: str, resultats: dict) -> dict | None:
-    """Géométrie du réseau futur proposé (aucune simulation), ou None si le .inp est inaccessible."""
+    """Géométrie du réseau futur proposé et nombre de règles de son modèle, ou None si le .inp est inaccessible."""
     desktop = dict(resultats.get('desktop_result') or {})
     chemin = desktop.get('future_inp')
     if not chemin:
         return None
 
-    geometrie = None
+    geometrie = regles = None
     inp = _resoudre_inp_projet(project_id, chemin)
     if inp is not None:
-        geometrie = parse_inp_file(inp)
+        geometrie, regles = parse_inp_file(inp), _nombre_de_regles(inp)
     else:
         octets = _lire_inp_artifact(project_id, Path(str(chemin)).name)
         if octets:
@@ -269,7 +281,7 @@ def _reseau_futur(project_id: str, resultats: dict) -> dict | None:
                 tmp.write(octets)
                 chemin_temporaire = Path(tmp.name)
             try:
-                geometrie = parse_inp_file(chemin_temporaire)
+                geometrie, regles = parse_inp_file(chemin_temporaire), _nombre_de_regles(chemin_temporaire)
             finally:
                 chemin_temporaire.unlink(missing_ok=True)
     if geometrie is None:
@@ -277,10 +289,11 @@ def _reseau_futur(project_id: str, resultats: dict) -> dict | None:
 
     nodes, links, coordinates = geometrie
     variante = None
-    for item in list(resultats.get('future_variants') or [])[:1]:
-        if isinstance(item, dict):
-            variante = {cle: item.get(cle) for cle in ('key', 'label', 'score', 'pressure_kpi', 'velocity_kpi')}
-    return {'variante': variante, 'nodes': nodes, 'links': links, 'coordinates': coordinates}
+    variantes = resultats.get('future_variants') or desktop.get('future_variants') or []
+    retenue = ((desktop.get('kpis') or {}).get('comparatif_futur') or {}).get('selected_variant')
+    for item in sorted((v for v in variantes if isinstance(v, dict)), key=lambda v: v.get('label') != retenue)[:1]:
+        variante = {cle: item.get(cle) for cle in ('key', 'label', 'score', 'pressure_kpi', 'velocity_kpi')}
+    return {'variante': variante, 'regles': regles, 'nodes': nodes, 'links': links, 'coordinates': coordinates}
 
 
 def _pointe(project_id: str, resultats: dict) -> dict | None:

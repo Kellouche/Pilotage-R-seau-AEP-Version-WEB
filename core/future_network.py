@@ -363,6 +363,8 @@ def build_future_inp(
             hh_peak_end = "10:00"
         hh_night = "23:00"
 
+        # Une manœuvre n'est annoncée que si ses règles sont écrites dans le modèle simulé.
+        programmer = bool(design.get("schedule_rules", True))
         rules = []
         rule_idx = 1
         # PRV: plus permissive en pointe, plus restrictive hors pointe.
@@ -395,9 +397,10 @@ def build_future_inp(
                 ]
             )
             rule_idx += 1
-            actions.append(
-                f"{vid}: programmation horaire PRV (pointe {hh_peak_start}=>{peak_set:.1f} m, nuit {hh_night}=>{night_set:.1f} m)."
-            )
+            if programmer:
+                actions.append(
+                    f"{vid}: programmation horaire PRV (pointe {hh_peak_start}=>{peak_set:.1f} m, nuit {hh_night}=>{night_set:.1f} m)."
+                )
 
         # Conduites sectorielles: ouverture en pointe, fermeture hors pointe (test d'exploitation).
         safe_sched_pipes = [x for x in scheduled_pipes[:2] if _is_rule_safe_id(x)]
@@ -428,9 +431,10 @@ def build_future_inp(
                 ]
             )
             rule_idx += 1
-            actions.append(
-                f"{lid}: programmation horaire vanne virtuelle (OUVERT en pointe {hh_peak_start}, FERMÉ hors pointe dès {hh_peak_end})."
-            )
+            if programmer:
+                actions.append(
+                    f"{lid}: programmation horaire vanne virtuelle (OUVERT en pointe {hh_peak_start}, FERMÉ hors pointe dès {hh_peak_end})."
+                )
 
         if not actions:
             actions.append(
@@ -442,7 +446,7 @@ def build_future_inp(
     finally:
         wn.unload()
 
-        if rules and bool(design.get("schedule_rules", True)):
+        if rules and programmer:
             _append_rules_block(str(out), rules)
 
     # EPANET ne réécrit pas les commentaires : l'écart entre instants gardés suit le modèle (ADR 0013).
