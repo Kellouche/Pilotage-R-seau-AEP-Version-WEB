@@ -13,6 +13,8 @@ import secrets
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, g
 from sqlalchemy import select, func
 
+from core.erreurs_publiques import detail_public
+from core.licensing import duree_licence
 from core.database import get_db_session
 from core.models import User, Organization, Membership
 from core.auth import hash_password
@@ -276,7 +278,7 @@ def submit_po_impl():
     contact_email = request.form.get("contact_email", "").strip() or getattr(g.actor, "email", "")
     contact_phone = request.form.get("contact_phone", "").strip()
     target_plan = request.form.get("target_plan", "bet").strip().lower()
-    duration_months = int(request.form.get("duration_months", 12))
+    duration_months = duree_licence(request.form.get("duration_months"))
     notes = request.form.get("notes", "").strip()
 
     if not order_ref:
@@ -319,7 +321,7 @@ def submit_po_impl():
             flash(str(ve), "danger")
         except Exception as e:
             logger.exception("Échec soumission bon de commande : %s", e)
-            flash(f"Erreur lors de l'enregistrement : {str(e)}", "danger")
+            flash(f"Erreur lors de l'enregistrement : {detail_public(e)}", "danger")
 
     return redirect(url_for("organization.view_license"))
 
@@ -337,10 +339,10 @@ def download_proforma_impl():
 
     if request.method == "POST":
         target_plan = request.form.get("target_plan", "bet").strip().lower()
-        duration_months = int(request.form.get("duration_months", 12))
+        duration_months = duree_licence(request.form.get("duration_months"))
     else:
         target_plan = request.args.get("target_plan", "bet").strip().lower()
-        duration_months = int(request.args.get("duration_months", 12))
+        duration_months = duree_licence(request.args.get("duration_months"))
 
     from core.proforma_generator import generate_proforma_pdf
     from datetime import datetime

@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from core.auth_decorators import resolve_actor
 from core.database import get_db_session
+from core.erreurs_publiques import detail_public
 from core.figures_demande import DPI_MAX, DPI_MIN
 from core.galerie_sorties import chemin_sur
 from core.models import Project
@@ -71,7 +72,7 @@ def get_export_styles():
             result['full_config'] = full_config
         return jsonify(result)
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_export.route('/generate_high_res/<project_id>', methods=['POST'])
@@ -153,7 +154,7 @@ def generate_high_res_single(project_id):
         })
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_export.route('/export_csv/<project_id>', methods=['POST'])
@@ -369,7 +370,7 @@ def export_csv_data(project_id):
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_export.route('/generate_all_high_res/<project_id>', methods=['POST'])

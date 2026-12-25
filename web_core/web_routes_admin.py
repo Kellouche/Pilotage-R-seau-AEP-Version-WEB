@@ -15,10 +15,13 @@ from pathlib import Path
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, send_file, g
 from sqlalchemy import select, desc, func
 
+from core.erreurs_publiques import detail_public
 from core.database import get_db_session
 from core.models import PurchaseOrder, Organization, User, Membership, Project
 from core.auth_decorators import require_superadmin, _wants_json
 from core.licensing import (
+    duree_licence,
+    type_justificatif,
     approve_purchase_order,
     reject_purchase_order,
     generate_license_token,
@@ -259,7 +262,7 @@ def quick_approve_license(order_id):
             )
         except Exception as e:
             logger.exception("Échec de la validation 1-clic : %s", e)
-            flash(f"Erreur lors de la validation 1-clic : {str(e)}", "danger")
+            flash(f"Erreur lors de la validation 1-clic : {detail_public(e)}", "danger")
 
     if _wants_json():
         return jsonify({"success": True, "order_id": order_id})
@@ -278,10 +281,7 @@ def _pdf_devis(formulaire, en_piece_jointe: bool):
     contact_email = formulaire.get("contact_email", "").strip()
     target_plan = formulaire.get("target_plan", "bet").strip().lower()
     doc_type = formulaire.get("doc_type", "proforma").strip().lower()
-    try:
-        duration_months = int(formulaire.get("duration_months", 12))
-    except (TypeError, ValueError):
-        duration_months = 12
+    duration_months = duree_licence(formulaire.get("duration_months"))
     proforma_ref = formulaire.get("proforma_ref", "").strip()
 
     if org_id:
@@ -342,10 +342,7 @@ def send_proforma_email():
     target_plan = request.form.get("target_plan", "bet").strip().lower()
     custom_subject = request.form.get("custom_subject", "").strip()
     custom_message = request.form.get("custom_message", "").strip()
-    try:
-        duration_months = int(request.form.get("duration_months", 12))
-    except (TypeError, ValueError):
-        duration_months = 12
+    duration_months = duree_licence(request.form.get("duration_months"))
 
     if not to_email:
         flash("Veuillez renseigner l'adresse e-mail du destinataire.", "warning")
@@ -441,7 +438,7 @@ def approve_license(order_id):
     """Validation officielle d'un bon de commande."""
     notes = request.form.get("admin_notes", "").strip()
     override_duration = request.form.get("duration_months")
-    duration = int(override_duration) if override_duration and override_duration.isdigit() else None
+    duration = duree_licence(override_duration) if override_duration else None
 
     with get_db_session() as session:
         admin_user = session.get(User, g.actor.id)
@@ -456,7 +453,7 @@ def approve_license(order_id):
             flash(f"Le bon de commande '{order.order_ref}' a été validé avec succès ! Licence activée pour '{order.entity_name}'.", "success")
         except Exception as e:
             logger.exception("Échec de validation de la licence : %s", e)
-            flash(f"Erreur lors de la validation : {str(e)}", "danger")
+            flash(f"Erreur lors de la validation : {detail_public(e)}", "danger")
 
     if _wants_json():
         return jsonify({"success": True, "order_id": order_id})
@@ -481,7 +478,7 @@ def reject_license(order_id):
             flash(f"Le bon de commande '{order.order_ref}' a été rejeté.", "warning")
         except Exception as e:
             logger.exception("Échec du rejet du bon de commande : %s", e)
-            flash(f"Erreur : {str(e)}", "danger")
+            flash(f"Erreur : {detail_public(e)}", "danger")
 
     if _wants_json():
         return jsonify({"success": True, "order_id": order_id})
@@ -512,7 +509,7 @@ def download_order_document(order_id):
         is_invalid_or_stub = False
         if not data_bytes or len(data_bytes) < 1000:
             is_invalid_or_stub = True
-        elif not data_bytes.startswith(b"%PDF"):
+        elif type_justificatif(data_bytes) is None:
             is_invalid_or_stub = True
         elif b"Fake scanned PO" in data_bytes:
             is_invalid_or_stub = True
@@ -523,10 +520,12 @@ def download_order_document(order_id):
             from core.proforma_generator import generate_purchase_order_pdf
             data_bytes = generate_purchase_order_pdf(order)
 
-        filename = f"Bon_de_Commande_{order.order_ref}.pdf"
+        # Un scan PNG ou JPG se montre tel que le client l'a déposé.
+        nature = type_justificatif(data_bytes) or "application/pdf"
+        filename = f"Bon_de_Commande_{order.order_ref}.{nature.rsplit('/', 1)[1]}"
         return send_file(
             io.BytesIO(data_bytes),
-            mimetype="application/pdf",
+            mimetype=nature,
             as_attachment=False,
             download_name=filename,
         )
@@ -548,7 +547,7 @@ def create_direct_token():
     """Génération manuelle directe d'un jeton de licence pour un client."""
     org_id = request.form.get("org_id", "").strip()
     plan = request.form.get("plan", "bet").strip().lower()
-    duration_months = int(request.form.get("duration_months", 12))
+    duration_months = duree_licence(request.form.get("duration_months"))
     entity_name = request.form.get("entity_name", "").strip()
     order_ref = request.form.get("order_ref", "").strip() or f"DIRECT-{secrets.token_hex(3).upper()}"
 
@@ -808,10 +807,7 @@ def change_subscriber_plan(org_id):
     """Modifie manuellement la formule et la durée de validité d'une organisation."""
     target_plan = request.form.get("plan", "bet").strip().lower()
     target_status = request.form.get("status", "active").strip().lower()
-    try:
-        duration_months = int(request.form.get("duration_months", 12))
-    except (TypeError, ValueError):
-        duration_months = 12
+    duration_months = duree_licence(request.form.get("duration_months"))
 
     now = datetime.now(timezone.utc)
 

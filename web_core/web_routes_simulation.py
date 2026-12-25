@@ -8,6 +8,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 
+from core.erreurs_publiques import detail_public
 from core.auth_decorators import require_auth, resolve_actor
 from core.database import get_db_session
 from core.models import Organization, Project
@@ -231,7 +232,7 @@ def run_web_simulation():
             traceback.print_exc()
             return jsonify({
                 'success': False,
-                'error': f'Erreur de simulation: {str(e)}'
+                'error': f'Erreur de simulation: {detail_public(e)}'
             }), 500
 
         return jsonify({
@@ -246,7 +247,7 @@ def run_web_simulation():
         traceback.print_exc()
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         }), 500
 
 
@@ -295,7 +296,7 @@ def get_simulation_profiles():
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         }), 500
 
 
@@ -331,7 +332,7 @@ def get_simulation_scenarios():
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         }), 500
 
 
@@ -363,7 +364,7 @@ def get_time_variations():
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         }), 500
 
 
@@ -401,7 +402,7 @@ def apply_variant():
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         }), 500
 
 

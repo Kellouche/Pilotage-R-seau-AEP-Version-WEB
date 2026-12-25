@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 from flask import Blueprint, jsonify
 
+from core.erreurs_publiques import detail_public
 from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats, unites_modele
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
@@ -96,7 +97,7 @@ def get_network_data(project_id):
                 temp_inp_path.unlink()
             except Exception:
                 pass
-        return jsonify({'error': f'Erreur parsing INP: {str(e)}'}), 500
+        return jsonify({'error': f'Erreur parsing INP: {detail_public(e)}'}), 500
 
 
 @bp_network.route('/get_critical_paths_data/<project_id>')
@@ -108,7 +109,7 @@ def get_critical_paths_data(project_id):
         data = build_critical_paths_geo(project_id)
         return jsonify({'success': True, 'paths': data})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_network.route('/get_critical_paths_list/<project_id>')
@@ -120,7 +121,7 @@ def get_critical_paths_list(project_id):
         items = build_critical_paths_list(project_id)
         return jsonify({'success': True, 'items': items})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_network.route('/simulation_results/<project_id>')
@@ -152,7 +153,7 @@ def get_simulation_results(project_id):
             return jsonify({'success': False, 'error': 'Results not found'}), 404
         return jsonify({'success': True, 'simulation': results.get('simulation', {})})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 def register_network_routes(app):

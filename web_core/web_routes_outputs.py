@@ -15,6 +15,9 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, render_template, send_file, send_from_directory
 
+from markupsafe import escape
+
+from core.erreurs_publiques import detail_public
 from core.auth_decorators import resolve_actor
 from core.project_manager_saas import get_project_manager_saas
 
@@ -67,7 +70,8 @@ def serve_curve(project_id, filename):
         curves_dir = os.path.abspath(f'projects/{project_id}/outputs/courbes/pression_vitesse')
         return send_from_directory(curves_dir, filename)
     except Exception as e:
-        return str(e), 404
+        logger.info("Fichier non servi : %s", e)
+        return "Fichier introuvable", 404
 
 
 @bp_outputs.route('/download_curves/<project_id>')
@@ -125,7 +129,7 @@ def download_curves(project_id):
         )
 
     except Exception as e:
-        return str(e), 500
+        return "Export impossible : " + escape(detail_public(e)), 500
 
 
 @bp_outputs.route('/download_maps/<project_id>')
@@ -183,7 +187,7 @@ def download_maps(project_id):
         )
 
     except Exception as e:
-        return str(e), 500
+        return "Export impossible : " + escape(detail_public(e)), 500
 
 
 @bp_outputs.route('/projects/<project_id>/outputs/<path:filename>')
@@ -205,7 +209,8 @@ def serve_project_outputs(project_id, filename):
         outputs_dir = os.path.abspath(f'projects/{project_id}/outputs')
         return send_from_directory(outputs_dir, filename)
     except Exception as e:
-        return str(e), 404
+        logger.info("Fichier non servi : %s", e)
+        return "Fichier introuvable", 404
 
 
 @bp_outputs.route('/outputs/<project_id>/<path:filename>')
@@ -230,7 +235,8 @@ def serve_outputs(project_id, filename):
 
         return send_from_directory(outputs_path, filename)
     except Exception as e:
-        return f"Erreur: {str(e)}", 404
+        logger.info("Fichier non servi : %s", e)
+        return "Fichier introuvable", 404
 
 
 @bp_outputs.route('/get_outputs_list/<project_id>')
@@ -319,7 +325,7 @@ def get_outputs_list(project_id):
         return jsonify(result)
 
     except Exception as e:
-        return jsonify({'cartes': [], 'courbes': [], 'rapports': [], 'logs': [], 'error': str(e)})
+        return jsonify({'cartes': [], 'courbes': [], 'rapports': [], 'logs': [], 'error': detail_public(e)})
 
 
 @bp_outputs.route('/generate_pressure_loss_profiles/<project_id>')
@@ -390,7 +396,7 @@ def get_pressure_loss_data(project_id):
         return jsonify(all_data)
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': detail_public(e)}), 500
 
 
 @bp_outputs.route('/outputs/<project_id>')
@@ -445,7 +451,7 @@ def get_data_csv_list(project_id):
         return jsonify({'success': True, 'files': files_info, 'count': len(files_info)})
 
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_outputs.route('/data_csv/<project_id>/<filename>')
@@ -468,7 +474,7 @@ def serve_data_csv_file(project_id, filename):
             download_name=filename,
         )
     except Exception as e:
-        return str(e), 500
+        return "Export impossible : " + escape(detail_public(e)), 500
 
 
 @bp_outputs.route('/download_data_csv/<project_id>')
@@ -499,7 +505,7 @@ def download_data_csv(project_id):
         )
 
     except Exception as e:
-        return str(e), 500
+        return "Export impossible : " + escape(detail_public(e)), 500
 
 
 def register_outputs_routes(app):

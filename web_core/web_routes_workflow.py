@@ -18,6 +18,7 @@ from flask import Blueprint, jsonify, request
 from core.bornes_metier import chemin_bornes, enregistrer_bornes, lire_bornes
 from core.decision_intelligence import build_workflow_readiness_gate
 from core.decision_readiness import evaluate_data_readiness
+from core.erreurs_publiques import detail_public
 from core.etat_calcul import ecrire_etat, lire_etat
 from core.lecture_documents import (
     EXTENSIONS_ADMISES,
@@ -153,14 +154,15 @@ def _register_routes_on(app):
                     except Exception:
                         pass
                     print(f"❌ Erreur simulation worker: {ex}")
+                    detail = detail_public(ex)
                     try:
                         with open(f'{project_path}/simulation_status.json', 'w', encoding='utf-8') as f:
                             json.dump({
                                 'job_id': job_id,
                                 'status': 'failed',
                                 'progress': 0,
-                                'message': f"Erreur de calcul: {str(ex)}",
-                                'error': str(ex)
+                                'message': f"Erreur de calcul: {detail}",
+                                'error': detail
                             }, f, ensure_ascii=False, indent=2)
                     except Exception:
                         pass
@@ -183,7 +185,7 @@ def _register_routes_on(app):
         except ModificationImpossible as e:
             return jsonify({'error': str(e)}), 400
         except Exception as e:
-            return jsonify({'error': f'Erreur lors du démarrage: {str(e)}'}), 500
+            return jsonify({'error': f'Erreur lors du démarrage: {detail_public(e)}'}), 500
 
     @app.route('/extract_simulation_document', methods=['POST'])
     def extract_simulation_document():
@@ -235,13 +237,13 @@ def _register_routes_on(app):
                 'success': True,
                 'file': file_obj.filename,
                 'stored_as': safe_name,
-                'extraction_json': str(out_json),
+                'extraction_json': out_json.name,
                 'insights': insights,
                 'preview': preview,
                 'document_quality': insights.get('data_quality', {}),
             })
         except Exception as e:
-            return jsonify({'success': False, 'error': f'Extraction échouée: {str(e)}'}), 500
+            return jsonify({'success': False, 'error': f'Extraction échouée: {detail_public(e)}'}), 500
 
     @app.route('/get_document_simulation_defaults/<project_id>', methods=['GET'])
     def get_document_simulation_defaults(project_id):
@@ -260,7 +262,7 @@ def _register_routes_on(app):
                 "source": str(project_path / "inputs" / "extracted" / "document_insights_latest.json"),
             })
         except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
+            return jsonify({"success": False, "error": detail_public(e)}), 500
 
     @app.route('/get_business_bounds/<project_id>', methods=['GET'])
     def get_business_bounds(project_id):
@@ -269,7 +271,7 @@ def _register_routes_on(app):
             payload = lire_bornes(project_path)
             return jsonify({"success": True, "bounds": payload})
         except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
+            return jsonify({"success": False, "error": detail_public(e)}), 500
 
     @app.route('/save_business_bounds/<project_id>', methods=['POST'])
     def save_business_bounds(project_id):
@@ -280,9 +282,9 @@ def _register_routes_on(app):
             if not payload:
                 return jsonify({"success": False, "error": "Payload bounds manquant"}), 400
             enregistrer_bornes(project_path, payload)
-            return jsonify({"success": True, "bounds_path": str(chemin_bornes(project_path))})
+            return jsonify({"success": True, "bounds_path": chemin_bornes(project_path).name})
         except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
+            return jsonify({"success": False, "error": detail_public(e)}), 500
 
     @app.route('/run_auto_workflow', methods=['POST'])
     def run_auto_workflow():
@@ -352,7 +354,7 @@ def _register_routes_on(app):
         except ModificationImpossible as e:
             return jsonify({'success': False, 'error': str(e)}), 400
         except Exception as e:
-            return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {str(e)}'}), 500
+            return jsonify({'success': False, 'error': f'Erreur lors du démarrage workflow auto: {detail_public(e)}'}), 500
 
     @app.route('/run_auto_workflow_continue', methods=['POST'])
     def run_auto_workflow_continue():
@@ -398,7 +400,7 @@ def _register_routes_on(app):
             })
 
         except Exception as e:
-            return jsonify({'success': False, 'error': f'Erreur lors du lancement détaillé: {str(e)}'}), 500
+            return jsonify({'success': False, 'error': f'Erreur lors du lancement détaillé: {detail_public(e)}'}), 500
 
     @app.route('/simulation_status/<project_id>')
     def simulation_status(project_id):
@@ -431,7 +433,7 @@ def _register_routes_on(app):
             return {
                 'status': 'interrupted',
                 'progress': 0,
-                'message': f'Statut temporairement indisponible: {str(e)}'
+                'message': f'Statut temporairement indisponible: {detail_public(e)}'
             }
 
     @app.route('/stop_simulation/<project_id>', methods=['POST'])

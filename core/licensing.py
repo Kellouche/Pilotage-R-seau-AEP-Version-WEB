@@ -13,12 +13,31 @@ import secrets
 from typing import Optional, Dict, Any, Tuple, List
 from sqlalchemy import select, desc
 from sqlalchemy.orm import Session
+from werkzeug.utils import secure_filename
 
 from core.models import Organization, PurchaseOrder, AuditLog, User
 from core.quotas import normalize_plan_name, get_plan_limits
 from core.storage import get_storage, ArtifactStore
 
 logger = logging.getLogger("hydropilot.licensing")
+
+
+DUREE_MAX_MOIS = 60
+TAILLE_MAX_JUSTIFICATIF = 10 * 1024 * 1024
+_SIGNATURES = ((b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
+
+
+def duree_licence(valeur: Any, defaut: int = 12) -> int:
+    """Durée en mois lue dans un formulaire : entière, de 1 à 60 mois ; valeur illisible : `defaut`."""
+    try:
+        return min(DUREE_MAX_MOIS, max(1, int(valeur)))
+    except (TypeError, ValueError):
+        return defaut
+
+
+def type_justificatif(contenu: Optional[bytes]) -> Optional[str]:
+    """Type d'un justificatif d'après son contenu, jamais d'après son nom ; None s'il n'est ni PDF, ni PNG, ni JPG."""
+    return next((nom for signature, nom in _SIGNATURES if (contenu or b"").startswith(signature)), None)
 
 
 def _utc_now() -> datetime:
@@ -90,6 +109,12 @@ def submit_purchase_order(
     """
     clean_plan = normalize_plan_name(target_plan)
     clean_ref = order_ref.strip().upper()
+    duration_months = duree_licence(duration_months)
+    if document_bytes:
+        if type_justificatif(document_bytes) is None:
+            raise ValueError("Le justificatif doit être un fichier PDF, PNG ou JPG.")
+        if len(document_bytes) > TAILLE_MAX_JUSTIFICATIF:
+            raise ValueError("Le justificatif dépasse 10 Mo : réduisez la résolution du scan.")
 
     # Vérification d'unicité de la référence de bon de commande
     existing = session.execute(
@@ -104,8 +129,8 @@ def submit_purchase_order(
     doc_key = None
     if document_bytes and document_filename:
         storage = get_storage()
-        clean_filename = os.path.basename(document_filename).replace(" ", "_")
-        doc_key = ArtifactStore.build_key(org_id, "licences", f"bc_{clean_ref}_{clean_filename}")
+        clean_filename = secure_filename(f"bc_{clean_ref}_{os.path.basename(document_filename)}")
+        doc_key = ArtifactStore.build_key(org_id, "licences", clean_filename)
         storage.put_bytes(doc_key, document_bytes)
         logger.info("Justificatif bon de commande sauvegardé dans store : %s", doc_key)
 

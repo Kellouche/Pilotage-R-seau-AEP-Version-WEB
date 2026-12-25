@@ -9,6 +9,8 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request
 
+from core.erreurs_publiques import detail_public
+
 bp_units = Blueprint('units', __name__)
 
 
@@ -23,7 +25,7 @@ def get_units(project_id):
         payload = ensure_units_reference(project_path, ecrire=False)
         return jsonify({'success': True, 'units': payload})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 @bp_units.route('/save_units/<project_id>', methods=['POST'])
@@ -47,7 +49,7 @@ def save_units(project_id):
             json.dump(payload, f, indent=2, ensure_ascii=False)
         return jsonify({'success': True, 'units': payload})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({'success': False, 'error': detail_public(e)}), 500
 
 
 def register_units_routes(app):

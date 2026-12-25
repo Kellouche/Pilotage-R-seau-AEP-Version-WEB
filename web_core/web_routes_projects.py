@@ -16,6 +16,7 @@ from flask_login import current_user
 
 logger = logging.getLogger(__name__)
 
+from core.erreurs_publiques import detail_public
 from core.results_manager import load_results, ResultsNotFoundError
 from core.project_manager_saas import get_project_manager_saas
 from core.results_manager_saas import get_results_manager_saas
@@ -108,7 +109,7 @@ def upload_file():
     except FileExistsError as e:
         return jsonify({'error': str(e)}), 409
     except Exception as e:
-        return jsonify({'error': f'Erreur lors de la création du projet: {str(e)}'}), 500
+        return jsonify({'error': f'Erreur lors de la création du projet: {detail_public(e)}'}), 500
     finally:
         shutil.rmtree(dossier_tmp, ignore_errors=True)
 
@@ -267,7 +268,7 @@ def delete_project(project_id):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Erreur lors de la suppression: {str(e)}'
+            'error': f'Erreur lors de la suppression: {detail_public(e)}'
         }), 500
 
 
@@ -326,7 +327,7 @@ def load_project(project_id):
         results = load_results(Path(project_path), load_export=True)
         return jsonify({'success': True, 'results': results})
     except Exception as e:
-        return jsonify({'error': f'Erreur lors du chargement: {str(e)}'}), 500
+        return jsonify({'error': f'Erreur lors du chargement: {detail_public(e)}'}), 500
 
 
 def _workflow_auto_du_projet(project_path: Path):
@@ -423,7 +424,7 @@ def get_project_results(project_id):
         return jsonify(_signaler_comparaison(completer_criteres_anterieurs(results), project_id))
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': detail_public(e)}), 500
 
 
 # Réglages enregistrables : ceux de l'atelier (static/js/hp-reglages.js), puis les noms acceptés auparavant par l'API.
@@ -503,7 +504,7 @@ def save_scenario(project_id):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         })
 
 
@@ -582,7 +583,7 @@ def list_scenarios(project_id):
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': detail_public(e)
         })
 
 
