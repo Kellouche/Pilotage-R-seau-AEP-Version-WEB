@@ -57,14 +57,19 @@
 
 ### 1. Via Docker Compose (Recommandé en Production / Staging)
 
-Un environnement complet (PostgreSQL 16, Redis 7, MinIO S3, Mailpit SMTP, Serveur Web Gunicorn, Worker Asynchrone) démarre en une seule commande :
+Un environnement complet (PostgreSQL 16, Redis 7, MinIO S3, Mailpit SMTP, Serveur Web Gunicorn, Worker Asynchrone) démarre en une commande, une fois ses trois secrets
+écrits dans `.env` (jamais dans le dépôt) :
 
 ```bash
+for nom in SECRET_KEY POSTGRES_PASSWORD MINIO_PASSWORD; do echo "DOCKER_$nom=$(openssl rand -hex 32)" >> .env; done
 docker compose up -d
 ```
 
+La base, la file de calculs, MinIO et Mailpit n'écoutent que sur la machine elle-même : pour les consulter sur un
+serveur distant, passer par un tunnel SSH (`ssh -L 9001:127.0.0.1:9001 serveur`).
+
 - **Application Web :** http://localhost:5000
-- **Console MinIO :** http://localhost:9001 (`minioadmin` / `minioadmin_secret_2026`)
+- **Console MinIO :** http://localhost:9001 (`minioadmin` / valeur de `DOCKER_MINIO_PASSWORD`)
 - **Webmail de Test (Mailpit) :** http://localhost:8025
 
 ### 2. En Environnement Virtuel Local (Développement)

@@ -560,8 +560,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Reste l'outil de supervision qui les envoie. Composition Docker non essayée (Docker absent du poste).
 - [x] H Compartiment des artefacts lisible sans connexion : `docker-compose.yml` ouvrait en lecture publique les modèles et
       résultats de toutes les organisations. Fermé le 25/12/2026 ; un site déjà déployé avec ce fichier doit relancer `minio-init`.
-- [ ] M Composition Docker : PostgreSQL, Redis et MinIO sont ouverts sur toutes les interfaces, avec des mots de passe écrits dans le
-      dépôt ; à limiter au réseau interne et à fournir par l'hébergeur avant toute mise en ligne.
+- [x] M Composition Docker : base, file de calculs, stockage et courriels d'essai étaient ouverts à l'extérieur, avec clé de session et
+      mots de passe écrits dans le dépôt. Depuis le 25/12/2026 : accès limité à la machine, trois secrets exigés dans `.env`, valeurs
+      publiées refusées en production ; marche à suivre pour un site déjà déployé dans le [runbook](16_RUNBOOK_PLATEFORME.md), § 5.
+      Composition non essayée (Docker absent du poste).
 - [x] M (S) Runbook : incident simulation, incident base, restauration, rotation de secrets.
       Fait le 24/12/2026 : [16_RUNBOOK_PLATEFORME.md](16_RUNBOOK_PLATEFORME.md).
 

@@ -95,6 +95,21 @@ contrôler `/ready`. Ne jamais écrire un secret dans le dépôt.
 | `ADMIN_PASSWORD` | Ne sert qu'à créer le premier super-administrateur quand il n'en existe aucun. Pour un compte existant, changer le mot de passe dans l'application. Tout site mis en ligne avant le 23/12/2026 doit changer le mot de passe administrateur (l'ancien était écrit dans le dépôt) |
 | Clés d'API des clients (`hp_live_…`) | Conservées hachées : une clé perdue se révoque et se recrée, elle ne se relit pas |
 
+### Site déployé avec `docker-compose.yml` avant le 25/12/2026
+
+Ce fichier contenait la clé de session et les mots de passe de la base et de MinIO, et ouvrait leurs ports à
+l'extérieur. Ces valeurs sont publiques : les remplacer toutes. Le serveur refuse désormais de démarrer avec elles.
+
+1. Générer les trois valeurs (`openssl rand -hex 32`) et les écrire dans `.env` : `DOCKER_SECRET_KEY`,
+   `DOCKER_POSTGRES_PASSWORD`, `DOCKER_MINIO_PASSWORD`.
+2. Changer le mot de passe dans la base **avant** de redémarrer : PostgreSQL ne lit la variable qu'à la création
+   du volume. `docker exec -it hydropilot-postgres psql -U hydropilot -c '\password hydropilot'`, puis saisir la
+   valeur de `DOCKER_POSTGRES_PASSWORD`.
+3. `docker compose up -d` recrée les conteneurs : MinIO prend son nouveau mot de passe, les ports se ferment, les
+   sessions ouvertes aussi.
+4. Contrôler `/ready`, puis, depuis une autre machine, que les ports 5432, 6379, 9000, 9001, 8025 et 1025 ne répondent plus.
+5. Les données ont pu être lues pendant cette période : consulter les journaux et l'activité des comptes.
+
 ## 6. Ce qui manque encore
 
 Suivi des erreurs (Sentry), outil de supervision qui envoie les alertes du § 3, sauvegarde automatique avec essai

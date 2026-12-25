@@ -7,6 +7,7 @@ Objet : Métriques métier minimales (core/metriques.py, GET /admin/metrics) : c
         30 jours, durée médiane mesurée, valeurs non mesurables omises, accès réservé au super-administrateur.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from core.app_config import SECRETS_PUBLIES
 from core.metriques import format_prometheus, mesurer
 from core.models import Base, Job, Organization
 
@@ -105,4 +107,10 @@ def test_disque_et_base_mesures_ou_omis(session, tmp_path):
 def test_composition_docker_sans_stockage_public_et_journaux_limites():
     composition = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
     assert "mc anonymous set none" in composition and "anonymous set download" not in composition
+    # Aucun secret écrit, et seul le site écoute hors de la machine.
+    assert not [s for s in SECRETS_PUBLIES if s in composition]
+    for secret in ("SECRET_KEY", "POSTGRES_PASSWORD", "MINIO_PASSWORD"):
+        assert composition.count("${DOCKER_" + secret + ":?") >= 2, secret
+    ports = re.findall(r'^\s+- "([\d.:]+)"', composition, re.M)
+    assert [p for p in ports if not p.startswith("127.0.0.1:")] == ["5000:5000"] and len(ports) == 7
     assert composition.count("logging: *journaux") == composition.count("container_name:") > 0

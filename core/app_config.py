@@ -142,6 +142,10 @@ class StagingConfig(BaseConfig):
     TESTING = False
 
 
+# Valeurs écrites dans le dépôt jusqu'au 25/12/2026 (docker-compose.yml) : publiques, donc refusées en production.
+SECRETS_PUBLIES = ("hydropilot_prod_secret_key_change_in_real_prod_2026", "hydropilot_secret_2026", "minioadmin_secret_2026")
+
+
 class ProdConfig(BaseConfig):
     """Configuration pour la production (règles de sécurité strictes)."""
     ENVIRONMENT = "production"
@@ -162,7 +166,17 @@ class ProdConfig(BaseConfig):
             if not cls.POSTGRES_PASSWORD or cls.POSTGRES_PASSWORD in ("mysecretpassword", "postgres", "password"):
                 errors.append("POSTGRES_PASSWORD est manquant ou utilise le mot de passe par défaut faible.")
 
-        # 3. Garde d'accès globale
+        # 3. Secrets publiés dans le dépôt : clé de session, base, stockage
+        valeurs = {
+            "SECRET_KEY": cls.SECRET_KEY,
+            "DATABASE_URL / POSTGRES_PASSWORD": f"{cls.DATABASE_URL or ''} {cls.POSTGRES_PASSWORD or ''}",
+            "S3_SECRET_ACCESS_KEY": cls.S3_SECRET_ACCESS_KEY or os.environ.get("AWS_SECRET_ACCESS_KEY", ""),
+        }
+        for nom, valeur in valeurs.items():
+            if any(publie in (valeur or "") for publie in SECRETS_PUBLIES):
+                errors.append(f"{nom} utilise une valeur publiée dans le dépôt : à remplacer (docs/16_RUNBOOK_PLATEFORME.md, § 5).")
+
+        # 4. Garde d'accès globale
         if not cls.AUTH_REQUIRED:
             errors.append("AUTH_REQUIRED doit rester vrai en production.")
                 

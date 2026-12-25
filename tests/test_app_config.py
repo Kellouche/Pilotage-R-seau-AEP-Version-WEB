@@ -60,6 +60,23 @@ def test_prod_config_validation_passes_with_strong_secrets(monkeypatch):
     ProdConfig.validate()
 
 
+@pytest.mark.parametrize("reglage, valeur", [
+    ("SECRET_KEY", "hydropilot_prod_secret_key_change_in_real_prod_2026"),
+    ("DATABASE_URL", "postgresql://hydropilot:hydropilot_secret_2026@postgres:5432/hydropilot"),
+    ("S3_SECRET_ACCESS_KEY", "minioadmin_secret_2026"),
+])
+def test_secret_publie_dans_le_depot_refuse_en_production(monkeypatch, reglage, valeur):
+    monkeypatch.setattr(ProdConfig, "SECRET_KEY", "un_vrai_secret_de_production_très_long_12345")
+    monkeypatch.setattr(ProdConfig, "DATABASE_URL", "postgresql://hydropilot:4f1c9e@postgres:5432/hydropilot")
+    monkeypatch.setattr(ProdConfig, "S3_SECRET_ACCESS_KEY", "")
+    monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+    ProdConfig.validate()
+    monkeypatch.setattr(ProdConfig, reglage, valeur)
+    with pytest.raises(ValueError, match="publiée dans le dépôt") as erreur:
+        ProdConfig.validate()
+    assert valeur not in str(erreur.value)   # le message ne recopie pas le secret
+
+
 def test_get_config_selection(monkeypatch):
     """Vérifie la sélection dynamique selon les variables d'environnement."""
     monkeypatch.setenv("ENVIRONMENT", "testing")

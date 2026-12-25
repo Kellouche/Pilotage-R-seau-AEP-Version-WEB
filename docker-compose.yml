@@ -1,3 +1,7 @@
+# Aucun secret dans ce fichier : les trois variables DOCKER_* viennent de .env ; sans elles, rien ne démarre.
+# Base, file de calculs, stockage et courriels d'essai n'écoutent que sur la machine elle-même (127.0.0.1) ; les
+# conteneurs se joignent par le réseau interne de Docker. Site déjà déployé : docs/16_RUNBOOK_PLATEFORME.md, § 5.
+
 # Journaux : au plus 5 fichiers de 10 Mo par conteneur, les plus anciens sont supprimés.
 x-journaux: &journaux
   driver: json-file
@@ -14,9 +18,9 @@ services:
     environment:
       POSTGRES_DB: hydropilot
       POSTGRES_USER: hydropilot
-      POSTGRES_PASSWORD: hydropilot_secret_2026
+      POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,7 +35,7 @@ services:
     logging: *journaux
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -48,10 +52,10 @@ services:
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin_secret_2026
+      MINIO_ROOT_PASSWORD: ${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -67,9 +71,12 @@ services:
     depends_on:
       minio:
         condition: service_healthy
+    environment:
+      MINIO_ROOT_PASSWORD: ${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 minioadmin minioadmin_secret_2026;
+      set -e;
+      mc alias set local http://minio:9000 minioadmin $$MINIO_ROOT_PASSWORD;
       mc mb --ignore-existing local/hydropilot-artifacts;
       mc anonymous set none local/hydropilot-artifacts;
       exit 0;
@@ -81,8 +88,8 @@ services:
     logging: *journaux
     restart: unless-stopped
     ports:
-      - "8025:8025"  # Interface Web de consultation des emails
-      - "1025:1025"  # Port SMTP
+      - "127.0.0.1:8025:8025"  # Interface Web de consultation des emails
+      - "127.0.0.1:1025:1025"  # Port SMTP
     volumes:
       - mailpit_data:/data
 
@@ -97,14 +104,14 @@ services:
       - "5000:5000"
     environment:
       - FLASK_ENV=production
-      - SECRET_KEY=hydropilot_prod_secret_key_change_in_real_prod_2026
-      - DATABASE_URL=postgresql://hydropilot:hydropilot_secret_2026@postgres:5432/hydropilot
+      - SECRET_KEY=${DOCKER_SECRET_KEY:?à définir dans .env (voir .env.example)}
+      - DATABASE_URL=postgresql://hydropilot:${DOCKER_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}@postgres:5432/hydropilot
       - REDIS_URL=redis://redis:6379/0
       - STORAGE_BACKEND=s3
       - S3_ENDPOINT_URL=http://minio:9000
       - S3_BUCKET_NAME=hydropilot-artifacts
       - AWS_ACCESS_KEY_ID=minioadmin
-      - AWS_SECRET_ACCESS_KEY=minioadmin_secret_2026
+      - AWS_SECRET_ACCESS_KEY=${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
       - S3_REGION_NAME=us-east-1
       - SMTP_SERVER=mailpit
       - SMTP_PORT=1025
@@ -132,14 +139,14 @@ services:
     command: ["python", "-m", "core.worker"]
     environment:
       - FLASK_ENV=production
-      - SECRET_KEY=hydropilot_prod_secret_key_change_in_real_prod_2026
-      - DATABASE_URL=postgresql://hydropilot:hydropilot_secret_2026@postgres:5432/hydropilot
+      - SECRET_KEY=${DOCKER_SECRET_KEY:?à définir dans .env (voir .env.example)}
+      - DATABASE_URL=postgresql://hydropilot:${DOCKER_POSTGRES_PASSWORD:?à définir dans .env (voir .env.example)}@postgres:5432/hydropilot
       - REDIS_URL=redis://redis:6379/0
       - STORAGE_BACKEND=s3
       - S3_ENDPOINT_URL=http://minio:9000
       - S3_BUCKET_NAME=hydropilot-artifacts
       - AWS_ACCESS_KEY_ID=minioadmin
-      - AWS_SECRET_ACCESS_KEY=minioadmin_secret_2026
+      - AWS_SECRET_ACCESS_KEY=${DOCKER_MINIO_PASSWORD:?à définir dans .env (voir .env.example)}
       - S3_REGION_NAME=us-east-1
       - SMTP_SERVER=mailpit
       - SMTP_PORT=1025
