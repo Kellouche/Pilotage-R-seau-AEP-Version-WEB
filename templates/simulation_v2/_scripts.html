@@ -203,11 +203,11 @@
                             
                             document.getElementById('simulationModeIndicator').innerHTML = 
                                 `<div class="mode-badge ${modeClass}">Simulation lancée en mode ${modeText}</div>
-                                 <div class="mt-2"><strong>Profil:</strong> ${profileName} | <strong>Scénario:</strong> ${scenarioName}</div>`;
+                                 <div class="mt-2"><strong>Profil:</strong> ${escapeHtml(profileName)} | <strong>Scénario:</strong> ${escapeHtml(scenarioName)}</div>`;
                             
                             if (data.missing_data && data.missing_data.length > 0) {
                                 document.getElementById('simulationModeIndicator').innerHTML += 
-                                    `<div class="mt-2 text-warning">Données minimales manquantes: ${data.missing_data.map(formatReadinessInputLabel).join(', ')}</div>`;
+                                    `<div class="mt-2 text-warning">Données minimales manquantes: ${escapeHtml(data.missing_data.map(formatReadinessInputLabel).join(', '))}</div>`;
                             }
                         }
                     }
@@ -298,8 +298,8 @@
                 const scenarioName = paramsUsed.scenario_name || config.scenario || 'Non spécifié';
                 
                 document.getElementById('simulationModeDisplay').innerHTML = 
-                    `<span class="mode-badge ${modeClass}">Mode: ${mode}</span>
-                     <div class="mt-2"><strong>Profil:</strong> ${profileName} | <strong>Scénario:</strong> ${scenarioName}</div>`;
+                    `<span class="mode-badge ${modeClass}">Mode: ${escapeHtml(mode)}</span>
+                     <div class="mt-2"><strong>Profil:</strong> ${escapeHtml(profileName)} | <strong>Scénario:</strong> ${escapeHtml(scenarioName)}</div>`;
                 if (!isDecisional) {
                     document.getElementById('simulationModeDisplay').innerHTML += buildReadinessExplanationHtml(readinessGate);
                 }
@@ -319,7 +319,7 @@
                 const verdictGlobal = summary.overall_status || '-';
                 const verdictClass = verdictGlobal === 'CONFORME' ? 'conforme' : 'non-conforme';
                 document.getElementById('kpiVerdict').innerHTML = 
-                    `<span class="verdict-badge ${verdictClass}">${verdictGlobal}</span>`;
+                    `<span class="verdict-badge ${verdictClass}">${escapeHtml(verdictGlobal)}</span>`;
                 
                 const pressureConformPct = summary.nodes_total > 0 ? 
                      Math.round(((summary.nodes_total - summary.nodes_pressure_non_conform_total) / summary.nodes_total) * 100)
@@ -387,9 +387,9 @@
             html += '<div class="card"><div class="card-body">';
             html += '<h6 class="card-title"><i class="fas fa-info-circle me-2"></i>Statut global</h6>';
             html += '<table class="table table-sm">';
-            html += `<tr><td><strong>Verdict global</strong></td><td><span class="badge bg-danger">${summary.overall_status || '-'}</span></td></tr>`;
-            html += `<tr><td><strong>Statut pression</strong></td><td><span class="badge bg-danger">${summary.pressure_status || '-'}</span></td></tr>`;
-            html += `<tr><td><strong>Statut vitesse</strong></td><td><span class="badge bg-danger">${summary.velocity_status || '-'}</span></td></tr>`;
+            html += `<tr><td><strong>Verdict global</strong></td><td><span class="badge bg-danger">${escapeHtml(summary.overall_status || '-')}</span></td></tr>`;
+            html += `<tr><td><strong>Statut pression</strong></td><td><span class="badge bg-danger">${escapeHtml(summary.pressure_status || '-')}</span></td></tr>`;
+            html += `<tr><td><strong>Statut vitesse</strong></td><td><span class="badge bg-danger">${escapeHtml(summary.velocity_status || '-')}</span></td></tr>`;
             html += `<tr><td><strong>Problèmes critiques</strong></td><td>${summary.critical_issues || 0}</td></tr>`;
             html += `<tr><td><strong>Avertissements</strong></td><td>${summary.warnings || 0}</td></tr>`;
             html += '</table>';
@@ -419,7 +419,7 @@
             html += '<table class="table table-sm">';
             html += `<tr><td><strong>Pression min</strong></td><td>${summary.pressure_min ? summary.pressure_min.toFixed(2) : '-'} m</td></tr>`;
             html += `<tr><td><strong>Pression max</strong></td><td>${summary.pressure_max ? summary.pressure_max.toFixed(2) : '-'} m</td></tr>`;
-            html += `<tr><td><strong>Nœud critique</strong></td><td>${summary.worst_node || '-'}</td></tr>`;
+            html += `<tr><td><strong>Nœud critique</strong></td><td>${escapeHtml(summary.worst_node || '-')}</td></tr>`;
             html += `<tr><td><strong>Pression critique</strong></td><td>${summary.worst_pressure ? summary.worst_pressure.toFixed(2) : '-'} m</td></tr>`;
             html += `<tr><td><strong>% sous seuil</strong></td><td>${summary.worst_pressure_under_pct ? summary.worst_pressure_under_pct.toFixed(1) : '-'}%</td></tr>`;
             html += '</table>';
@@ -431,8 +431,8 @@
             html += '<div class="card"><div class="card-body">';
             html += '<h6 class="card-title"><i class="fas fa-check-circle me-2"></i>Qualification des données</h6>';
             html += '<table class="table table-sm">';
-            html += `<tr><td><strong>Statut</strong></td><td><span class="badge bg-warning">${readinessGate.status || 'indicatif_uniquement'}</span></td></tr>`;
-            html += `<tr><td><strong>Mode de pompage</strong></td><td>${summary.pumping_mode || 'gravitaire'}</td></tr>`;
+            html += `<tr><td><strong>Statut</strong></td><td><span class="badge bg-warning">${escapeHtml(readinessGate.status || 'indicatif_uniquement')}</span></td></tr>`;
+            html += `<tr><td><strong>Mode de pompage</strong></td><td>${escapeHtml(summary.pumping_mode || 'gravitaire')}</td></tr>`;
             
             if (readinessGate.missing_inputs && readinessGate.missing_inputs.length > 0) {
                 html += `<tr><td><strong>Données manquantes</strong></td><td><ul class="mb-0">`;
@@ -856,7 +856,7 @@
 
             let html = '<div class="table-responsive"><table class="table table-sm mb-0" style="font-size: 0.88rem;">';
             lines.forEach(([label, value]) => {
-                html += `<tr><td style="width: 45%;"><strong>${label}</strong></td><td>${value}</td></tr>`;
+                html += `<tr><td style="width: 45%;"><strong>${label}</strong></td><td>${escapeHtml(value)}</td></tr>`;
             });
             html += '</table></div>';
             paramsDivs.forEach(div => {
@@ -948,7 +948,7 @@
                         
                         const categoryHeader = document.createElement('h6');
                         categoryHeader.className = 'mt-3 mb-2';
-                        categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${category}`;
+                        categoryHeader.innerHTML = `<i class="fas ${icons[category] || 'fa-folder'} me-2"></i>${escapeHtml(category)}`;
                         section.appendChild(categoryHeader);
                         
                         const categoryGrid = document.createElement('div');
@@ -961,9 +961,9 @@
                             item.style.cursor = 'pointer';
                             item.innerHTML = `
                                 <div class="figure-canvas">
-                                    <img class="figure-img" src="/outputs/${projectId}/${fig.path}" alt="${fig.name}" loading="lazy">
+                                    <img class="figure-img" src="/outputs/${projectId}/${escapeHtml(fig.path)}" alt="${escapeHtml(fig.name)}" loading="lazy">
                                 </div>
-                                <div class="figure-title">${fig.name}</div>
+                                <div class="figure-title">${escapeHtml(fig.name)}</div>
                                 <div class="figure-footer">HydroPilot · Dr Kellouche Abdelhakim</div>
                             `;
                         const img = item.querySelector('.figure-img');
@@ -985,7 +985,7 @@
             } catch (error) {
                 console.error('Erreur chargement figures:', error);
                 const grid = document.getElementById('figuresGrid');
-                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${error.message}</div>`;
+                grid.innerHTML = `<div class="alert alert-danger">Erreur lors du chargement des figures: ${escapeHtml(error.message)}</div>`;
             }
         }
 
@@ -1068,10 +1068,10 @@
                     item.className = 'report-item';
                     item.innerHTML = `
                         <div>
-                            <div class="report-name">${report.name}</div>
-                            <div class="report-meta">${report.mtime}</div>
+                            <div class="report-name">${escapeHtml(report.name)}</div>
+                            <div class="report-meta">${escapeHtml(report.mtime)}</div>
                         </div>
-                        <span class="report-badge ${report.kind}">${report.kind.toUpperCase()}</span>
+                        <span class="report-badge ${escapeHtml(report.kind)}">${escapeHtml(report.kind.toUpperCase())}</span>
                     `;
                     list.appendChild(item);
                 });
@@ -1151,7 +1151,7 @@
                 html += '<div class="card border-danger">';
                 html += `<div class="card-header bg-danger text-white">
                             <h6 class="mb-0">
-                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${source} → ${leaf}
+                                <i class="fas fa-route me-2"></i>Chemin Critique #${pathIndex}: ${escapeHtml(source)} → ${escapeHtml(leaf)}
                             </h6>
                          </div>`;
                 html += '<div class="card-body">';
@@ -1163,8 +1163,8 @@
                 
                 html += '<div class="alert alert-danger mb-3">';
                 html += `<h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>Conduite limitante</h6>`;
-                html += `<p class="mb-1"><strong>ID:</strong> <code>${bottleneckPipe}</code></p>`;
-                html += `<p class="mb-0"><strong>Raison:</strong> ${bottleneckReason}</p>`;
+                html += `<p class="mb-1"><strong>ID:</strong> <code>${escapeHtml(bottleneckPipe)}</code></p>`;
+                html += `<p class="mb-0"><strong>Raison:</strong> ${escapeHtml(bottleneckReason)}</p>`;
                 html += '</div>';
                 
                 if (recommendedActions.length > 0) {
@@ -1174,9 +1174,9 @@
                     recommendedActions.forEach(action => {
                         const isSubItem = action.startsWith('  •') || action.startsWith('•');
                         if (isSubItem) {
-                            html += `<li class="list-group-item ps-4 text-muted small py-1"><i class="fas fa-exclamation-triangle text-warning me-2"></i>${action.replace(/^[\s•]+/, '')}</li>`;
+                            html += `<li class="list-group-item ps-4 text-muted small py-1"><i class="fas fa-exclamation-triangle text-warning me-2"></i>${escapeHtml(action.replace(/^[\s•]+/, ''))}</li>`;
                         } else {
-                            html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${action}</li>`;
+                            html += `<li class="list-group-item"><i class="fas fa-check-circle text-success me-2"></i>${escapeHtml(action)}</li>`;
                         }
                     });
                     html += '</ul>';
@@ -1208,12 +1208,12 @@
                         else if (score > 10) rowClass = 'table-warning';
                         
                         html += `<tr class="${rowClass}">`;
-                        html += `<td><code>${pipeId}</code></td>`;
-                        html += `<td>${diameterMm}</td>`;
-                        html += `<td>${lengthM}</td>`;
-                        html += `<td>${headLoss}</td>`;
-                        html += `<td>${headLossPerKm}</td>`;
-                        html += `<td><span class="badge bg-secondary">${score}</span></td>`;
+                        html += `<td><code>${escapeHtml(pipeId)}</code></td>`;
+                        html += `<td>${escapeHtml(diameterMm)}</td>`;
+                        html += `<td>${escapeHtml(lengthM)}</td>`;
+                        html += `<td>${escapeHtml(headLoss)}</td>`;
+                        html += `<td>${escapeHtml(headLossPerKm)}</td>`;
+                        html += `<td><span class="badge bg-secondary">${escapeHtml(score)}</span></td>`;
                         html += '</tr>';
                     });
                     
@@ -1473,14 +1473,14 @@
             printWindow.document.write(`
                 <html>
                 <head>
-                    <title>Impression - ${currentFigure.name}</title>
+                    <title>Impression - ${escapeHtml(currentFigure.name)}</title>
                     <style>
                         body { margin: 0; display: flex; justify-content: center; align-items: center; }
                         img { max-width: 100%; height: auto; }
                     </style>
                 </head>
                 <body>
-                    <img src="${img.src}" alt="${currentFigure.name}" onload="window.print(); window.close();">
+                    <img src="${escapeHtml(img.src)}" alt="${escapeHtml(currentFigure.name)}" onload="window.print(); window.close();">
                 </body>
                 </html>
             `);
@@ -2118,7 +2118,7 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="badge ${badgeClass} me-2">#${idx + 1}</span>
-                                <strong>${item.scenario}</strong>
+                                <strong>${escapeHtml(item.scenario)}</strong>
                                 <i class="fas ${statusIcon} ms-2 text-${item.overall_status === 'CRITIQUE' ? 'danger' : item.overall_status === 'ALERTE' ? 'warning' : 'success'}"></i>
                             </div>
                             <small class="text-muted">Score: ${item.score.toFixed(2)}</small>
@@ -2138,8 +2138,8 @@
             html += '</div>';
             html += `<div class="alert alert-info mt-3">
                 <i class="fas fa-lightbulb me-2"></i>
-                <strong>Recommandation:</strong> Scénario le plus défavorable = <strong>${workflow.worst_scenario}</strong>
-                ${workflow.is_ex_aequo ? ' (ex-aequo avec ' + workflow.worst_scenarios_ex_aequo.join(', ') + ')' : ''}
+                <strong>Recommandation:</strong> Scénario le plus défavorable = <strong>${escapeHtml(workflow.worst_scenario)}</strong>
+                ${workflow.is_ex_aequo ? ' (ex-aequo avec ' + escapeHtml(workflow.worst_scenarios_ex_aequo.join(', ')) + ')' : ''}
             </div>`;
             
             document.getElementById('scenarioRanking').innerHTML = html;
@@ -2243,7 +2243,7 @@
                     dialogueHtml += `
                         <div class="list-group-item">
                             ${badge}
-                            <p class="mb-0 mt-2">${text}</p>
+                            <p class="mb-0 mt-2">${escapeHtml(text)}</p>
                         </div>
                     `;
                 });
@@ -2271,16 +2271,16 @@
                                 ${badge}
                             </div>
                             <div class="card-body">
-                                ${constat ? `<p><strong><i class="fas fa-eye me-2"></i>Constat:</strong> ${constat}</p>` : ''}
+                                ${constat ? `<p><strong><i class="fas fa-eye me-2"></i>Constat:</strong> ${escapeHtml(constat)}</p>` : ''}
                                 ${preuves.length > 0 ? `
                                     <p><strong><i class="fas fa-search me-2"></i>Preuves:</strong></p>
                                     <ul class="mb-2">
-                                        ${preuves.map(p => `<li>${p}</li>`).join('')}
+                                        ${preuves.map(p => `<li>${escapeHtml(p)}</li>`).join('')}
                                     </ul>
                                 ` : ''}
-                                ${proposition ? `<p><strong><i class="fas fa-lightbulb me-2"></i>Proposition:</strong> ${proposition}</p>` : ''}
-                                ${impact ? `<p><strong><i class="fas fa-chart-line me-2"></i>Impact attendu:</strong> ${impact}</p>` : ''}
-                                ${priorite ? `<p class="mb-0"><strong><i class="fas fa-flag me-2"></i>Priorité:</strong> <span class="badge bg-warning">${priorite}</span></p>` : ''}
+                                ${proposition ? `<p><strong><i class="fas fa-lightbulb me-2"></i>Proposition:</strong> ${escapeHtml(proposition)}</p>` : ''}
+                                ${impact ? `<p><strong><i class="fas fa-chart-line me-2"></i>Impact attendu:</strong> ${escapeHtml(impact)}</p>` : ''}
+                                ${priorite ? `<p class="mb-0"><strong><i class="fas fa-flag me-2"></i>Priorité:</strong> <span class="badge bg-warning">${escapeHtml(priorite)}</span></p>` : ''}
                             </div>
                         </div>
                     `;
@@ -2348,29 +2348,28 @@
                 
                 items.forEach((action, idx) => {
                     const agentBadge = getAgentBadge(action.agent_source);
-                    const actionId = `action_${horizon}_${idx}`;
                     
                     html += `
                         <div class="list-group-item">
                             <div class="d-flex justify-content-between align-items-start">
                                 <div class="flex-grow-1">
                                     ${agentBadge}
-                                    <strong>${action.action || 'Action non spécifiée'}</strong>
+                                    <strong>${escapeHtml(action.action || 'Action non spécifiée')}</strong>
                                 </div>
-                                <button class="btn btn-sm btn-outline-primary" onclick="recordFeedback('${actionId}', '${(action.action || '').replace(/'/g, "\\'")}')">
+                                <button class="btn btn-sm btn-outline-primary" onclick="recordFeedback()">
                                     <i class="fas fa-comment-dots me-1"></i>Feedback
                                 </button>
                             </div>
                             <div class="mt-2">
                                 <small class="text-muted">
-                                    <i class="fas fa-bullseye me-1"></i><strong>Impact:</strong> ${action.expected_impact || 'N/A'}<br>
-                                    <i class="fas fa-sliders-h me-1"></i><strong>Seuil:</strong> ${action.trigger_threshold || 'N/A'}
+                                    <i class="fas fa-bullseye me-1"></i><strong>Impact:</strong> ${escapeHtml(action.expected_impact || 'N/A')}<br>
+                                    <i class="fas fa-sliders-h me-1"></i><strong>Seuil:</strong> ${escapeHtml(action.trigger_threshold || 'N/A')}
                                 </small>
                             </div>
                             ${action.evidence && action.evidence.length > 0 ? `
                                 <div class="mt-2">
                                     <small class="text-muted">
-                                        <i class="fas fa-search me-1"></i><strong>Preuves:</strong> ${action.evidence.join(', ')}
+                                        <i class="fas fa-search me-1"></i><strong>Preuves:</strong> ${escapeHtml(action.evidence.join(', '))}
                                     </small>
                                 </div>
                             ` : ''}
@@ -2393,7 +2392,7 @@
                 'Agent Exploitation': '<span class="badge bg-success me-2"><i class="fas fa-cogs"></i> Exploitation</span>',
                 'Coordinateur': '<span class="badge bg-warning text-dark me-2"><i class="fas fa-users"></i> Coordinateur</span>'
             };
-            return badges[agentName] || `<span class="badge bg-secondary me-2">${agentName}</span>`;
+            return badges[agentName] || `<span class="badge bg-secondary me-2">${escapeHtml(agentName)}</span>`;
         }
 
         function getStatusBadge(status) {
@@ -2402,7 +2401,7 @@
                 'ALERTE': '<span class="badge bg-warning text-dark">ALERTE</span>',
                 'OK': '<span class="badge bg-success">OK</span>'
             };
-            return badges[status] || `<span class="badge bg-secondary">${status}</span>`;
+            return badges[status] || `<span class="badge bg-secondary">${escapeHtml(status)}</span>`;
         }
 
         // Retour terrain : un seul écran de saisie, « Données terrain » de l'atelier (hp-terrain.js).

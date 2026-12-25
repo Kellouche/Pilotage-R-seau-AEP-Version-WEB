@@ -255,6 +255,13 @@ function resetResults() {
     document.getElementById('progress-area').classList.add('d-none');
 }
 
+/* Le message peut reprendre un nom de fichier ou d'élément du modèle : il s'affiche toujours comme du texte. */
+function texteSur(message) {
+    const d = document.createElement('div');
+    d.textContent = String(message ?? '');
+    return d.innerHTML;
+}
+
 function showAlert(message, type) {
     const isQuotaOrError = type === 'danger' || (typeof message === 'string' && message.toLowerCase().includes('quota'));
     
@@ -289,7 +296,7 @@ function showAlert(message, type) {
                     <h6 class="alert-heading fw-bold text-danger mb-1 fs-6">
                         ${message.toLowerCase().includes('quota') ? 'Quota Limite Atteint' : 'Erreur d\'Import / Validation'}
                     </h6>
-                    <p class="mb-3 small text-secondary" style="line-height: 1.5;">${message}</p>
+                    <p class="mb-3 small text-secondary" style="line-height: 1.5;">${texteSur(message)}</p>
                     <div class="d-flex gap-2 justify-content-end align-items-center pt-2 border-top border-light">
                         <a href="/#tarifs" class="btn btn-sm btn-outline-danger fw-semibold px-3">
                             <i class="fas fa-tags me-1"></i>Consulter les offres & tarifs
@@ -315,7 +322,7 @@ function showAlert(message, type) {
             modalAlert.innerHTML = `
                 <div class="d-flex align-items-center">
                     <i class="fas fa-exclamation-circle fs-4 me-2"></i>
-                    <div class="small fw-semibold flex-grow-1">${message}</div>
+                    <div class="small fw-semibold flex-grow-1">${texteSur(message)}</div>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             `;
@@ -331,7 +338,7 @@ function showAlert(message, type) {
     const alertDiv = document.createElement('div');
     alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
     alertDiv.innerHTML = `
-        ${message}
+        ${texteSur(message)}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
     

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Outils communs des plans interactifs de la galerie et de la note
  *         (window.HPPlans) : clonage du partiel de scène, légende fidèle,
  *         mise en évidence d'un chemin au survol ou au clic, message d'absence,
@@ -17,6 +17,11 @@
     var SEUIL_PRESSION_VAPEUR_M = -10.0;
     var NOTE_DEPRESSION = 'Dépression : la demande n\'est pas servie en ce nœud ; risque d\'intrusion par les joints et les fuites.';
     var NOTE_DEMANDE_NON_SATISFAITE = 'Pression impossible en réalité (sous la pression de vapeur de l\'eau) : le calcul impose la demande, alors que le réseau ne peut pas la fournir dans ce scénario.';
+
+    /* Un libellé peut porter un identifiant venu du modèle importé : il s'affiche comme du texte. */
+    function texte(v) {
+        return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    }
 
     function fr(v, n) {
         if (v === null || v === undefined || !isFinite(v)) { return '-'; }
@@ -72,15 +77,15 @@
         var liste = scene.querySelector('[data-role="legende"]');
         if (!liste) { return; }
         liste.innerHTML = (items || []).map(function (item) {
-            if (item.note) { return '<li class="hp-plan-note">' + item.libelle + '</li>'; }
+            if (item.note) { return '<li class="hp-plan-note">' + texte(item.libelle) + '</li>'; }
             var style = 'background:' + item.couleur;
             var forme = item.forme || 'point';
             if (forme === 'trait') { style += ';width:18px;height:3px;border-radius:2px'; }
             else if (forme === 'carre') { style += ';border-radius:2px'; }
             else if (forme === 'triangle') { style += ';clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0'; }
             else { style += ';border-radius:50%'; }
-            return '<li' + (item.id ? ' data-legende-id="' + item.id + '" tabindex="0"' : '') + '>'
-                + '<span class="hp-res-pastille-carte" style="' + style + '"></span>' + item.libelle + '</li>';
+            return '<li' + (item.id ? ' data-legende-id="' + texte(item.id) + '" tabindex="0"' : '') + '>'
+                + '<span class="hp-res-pastille-carte" style="' + style + '"></span>' + texte(item.libelle) + '</li>';
         }).join('');
     }
 
