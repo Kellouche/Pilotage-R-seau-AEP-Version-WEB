@@ -76,8 +76,10 @@ def detect_agent_contradictions(technical_actions, operations_actions, coordinat
 
     all_ops = technical + operations
     for pos_kw, neg_kw, message in pairs:
-        has_pos = any(pos_kw in txt for txt in all_ops)
-        has_neg = any(neg_kw in txt for txt in all_ops)
+        # « augmenter le renouvellement de l'eau » ne s'oppose pas à « abaisser la consigne » (ADR 0026).
+        phrases = [txt for txt in all_ops if "consigne" in txt] if pos_kw == "augmenter" else all_ops
+        has_pos = any(pos_kw in txt for txt in phrases)
+        has_neg = any(neg_kw in txt for txt in phrases)
         if has_pos and has_neg:
             contradictions.append(
                 {

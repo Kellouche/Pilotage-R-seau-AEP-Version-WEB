@@ -4,6 +4,7 @@ import re
 
 from core.branding import AUTHOR_NAME, PROGRAM_NAME
 from core.decision_readiness import INPUT_REQUIREMENTS, missing_inputs_user_lines
+from core.network_inventory import sans_pompage
 
 DEFAULT_TECH_LOG_PATH = "reports/logs/technique.log"
 DEFAULT_EXPLOIT_LOG_PATH = "reports/logs/exploitation.log"
@@ -185,6 +186,8 @@ def actions_techniques(
     asset_info = asset_info or {}
     actions = []
 
+    # Aucun conseil sur un ouvrage que le réseau n'a pas (ADR 0026).
+    pompage = not sans_pompage(asset_info)
     recurrent_pressure = bool(pressure_diag.get("recurrence"))
     recurrent_energy = bool(energy_diag.get("recurrence"))
     persistent_under = pressure_diag.get("persistent_under_nodes", [])
@@ -198,12 +201,12 @@ def actions_techniques(
             f"Agent Pression: sous-pression récurrente sur {top_node}; vérifier le "
             "dimensionnement de l'axe amont et étudier un renforcement (diamètre, conduite parallèle)."
         )
-        if mode_pompe == "onoff":
+        if pompage and mode_pompe == "onoff":
             actions.append(
                 "Agent Énergie: pilotage ON/OFF insuffisant en régime persistant; "
                 "proposer l'ajout d'un variateur de vitesse sur la pompe principale."
             )
-        else:
+        elif pompage:
             actions.append(
                 "Agent Énergie: variateur insuffisant en régime persistant; vérifier la réserve de "
                 "la courbe H-Q ou étudier une pompe de reprise en tête de zone."
@@ -229,22 +232,23 @@ def actions_techniques(
             actions.append(
                 "Agent Pression: envisager une PSV en protection ponctuelle des points hauts sensibles."
             )
-        actions.append(
-            "Agent Énergie: réduire la charge en tête par consigne pompe plus conservative et "
-            "mise en place d'un pilotage par pression cible."
-        )
+        if pompage:
+            actions.append(
+                "Agent Énergie: réduire la charge en tête par consigne pompe plus conservative et "
+                "mise en place d'un pilotage par pression cible."
+            )
 
-    if energy_diag.get("stuck_consigne"):
+    if pompage and energy_diag.get("stuck_consigne"):
         actions.append(
             "Agent Énergie: la pompe garde le même réglage alors que le réseau reste en défaut; "
             "passer à un réglage automatique selon l'heure, la pression et le niveau des réservoirs."
         )
-    if energy_diag.get("oscillation"):
+    if pompage and energy_diag.get("oscillation"):
         actions.append(
             "Agent Énergie: oscillations de consigne détectées; décaler le seuil de redémarrage et imposer "
             "un délai minimal entre deux changements pour stabiliser le pilotage."
         )
-    if energy_diag.get("capacity_warning"):
+    if pompage and energy_diag.get("capacity_warning"):
         actions.append(
             "Agent Énergie: alerte de capacité H-Q; réviser le point de fonctionnement et étudier "
             "un second groupe de pompage en parallèle pour la pointe."
@@ -266,10 +270,11 @@ def actions_techniques(
             f"Agent Pression: vitesses élevées récurrentes vers {top_node}; "
             "vérifier pertes de charge et étudier renforcement hydraulique (diamètre/branche parallèle)."
         )
-        actions.append(
-            "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) "
-            "pour réduire usure et surconsommation."
-        )
+        if pompage:
+            actions.append(
+                "Agent Énergie: limiter les pics (rampe de vitesse, lissage horaire, délai minimal entre changements) "
+                "pour réduire usure et surconsommation."
+            )
 
     warning_text = " ".join(warnings_case).lower()
     if "system hydraulically unbalanced" in warning_text:
@@ -287,8 +292,9 @@ def actions_techniques(
     return actions
 
 
-def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_min, seuil_max, sans_pompe=False):
-    """Consignes immédiates ; sans_pompe : réseau sans pompage, aucune consigne de vitesse ou de marche à y donner."""
+def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_min, seuil_max, sans_pompe=False, sans_vanne=False):
+    """Consignes immédiates ; sans_pompe : réseau sans pompage, aucune consigne de vitesse ou de marche à y donner ;
+    sans_vanne : modèle sans vanne de régulation, aucun réglage à y contrôler (ADR 0026)."""
     actions = []
     if mode_pompe == "onoff":
         consigne_txt = "MARCHE" if int(consigne) >= 1 else "ARRÊT"
@@ -314,7 +320,8 @@ def actions_exploitation(analysis, warnings_case, consigne, mode_pompe, seuil_mi
                else f"réduire temporairement la consigne ({consigne_txt}) ou appliquer un arrêt temporaire selon procédure.")
         )
         actions.append(
-            "Vérifier le réglage des PRV et réaliser un basculement de secteur si une alternative d'alimentation existe."
+            "Vérifier si une autre alimentation permet un basculement de secteur." if sans_vanne
+            else "Vérifier le réglage des PRV et réaliser un basculement de secteur si une alternative d'alimentation existe."
         )
     if not analysis["under"] and not analysis["over"]:
         actions.append(

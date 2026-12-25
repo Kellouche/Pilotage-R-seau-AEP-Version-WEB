@@ -30,7 +30,7 @@ from core.agent_conference import build_agent_conference, enrich_conference_with
 from core.epanet_interface import charger_reseau
 from core.future_network import build_future_inp
 from core.hydraulic_audit import run_hydraulic_audit, write_hydraulic_audit_report
-from core.network_inventory import asset_summary, list_elements_lines, resolve_ids
+from core.network_inventory import asset_summary, list_elements_lines, resolve_ids, sans_vanne_de_regulation
 from core.decision_readiness import evaluate_data_readiness
 from core.decision_intelligence import (
     build_decision_confidence,
@@ -655,6 +655,7 @@ def execute_simulation(args, progress_cb=None):
         seuil_min=args.seuil,
         seuil_max=args.seuil_max,
         sans_pompe=not (int((assets or {}).get("pump_count", 0) or 0) > 0 or (assets or {}).get("has_external_pumping")),
+        sans_vanne=sans_vanne_de_regulation(assets),
     )
     final_actions_technique = _merge_actions(base_actions_technique, conference.get("technical_actions", []))
     final_actions_exploitation = _merge_actions(base_actions_exploitation, conference.get("operations_actions", []))

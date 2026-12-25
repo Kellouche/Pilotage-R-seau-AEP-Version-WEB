@@ -1,6 +1,9 @@
 ﻿from pathlib import Path
 import re
 
+from core.network_inventory import sans_pompage, sans_vanne_de_regulation
+
+
 def _safe_float(value, default=0.0):
     try:
         return float(value)
@@ -260,7 +263,10 @@ def build_agent_conference(
             }
         )
 
-    if energy_diag.get("oscillation"):
+    pompage, vannes = not sans_pompage(asset_info), not sans_vanne_de_regulation(asset_info)
+    if not pompage:
+        transcript.append({"speaker": "Agent Énergie", "text": "Réseau sans pompe: aucune consigne de pompage à ajuster."})
+    elif energy_diag.get("oscillation"):
         transcript.append(
             {
                 "speaker": "Agent Énergie",
@@ -371,7 +377,7 @@ def build_agent_conference(
         coordinator_decision = (
             "Priorité immédiate: traiter "
             + " | ".join(target_txt)
-            + ". En exploitation: appliquer consigne graduelle, vérifier organes terrain et intervenir sur les plages critiques."
+            + ". En exploitation: " + ("appliquer consigne graduelle, " if pompage else "") + "vérifier organes terrain et intervenir sur les plages critiques."
         )
     else:
         coordinator_decision = (
@@ -404,7 +410,10 @@ def build_agent_conference(
             f"Couloir de {node}: excès {gap:.2f} m, {prv_txt} et ajouter protection PSV sur point sensible."
         )
         operations_actions.append(
-            f"Surpression sur {node}: abaisser temporairement la consigne pompe et contrôler les réglages des vannes de régulation."
+            f"Surpression sur {node}: "
+            + ("abaisser temporairement la consigne pompe et " if pompage
+               else "" if vannes else "réduire temporairement la pression d'alimentation du secteur et ")
+            + ("contrôler les réglages des vannes de régulation." if vannes else "contrôler la pression obtenue.")
         )
         map_recommendations.append({"node": node, "kind": "prv_psv", "label": "PRV/PSV"})
 
@@ -413,10 +422,11 @@ def build_agent_conference(
         windows_txt = ", ".join(item["windows"][:2]) if item["windows"] else "plages à confirmer par courbe"
         if item["high_count"] > 0:
             technical_actions.append(
-                f"{node}: vitesses élevées récurrentes, installer anti-bélier/rampe de variation et vérifier capacité de transit."
+                f"{node}: vitesses élevées récurrentes, installer anti-bélier{'/rampe de variation' if pompage else ''} et vérifier capacité de transit."
             )
             operations_actions.append(
-                f"{node}: en plage rapide ({windows_txt}), lisser la demande et réduire les basculements brutaux de consigne."
+                f"{node}: en plage rapide ({windows_txt}), lisser la demande et "
+                + ("réduire les basculements brutaux de consigne." if pompage else "éviter les manœuvres brutales de vannes.")
             )
             map_recommendations.append({"node": node, "kind": "surge_control", "label": "Anti-bélier"})
         if item["low_count"] > 0:

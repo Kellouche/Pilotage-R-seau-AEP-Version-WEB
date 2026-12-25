@@ -797,6 +797,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] H Essai du calcul complet sur 38 réseaux de référence (19 à 12 523 nœuds), 25/12/2026 : chaque nœud et chaque heure comparés
       à EPANET seul. Vingt-six réseaux sans écart ; sur dix autres, avec pompes, un écart du même ordre que celui d'EPANET avec lui-même
       quand on resserre sa précision. Un calcul n'aboutit pas (EPANET ne converge plus à la 21e heure), un modèle est refusé.
+- [x] H Conseils des agents sur des ouvrages absents : variateur « sur la pompe principale » d'un réseau sans pompe, réglage de
+      vannes d'un réseau sans vanne ; et fausse contradiction entre « augmenter le renouvellement » et « abaisser la consigne ».
+      Corrigé le 25/12/2026 ([ADR 0026](adr/0026-aucun-conseil-sur-un-ouvrage-absent.md)).
 - [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
 - [x] M Page de résultats lente sur les grands réseaux : résultats téléchargés deux fois, sans compression, avec un détail que rien
       ne lit. Sur 2 347 nœuds, 36 Mo reçus deviennent 2 Mo et l'affichage passe de 17,6 à 7 s ; 10,5 s à 12 523 nœuds (25/12/2026).

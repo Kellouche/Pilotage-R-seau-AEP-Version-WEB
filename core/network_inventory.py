@@ -305,6 +305,18 @@ def demand_junction_ids(wn, min_base_demand=1e-9):
     return out
 
 
+def sans_pompage(assets) -> bool:
+    """Vrai si l'inventaire dit qu'aucune pompe n'est à conduire ; un inventaire absent ne prouve rien (ADR 0026)."""
+    assets = assets or {}
+    return 'pump_count' in assets and not int(assets.get('pump_count') or 0) and not assets.get('has_external_pumping')
+
+
+def sans_vanne_de_regulation(assets) -> bool:
+    """Vrai si l'inventaire dit que le modèle n'a aucune vanne de régulation."""
+    assets = assets or {}
+    return 'valve_count' in assets and not int(assets.get('valve_count') or 0)
+
+
 def asset_summary(wn):
     link_types = [str(t).upper() for t in as_list(wn.getLinkType())]
     pump_count = sum(1 for t in link_types if t == "PUMP")
