@@ -16,7 +16,6 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from core.app_config import get_config
-from core.models import Base
 
 logger = logging.getLogger("hydropilot.database")
 
@@ -133,29 +132,10 @@ def _identifiants_superadmin(production: bool) -> Optional[tuple[str, str]]:
 
 
 def init_db(engine: Optional[Engine] = None, production: bool = False) -> None:
-    """Crée toutes les tables définies dans Base si elles n'existent pas encore et applique les ajouts de colonnes."""
+    """Crée la base ou la met au niveau du code (core/schema_base.py), puis le premier super-administrateur."""
+    from core.schema_base import mettre_a_jour
     eng = engine or get_db_engine()
-    Base.metadata.create_all(bind=eng)
-
-    # Pour SQLite local dev/tests : migration automatique des colonnes manquantes
-    if eng.dialect.name == "sqlite":
-        from sqlalchemy import text
-        with eng.connect() as conn:
-            try:
-                cols = [r[1] for r in conn.execute(text("PRAGMA table_info(organizations)")).fetchall()]
-                if cols and "billing_status" not in cols:
-                    conn.execute(text("ALTER TABLE organizations ADD COLUMN billing_status VARCHAR(50) DEFAULT 'trial'"))
-                if cols and "license_valid_until" not in cols:
-                    conn.execute(text("ALTER TABLE organizations ADD COLUMN license_valid_until DATETIME"))
-
-                cols_po = [r[1] for r in conn.execute(text("PRAGMA table_info(purchase_orders)")).fetchall()]
-                if cols_po and "activated_at" not in cols_po:
-                    conn.execute(text("ALTER TABLE purchase_orders ADD COLUMN activated_at DATETIME"))
-                if cols_po and "activation_deadline" not in cols_po:
-                    conn.execute(text("ALTER TABLE purchase_orders ADD COLUMN activation_deadline DATETIME"))
-                conn.commit()
-            except Exception as e:
-                logger.warning("Migration SQLite auto-colonne non bloquante : %s", e)
+    mettre_a_jour(eng)
 
     # Initialisation automatique du compte SuperAdmin initial en production (si aucun superadmin n'existe)
     try:

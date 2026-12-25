@@ -31,6 +31,42 @@ jobs:
       run: |
         python -m pytest tests/ -v --ignore=tests/verify_browser_test.py --ignore=tests/verify_csv_api.py --ignore=tests/verify_trace_gen.py
 
+  # Ce que Windows et SQLite ne montrent pas : base PostgreSQL réelle (migrations, sauvegarde, restauration) et Linux,
+  # comme en production. ruff ne bloque ici que sur les vraies erreurs (nom inconnu, syntaxe) ; le style attendra.
+  postgresql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: essai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ESSAI_POSTGRES_URL: postgresql://essai:essai@localhost:5432/essai
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+
+    - name: Erreurs de code (ruff)
+      run: ruff check --select E9,F63,F7,F82 core agents web_core hydropilot tests scripts app.py
+
+    - name: Migrations, sauvegarde et restauration sur PostgreSQL
+      run: python -m pytest tests/test_schema_base.py tests/test_sauvegarde.py tests/test_models.py -v
+
   # Audit de sécurité des dépendances de production (phase 7) : bloque dès qu'une vulnérabilité connue
   # touche un paquet de requirements.txt. pip-audit ne trie pas par gravité : toute vulnérabilité connue
   # bloque. Une exception se déclare une par une : --ignore-vuln <identifiant>, avec sa justification ici.

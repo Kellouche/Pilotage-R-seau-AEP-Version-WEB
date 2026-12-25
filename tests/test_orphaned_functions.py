@@ -418,7 +418,7 @@ class TestAgentPressionOrphans:
         assert agent_pression(results, "N1", 20.0) is True
 
     def test_evaluer_reseau_pression_valid(self):
-        from deprecation.agent_pression_deprecated import evaluer_reseau_pression
+        from agents.agent_pression import evaluer_reseau_pression
 
         results = {
             "node": {
@@ -432,14 +432,14 @@ class TestAgentPressionOrphans:
         assert report["verdict"] != "OK"  # J2 is under, J3 is over
 
     def test_evaluer_reseau_pression_all_ok(self):
-        from deprecation.agent_pression_deprecated import evaluer_reseau_pression
+        from agents.agent_pression import evaluer_reseau_pression
 
         results = {"node": {"pressure": {"J1": 30.0, "J2": 35.0}}}
         report = evaluer_reseau_pression(results, ["J1", "J2"], 20.0, 50.0)
         assert report["verdict"] == "OK"
 
     def test_evaluer_reseau_pression_no_junctions(self):
-        from deprecation.agent_pression_deprecated import evaluer_reseau_pression
+        from agents.agent_pression import evaluer_reseau_pression
 
         results = {"node": {"pressure": {}}}
         with pytest.raises(ValueError):

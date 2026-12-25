@@ -533,7 +533,13 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 
 **4.2 CI/CD (extension de `.github/workflows/tests.yml`)**
 - [ ] M (M) Job de tests sur `ubuntu-latest` avec services Postgres/Redis ; matrice sur la
-      version Python épinglée ; ruff en échec bloquant.
+      version Python épinglée ; ruff en échec bloquant. En partie le 25/12/2026 : job `postgresql` (migrations, sauvegarde et
+      restauration sur PostgreSQL 16, ruff bloquant sur les erreurs réelles). Premier passage à la prochaine PR vers `main`.
+      Reste : Redis, suite complète sous Linux, règles de style de ruff.
+- [x] H (M) Migrations de la base, annoncées le 25/10 mais absentes du dépôt : seules quelques colonnes étaient ajoutées, et
+      sur SQLite seulement ; une base PostgreSQL en ligne n'aurait pas suivi une évolution du modèle. Fait le 25/12/2026 :
+      `core/migrations`, appliquées au démarrage ; une base antérieure est reprise sans perte ; un test échoue si le modèle
+      change sans migration.
 - [ ] M (M) Build + push d'images (GHCR) à chaque merge sur main, tag sémantique.
 - [ ] M (M) Déploiement staging automatique ; prod sur tag/version avec `alembic upgrade head`
       automatique + healthcheck de post-déploiement.

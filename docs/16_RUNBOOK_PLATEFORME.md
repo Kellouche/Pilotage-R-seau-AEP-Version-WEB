@@ -43,7 +43,9 @@ Dans toute autre configuration (`staging` comprise), le serveur se replie en sil
 
 1. Vérifier que PostgreSQL tourne et que `DATABASE_URL` (ou `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
    `POSTGRES_USER`, `POSTGRES_PASSWORD`) pointe vers lui. Avec Docker : `docker compose ps postgres`.
-2. Après une mise à jour du code : `alembic upgrade head` avant de redémarrer le serveur.
+2. Après une mise à jour du code : sauvegarder (§ 4), puis redémarrer. Le serveur applique lui-même les migrations
+   manquantes au démarrage ; un seul processus le fait à la fois. Pour le faire avant : `alembic upgrade head`.
+   Version de la base : `alembic current` ; elle doit être celle de `alembic heads`.
 3. Redémarrer le serveur, puis contrôler `/ready`.
 
 **Stockage.** `STORAGE_BACKEND` vaut `local` (dossier `STORAGE_LOCAL_ROOT`) ou `s3` (`S3_ENDPOINT_URL`,
