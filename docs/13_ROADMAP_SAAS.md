@@ -642,7 +642,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       Console du super-administrateur mesurée le même jour : contrastes, noms des boutons, icônes et colonne des actions corrigés ;
       ses styles sont passés de la page à `static/css/hp/admin.css`.
 - [ ] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
-      25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne.
+      25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne. Fait le 25/12/2026 : les chemins critiques
+      ne partent plus qu'une fois au lieu de trois, 3,1 Mo envoyés au lieu de 7,8. Reste la lecture du fichier, 0,4 à 0,6 s à chaque appel.
 - [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un
       script de mesure maison (axe-core n'est pas installé) : textes gris, extraits de code, badge de la version démo et jours restants
       relevés à 4,5 au moins ; titre principal sur les résultats et la licence ; boutons à icône agrandis. Aucun champ sans nom.

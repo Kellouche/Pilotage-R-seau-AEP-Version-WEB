@@ -370,15 +370,20 @@ def _est_comparaison(results: dict) -> bool:
 
 
 def _alleger(results: dict) -> dict:
-    """Retire de la réponse le détail nœud par nœud des heures critiques : aucune page ne le lit, et il en fait les deux tiers.
+    """Retire de la réponse le détail nœud par nœud des heures critiques, qu'aucune page ne lit, et les copies des chemins critiques.
 
-    Il reste dans le fichier de résultats du projet ; seul ce qui est envoyé au navigateur est allégé.
+    Les pages lisent les chemins dans « desktop_result ». Tout reste dans le fichier de résultats du projet ; seul ce qui est envoyé au navigateur est allégé.
     """
     croisement = (results.get('desktop_result') or {}).get('crossing_analysis')
     if isinstance(croisement, dict):
         croisement.pop('critical_hours', None)
         if isinstance(croisement.get('temporal_spatial_crossing'), dict):
             croisement['temporal_spatial_crossing'].pop('critical_hours_data', None)
+    chemins = (results.get('desktop_result') or {}).get('critical_paths_analysis')
+    for bloc in ('simulation', 'decision_intelligence'):
+        copie = results.get(bloc)
+        if chemins and isinstance(copie, dict) and copie.get('critical_paths_analysis') == chemins:
+            del copie['critical_paths_analysis']
     return results
 
 

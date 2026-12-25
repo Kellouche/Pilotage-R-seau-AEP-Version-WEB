@@ -61,3 +61,15 @@ def test_resultats_lus_une_seule_fois_par_la_page():
     figures = Path('static/js/hp-simulation-3-figures.js').read_text(encoding='utf-8')
     suivi = Path('static/js/hp-simulation-1-suivi.js').read_text(encoding='utf-8')
     assert '{ resultats: results }' in figures and 'options.resultats ? null : await fetch(' in suivi
+
+
+def test_chemins_critiques_envoyes_une_seule_fois():
+    chemins = {'N1': {'segments': [1]}}
+    r = _alleger({'desktop_result': {'critical_paths_analysis': chemins}, 'simulation': {'critical_paths_analysis': dict(chemins), 'x': 1},
+                  'decision_intelligence': {'critical_paths_analysis': dict(chemins), 'y': 2}})
+    assert r == {'desktop_result': {'critical_paths_analysis': chemins}, 'simulation': {'x': 1}, 'decision_intelligence': {'y': 2}}
+    # Une version différente, ou la seule disponible, reste envoyée.
+    seul = {'simulation': {'critical_paths_analysis': chemins}}
+    assert _alleger({**seul, 'desktop_result': {}}) == {**seul, 'desktop_result': {}}
+    autre = {'desktop_result': {'critical_paths_analysis': {'N2': {}}}, **seul}
+    assert _alleger(json.loads(json.dumps(autre))) == autre

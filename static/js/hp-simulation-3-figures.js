@@ -224,8 +224,7 @@ async function loadReports() {
 }
 
 async function loadCriticalPaths(results) {
-    const decisionIntel = results.decision_intelligence || {};
-    const criticalPathsAnalysis = decisionIntel.critical_paths_analysis;
+    const criticalPathsAnalysis = (results.desktop_result || {}).critical_paths_analysis || (results.decision_intelligence || {}).critical_paths_analysis;
     const contentDiv = document.getElementById('criticalPathsContent');
     if (!contentDiv) return;
 
