@@ -272,6 +272,7 @@ def comparer(arguments) -> dict:
             **commun, 'totaux': bilan['totaux'], **_details(reseau, bilan, c.sans, avec, a, f, vue),
             'debit_des_ouvrages': {o['cle']: float(sum(c.sans.debit[li][a:b].sum() for li in o['liens']) / duree) for o in ouvrages},
             'desequilibre': _heures(c.sans.douteuses | avec.douteuses, a, f, depart),
+            'manque_sans': _manque_par_jour(c.sans, f),
             'ecartees': _heures((c.sans.ecartees | avec.ecartees) - c.sans.douteuses - avec.douteuses, a, f, depart),
         }
         if arguments['type'] in ('panne', 'source'):
@@ -280,6 +281,15 @@ def comparer(arguments) -> dict:
         if arguments.get('creneaux'):
             resultat['creneaux'] = _creneaux_auto(c, liens, s_par_heure)
         return resultat
+
+
+def _manque_par_jour(sans, f) -> dict | None:
+    """Part de la demande non fournie sans aucun arrêt, le premier jour calculé puis le lendemain. Quand le lendemain est bien
+    plus mauvais, le modèle se vide de lui-même : les effets comptés après la remise en service en dépendent."""
+    if f <= 24:
+        return None
+    return {jour: max(0.0, 1 - float(sans.fourni[x].sum() / max(sans.demande[x].sum(), 1e-9)))
+            for jour, x in (('premier', slice(0, 24)), ('lendemain', slice(24, f)))}
 
 
 def _etude(c, ouvrages, debut) -> list:

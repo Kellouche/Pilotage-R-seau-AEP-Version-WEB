@@ -47,6 +47,14 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
 16. **Cinq couleurs** (accord du propriétaire, 25/12/2026) : gris, bien desservi avec ou sans l'arrêt ; violet vide, mal desservi dans le cas
     normal sans que l'arrêt aggrave rien ; violet plein, mal desservi dans le cas normal et aggravé ; orange, passe sous le seuil à cause de l'arrêt ;
     rouge, sans eau à cause de l'arrêt. La légende donne leur nombre ; le total est celui des points du réseau.
+17. **Pompe calée** (ajout du 25/12/2026, complète le point 6). Une pompe peut aussi rester « ouverte » avec un débit nul, ou être retenue par un
+    clapet anti-retour que rien ne rouvre. Est relancée toute pompe bloquée, ou qui débite moins de 5 % de son débit au même instant sans
+    l'arrêt ; contrôle à la remise en service, puis toutes les heures. Pour la relancer, son débit normal est pris à l'aspiration et rendu au
+    refoulement le temps d'un équilibre dont rien n'est gardé ; elle repart ensuite seule. Sur ky9, arrêt de la source R-1 pendant 6 heures à
+    partir de 2 h : 15,5 m³ non fournis au lieu de 120,7, la pompe restée calée après la remise en service expliquant l'écart.
+18. **Réservoir plein ou vide** : l'état d'une liaison près d'un réservoir est jugé sur son niveau à cet instant, et non sur le niveau initial.
+19. **Modèle qui se vide seul** : si, sans aucun arrêt, le manque d'eau du lendemain dépasse 1 % de la demande et le double du premier jour, la
+    page le dit : les effets comptés après la remise en service et le meilleur créneau en dépendent.
 
 ## Conséquences
 

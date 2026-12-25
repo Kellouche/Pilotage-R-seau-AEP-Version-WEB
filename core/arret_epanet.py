@@ -27,13 +27,14 @@ ESSAIS_REPRISE = 200
 AMORTISSEMENTS = (0.1, 10)    # reprises d'un instant sans équilibre, la seconde si la première ne suffit pas
 # Codes du toolkit EPANET 2.3
 _DIAMETRE, _ETAT, _REGLAGE, _COURBE_DE_MARCHE, _ETAT_POMPE = 0, 11, 12, 15, 16
-_PRESSION, _FOURNI, _DEMANDE, _NIVEAU, _NIVEAU_MIN, _NIVEAU_MAX = 11, 31, 32, 8, 20, 21
-_DEBIT = 8
+_PRESSION, _FOURNI, _DEMANDE, _COTE, _CHARGE, _NIVEAU_MIN, _NIVEAU_MAX = 11, 31, 32, 0, 10, 20, 21
+_DEBIT, _MULTIPLICATEUR = 8, 4
 _CLAPET, _TUYAU, _POMPE = 0, 1, 2
 _DUREE, _PAS, _PAS_RAPPORT, _DEBUT_RAPPORT = 0, 1, 5, 6
 _REINITIALISER_DEBITS = 10
 _ESSAIS, _SANS_EQUILIBRE, _AMORTISSEMENT = 0, 14, 17
 _CODES_SANS_EQUILIBRE = (1, 2)
+PART_POMPE_CALEE = 0.05        # une pompe ouverte qui débite moins que cette part de son débit sans l'arrêt est calée
 _POMPE_ARRETEE = 2
 _POMPE_BLOQUEE = (0, 1)        # arrêtée par EPANET faute de charge ou d'alimentation, pas par une commande
 
@@ -81,6 +82,17 @@ class ReseauArretable:
         self.pompes = [int(i) for i in np.atleast_1d(wn.getLinkPumpIndex())] if wn.getLinkPumpCount() else []
         cuves = {int(i) for i in np.atleast_1d(wn.getNodeTankIndex())} if wn.getNodeTankCount() else set()
         self.a_reserve = bool(cuves)
+        self.relais = {}   # {pompe: [(nœud, demande ajoutée, sens)]} : demandes nulles, qui ne servent qu'à relancer une pompe
+        if self.pompes:
+            api.ENaddpattern('HP_RELAIS')
+            api.ENsetpattern(int(api.ENgetpatternindex('HP_RELAIS')), [1.0], 1)
+        fixes = cuves | {int(i) for i in np.atleast_1d(wn.getNodeReservoirIndex())} if wn.getNodeReservoirCount() else cuves
+        for i in self.pompes:
+            self.relais[i] = []
+            for n, sens in zip(api.ENgetlinknodes(i), (1, -1), strict=True):
+                if n not in fixes:
+                    api.ENadddemand(n, 0.0, 'HP_RELAIS', '')
+                    self.relais[i].append((n, int(api.ENgetnumdemands(n)), sens))
         self.cuves_de = {i: [n for n in api.ENgetlinknodes(i) if n in cuves] for i in self.liens.values()}
         self.commandes = {}   # lien : commandes simples qui agissent sur lui
         for c in range(1, int(wn.getControlCount() or 0) + 1):
@@ -94,6 +106,7 @@ class ReseauArretable:
         if int(api.ENgettimeparam(_PAS)) > HEURE_S:
             api.ENsettimeparam(_PAS, HEURE_S)
         self.repos_bloquees = {}   # pompes bloquées par EPANET dans ce même calcul : {instant: {pompe}}
+        self.repos_debits = {}     # débit de chaque pompe dans ce même calcul : {instant: {pompe: débit}}
         self.repos = {}   # état des ouvrages visés dans le calcul sans arrêt : {instant: {lien: (ouvert, réglage)}}
 
     def demande_selon_pression(self):
@@ -117,7 +130,7 @@ class ReseauArretable:
             ouvert = int(api.ENgetlinkvalue(lien, _ETAT_POMPE)) != _POMPE_ARRETEE
         elif not ouvert and self.cuves_de[lien]:
             for n in self.cuves_de[lien]:
-                niveau = api.ENgetnodevalue(n, _NIVEAU)
+                niveau = api.ENgetnodevalue(n, _CHARGE) - api.ENgetnodevalue(n, _COTE)   # EN_TANKLEVEL ne donne que le niveau initial
                 ouvert = ouvert or any(abs(niveau - api.ENgetnodevalue(n, borne)) < 1e-3 for borne in (_NIVEAU_MIN, _NIVEAU_MAX))
         return ouvert, float(api.ENgetlinkvalue(lien, _REGLAGE))
 
@@ -138,7 +151,7 @@ class ReseauArretable:
         for i in liens:
             if self.genre[i] == _CLAPET:
                 continue
-            ouvert, reglage = self.repos[max(t for t in self.repos if t <= instant)][i]
+            ouvert, reglage = self._au_repos(self.repos, instant)[i]
             api.ENsetlinkvalue(i, _ETAT, 1 if ouvert else 0)
             if ouvert and self.genre[i] != _TUYAU and reglage > 0:
                 api.ENsetlinkvalue(i, _REGLAGE, reglage)
@@ -167,17 +180,42 @@ class ReseauArretable:
     def _bloquees(self) -> set:
         return {i for i in self.pompes if int(self.wn.api.ENgetlinkvalue(i, _ETAT_POMPE)) in _POMPE_BLOQUEE}
 
-    def _relancer_pompes(self, instant):
-        """Une pompe privée d'eau par l'arrêt peut rester bloquée dans EPANET après le retour de l'eau : son débit nul est
-        alors une solution numérique, pas un fonctionnement. Elle est relancée si elle marche au même instant sans l'arrêt ; EPANET l'arrête de nouveau s'il le faut."""
+    @staticmethod
+    def _au_repos(serie, instant):
+        """Valeur du calcul sans arrêt au dernier instant connu : les pas d'EPANET ne tombent pas toujours aux mêmes instants."""
+        return serie[max(t for t in serie if t <= instant)]
+
+    def _debits_pompes(self) -> dict:
+        """{pompe: débit} dans l'unité du modèle."""
+        return {i: abs(self.wn.api.ENgetlinkvalue(i, _DEBIT)) for i in self.pompes}
+
+    def _calees(self, instant) -> set:
+        """Pompes ouvertes au débit presque nul alors qu'elles débitent au même instant sans l'arrêt. Décrite par sa seule
+        puissance, une pompe a deux solutions dans EPANET : son débit normal, ou un débit nul sous une charge sans limite."""
+        normal = self._au_repos(self.repos_debits, instant)
+        return {i for i, q in self._debits_pompes().items() if normal[i] * self.m3h > DEBIT_NUL_M3H and q < PART_POMPE_CALEE * normal[i]
+                and int(self.wn.api.ENgetlinkvalue(i, _ETAT_POMPE)) != _POMPE_ARRETEE}
+
+    def _relancer_pompes(self, instant, fermes=()):
+        """Une pompe privée d'eau par l'arrêt peut rester bloquée ou calée dans EPANET après le retour de l'eau, surtout devant
+        un clapet anti-retour fermé : son débit nul est alors une solution numérique, pas un fonctionnement. Elle est relancée
+        si elle marche au même instant sans l'arrêt : le temps d'un équilibre, dont rien n'est gardé, son débit normal est pris
+        à l'aspiration et rendu au refoulement, ce qui remet l'eau en mouvement et rouvre les clapets ; puis la pompe repart
+        seule, et EPANET l'arrête de nouveau s'il le faut. « fermes » : ouvrages arrêtés, auxquels on ne touche pas."""
         api = self.wn.api
-        bloquees = {i: api.ENgetlinkvalue(i, _REGLAGE) for i in sorted(self._bloquees() - self.repos_bloquees[instant])}
-        if not bloquees:
+        a_relancer = ((self._bloquees() - self._au_repos(self.repos_bloquees, instant)) | self._calees(instant)) - set(fermes)
+        vitesses = {i: api.ENgetlinkvalue(i, _REGLAGE) for i in sorted(a_relancer)}
+        if not vitesses:
             return
-        for i in bloquees:
+        normal, multiple = self._au_repos(self.repos_debits, instant), api.ENgetoption(_MULTIPLICATEUR) or 1
+        for i in vitesses:
             api.ENsetlinkvalue(i, _ETAT, 0)
+            for noeud, rang, sens in self.relais[i]:
+                api.ENsetbasedemand(noeud, rang, sens * normal[i] / multiple)
         api.ENrunH()
-        for i, vitesse in bloquees.items():
+        for i, vitesse in vitesses.items():
+            for noeud, rang, _ in self.relais[i]:
+                api.ENsetbasedemand(noeud, rang, 0.0)
             api.ENsetlinkvalue(i, _ETAT, 1)
             if vitesse > 0:
                 api.ENsetlinkvalue(i, _REGLAGE, vitesse)
@@ -191,14 +229,14 @@ class ReseauArretable:
         api = self.wn.api
         fermes = [self.liens[n] for n in arretes]
         if not fermes:
-            self.repos, self.repos_bloquees = {}, {}
+            self.repos, self.repos_bloquees, self.repos_debits = {}, {}, {}
         a, b = int(debut_h * HEURE_S), int(fin_h * HEURE_S)
         duree, p = int(heures * HEURE_S), self.rangs
         r, brut = (SimpleNamespace(pression=np.full((heures, len(p)), np.inf), demande=np.zeros((heures, len(p))),
                                    fourni=np.zeros((heures, len(p))), debit={n: np.zeros(heures) for n in self.vises}) for _ in range(2))
         compte = np.zeros(heures)   # part de chaque heure calculée avec un équilibre
         api.ENsettimeparam(_DUREE, duree)
-        ferme = False
+        ferme, controle = False, a + HEURE_S   # prochain contrôle des pompes calées
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             api.ENopenH()
@@ -215,7 +253,10 @@ class ReseauArretable:
                                 api.ENsetlinkvalue(i, _ETAT, 0)
                     elif ferme:
                         self._rouvrir(fermes, instant)
-                        ferme = False
+                        ferme, controle = False, instant + HEURE_S
+                    if fermes and instant >= controle:
+                        self._relancer_pompes(instant, fermes if ferme else ())
+                        controle = instant + HEURE_S
                     instant, equilibre = self._equilibrer()
                     h = instant // HEURE_S
                     pression = np.array(api.ENgetnodevalues(_PRESSION))[p]
@@ -227,7 +268,7 @@ class ReseauArretable:
                             raise ArretImpossible(f'EPANET laisse passer de l\'eau dans {fuite} malgré sa fermeture : cet arrêt ne peut pas être calculé.')
                     if not fermes and self.genre:
                         self.repos[instant] = {i: self._etat(i) for i in self.genre}
-                        self.repos_bloquees[instant] = self._bloquees()
+                        self.repos_bloquees[instant], self.repos_debits[instant] = self._bloquees(), self._debits_pompes()
                     if instant >= duree:
                         break
                     suite = int(api.ENnextH())

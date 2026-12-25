@@ -9,7 +9,7 @@
 (function () {
     'use strict';
 
-    var A = window.HPArret, nb = A.nb, pl = A.pl, vol = A.vol, hj = A.hj, esc = A.esc, SENSIBLE = 0.05;
+    var A = window.HPArret, nb = A.nb, pl = A.pl, vol = A.vol, hj = A.hj, esc = A.esc, SENSIBLE = 0.05, MANQUE = 0.01;
     var TITRES = {
         travaux: 'Arrêt pour travaux prévus', entretien: 'Arrêt pour entretien', panne: 'Arrêt pour panne ou casse',
         source: 'Source indisponible', etude: 'Étude d\'arrêt'
@@ -70,6 +70,10 @@
         }
         if (r.ecartees.length) {
             l.push('EPANET n\'a pas trouvé d\'équilibre à certains instants, à ' + heures(r.ecartees) + '. Ces instants ne sont pas comptés.');
+        }
+        if (r.manque && r.manque.lendemain > MANQUE && r.manque.lendemain > 2 * r.manque.premier) {
+            l.push('Même sans l\'arrêt, ce modèle manque d\'eau le lendemain : ' + nb(100 * r.manque.lendemain, 1) + ' % de la demande n\'est pas fournie, contre ' + nb(100 * r.manque.premier, 1)
+                + ' % le premier jour. Les effets comptés après la remise en service, et le meilleur créneau, sont à prendre avec prudence.');
         }
         ouvrages.forEach(function (o) {
             if (r.debits && r.debits[o.cle] < SENSIBLE) { l.push(esc(A.nom(o)) + ' ne transporte pas d\'eau à ces heures, même sans arrêt.'); }

@@ -21,7 +21,7 @@ import pytest
 
 from core import arret_ouvrage
 from core.arret_epanet import ReseauArretable
-from core.arret_ouvrage import ArretImpossible, analyser, choisir, comparer, inventaire
+from core.arret_ouvrage import ArretImpossible, _manque_par_jour, analyser, choisir, comparer, inventaire
 from core.epanet_interface import charger_reseau
 from core.processus_epanet import ErreurTache
 from tests.test_route_network_data import _entetes, client_reseau  # noqa: F401 (fixture)
@@ -199,6 +199,42 @@ def test_pompe_privee_d_eau_relancee_au_retour_de_l_eau(tmp_path):
         avec = r.calculer(36, ['P1'], 8, 12)
     assert avec.debit['A'][8:12].max() < 0.05
     assert avec.debit['A'][13] == pytest.approx(sans.debit['A'][13], rel=0.5) and avec.debit['A'][13] > 1
+
+
+@pytest.mark.parametrize('puissance,liens', [('POWER 8', ['P1']), ('POWER 20', ['P1']), ('POWER 20', ['P2', 'P3']), ('POWER 3', ['P2', 'P3'])])
+def test_pompe_calee_relancee_des_la_premiere_heure(tmp_path, puissance, liens):
+    """Décrite par sa seule puissance, une pompe pourrait rester « ouverte » à débit nul après la remise en service."""
+    with ReseauArretable(_reseau(tmp_path, pompe=puissance), PDA, [*liens, 'A']) as r:
+        r.demande_selon_pression()
+        sans = r.calculer(24).debit['A']
+        avec = r.calculer(24, liens, 8, 12).debit['A']
+    assert avec[8:12].max() < 0.05
+    assert (avec[12:] > 0.5 * sans[12:]).all() and avec[-1] == pytest.approx(sans[-1], rel=0.1)
+
+
+@pytest.mark.parametrize('liens', [['P1'], ['P2', 'P3']])
+def test_clapet_apres_la_pompe_ne_bloque_pas_la_reprise(tmp_path, liens):
+    """Le clapet laisse passer l'eau dans le sens de la pompe : la reprise est la même qu'avec une conduite."""
+    debits = []
+    for p2 in ('Open', 'CV'):
+        with ReseauArretable(_reseau(tmp_path, pompe='POWER 20', p2=p2, nom=f'{p2}.inp'), PDA, [*liens, 'A']) as r:
+            r.demande_selon_pression()
+            r.calculer(24)
+            debits.append(r.calculer(24, liens, 8, 12).debit['A'])
+    assert debits[1] == pytest.approx(debits[0], abs=0.1) and debits[1][12:].min() > 1
+
+
+def test_conduite_d_un_reservoir_plein_reste_ouverte(tmp_path):
+    """EPANET arrête l'eau devant un réservoir plein : ce n'est pas une commande, la conduite est rendue ouverte."""
+    with ReseauArretable(_reseau(tmp_path), PDA, ['P3']) as r:
+        r.demande_selon_pression()
+        debit = r.calculer(24).debit['P3']
+        assert debit[0] > 10 and debit[-1] < 0.05 and all(ouvert for x in r.repos.values() for ouvert, _ in x.values())
+
+
+def test_modele_qui_se_vide_seul_signale():
+    jours = SimpleNamespace(demande=np.full((36, 2), 10.0), fourni=np.concatenate([np.full((24, 2), 10.0), np.full((12, 2), 8.0)]))
+    assert _manque_par_jour(jours, 36) == pytest.approx({'premier': 0, 'lendemain': 0.2}) and _manque_par_jour(jours, 24) is None
 
 
 PEU_D_ESSAIS = '[OPTIONS]\n Trials 2\n Unbalanced Continue 0\n'
@@ -446,6 +482,19 @@ def test_un_seul_decompte_des_points_touches():
     for e, n, sans, avec in heures:
         assert sum(e.values()) == 350 and n[1:] == [sans['bas'], sans['sec']]
         assert e['sec'] == avec['sec'] and all(e[c] <= touches for c in ('sec', 'passe', 'aggrave'))
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_page_avertit_d_un_modele_qui_se_vide_seul():
+    script = """
+        global.window = {};
+        ['moteur', 'figures', 'textes'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
+        const lire = m => window.HPArretTextes.reserves({ desequilibre: [], ecartees: [], manque: m }, []);
+        console.log(JSON.stringify([null, { premier: 0, lendemain: 0.005 }, { premier: 0.15, lendemain: 0.2 }, { premier: 0, lendemain: 0.2 }].map(lire)));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True).stdout
+    *muets, dit = json.loads(sortie)
+    assert muets == ['', '', ''] and 'manque d\'eau le lendemain : 20,0 %' in dit
 
 
 # ---------- Plan où l'on choisit les ouvrages ----------
