@@ -800,6 +800,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] H Conseils des agents sur des ouvrages absents : variateur « sur la pompe principale » d'un réseau sans pompe, réglage de
       vannes d'un réseau sans vanne ; et fausse contradiction entre « augmenter le renouvellement » et « abaisser la consigne ».
       Corrigé le 25/12/2026 ([ADR 0026](adr/0026-aucun-conseil-sur-un-ouvrage-absent.md)).
+      - [x] **Rapports texte au nom du réseau** *(25/12/2026)* : dès qu'un calcul portait sur une copie réglée du fichier, les rapports nommaient cette copie (« tmpd5v11djp ») et son chemin sur le serveur ; ils nomment désormais le fichier du client. « Profil: None » devient « celui du modèle ». Le document de synthèse, vide depuis l'origine (il cherchait ses sources ailleurs), est rempli ; il n'est pas encore proposé sur le site.
 - [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
 - [x] M Page de résultats lente sur les grands réseaux : résultats téléchargés deux fois, sans compression, avec un détail que rien
       ne lit. Sur 2 347 nœuds, 36 Mo reçus deviennent 2 Mo et l'affichage passe de 17,6 à 7 s ; 10,5 s à 12 523 nœuds (25/12/2026).

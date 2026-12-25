@@ -1048,6 +1048,8 @@ def execute_simulation(args, progress_cb=None):
         curves_summary=curves_summary,
     )
 
+    # Les rapports nomment le fichier du client, jamais la copie temporaire calculée ni son chemin sur le serveur.
+    fichier_reseau = Path(str(getattr(args, "inp_origine", None) or args.inp).replace('\\', '/')).name
     audit_report_path = None
     if not args.skip_audit_hydraulique:
         _progress(progress_cb, 85, "Phase ACTUELLE - audit hydraulique...")
@@ -1055,6 +1057,7 @@ def execute_simulation(args, progress_cb=None):
             audit = run_hydraulic_audit(args.inp, time_step_s=args.time_step_s)
         else:
             audit = run_hydraulic_audit(args.inp)
+        audit.update(inp_path=fichier_reseau, network_name=Path(fichier_reseau).stem)
         audit_report_path = write_hydraulic_audit_report(audit_report_target, audit)
 
     pressure_kpi_future = _non_conformity_kpis((future_analysis or {}).get("node_non_conformity", []))
@@ -1147,7 +1150,7 @@ def execute_simulation(args, progress_cb=None):
     append_decision_report(
         decision_report_path,
         payload={
-            "inp": args.inp,
+            "inp": fichier_reseau,
             "scenario_name": scenario_name,
             "round": final["round"],
             "verdict": final_analysis["verdict"],
@@ -1203,7 +1206,7 @@ def execute_simulation(args, progress_cb=None):
         write_non_conformity_listing_report(
             listing_report_path,
             payload={
-                "inp": args.inp,
+                "inp": fichier_reseau,
                 "node_non_conformity": final_analysis.get("node_non_conformity", []),
                 "node_velocity_non_conformity": final_analysis.get("node_velocity_non_conformity", []),
                 "params_used": report_params,
@@ -1250,6 +1253,8 @@ def execute_simulation(args, progress_cb=None):
         synthesis_path = generate_synthesis_from_project(
             project_dir=getattr(args, "project", None),
             date_str=run_dt.strftime("%Y-%m-%d"),
+            audit_path=audit_report_path, decision_path=decision_report_path,
+            exploitation_path=exploit_log_path, technique_path=tech_log_path,
         )
         if synthesis_path and not args.no_console_output:
             print(f"Document de synthèse: {synthesis_path}")

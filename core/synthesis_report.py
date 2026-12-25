@@ -75,6 +75,10 @@ def _parse_audit_inventaire(audit_content):
     if sources_match:
         data["sources"] = int(sources_match.group(1))
     
+    analyses = re.search(r"Points pression analys[ée]s:\s*(\d+)", audit_content)
+    if analyses:
+        data["points"] = int(analyses.group(1))
+
     # Points invalides
     invalid_match = re.search(r"Points invalides:\s*(\d+)\s*\(([\d.]+)%\)", audit_content)
     if invalid_match:
@@ -82,7 +86,7 @@ def _parse_audit_inventaire(audit_content):
         data["invalid_pct"] = float(invalid_match.group(2))
     
     # Pressions négatives
-    neg_match = re.search(r"Pressions negatives:\s*(\d+)\s*\(([\d.]+)%\)", audit_content)
+    neg_match = re.search(r"Pressions n[ée]gatives:\s*(\d+)\s*\(([\d.]+)%\)", audit_content)
     if neg_match:
         data["negative_points"] = int(neg_match.group(1))
         data["negative_pct"] = float(neg_match.group(2))
@@ -374,7 +378,7 @@ def generate_synthesis_report(
         f"  Sources hydrauliques: {audit_data.get('sources', 'N/A')}",
         "",
         "** Contrôle qualité **",
-        f"  Points analysés: {audit_data.get('invalid_points', 0) + audit_data.get('negative_points', 0)}",
+        f"  Points analysés: {audit_data.get('points', 'N/A')}",
         f"  Points invalides: {audit_data.get('invalid_points', 0)} ({audit_data.get('invalid_pct', 0)}%)",
         f"  Pressions négatives: {audit_data.get('negative_points', 0)} ({audit_data.get('negative_pct', 0)}%)",
         "",
@@ -383,10 +387,10 @@ def generate_synthesis_report(
     
     # Extraction des actions depuis l'audit
     if audit_content:
-        audit_actions = _extract_section(audit_content, "Actions recommandées:", "Priorités recommandées")
+        audit_actions = _extract_section(audit_content, "Priorités recommandées", "=====")
         if audit_actions:
             for aline in audit_actions.splitlines():
-                if aline.strip().startswith(("1)", "2)", "3)", "4)")):
+                if aline.strip().startswith(("1.", "2.", "3.", "4.")):
                     lines.append(f"  {aline.strip()}")
     
     lines.append("")
@@ -509,7 +513,8 @@ def generate_synthesis_report(
     return str(output)
 
 
-def generate_synthesis_from_project(project_dir, date_str=None, output_path=None):
+def generate_synthesis_from_project(project_dir, date_str=None, output_path=None, *, audit_path=None, decision_path=None,
+                                    exploitation_path=None, technique_path=None):
     """
     Génère le document de synthèse à partir d'un répertoire projet.
     
@@ -517,6 +522,8 @@ def generate_synthesis_from_project(project_dir, date_str=None, output_path=None
         project_dir: Chemin du répertoire projet (ex: projects/AKID_LOTFI)
         date_str: Date au format YYYY-MM-DD (défaut: date du jour)
         output_path: Chemin de sortie (défaut: synthesis_YYYY-MM-DD.txt dans reports/)
+        audit_path, decision_path, exploitation_path, technique_path: rapports que le calcul vient d'écrire
+            (à défaut, les noms par défaut du dossier outputs)
     
     Returns:
         Chemin du fichier généré
@@ -525,10 +532,10 @@ def generate_synthesis_from_project(project_dir, date_str=None, output_path=None
     date_val = date_str or datetime.now().strftime("%Y-%m-%d")
     
     # Chemins des fichiers sources
-    audit_path = proj / "outputs" / "reports" / f"hydraulic_audit_{date_val}.txt"
-    decision_path = proj / "outputs" / "reports" / f"decision_report_{date_val}.txt"
-    exploit_path = proj / "outputs" / "logs" / f"exploitation_{date_val}.log"
-    tech_path = proj / "outputs" / "logs" / f"technique_{date_val}.log"
+    audit_path = audit_path or proj / "outputs" / "reports" / f"hydraulic_audit_{date_val}.txt"
+    decision_path = decision_path or proj / "outputs" / "reports" / f"decision_report_{date_val}.txt"
+    exploit_path = exploitation_path or proj / "outputs" / "logs" / f"exploitation_{date_val}.log"
+    tech_path = technique_path or proj / "outputs" / "logs" / f"technique_{date_val}.log"
     
     # Chemin de sortie
     if not output_path:

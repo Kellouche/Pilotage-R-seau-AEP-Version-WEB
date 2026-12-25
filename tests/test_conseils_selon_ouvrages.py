@@ -82,3 +82,8 @@ def test_renouveler_l_eau_ne_contredit_pas_une_consigne():
 def test_inventaire_inconnu_ou_pompage_exterieur():
     assert not sans_pompage(None) and not sans_pompage({}) and not sans_vanne_de_regulation({})
     assert not sans_pompage(inventaire(0, 0, has_external_pumping=True))
+
+
+def test_profil_ecrit_en_clair():
+    from core.reporting import _profil_lisible
+    assert _profil_lisible(None) == _profil_lisible('MODELE') == 'celui du modèle' and _profil_lisible('DOMESTIQUE') == 'DOMESTIQUE'

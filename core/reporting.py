@@ -51,6 +51,11 @@ def dated_report_path(path, date_value=None):
     return str(base.with_name(f"{stem}_{stamp}{suffix}"))
 
 
+def _profil_lisible(profil) -> str:
+    """« MODELE » (ou rien) : aucun profil imposé, celui du fichier EPANET s'applique."""
+    return "celui du modèle" if str(profil or "MODELE").upper() in {"MODELE", "NONE"} else str(profil)
+
+
 def _basename_only(value):
     s = str(value or "").strip()
     if not s or s == "N/A":
@@ -137,7 +142,7 @@ def write_non_conformity_listing_report(path, payload, threshold_pct=20.0):
         f"Réseau: {payload.get('inp', 'N/A')}",
         f"Seuil de listing: {th:.1f}%",
         "Paramètres appliqués:",
-        f"- Profil: {params_used.get('profile', 'N/A')}",
+        f"- Profil: {_profil_lisible(params_used.get('profile'))}",
         f"- Scénario: {params_used.get('scenario_name', 'N/A')}",
         f"- Mode pompe: {params_used.get('mode_pompe', 'N/A')}",
         f"- Pression min/max: {params_used.get('seuil', 'N/A')} / {params_used.get('seuil_max', 'N/A')} m",
@@ -433,7 +438,7 @@ def append_decision_report(path, payload):
         f"Scénario: {payload.get('scenario_name', 'non_precise')}",
         "=" * 72,
         "Paramètres appliqués:",
-        f"- Profil: {params_used.get('profile', 'N/A')}",
+        f"- Profil: {_profil_lisible(params_used.get('profile'))}",
         f"- Mode pompe: {params_used.get('mode_pompe', 'N/A')}",
         f"- Pression min/max: {params_used.get('seuil', 'N/A')} / {params_used.get('seuil_max', 'N/A')} m",
         f"- Vitesse min/max: {params_used.get('seuil_vitesse_min', 'N/A')} / {params_used.get('seuil_vitesse_max', 'N/A')} m/s",
