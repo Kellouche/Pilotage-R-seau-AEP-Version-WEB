@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Module core.proforma_generator : Génération des factures proforma officielles en PDF.
+Projet : HydroPilot SaaS (AEP)
+Auteur : Dr Abdelhakim KELLOUCHE
+Date de création : 2026-10-27
+Date de modification : 2026-12-25
+Objet : Génération des factures proforma officielles en PDF.
 Conforme aux normes B2B / B2G en Algérie (Dinars Algériens - DZD) pour les entreprises de gestion des eaux et régies communales,
 directions de l'hydraulique et bureaux d'études techniques (BET).
 """
@@ -8,6 +12,7 @@ directions de l'hydraulique et bureaux d'études techniques (BET).
 import io
 from datetime import datetime
 from typing import Optional
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
@@ -97,6 +102,11 @@ def amount_to_french_words(amount: float) -> str:
     return res
 
 
+def _texte(valeur) -> str:
+    """Texte venu d'un formulaire : ReportLab lit les balises, dont les images ; ici elles s'écrivent telles quelles."""
+    return escape(str(valeur or ""))
+
+
 def generate_proforma_pdf(
     org_name: str,
     contact_name: str,
@@ -153,7 +163,8 @@ def generate_proforma_pdf(
     now = datetime.now()
     clean_type = "devis" if "devis" in doc_type.lower() else "proforma"
     prefix = "DEV" if clean_type == "devis" else "PROFORMA"
-    ref = proforma_ref or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
+    org_name, contact_name, contact_email = _texte(org_name), _texte(contact_name), _texte(contact_email)
+    ref = _texte(proforma_ref) or f"{prefix}-{now.year}-{now.month:02d}-{now.strftime('%H%M%S')}"
 
     doc_title = "DEVIS ESTIMATIF OFFICIEL" if clean_type == "devis" else "FACTURE PROFORMA"
     doc_badge_color = "#0284c7" if clean_type == "devis" else "#0369a1"
@@ -398,11 +409,11 @@ def generate_purchase_order_pdf(order) -> bytes:
 
     story = []
 
-    order_ref = getattr(order, 'order_ref', 'BC-OFFICIEL')
-    entity_name = getattr(order, 'entity_name', 'Client HydroPilot')
-    contact_name = getattr(order, 'contact_name', '') or 'Direction Technique'
-    contact_email = getattr(order, 'contact_email', '') or 'contact@client.dz'
-    target_plan = getattr(order, 'target_plan', 'bet').upper()
+    order_ref = _texte(getattr(order, 'order_ref', 'BC-OFFICIEL'))
+    entity_name = _texte(getattr(order, 'entity_name', 'Client HydroPilot'))
+    contact_name = _texte(getattr(order, 'contact_name', '')) or 'Direction Technique'
+    contact_email = _texte(getattr(order, 'contact_email', '')) or 'contact@client.dz'
+    target_plan = _texte(getattr(order, 'target_plan', 'bet').upper())
     duration_months = getattr(order, 'duration_months', 12)
     amount_dzd = float(getattr(order, 'amount_dzd', 0.0) or 0.0)
     created_at = getattr(order, 'created_at', datetime.now())
@@ -484,7 +495,7 @@ def generate_purchase_order_pdf(order) -> bytes:
 
     # 5. Bloc de REJET avec Motif Officiel si statut rejeté
     if status_raw == 'rejected':
-        admin_notes = getattr(order, 'admin_notes', '') or 'Dossier non conforme aux exigences administratives ou signature manquante.'
+        admin_notes = _texte(getattr(order, 'admin_notes', '')) or 'Dossier non conforme aux exigences administratives ou signature manquante.'
         validated_at = getattr(order, 'validated_at', None)
         date_rejet = validated_at.strftime('%d/%m/%Y à %H:%M') if hasattr(validated_at, 'strftime') and validated_at else created_str
 

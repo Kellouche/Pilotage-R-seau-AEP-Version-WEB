@@ -23,6 +23,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | Moyenne | Réponses d'erreur contenant chemins du serveur ou texte SQL, parfois renvoyées comme une page | Référence à l'écran, détail dans le journal | `tests/test_erreurs_publiques.py` |
 | Faible | Justificatif d'un bon de commande : tout fichier accepté ; durée négative ou illisible | PDF, PNG ou JPG reconnus au contenu, 10 Mo ; durée de 1 à 60 mois | `tests/test_erreurs_publiques.py` |
 | Haute | Console d'administration : le nom d'une organisation, choisi par le client, était écrit dans un `onclick` ; un nom piégé exécutait du code dans la session de l'administrateur, une simple apostrophe cassait le bouton | Arguments en `data-args`, plus aucun script dans les pages, `script-src 'self'` | `tests/test_console_noms_pieges.py` |
+| Haute | Devis, proforma et bon de commande en PDF : une balise image dans le nom d'une organisation faisait ouvrir au serveur le fichier ou l'adresse cités ; un simple « < » empêchait le document de se créer | Textes du client écrits tels quels | `tests/test_pdf_textes_clients.py` |
 | Faible | En-têtes de sécurité absents | `nosniff`, `SAMEORIGIN`, politique de contenu, HSTS en production sous HTTPS | `tests/test_protections.py` |
 
 ## 2. État par chapitre

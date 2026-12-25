@@ -429,7 +429,7 @@ https://hydropilot.local
     <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 10px; padding: 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
         <h2 style="color: #0284c7; margin-top: 0;">Validation de votre Licence HydroPilot</h2>
         <p>Bonjour <strong>{html.escape(full_name or 'Madame, Monsieur')}</strong>,</p>
-        <p>Votre engagement administratif sous la référence <strong>{order_ref}</strong> pour l'organisation <strong>{html.escape(str(org_name))}</strong> a été validé avec succès par notre service commercial.</p>
+        <p>Votre engagement administratif sous la référence <strong>{html.escape(str(order_ref))}</strong> pour l'organisation <strong>{html.escape(str(org_name))}</strong> a été validé avec succès par notre service commercial.</p>
 
         <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
             <p style="margin: 0 0 8px 0; color: #166534; font-size: 14px;"><strong>Clé d'Activation Officielle :</strong></p>
