@@ -26,6 +26,7 @@ LISTE_PUBLIQUE_ATTENDUE = frozenset({
     'auth.login', 'auth.logout', 'auth.register', 'auth.verify_notice', 'auth.verify_email',
     'auth.resend_verification', 'auth.cancel_registration', 'auth.forgot_password',
     'auth.reset_password',
+    'auth.confirmer_adresse',
 })
 
 

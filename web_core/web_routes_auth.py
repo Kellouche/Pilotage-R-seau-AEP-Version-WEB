@@ -473,18 +473,17 @@ def profile_settings():
                 return redirect(url_for("auth.profile_settings"))
 
             # 1. Validation de l'email
+            nouvelle_adresse = None
             if not email or "@" not in email:
                 flash("Veuillez saisir une adresse email valide.", "danger")
                 return redirect(url_for("auth.profile_settings"))
 
             if email != user.email:
-                existing = session.execute(
-                    select(User).where(User.email == email, User.id != user.id)
-                ).scalar_one_or_none()
-                if existing:
+                from core.changement_adresse import adresse_prise
+                if adresse_prise(session, email, user.id):
                     flash(f"L'adresse email {email} est déjà utilisée par un autre compte.", "danger")
                     return redirect(url_for("auth.profile_settings"))
-                user.email = email
+                nouvelle_adresse = email   # ne remplace l'ancienne qu'une fois confirmée par le lien
 
             # 2. Mise à jour du nom complet
             if full_name:
@@ -518,6 +517,9 @@ def profile_settings():
                 flash("Vos identifiants Super-Administrateur ont été mis à jour avec succès !", "success")
             else:
                 flash("Vos informations et le nom de votre organisation ont été mis à jour avec succès !", "success")
+            if nouvelle_adresse:
+                from web_core.web_routes_adresse import demander_changement
+                demander_changement(user, nouvelle_adresse)
             return redirect(url_for("auth.profile_settings"))
 
         # GET: afficher le template

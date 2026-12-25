@@ -1,0 +1,28 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-25
+  Date de modification : 2026-12-25
+  Objet : Confirmation de la nouvelle adresse de connexion, après clic sur le lien reçu à cette adresse.
+#}
+{% extends "layouts/auth.html" %}
+
+{% block title %}Nouvelle adresse de connexion — HydroPilot SaaS{% endblock %}
+
+{% block content %}
+<div class="hp-auth-card">
+    <div class="hp-auth-card__corps">
+        <span class="hp-auth-card__icone"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+        <h1 class="hp-auth-card__titre">Nouvelle adresse de connexion</h1>
+        <p class="hp-auth-card__sous-titre">Vous vous connecterez avec <strong class="text-break">{{ nouvelle }}</strong> à la place de <span class="text-break">{{ ancienne }}</span>. Votre mot de passe ne change pas.</p>
+        <form method="POST" action="{{ url_for('auth.confirmer_adresse', jeton=jeton) }}">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="fas fa-check me-2" aria-hidden="true"></i> Confirmer cette adresse
+            </button>
+        </form>
+    </div>
+    <div class="hp-auth-card__pied">
+        <a href="{{ url_for('auth.login') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Garder l'adresse actuelle</a>
+    </div>
+</div>
+{% endblock %}

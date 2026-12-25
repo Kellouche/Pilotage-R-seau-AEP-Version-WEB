@@ -18,6 +18,7 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | Moyenne | Nombre d'essais de connexion illimité | 10 essais par quart d'heure depuis un poste, 50 par compte | `tests/test_protections.py` |
 | Moyenne | Un compte désactivé, ou dont le mot de passe venait de changer, gardait ses sessions ouvertes | La session est liée à l'état du compte et au mot de passe | `tests/test_protections.py` |
 | Moyenne | Adresse et mot de passe modifiables sans le mot de passe actuel | Mot de passe actuel exigé | `tests/test_protections.py` |
+| Moyenne | Nouvelle adresse de connexion prise en compte sans vérification : une faute de frappe fermait le compte à son titulaire | Lien de confirmation envoyé à la nouvelle adresse ; l'ancienne est prévenue du changement | `tests/test_changement_adresse.py` |
 | Moyenne | Écritures possibles depuis un autre site avec la session ouverte | Cookies `SameSite=Lax` ; écriture refusée si le navigateur la déclare venue d'un autre site | `tests/test_protections.py` |
 | Moyenne | Réponses d'erreur contenant chemins du serveur ou texte SQL, parfois renvoyées comme une page | Référence à l'écran, détail dans le journal | `tests/test_erreurs_publiques.py` |
 | Faible | Justificatif d'un bon de commande : tout fichier accepté ; durée négative ou illisible | PDF, PNG ou JPG reconnus au contenu, 10 Mo ; durée de 1 à 60 mois | `tests/test_erreurs_publiques.py` |
@@ -57,7 +58,6 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 
 **À faire sans décision**
 
-- Confirmer une nouvelle adresse par un lien avant de remplacer l'ancienne.
 - Limiter le nombre de requêtes par compte sur les calculs et les exports (au mandataire ou dans l'application).
 - Sortir les scripts des pages, puis interdire les scripts en ligne.
 - Le compteur d'essais est propre à chaque processus : le partager par Redis si le site tourne sur plusieurs processus.

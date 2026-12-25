@@ -31,6 +31,7 @@ ENDPOINTS_PUBLICS = frozenset({
     'auth.cancel_registration',
     'auth.forgot_password',
     'auth.reset_password',
+    'auth.confirmer_adresse',  # ouvert depuis la messagerie, protégé par un jeton signé
 })
 
 # POST qui ne font que lire ou retourner des données déjà présentes (aucune écriture du projet).

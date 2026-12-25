@@ -4,6 +4,7 @@ Package web_core : Déclaration et exportation des Blueprints Flask HydroPilot.
 
 from web_core.web_routes_admin import bp_admin
 from web_core.web_routes_auth import bp_auth
+from web_core import web_routes_adresse  # noqa: F401  (ajoute sa route à bp_auth)
 from web_core.web_routes_export import bp_export
 from web_core.web_routes_galerie import bp_galerie
 from web_core.web_routes_misc import bp_misc

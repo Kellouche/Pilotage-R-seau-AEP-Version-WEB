@@ -81,6 +81,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET, POST | `/resend-verification` | Réexpédition de l'email transactionnel d'activation |
 | GET, POST | `/forgot_password` | Demande de réinitialisation de mot de passe par email |
 | GET, POST | `/reset_password/<token>` | Nouveau mot de passe depuis le lien reçu (une heure, usage unique) |
+| GET, POST | `/profile/confirmer-adresse/<jeton>` | Confirmation d'une nouvelle adresse de connexion (24 heures, usage unique) |
 | GET, POST | `/profile` | Paramètres du profil utilisateur (nom, organisation, changement mot de passe) |
 | GET | `/profile/export` | Téléchargement des données personnelles de l'utilisateur connecté (JSON, sans mot de passe ni clé) |
 | POST | `/profile/delete` | Suppression définitive du compte ; seul membre de son organisation : organisation, projets et leurs fichiers (stockage et dossiers locaux) effacés |
