@@ -110,7 +110,18 @@ l'extérieur. Ces valeurs sont publiques : les remplacer toutes. Le serveur refu
 4. Contrôler `/ready`, puis, depuis une autre machine, que les ports 5432, 6379, 9000, 9001, 8025 et 1025 ne répondent plus.
 5. Les données ont pu être lues pendant cette période : consulter les journaux et l'activité des comptes.
 
-## 6. Ce qui manque encore
+## 6. Réglages de sécurité à poser en production
+
+| Variable | Valeur | Si elle manque |
+|---|---|---|
+| `MAIL_SERVER` (et `MAIL_USERNAME`, `MAIL_PASSWORD`) | serveur d'envoi | Aucun courriel : ni activation de compte, ni mot de passe oublié. Le lien d'activation ne s'affiche plus à l'écran. |
+| `COOKIES_HTTPS` | `true` (défaut) | À mettre à `false` seulement pour un site servi en HTTP simple : sinon la connexion échoue. |
+| `NB_PROXYS` | nombre de mandataires devant l'application, souvent `1` | À 0, tous les visiteurs ont l'adresse du mandataire et partagent le même compteur d'essais. Trop grand, un visiteur peut falsifier son adresse. |
+
+Un utilisateur bloqué par « Trop de tentatives » attend un quart d'heure ; redémarrer l'application remet les compteurs à zéro.
+Une erreur affichée avec une référence se retrouve dans le journal : `docker compose logs web | grep <référence>`.
+
+## 7. Ce qui manque encore
 
 Suivi des erreurs (Sentry), outil de supervision qui envoie les alertes du § 3, sauvegarde automatique avec essai
 de restauration, mandataire inverse devant `/health` et `/ready` : voir la phase 4 de
