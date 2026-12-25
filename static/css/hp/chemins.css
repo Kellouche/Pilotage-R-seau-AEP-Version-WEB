@@ -41,6 +41,7 @@
 .hp-chemins__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hp-space-1) var(--hp-space-4); }
 .hp-chemins__tete h4 { font-size: var(--hp-fs-lg); }
 .hp-chemins__tete span { color: var(--hp-text-tertiary); font-size: var(--hp-fs-sm); }
+.hp-chemins__outils { display: flex; align-items: center; gap: var(--hp-space-3); }
 .hp-chemins__phrase { margin: 0 0 var(--hp-space-3); }
 .hp-chemins__bilan { display: grid; grid-auto-flow: column; justify-content: space-between; gap: var(--hp-space-2); margin: 0 0 var(--hp-space-3); padding: var(--hp-space-3); border-radius: var(--hp-radius-sm); background: var(--hp-bg-subtle); }
 .hp-chemins__bilan[hidden], .hp-chemins__cles[hidden] { display: none; }

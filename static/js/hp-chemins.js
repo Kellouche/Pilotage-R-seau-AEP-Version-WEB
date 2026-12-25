@@ -112,5 +112,30 @@
         return lignes;
     }
 
-    window.HPChemins = { preparer: preparer, creer: creer, indicateurs: indicateurs };
+    /* Nom du fichier d'un trajet : chaque chemin et chaque heure ont le leur, sans caractère refusé par Windows. */
+    function nomFichier(projet, m, t, extension) {
+        return [projet, 'ligne_piezometrique', t.source, t.cible, window.HPLecture.heure(m.heures[t.i])].join('_').replace(/[\\/:*?"<>|\s]+/g, '_') + extension;
+    }
+    /* Image PNG du trajet affiché, redessinée à taille fixe : la même sur téléphone et sur grand écran.
+       o : { m, t, seuils, origine (projet, scénario, date) } ; rend la promesse de l'image. */
+    function image(o) {
+        var P = window.HPAnalysePiezo, atelier = document.createElement('div'), t = o.t;
+        atelier.className = 'visually-hidden';
+        atelier.setAttribute('aria-hidden', 'true');
+        atelier.innerHTML = '<svg width="1000" height="560"></svg><ul>' + P.legendeHtml(o.m, t, o.seuils) + '</ul>';
+        document.body.appendChild(atelier);
+        var svg = atelier.firstChild, retirer = function () { atelier.remove(); };
+        P.graphe(svg, o.m, t, o.seuils, { largeur: 1000, hauteur: 560, police: 13 });
+        var promesse = window.HPGalerieExport.png({
+            svg: svg, titre: 'Ligne piézométrique de ' + t.source + ' à ' + t.cible,
+            sous: 'À ' + window.HPLecture.heure(o.m.heures[t.i]) + ' · ' + P.fr(t.longueur / 1000, 1) + ' km',
+            mentions: [P.phrase(o.m, t, o.seuils).texte,
+                'Bilan : ' + P.bilan(t).map(function (c) { return (c.signe ? c.signe + ' ' : '') + P.fr(c.valeur, 1) + ' m ' + c.libelle; }).join(' ') + '.', o.origine],
+            legendes: [atelier.lastChild]
+        });
+        promesse.then(retirer, retirer);
+        return promesse;
+    }
+
+    window.HPChemins = { preparer: preparer, creer: creer, indicateurs: indicateurs, image: image, nomFichier: nomFichier };
 }());

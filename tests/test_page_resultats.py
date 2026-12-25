@@ -151,10 +151,10 @@ def test_theme_chemins_critiques(client):
     theme = page.split('id="theme-chemins"', 1)[1].split("</section>", 1)[0]
     # Points défavorables, choix libre, ligne et son bilan, heure, valeurs, plan, pertes, goulots des agents.
     for role in ["top", "choix", "titre", "phrase", "bilan", "message", "piezo", "bulle", "cles", "instant", "table",
-                 "graphe", "goulots", "sans-trajet"]:
+                 "graphe", "goulots", "sans-trajet", "image", "image-etat"]:
         assert theme.count(f'data-role="{role}"') == 1, role
     scripts = ["hp-analyse.js", "hp-lecture.js", "hp-trajet.js", "hp-analyse-piezometrie.js", "hp-chemins.js",
-               "hp-resultats-chemins.js", "hp-resultats.js"]
+               "hp-galerie-export.js", "hp-resultats-chemins.js", "hp-resultats.js"]
     for script in scripts:
         assert page.count(f"js/{script}") == 1, script
     assert "chemins.css" in page

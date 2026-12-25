@@ -98,7 +98,7 @@ const n = window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [0, 1] }
 const seuils = { min: 20, max: 70 }, sortie = {};
 ['A', 'B', 'C', 'D'].forEach(c => [0, 1].forEach(i => { const t = T.trajet(m, null, c, i); sortie[c + i] = t && t.points.map(p => [p.id, p.charge]); }));
 const t = T.trajet(m, null, 'C', 0), impose = T.trajet(m, 'T', 'C', 0);
-console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.signe, c.valeur]), pertes: P.pertes(t, 2).map(l => l.id), phrase: P.phrase(m, t, seuils),
+console.log(JSON.stringify({ fichiers: [0, 1].map(i => window.HPChemins.nomFichier('Mon projet', m, T.trajet(m, 'T', 'C', i), '.png')), trajets: sortie, bilan: P.bilan(t).map(c => [c.signe, c.valeur]), pertes: P.pertes(t, 2).map(l => l.id), phrase: P.phrase(m, t, seuils),
     sources: [0, 1].map(i => T.sources(m, 'C', i).map(s => s.id)), impose: impose.source, top: T.defavorables(m, 5).map(e => [e.id, e.i]),
     parSource: ['R', 'T'].map(s => T.defavorables(m, 5, s).map(e => [e.id, e.min, e.source])), un: T.defavorables(m, 1, 'T').length, lignes: P.tableau(t).lignes.length,
     note: window.HPChemins.indicateurs(n, seuils), sansSeries: window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [] }, x.reseau) }));
@@ -107,6 +107,8 @@ console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.sign
     for cle, points in r['trajets'].items():
         t = trajets.trajet(cle[0], int(cle[1]))
         assert points == ([[p['noeud'], p['charge']] for p in t['points']] if t else None), cle
+    # Image PNG : un nom par chemin et par heure, accepté par Windows.
+    assert r['fichiers'] == ['Mon_projet_ligne_piezometrique_T_C_0_h.png', 'Mon_projet_ligne_piezometrique_T_C_1_h.png']
     # Départ + pompes − conduites − vannes − altitude = pression.
     assert r['bilan'] == [['', 100], ['+', 56], ['−', 18], ['−', 15], ['−', 105], ['=', 18]]
     assert r['pertes'] == ['L1', 'L2'] and r['lignes'] == 6

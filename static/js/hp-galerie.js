@@ -396,7 +396,7 @@
     }
 
     /* Ligne piézométrique : mêmes trajets, mêmes choix et même graphe que la page de résultats. */
-    var trajets = null, choixTrajet = null;
+    var trajets = null, choixTrajet = null, traceTrajet = null;
     function piezometrie(d, reseau, s, svg) {
         trajets = trajets || window.HPChemins.preparer(d, reseau);
         if (!trajets) { messageCourbe(svg, 'Ligne piézométrique non tracée : pressions et vitesses horaires indisponibles'); return false; }
@@ -421,7 +421,7 @@
             m: trajets, top: zoneListe.children[0], choix: zoneListe.children[1], instant: zoneListe.children[2], depart: choixTrajet,
             surTrajet: function (t, choix, message) {
                 choixTrajet = { cible: choix.cible, source: choix.source, i: choix.i };
-                trace = t;
+                trace = traceTrajet = t;
                 bulle.hidden = true;
                 tableau = t ? P.tableau(t) : null;
                 $('galCsv').hidden = !tableau;
@@ -441,7 +441,10 @@
 
     // ---------- Exports ----------
     function etat(texte) { $('galEtat').textContent = texte; }
-    function nomExport(f, extension) { return (projet + '_' + nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '')).replace(/[\\/:*?"<>|]+/g, '_') + extension; }
+    function nomExport(f, extension) {
+        if (/^ligne_piezometrique/.test(nomFichier(f.chemin)) && traceTrajet) { return window.HPChemins.nomFichier(projet, trajets, traceTrajet, extension); }
+        return (projet + '_' + nomFichier(f.chemin).replace(/\.(png|jpe?g)$/i, '')).replace(/[\\/:*?"<>|]+/g, '_') + extension;
+    }
     function mentions() {
         var r = plansDonnees.resultats || {}, infos = r.project_info || {}, date = String(infos.timestamp || '').slice(0, 16).split('T');
         var origine = 'Projet ' + projet + (infos.scenario ? ' · scénario ' + String(infos.scenario).toLowerCase() : '')

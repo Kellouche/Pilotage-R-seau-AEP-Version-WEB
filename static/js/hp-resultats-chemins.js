@@ -13,7 +13,7 @@
 
     var NB_PERTES = 8, MOTS = { crit: 'Critique', warn: 'Vigilance', ok: 'Conforme' };
 
-    /* o : { nav, etatTheme, preparerPlan, rafraichir, implications, legende, modele, reseau } (hp-resultats.js) */
+    /* o : { nav, etatTheme, preparerPlan, rafraichir, implications, legende, modele, reseau, projet, origine } (hp-resultats.js) */
     function rendre(sec, d, o) {
         var A = window.HPAnalyse, C = window.HPCarte, P = window.HPAnalysePiezo, fr = A.fr, esc = A.texte;
         var role = function (nom) { return sec.querySelector('[data-role="' + nom + '"]'); };
@@ -48,6 +48,9 @@
             role('longueur').textContent = t ? fr(t.longueur / 1000, 1) + ' km' : '';
             role('phrase-bloc').hidden = role('bilan').hidden = cadre.hidden = role('cles').hidden = role('valeurs').hidden = !t;
             role('message').hidden = Boolean(t);
+            role('image').hidden = !t;
+            role('image-etat').textContent = '';
+            role('image-etat').className = 'visually-hidden';
             role('message').textContent = message;
             role('bulle').hidden = true;
             surPlan(t, choix);
@@ -91,6 +94,19 @@
         }
 
         var commandes = window.HPChemins.creer({ m: m, top: role('top'), choix: role('choix'), instant: role('instant'), surTrajet: surTrajet });
+
+        role('image').addEventListener('click', function () {
+            var bouton = this, t = courant, etatImage = role('image-etat');
+            // Lu par les lecteurs d'écran ; à l'écran, seul un échec s'affiche : la page ne bouge pas à chaque image.
+            var dire = function (texte, echec) { etatImage.textContent = texte; etatImage.className = echec ? 'hp-chemins__message' : 'visually-hidden'; };
+            if (!t) { return; }
+            bouton.disabled = true;
+            dire('Préparation de l\'image…');
+            window.HPChemins.image({ m: m, t: t, seuils: seuils, origine: o.origine }).then(function (b) {
+                window.HPGalerieExport.telecharger(b, window.HPChemins.nomFichier(o.projet, m, t, '.png'));
+                dire('Image PNG téléchargée.');
+            }).catch(function (err) { dire('Export impossible : ' + (err.message || err) + '.', true); }).then(function () { bouton.disabled = false; });
+        });
 
         // Le graphe et les étiquettes du plan suivent la largeur de la page ; la section est dessinée avant d'être visible.
         var largeur = 0;

@@ -648,7 +648,8 @@
         themePressions(d, modele);
         themeVitesses(d, modele);
         window.HPResultatsChemins.rendre($('theme-chemins'), d, {
-            nav: nav, etatTheme: etatTheme, preparerPlan: preparerPlan, rafraichir: rafraichir, implications: implications, legende: legende, modele: modele, reseau: reseau
+            nav: nav, etatTheme: etatTheme, preparerPlan: preparerPlan, rafraichir: rafraichir, implications: implications, legende: legende, modele: modele, reseau: reseau,
+            projet: poste.dataset.projet, origine: 'Projet ' + poste.dataset.projet + ' · ' + $('resMeta').textContent.replace(/^(?=\d{2}\/)/, 'calcul du ').replace(/ · (?=\D)/, ' · scénario ') + ' · HydroPilot, EPANET'
         });
         if (window.HPOuvrages) {
             window.HPOuvrages.rendre($('theme-ouvrages'), d.r.ouvrages, {
