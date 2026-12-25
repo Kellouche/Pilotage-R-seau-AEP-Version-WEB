@@ -80,3 +80,15 @@ def test_en_production_sans_adresse_aucun_lien_ne_part(app, courriers, caplog, r
 def test_en_local_le_lien_reste_utilisable_sans_reglage(app, courriers):
     app.test_client().post("/forgot_password", data={"email": CLIENT}, headers={"Host": "127.0.0.1:5000"})
     assert "http://127.0.0.1:5000/reset_password/" in courriers[0]
+
+
+@pytest.mark.parametrize("suite, attendu", [
+    ("/profile", "/profile"), ("/profile?onglet=1", "/profile?onglet=1"),
+    *[(piege, "/projects") for piege in ("//pirate.test", "///pirate.test", "/\\pirate.test", "\\\\pirate.test", "http:///pirate.test",
+                                         "http:pirate.test", "https://pirate.test", "/\t/pirate.test", "javascript:alert(1)")],
+])
+def test_apres_connexion_on_reste_sur_le_site(app, suite, attendu):
+    """« ///site » passait le contrôle, et le navigateur quittait HydroPilot juste après une vraie connexion."""
+    reponse = app.test_client().post("/login", query_string={"next": suite}, data={"email": CLIENT, "password": "Essai-2026-solide!"})
+    assert reponse.status_code == 302
+    assert reponse.headers["Location"].startswith(attendu)

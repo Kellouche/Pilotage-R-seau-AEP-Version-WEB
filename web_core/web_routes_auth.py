@@ -7,7 +7,6 @@ Conforme à ADR-0001 (Authentification & Isolation Multi-Tenant).
 import hmac
 import logging
 import time
-from urllib.parse import urljoin, urlparse
 
 from flask import (
     Blueprint,
@@ -73,12 +72,12 @@ def _annoncer_envoi(envoye: bool, message: str) -> None:
 
 
 def is_safe_url(target: str) -> bool:
-    """Vérifie que l'URL cible de redirection est locale au serveur pour éviter l'open-redirect."""
-    if not target:
-        return False
-    ref_url = urlparse(request.host_url)
-    test_url = urlparse(urljoin(request.host_url, target))
-    return test_url.scheme in ("http", "https") and ref_url.netloc == test_url.netloc
+    """Vrai pour un chemin de ce site (« /projets ») seulement.
+
+    Les navigateurs lisent « ///site », « /\\site » ou « http:///site » comme une adresse extérieure, alors que urlparse
+    n'y voit aucun hôte : on n'accepte donc qu'une barre, suivie d'autre chose qu'une barre, sans caractère invisible.
+    """
+    return bool(target) and target.startswith("/") and target[1:2] not in ("/", "\\") and target.isprintable()
 
 
 @bp_auth.route("/login", methods=["GET", "POST"])
