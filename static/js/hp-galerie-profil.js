@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Galerie des sorties — profil de perte de charge interactif, à la place des images
  *         profil_pdc_*. Un seul chemin à la fois (choisi dans le panneau de lecture), un seul axe :
  *         pression au nœud selon la distance depuis la source, seuils du projet, tronçon qui perd
@@ -197,7 +197,7 @@
             el('line', { x1: X(k), x2: X(k), y1: H - b, y2: H - b + 5, stroke: c.encre }, svg);
             etiquette(svg, X(k), H - b + 19, fr(k, decx), 'middle');
         }
-        etiquette(svg, g, t - 14, 'Pression au nœud (m)', 'start', c.encre);
+        etiquette(svg, g, t - 14, 'Pression au sol (m)', 'start', c.encre);
         etiquette(svg, W - d, H - 6, 'Distance depuis la source (km)', 'end', c.encre);
         el('line', { x1: g, x2: W - d, y1: H - b, y2: H - b, stroke: c.encre }, svg);
         if (bas < 0 && haut > 0) { el('line', { x1: g, x2: W - d, y1: Y(0), y2: Y(0), stroke: c.encre, 'stroke-width': 1.2 }, svg); }
@@ -221,7 +221,7 @@
             var pt = el('circle', { cx: X(p.distance_km), cy: Y(p.pression_m), r: i === pts.length - 1 ? 7 : 4.5,
                 fill: hors ? (sous ? c.sous : c.sur) : c.ok, stroke: c.fond, 'stroke-width': 1.5 }, svg);
             var perte = i ? p.chute_m - pts[i - 1].chute_m : 0;
-            bulle(pt, p.noeud + ' · ' + fr(p.distance_km, 2) + ' km · pression ' + fr(p.pression_m, 1) + ' m · perte de charge cumulée '
+            bulle(pt, p.noeud + ' · ' + fr(p.distance_km, 2) + ' km · pression au sol ' + fr(p.pression_m, 1) + ' m · perte de charge cumulée '
                 + fr(p.chute_m, 1) + ' m' + (i ? ' · ' + troncon(p) + ' : ' + fr(perte, 1) + ' m' : ''));
         });
         var arr = pts[pts.length - 1];
@@ -309,7 +309,7 @@
                 ? ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m).'
                 : ' Dépression à l\'arrivée (' + fr(ch.arrivee, 1) + ' m) : la demande n\'y est pas servie.';
         } else if (isFinite(lo)) {
-            phrase += ' Pression à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
+            phrase += ' Pression au sol à l\'arrivée ' + fr(ch.arrivee, 1) + ' m, ' + (ch.arrivee < lo ? 'sous le' : 'au-dessus du') + ' seuil minimal de ' + vc(lo) + ' m.';
         }
         if (ch.impossible) {
             phrase += ' En chemin, EPANET calcule ' + fr(ch.impossible.pression_m, 1) + ' m au nœud ' + ch.impossible.noeud
@@ -339,7 +339,7 @@
                 { valeur: ch.modePDA ? 'Non servi' : 'Non alimenté', unite: '', libelle: 'Arrivée ' + ch.cible + ' dans ce scénario' },
                 { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }
             ].concat(neg.total ? [{ valeur: fr(neg.n), unite: '/ ' + fr(neg.total), libelle: 'Instants avec pressions négatives (EPANET)' }] : []) : [
-                { valeur: m(ch.arrivee), unite: 'm', libelle: 'Pression à l\'arrivée (' + ch.cible + ')' },
+                { valeur: m(ch.arrivee), unite: 'm', libelle: 'Pression au sol à l\'arrivée (' + ch.cible + ')' },
                 { valeur: m(ch.perte), unite: 'm', libelle: 'Perte de charge totale' },
                 { valeur: m(ch.pente), unite: 'm/km', libelle: 'Perte de charge moyenne' },
                 { valeur: fr(ch.longueur, 2), unite: 'km', libelle: 'Longueur du chemin' }

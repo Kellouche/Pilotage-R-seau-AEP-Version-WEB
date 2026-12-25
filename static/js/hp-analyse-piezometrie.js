@@ -12,8 +12,8 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
-    var PLAGE_FOND = 0.16;                                                  // même teinte sur le graphe et dans la légende
-    var CLASSES_PERTE = [[1, 0.1], [5, 0.35], [10, 0.65], [Infinity, 1]];   // m/km : une teinte, du clair au foncé
+    // m/km : une teinte, du clair au foncé ; mêmes couleurs sur le graphe et dans la légende (jetons --hp-piezo-*).
+    var CLASSES_PERTE = [[1, 'moins de 1'], [5, '1 à 5'], [10, '5 à 10'], [Infinity, 'plus de 10']].map(function (c, k) { return { sous: c[0], libelle: c[1], jeton: '--hp-piezo-perte-' + (k + 1) }; });
 
     function fr(v, n) {
         var x = Number(v).toLocaleString('fr-FR', { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
@@ -55,7 +55,7 @@
             : ', dans la plage de ' + vc(seuils.min) + ' à ' + vc(seuils.max) + ' m.';
         return {
             etat: e === 'douteux' ? 'warn' : e,
-            texte: 'À ' + heure(m.heures[t.i]) + ', l\'eau arrive à ' + t.cible + ' avec ' + fr(v, 1) + ' m de pression' + verdict
+            texte: 'À ' + heure(m.heures[t.i]) + ', l\'eau arrive à ' + t.cible + ' avec ' + fr(v, 1) + ' m de pression au sol' + verdict
                 + (plus && t.bilan.conduites > 1 ? ' La conduite ' + plus.id + (isFinite(plus.diametre) ? ' (DN ' + fr(plus.diametre) + ', ' + fr(plus.longueur / 1000, 2) + ' km)' : '')
                     + ' prend à elle seule ' + fr(plus.perte, 1) + ' m, soit ' + fr(plus.perte / t.bilan.conduites * 100) + ' % des pertes.' : '')
         };
@@ -69,12 +69,12 @@
             { signe: '\u2212', valeur: b.conduites, libelle: 'perdus dans les conduites' },
             { signe: '\u2212', valeur: b.vannes, libelle: 'réduits par les vannes', facultatif: true },
             { signe: '\u2212', valeur: b.altitude, libelle: 'altitude à l\'arrivée' },
-            { signe: '=', valeur: b.pression, libelle: 'pression à l\'arrivée' }
+            { signe: '=', valeur: b.pression, libelle: 'pression au sol à l\'arrivée' }
         ].filter(function (c) { return !c.facultatif || Math.abs(c.valeur) >= 0.05; });
     }
     function tableau(t) {
         return {
-            entetes: ['Nœud', 'Arrivée par', 'Distance (km)', 'Terrain (m)', 'Charge (m)', 'Pression (m)', 'Diamètre (mm)', 'Vitesse (m/s)', 'Perte (m/km)'],
+            entetes: ['Nœud', 'Arrivée par', 'Distance (km)', 'Terrain (m)', 'Charge (m)', 'Pression au sol (m)', 'Diamètre (mm)', 'Vitesse (m/s)', 'Perte (m/km)'],
             decimales: [null, null, 2, 1, 1, 1, 0, 2, 1],
             lignes: t.points.map(function (p) {
                 var c = conduite(p);
@@ -89,15 +89,15 @@
         return [
             { forme: 'trait', couleur: jeton('--hp-info-mark'), libelle: 'Ligne piézométrique (charge)' },
             a(function (p) { return etat(m, p) === 'crit'; }) ? { forme: 'trait', couleur: jeton('--hp-crit-mark'), libelle: 'Pression insuffisante' } : null,
-            isFinite(seuils.min) && isFinite(seuils.max) ? { forme: 'pave', couleur: 'color-mix(in srgb, ' + jeton('--hp-ok-mark') + ' ' + PLAGE_FOND * 100 + '%, ' + jeton('--hp-bg-surface') + ')', libelle: 'Pression admise : ' + vc(seuils.min) + ' à ' + vc(seuils.max) + ' m au-dessus du terrain' } : null,
-            { forme: 'pave', couleur: jeton('--hp-gray-300'), libelle: 'Terrain' },
+            isFinite(seuils.min) && isFinite(seuils.max) ? { forme: 'plage', couleur: jeton('--hp-piezo-admise'), libelle: 'Pression admise : ' + vc(seuils.min) + ' à ' + vc(seuils.max) + ' m au-dessus du terrain' } : null,
+            { forme: 'pave', couleur: jeton('--hp-piezo-terrain'), libelle: 'Terrain' },
             ouvrage('pump') ? { forme: 'pompe', couleur: jeton('--hp-info-mark'), libelle: 'Pompe' } : null,
             ouvrage('valve') ? { forme: 'vanne', couleur: jeton('--hp-info-mark'), libelle: 'Vanne' } : null,
-            { forme: 'pave', couleur: jeton('--hp-ink-700'), libelle: 'Barre du bas : perte par km, du clair (moins de 1 m) au foncé (plus de 10 m)' }
-        ].filter(Boolean);
+            { titre: true, libelle: 'Perte de charge (m/km) :' }
+        ].concat(CLASSES_PERTE.map(function (c) { return { forme: 'pave', couleur: jeton(c.jeton), libelle: c.libelle }; })).filter(Boolean);
     }
     function legendeHtml(m, t, seuils) {
-        return legende(m, t, seuils).map(function (x) { return '<li><i class="hp-piezo-cle" data-forme="' + x.forme + '" style="background-color:' + x.couleur + '"></i>' + esc(x.libelle) + '</li>'; }).join('');
+        return legende(m, t, seuils).map(function (x) { return x.titre ? '<li class="hp-piezo-saut" aria-hidden="true"></li><li>' + esc(x.libelle) + '</li>' : '<li><i class="hp-piezo-cle" data-forme="' + x.forme + '" style="background-color:' + x.couleur + '"></i>' + esc(x.libelle) + '</li>'; }).join('');
     }
 
     // ---------- Graphe : une seule échelle, en mètres ----------
@@ -130,16 +130,16 @@
         };
         var sol = function (p) { return p.terrain; };
         if (plage) {
-            el('path', { d: contour(function (p) { return p.terrain + seuils.max; }) + contour(function (p) { return p.terrain + seuils.min; }, true) + 'Z', fill: jeton('--hp-ok-mark'), 'fill-opacity': PLAGE_FOND }, svg);
-            // Ses deux bords ; celui du haut est absent quand la limite sort du graphe.
+            el('path', { d: contour(function (p) { return p.terrain + seuils.max; }) + contour(function (p) { return p.terrain + seuils.min; }, true) + 'Z', fill: jeton('--hp-piezo-admise') }, svg);
+            // Les deux seuils en pointillés ; celui du haut est absent quand il sort du graphe.
             [seuils.min, seuils.max].forEach(function (s) {
                 pts.forEach(function (p, k) {
                     var a = pts[k - 1];
-                    if (k && X(p.x) - X(a.x) > 3 && p.terrain + s <= v1 && a.terrain + s <= v1) { el('line', { x1: X(a.x), y1: Y(a.terrain + s), x2: X(p.x), y2: Y(p.terrain + s), stroke: jeton('--hp-ok-mark'), 'stroke-width': 1.2, 'stroke-dasharray': '5 4' }, svg); }
+                    if (k && X(p.x) - X(a.x) > 3 && p.terrain + s <= v1 && a.terrain + s <= v1) { el('line', { x1: X(a.x), y1: Y(a.terrain + s), x2: X(p.x), y2: Y(p.terrain + s), stroke: jeton('--hp-ok-mark'), 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg); }
                 });
             });
         }
-        el('path', { d: contour(sol) + 'L' + X(L) + ' ' + bas + 'L' + X(0) + ' ' + bas + 'Z', fill: jeton('--hp-gray-300') }, svg);
+        el('path', { d: contour(sol) + 'L' + X(L) + ' ' + bas + 'L' + X(0) + ' ' + bas + 'Z', fill: jeton('--hp-piezo-terrain') }, svg);
         el('path', { d: contour(sol), fill: 'none', stroke: jeton('--hp-gray-500'), 'stroke-width': 1.5 }, svg);
         // Bleue ; rouge jusqu'au nœud où la pression manque.
         pts.forEach(function (p, k) {
@@ -170,51 +170,19 @@
         [fin.charge, fin.terrain].forEach(function (q) { el('line', { x1: X(L) - 5, x2: X(L) + 5, y1: Y(q), y2: Y(q), stroke: noir, 'stroke-width': 1.5 }, svg); });
         // Sans place entre la ligne et le terrain, la valeur s'écrit au-dessus.
         var serre = Math.abs(Y(fin.charge) - Y(fin.terrain)) < police * 2.6, hautFin = Math.min(Y(fin.charge), Y(fin.terrain));
-        el('text', { x: X(L) - (serre ? 0 : 10), y: serre ? hautFin - 11 : Math.min(bas - 4, (Y(fin.charge) + Y(fin.terrain)) / 2 + 4), 'text-anchor': 'end', 'font-size': police + 1, 'font-weight': 600, fill: noir, stroke: fond, 'stroke-width': 4, 'paint-order': 'stroke' }, svg, 'pression ' + fr(fin.pression, 1) + ' m');
+        el('text', { x: X(L) - (serre ? 0 : 10), y: serre ? hautFin - 11 : Math.min(bas - 4, (Y(fin.charge) + Y(fin.terrain)) / 2 + 4), 'text-anchor': 'end', 'font-size': police + 1, 'font-weight': 600, fill: noir, stroke: fond, 'stroke-width': 4, 'paint-order': 'stroke' }, svg, (etroit ? 'au sol ' : 'pression au sol ') + fr(fin.pression, 1) + ' m');
 
-        if (plage) { nommerPlage(); }
-
-        /* Nom de la bande, écrit dedans, à droite de préférence, sans toucher la ligne ni une autre étiquette. */
-        function nommerPlage() {
-            var a = function (x, f) {   // valeur de f à l'abscisse x (pixels), entre deux points du trajet
-                var k = 1;
-                while (k < pts.length - 1 && X(pts[k].x) < x) { k += 1; }
-                var p = pts[k - 1], q = pts[k], e = X(q.x) - X(p.x);
-                return f(p) + (e ? Math.max(0, Math.min(1, (x - X(p.x)) / e)) : 1) * (f(q) - f(p));
-            };
-            var etendue = vc(seuils.min) + ' à ' + vc(seuils.max) + ' m';
-            [['Pression admise', 'de ' + etendue + ' au-dessus du terrain'], ['Pression admise', etendue], ['Pression admise : ' + etendue]].some(function (textes) {
-                var l = Math.max.apply(null, textes.map(function (x) { return x.length; })) * police * 0.56, h = textes.length * ligne + 4;
-                for (var x0 = W - d - l - 8; x0 >= g + 8; x0 -= 12) {
-                    var hautB = haut, basB = bas, l0 = Infinity, l1 = -Infinity;
-                    for (var n = 0; n <= 12; n++) {
-                        var x = x0 + l * n / 12, sol2 = a(x, sol), y = Y(a(x, function (p) { return p.charge; }));
-                        hautB = Math.max(hautB, Y(sol2 + seuils.max)); basB = Math.min(basB, Y(sol2 + seuils.min));
-                        l0 = Math.min(l0, y); l1 = Math.max(l1, y);
-                    }
-                    for (var y0 = hautB + 4; y0 + h <= basB - 4; y0 += 6) {
-                        var libre = (y0 + h < l0 - 8 || y0 > l1 + 8) && !pris.some(function (r) { return x0 < r[1] + 8 && x0 + l > r[0] - 8 && y0 < r[2] + 6 && y0 + h > r[2] - ligne; });
-                        if (libre) {
-                            textes.forEach(function (texte, k) { el('text', { x: x0 + l, y: y0 + ligne * (k + 1) - 2, 'text-anchor': 'end', 'font-size': police, 'font-weight': k ? 400 : 600, fill: jeton('--hp-ok-text') }, svg, texte); });
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            });
-        }
-
-        // Barre du bas : perte de charge par kilomètre de chaque conduite.
+        // Bande : perte de charge par kilomètre de chaque conduite.
         pts.forEach(function (p, k) {
             if (!k || !conduite(p)) { return; }
-            var a = X(pts[k - 1].x), b = X(p.x), classe = CLASSES_PERTE.filter(function (c) { return p.lien.unitaire < c[0]; })[0];
+            var a = X(pts[k - 1].x), b = X(p.x), classe = CLASSES_PERTE.filter(function (c) { return p.lien.unitaire < c.sous; })[0];
             if (!classe) { return; }
-            el('rect', { x: a, y: y2, width: Math.max(0.6, b - a - (b - a > 5 ? 1 : 0)), height: h2, fill: jeton('--hp-ink-700'), 'fill-opacity': classe[1] }, svg);
+            el('rect', { x: a, y: y2, width: Math.max(0.6, b - a - (b - a > 5 ? 1 : 0)), height: h2, fill: jeton(classe.jeton) }, svg);
         });
         var pasX = pasRond(L / 1000, etroit ? 4 : 7);
         for (var q = 0; q <= L / 1000 + 1e-9; q += pasX) { ecrire(X(q * 1000), y2 + h2 + police + 5, fr(q, pasX < 0.1 ? 2 : pasX < 1 ? 1 : 0), q ? 'middle' : 'start', encre); }
         ecrire(W - d, H - 8, 'Distance parcourue par l\'eau (km)', 'end', encre);
-        if (!etroit) { ecrire(g, H - 8, 'Barre : perte de charge par km', 'start', encre); }
+        if (!etroit) { ecrire(g, H - 8, 'Bande : perte de charge par km', 'start', encre); }
         if (options.bulle) { survol(svg, m, pts, options.bulle, { X: X, Y: Y, W: W, H: H, haut: haut, bas: y2 + h2, couleur: bleu, fond: fond }); }
     }
 
@@ -231,7 +199,7 @@
             trait.setAttribute('x1', x); trait.setAttribute('x2', x);
             rond.setAttribute('cx', x); rond.setAttribute('cy', c.Y(p.charge));
             bulle.innerHTML = '<strong>' + esc(p.id) + '</strong>' + (p.type !== 'junction' ? (p.type === 'tank' ? 'réservoir' : 'bâche') : p.desservi ? 'nœud desservi' : 'nœud sans abonné')
-                + '<dl>' + rang('Charge', fr(p.charge, 1) + ' m') + rang('Terrain', fr(p.terrain, 1) + ' m') + (p.type === 'junction' ? rang('Pression', fr(p.pression, 1) + ' m') : '')
+                + '<dl>' + rang('Charge', fr(p.charge, 1) + ' m') + rang('Terrain', fr(p.terrain, 1) + ' m') + (p.type === 'junction' ? rang('Pression au sol', fr(p.pression, 1) + ' m') : '')
                 + (l ? rang('Arrivée par', esc(court(l.id))) : '')
                 + (conduite(p) ? (isFinite(l.diametre) ? rang('Diamètre', fr(l.diametre) + ' mm') : '') + rang('Vitesse', fr(l.vitesse, 2) + ' m/s') + (isFinite(l.unitaire) ? rang('Perte', fr(l.unitaire, 1) + ' m/km') : '')
                     : l ? rang(l.type === 'pump' ? 'Pompe' : 'Vanne', (l.perte < 0 ? '+' : '\u2212') + fr(Math.abs(l.perte), 1) + ' m') : '') + '</dl>';

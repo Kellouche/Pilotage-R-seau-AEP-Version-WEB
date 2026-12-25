@@ -152,13 +152,21 @@
     }
 
     /* Points d'arrivée les plus défavorables : pression la plus basse des nœuds desservis, à leur plus mauvaise heure.
-       Deux nœuds alimentés par presque le même trajet ne comptent qu'une fois ; les voisins sont cités. */
-    function defavorables(m, combien) {
+       Deux nœuds alimentés par presque le même trajet ne comptent qu'une fois ; les voisins sont cités. « depuis » : seulement les chemins critiques de
+       cette source, c'est-à-dire ceux dont l'arrivée est sous la pression minimale. */
+    function defavorables(m, combien, depuis) {
         var liste = classer(m), retenus = [];
+        m.arrivees = m.arrivees || {};   // trajets déjà cherchés : la liste est relue une fois par source
         for (var k = 0; k < liste.length && k < 400; k++) {
-            var e = liste[k], tr = trajet(m, null, e.id, e.i);
-            if (!tr) { continue; }
-            var ids = tr.points.filter(function (p) { return p.lien; }).map(function (p) { return p.lien.id; });
+            var e = liste[k];
+            if (depuis && window.HPLecture.juger(m.lecture, e.id, e.min, e.min) !== 'crit') { return retenus; }
+            if (m.arrivees[e.id] === undefined) {
+                var t = trajet(m, null, e.id, e.i);
+                m.arrivees[e.id] = t && { source: t.source, ids: t.points.filter(function (p) { return p.lien; }).map(function (p) { return p.lien.id; }) };
+            }
+            var tr = m.arrivees[e.id];
+            if (!tr || (depuis && tr.source !== depuis)) { continue; }
+            var ids = tr.ids;
             var parent = retenus.filter(function (r) {
                 var communs = ids.filter(function (id) { return r.ids[id]; }).length;
                 return communs >= PARENTE * Math.min(ids.length, r.n);
@@ -169,22 +177,9 @@
             ids.forEach(function (id) { ens[id] = true; });
             retenus.push({ id: e.id, min: e.min, i: e.i, source: tr.source, ids: ens, n: ids.length, voisins: [] });
         }
+        retenus.partiel = liste.length > 400 && retenus.length < combien;   // recherche bornée : le dire plutôt que conclure « aucun »
         return retenus;
     }
 
-    /* Les chemins critiques que « top » ne montre pas : abonnés sous la pression minimale (règle unique de hp-lecture.js),
-       rangés par trajet. Groupes { rang (dans top, ou null), points }, sans groupe vide. */
-    function critiques(m, top) {
-        var rang = {}, groupes = [{ rang: null, points: [] }].concat(top.map(function (e, k) {
-            rang[e.id] = -1;
-            e.voisins.forEach(function (id) { rang[id] = k + 1; });
-            return { rang: k, points: [] };
-        }));
-        classer(m).forEach(function (e) {
-            if (rang[e.id] !== -1 && window.HPLecture.juger(m.lecture, e.id, e.min, e.min) === 'crit') { groupes[rang[e.id] || 0].points.push(e); }
-        });
-        return groupes.filter(function (g) { return g.points.length; });
-    }
-
-    window.HPTrajet = { preparer: preparer, charge: charge, sources: sources, trajet: trajet, defavorables: defavorables, critiques: critiques };
+    window.HPTrajet = { preparer: preparer, charge: charge, sources: sources, trajet: trajet, defavorables: defavorables };
 }());

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Ligne piézométrique du trajet le plus défavorable en figure de publication : terrain, plage de service et
         charges calculées par EPANET à chaque nœud (une pompe fait monter la ligne, une vanne la fait descendre),
         pression à l'arrivée. Trajet : core/trajet_eau.py. L'habillage passe par core.plot_layout.habiller_figure.
@@ -93,7 +93,7 @@ def figure_piezometrie(trajet: dict[str, Any], seuils: dict[str, Any], chemin_pn
     ax.annotate("", xy=(xs[-1], fin["charge"]), xytext=(xs[-1], fin["terrain"]),
                 arrowprops={"arrowstyle": "<->", "color": "#111827", "lw": 1.3})
     etroit = abs(fin["pression"]) < (haut - bas) * 0.12   # pas la place entre la ligne et le terrain : au-dessus
-    ax.annotate(f"pression {vc(fin['pression'])} m", (xs[-1], max(fin["charge"], fin["terrain"]) if etroit else (fin["charge"] + fin["terrain"]) / 2),
+    ax.annotate(f"pression au sol {vc(fin['pression'])} m", (xs[-1], max(fin["charge"], fin["terrain"]) if etroit else (fin["charge"] + fin["terrain"]) / 2),
                 textcoords="offset points", xytext=(0, 14) if etroit else (-10, 0), fontsize=9, va="center", ha="right", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.5})
     depart = "réservoir" if points[0]["type"] == "tank" else "bâche"
     ax.annotate(f"{depart} {trajet['source']} : {vc(points[0]['charge'])} m", (0, charges[0]), textcoords="offset points",

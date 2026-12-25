@@ -79,7 +79,7 @@ function verifier(condition, code) { if (!condition) { process.exit(code); } }
 var p = dessiner('pression');
 verifier(parId(p, 'L1', 'line').texte === 'Conduite L1', 1);
 verifier(parId(p, 'P1', 'line').texte === 'Pompe P1', 2);
-verifier(parId(p, 'J1', 'circle').texte === 'Nœud J1 · pression 12,5 à 34,2 m', 3);
+verifier(parId(p, 'J1', 'circle').texte === 'Nœud J1 · pression au sol 12,5 à 34,2 m', 3);
 verifier(parId(p, 'R1', 'rect').texte === 'Réservoir R1', 4);
 var v = dessiner('vitesse');
 verifier(parId(v, 'L1', 'line').texte === 'Conduite L1 · vitesse max 1,25 m/s', 5);

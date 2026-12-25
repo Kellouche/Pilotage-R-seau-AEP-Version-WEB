@@ -63,7 +63,10 @@
 .gal-scene > svg.gal-courbe.gal-courbe--ajustee { width: 100%; }
 .gal-legende .hp-res-scene__legende.hp-piezo-legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); font-size: var(--hp-fs-sm); }
 .gal-legende .hp-res-scene__legende.hp-piezo-legende li { width: auto; gap: 0; padding: 0; border: 0; background: transparent; }
-.hp-piezo-cle { display: inline-block; flex: 0 0 auto; width: 18px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.hp-piezo-cle { display: inline-block; flex: 0 0 auto; width: 22px; height: 13px; margin-right: 6px; border-radius: 2px; vertical-align: -2px; }
+.hp-piezo-cle[data-forme="plage"] { border: 1px dashed var(--hp-ok-mark); }
+.hp-piezo-cle[data-forme="pave"] { box-shadow: inset 0 0 0 1px var(--hp-border-strong); }
+.hp-chemins__cles .hp-piezo-saut, .gal-legende .hp-res-scene__legende.hp-piezo-legende .hp-piezo-saut { flex: 0 0 100%; width: 100%; height: 0; }
 .hp-piezo-cle[data-forme="trait"] { height: 3px; vertical-align: 3px; }
 .hp-piezo-cle[data-forme="pompe"] { width: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .hp-piezo-cle[data-forme="vanne"] { width: 12px; border-radius: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }

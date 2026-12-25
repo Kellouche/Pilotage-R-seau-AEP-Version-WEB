@@ -232,6 +232,13 @@
     --hp-chart-ink-secondary: #666666;
     --hp-chart-grid: #e7e7e7;
     --hp-chart-axis: #c2c2c2;
+    /* Ligne piézométrique : écarts entre teintes voisines mesurés, daltonisme compris (choix du propriétaire, 25/12/2026) */
+    --hp-piezo-admise: #cdeed3;
+    --hp-piezo-terrain: #c9a56a;
+    --hp-piezo-perte-1: #ece6f8;
+    --hp-piezo-perte-2: #c0a9e6;
+    --hp-piezo-perte-3: #8a5fc9;
+    --hp-piezo-perte-4: #4b1f8f;
     --hp-series-1: #257de0;
     --hp-series-2: #f47230;
     --hp-series-3: #00b894;
@@ -295,6 +302,12 @@
     --hp-chart-ink-secondary: #9c9c9c;
     --hp-chart-grid: #2a313b;
     --hp-chart-axis: #474747;
+    --hp-piezo-admise: #1d4a2a;
+    --hp-piezo-terrain: #80653a;
+    --hp-piezo-perte-1: #30264a;
+    --hp-piezo-perte-2: #5d419c;
+    --hp-piezo-perte-3: #9270d6;
+    --hp-piezo-perte-4: #d6c6f7;
     --hp-series-1: #338ced;
     --hp-series-2: #e76624;
     --hp-series-3: #00a888;

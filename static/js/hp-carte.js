@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Plan du réseau (SVG) et courbe de pression du nœud le plus défavorable ; mise en évidence
  *         de conduites (surligner) et d'un élément (cibler) pour la page de résultats ; infobulles
  *         des éléments selon le mode du plan (pression, vitesse, topologie) et couleur distincte
@@ -190,7 +190,7 @@
                 fill: { crit: c.crit, warn: c.warn, ok: c.ok, neutre: c.jonction }[affiche],
                 stroke: c.fond, 'stroke-width': 1.5
             }, gn);
-            infobulle(point, 'Nœud ' + n.id + (mode === 'pression' && n.p ? ' · pression ' + fr(n.p.min, 1) + ' à ' + fr(n.p.max, 1) + ' m' : ''));
+            infobulle(point, 'Nœud ' + n.id + (mode === 'pression' && n.p ? ' · pression au sol ' + fr(n.p.min, 1) + ' à ' + fr(n.p.max, 1) + ' m' : ''));
             if (options.marquer && mode === 'pression' && n.id === modele.pire) {
                 el('circle', { cx: x, cy: y, r: rayon * 4, fill: 'none', stroke: c.warn, 'stroke-width': 2, 'pointer-events': 'none' }, gn);
             }

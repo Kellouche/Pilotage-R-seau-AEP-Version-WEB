@@ -269,7 +269,7 @@
             } else if (type) {
                 var groupes = groupesProfils(f), pda = demandePDA(f);
                 var limite = pda && estNombre(pda.pmin) ? Number(pda.pmin) : NaN;
-                t = { entetes: ['Arrivée du chemin', 'Rang', 'Nœud', 'x', 'y', 'Distance depuis la source (km)', 'Pression (m)', 'État'], lignes: [] };
+                t = { entetes: ['Arrivée du chemin', 'Rang', 'Nœud', 'x', 'y', 'Distance depuis la source (km)', 'Pression au sol (m)', 'État'], lignes: [] };
                 Object.keys(groupes).forEach(function (cible) {
                     groupes[cible].forEach(function (pt, i) {
                         // Non servi : la valeur d'EPANET n'est pas une pression réelle, elle n'est pas affichée non plus.

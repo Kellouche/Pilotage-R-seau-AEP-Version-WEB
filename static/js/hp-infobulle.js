@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Infobulle immédiate des éléments du plan (window.HPInfobulle) : nature (nœud, conduite,
  *         pompe, vanne, réservoir, bâche), identifiant et caractéristiques lues dans le modèle ;
  *         pressions et vitesses du dernier calcul s'il existe. L'élément retenu est le plus proche
@@ -29,7 +29,7 @@
         } else {
             ajouter(e.type === 'junction' ? 'Altitude' : 'Cote du radier', e.elevation, 1, 'm');
             ajouter('Charge', e.head, 1, 'm');
-            if (mesure && e.type === 'junction') { lignes.push('Pression : ' + fr(mesure.min, 1) + ' à ' + fr(mesure.max, 1) + ' m'); }
+            if (mesure && e.type === 'junction') { lignes.push('Pression au sol : ' + fr(mesure.min, 1) + ' à ' + fr(mesure.max, 1) + ' m'); }
         }
         return lignes;
     }

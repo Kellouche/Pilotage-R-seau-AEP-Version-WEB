@@ -40,7 +40,7 @@
     /* Chemin non alimenté : ses pressions ne sont pas physiques et ne sont pas tracées, donc pas de tableau. */
     function profil(ch) {
         return ch.nonSatisfaite ? null : {
-            entetes: ['Distance depuis la source (km)', 'Nœud', 'Tronçon', 'Pression (m)', 'Perte de charge cumulée (m)'],
+            entetes: ['Distance depuis la source (km)', 'Nœud', 'Tronçon', 'Pression au sol (m)', 'Perte de charge cumulée (m)'],
             lignes: ch.points.map(function (p) { return [p.distance_km, p.noeud, p.segment, p.pression_m, p.chute_m]; })
         };
     }

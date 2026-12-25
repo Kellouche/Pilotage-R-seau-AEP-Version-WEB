@@ -100,7 +100,7 @@ const seuils = { min: 20, max: 70 }, sortie = {};
 const t = T.trajet(m, null, 'C', 0), impose = T.trajet(m, 'T', 'C', 0);
 console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.signe, c.valeur]), pertes: P.pertes(t, 2).map(l => l.id), phrase: P.phrase(m, t, seuils),
     sources: [0, 1].map(i => T.sources(m, 'C', i).map(s => s.id)), impose: impose.source, top: T.defavorables(m, 5).map(e => [e.id, e.i]),
-    restants: T.critiques(m, T.defavorables(m, 1)).map(g => [g.rang, g.points.map(e => [e.id, e.min, e.i])]), aucun: T.critiques(m, T.defavorables(m, 5)), lignes: P.tableau(t).lignes.length,
+    parSource: ['R', 'T'].map(s => T.defavorables(m, 5, s).map(e => [e.id, e.min, e.source])), un: T.defavorables(m, 1, 'T').length, lignes: P.tableau(t).lignes.length,
     note: window.HPChemins.indicateurs(n, seuils), sansSeries: window.HPChemins.preparer({ r: x.r, lecture: lecture, heures: [] }, x.reseau) }));
 """
     r = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True, encoding='utf-8', timeout=30).stdout)
@@ -113,10 +113,10 @@ console.log(JSON.stringify({ trajets: sortie, bilan: P.bilan(t).map(c => [c.sign
     assert r['phrase']['etat'] == 'crit' and 'sous le minimum de 20 m' in r['phrase']['texte']
     assert r['sources'] == [['R', 'T'], ['T']] and r['impose'] == 'T'
     assert r['top'][0] == ['C', 1] and 'D' not in [e[0] for e in r['top']]
-    # Liste déroulante : uniquement des abonnés sous 20 m, absents des points déjà montrés, chacun à sa plus mauvaise heure.
-    listes = [e for _, points in r['restants'] for e in points]
-    assert listes and all(p < 20 for _, p, _ in listes) and 'C' not in [e[0] for e in listes]
-    assert all(e[0] not in [t[0] for t in r['top']] for g in r['aucun'] for e in [[p['id']] for p in g['points']])
+    # Choix par source : ses seuls chemins critiques (arrivée sous 20 m), le plus bas d'abord, jamais ceux d'une autre source.
+    for s, liste in zip(['R', 'T'], r['parSource'], strict=True):
+        assert all(x[2] == s and x[1] < 20 for x in liste) and [x[1] for x in liste] == sorted(x[1] for x in liste)
+    assert r['parSource'][1][0][0] == 'C' and r['un'] == 1
     # Note : une ligne par point défavorable, puis les pertes du premier trajet ; rien sans séries horaires.
     assert [e[0] for e in r['top']] == [x['libelle'].split()[2] for x in r['note'][:-1]] and r['sansSeries'] is None
     premier, pertes = r['note'][0], r['note'][-1]

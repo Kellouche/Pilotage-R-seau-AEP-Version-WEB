@@ -7,18 +7,21 @@
 ## Contexte
 
 L'ADR 0018 laissait choisir n'importe quel nœud d'arrivée, au clavier ou d'un clic sur le plan. Un thème nommé « Chemins critiques »
-montrait donc aussi des trajets sans défaut. La bande de pression admise n'était nommée que dans la légende, sous le graphe.
+montrait donc aussi des trajets sans défaut. Les teintes du graphe étaient en outre trop proches,
+et la légende ne montrait qu'une des quatre couleurs de la perte de charge.
 
 ## Décision
 
-1. Les cinq points les plus défavorables restent proposés en premier. Une liste déroulante donne tous les autres chemins critiques, et
-   eux seuls : les abonnés dont la pression passe sous le minimum du projet, chacun à sa plus mauvaise heure, rangés par trajet.
+1. Les cinq points les plus défavorables du réseau restent proposés en premier. L'utilisateur choisit ensuite une source, puis l'un de
+   ses chemins les plus critiques : cinq au plus, un par trajet, le plus bas d'abord, à sa plus mauvaise heure. Un chemin appartient à la
+   source dont l'eau arrive la première. Énumérer tous les abonnés sous le minimum (366 sur un projet réel) n'aide pas à décider.
 2. « Sous le minimum » suit la règle unique de l'ADR [0016](0016-une-seule-regle-pour-juger-une-pression.md). Un nœud sans abonné ou à
    l'altitude douteuse n'est pas proposé.
-3. L'utilisateur choisit la source et l'heure affichée. Il ne saisit plus de nœud et le plan n'en choisit plus.
-4. La bande de pression admise porte son nom et ses limites sur le graphe. Son bord supérieur n'est pas tracé quand il sort du graphe.
+3. L'utilisateur choisit aussi l'heure affichée. Il ne saisit plus de nœud et le plan n'en choisit plus.
+4. Les deux seuils de pression sont en pointillés ; le graphe ne porte aucun texte de plus. Ses couleurs sont distinctes (pression admise en vert clair, terrain sable, pertes en violet)
+   et la légende les reprend à l'identique, avec les quatre classes de perte de charge.
 
 ## Conséquences
 
-- Sans autre chemin critique, la liste est inactive et le dit.
+- Une source sans chemin critique est montrée, mais ne peut pas être choisie.
 - Les cinq points, la note, les calculs EPANET et le Golden Master sont inchangés.
