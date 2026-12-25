@@ -211,8 +211,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Les 9 modules `web_core/web_routes_*.py` deviennent des **Blueprints** déclarés
       (`bp_projects`, `bp_simulation`, `bp_workflow`, `bp_report`, `bp_outputs`, `bp_network`,
       `bp_export`, `bp_units`, `bp_misc`) ; les 3 routes de `app.py` ont rejoint `bp_network`.
-- [ ] S Sortir la logique métier résiduelle de `web_routes_workflow.py` vers `core/` (le fichier
-      dépasse 2 000 lignes ; cible < 800 par module — externalisation amorcée, suite avec Celery en Phase 2).
+- [x] S Sortir la logique métier résiduelle de `web_routes_workflow.py` vers `core/` (cible < 800 lignes par module). Fait le
+      25/12/2026 : lecture des documents (`core/lecture_documents.py`) et bornes de débit (`core/bornes_metier.py`), déplacées
+      sans changement ; le module de routes passe de 975 à 546 lignes.
 - [x] S Remplacer les `print()` par `logging` structuré ; retirer le hack `StreamToLogger`
       (`app.py:31-63`) au profit d'un `logging.config.dictConfig`.
 
