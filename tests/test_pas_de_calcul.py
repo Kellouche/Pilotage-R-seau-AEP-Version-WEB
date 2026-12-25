@@ -2,8 +2,8 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
-Objet : Pas de calcul affiné quand des réservoirs voisins oscillent sans raison physique (ADR 0013).
+Date de modification : 2026-12-25
+Objet : Pas de calcul affiné quand des réservoirs voisins oscillent sans raison physique (ADR 0013), instants gardés (ADR 0025).
 """
 
 import numpy as np
@@ -138,6 +138,23 @@ def test_series_espacees_identiques_au_calcul_complet(modele):
     for grandeur in grandeurs:
         assert np.array_equal(getattr(espacees, grandeur), getattr(completes, grandeur)[rangs]), grandeur
     assert origine.read_text(encoding='utf-8') == texte
+
+
+@pytest.mark.parametrize('pas, pas_s, instants', [('0:01', 60, 97), ('0:10', 600, 97), ('0:15', 900, 97), ('1:00', 3600, 25)])
+def test_un_instant_par_quart_d_heure_pour_un_modele_au_pas_fin(modele, pas, pas_s, instants):
+    """Le pas de l'auteur est calculé en entier ; en dessous du quart d'heure, tous ses instants ne sont pas gardés (ADR 0025)."""
+    inp = modele(CYCLES.replace('Hydraulic Timestep 1:00', f'Hydraulic Timestep {pas}'))
+    with ModeleTerrain(inp, dict(SANS_DONNEES)) as calcul:
+        wn = charger_reseau(calcul.chemin)
+        try:
+            assert calcul.pas['pas_s'] == pas_s and int(wn.getTimeHydraulicStep()) == pas_s
+            heures = lancer_simulation(wn)['time']['hours']
+        finally:
+            wn.unload()
+    if pas_s < 900:
+        assert heures == [i / 4 for i in range(instants)]
+    else:
+        assert len(heures) >= instants
 
 
 def test_reseau_futur_garde_le_pas_affine(modele, tmp_path):

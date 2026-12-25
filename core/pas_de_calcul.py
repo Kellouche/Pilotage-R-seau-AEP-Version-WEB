@@ -14,7 +14,7 @@ from core.epanet_interface import calculer_series, charger_reseau
 from core.modele_inp import duree_du_modele, pas_du_modele
 
 PAS_FINS_S = (900, 300, 60)   # le dernier sert de référence
-RESTITUTION_S = 900           # écart entre deux instants gardés après affinage
+RESTITUTION_S = 900           # écart entre deux instants gardés quand le pas est plus fin (ADR 0025)
 AMPLITUDE_M = 0.10            # variation, en un pas, en dessous de laquelle le niveau est jugé stable
 ALTERNANCES = 4               # montées et descentes successives, à chaque pas, qui rendent un réservoir suspect
 EXCES = 1.2                   # parcours du niveau admis, rapporté à celui de la référence
