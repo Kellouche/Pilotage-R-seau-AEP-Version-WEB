@@ -152,6 +152,7 @@ def get_simulation_profiles():
         from core.limites_pression import altitudes_douteuses, avertissement_altitude, pression_requise_du_modele
         from core.modele_inp import duree_du_modele, duree_proposee
         from core.profils_demande import DemandeInvalide, lister
+        from core.profils_reference import pour_l_atelier
 
         projet = Path('projects') / str(project_id or '')
         inp = inp_du_projet(projet) if project_id else None
@@ -168,6 +169,7 @@ def get_simulation_profiles():
             'avertissements': [altitude] if altitude else [],
             'demande': demande_de_reference(projet, inp) if inp else None,
             'profils': profils,
+            'references': pour_l_atelier(),
             'profils_erreur': profils_erreur,
             'duree_modele_h': duree_du_modele(inp) if inp else None,
             'duree_proposee': duree_proposee(inp) if inp else None,

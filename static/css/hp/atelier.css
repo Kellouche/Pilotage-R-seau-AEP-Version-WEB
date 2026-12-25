@@ -266,6 +266,7 @@ body.hp-atelier-verrouille {
 /* ---------- Profil de demande (_profil_demande.html) ---------- */
 .hp-demande__liens { display: flex; gap: var(--hp-space-4); margin-top: var(--hp-space-1); }
 .hp-demande__liens .btn { padding: 0; font-size: var(--hp-fs-sm); }
+.hp-demande__source { overflow-wrap: anywhere; }
 .hp-demande__multi { max-width: 130px; font-variant-numeric: tabular-nums; }
 .hp-demande__figure { margin: 0 0 var(--hp-space-3); }
 .hp-demande__figure figcaption { font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); font-variant-numeric: tabular-nums; }

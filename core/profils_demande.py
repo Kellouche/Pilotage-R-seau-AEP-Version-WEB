@@ -17,6 +17,7 @@ from pathlib import Path
 
 from core.epanet_patterns import DEFAULT_SCENARIOS, facteur_demande, profil_type
 from core.etat_calcul import remplacer_fichier
+from core.profils_reference import PROFILS_REFERENCE, nom_complet, pour_l_atelier
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,8 @@ MULTIPLICATEUR_MAX, COEFFICIENT_MAX, NOM_MAX, PROFILS_MAX = 10.0, 20.0, 60, 50
 COMPARES_MIN, COMPARES_MAX = 2, 4
 _IDENTIFIANT = re.compile(r'P[1-9]\d{0,8}')
 _INTERDITS = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]')   # le nom est repris dans des noms de fichiers
-_RESERVES = {NOM_MODELE.lower(), NOM_SANS_ENREGISTREMENT.lower(), 'normal'}
+_REFERENCES = {p['id'] for p in PROFILS_REFERENCE}
+_RESERVES = {NOM_MODELE.lower(), NOM_SANS_ENREGISTREMENT.lower(), 'normal', *(nom_complet(p).lower() for p in PROFILS_REFERENCE)}
 _verrou = threading.Lock()
 
 
@@ -89,7 +91,7 @@ def lire_demande(corps) -> dict | None:
 def code_demande(scenario) -> str:
     """Code d'un calcul fait avec un profil : il nomme un dossier de résultats, contrairement au nom choisi."""
     code = str(scenario or '').upper()
-    return code if _IDENTIFIANT.fullmatch(code) else CODE_SANS_ENREGISTREMENT
+    return code if _IDENTIFIANT.fullmatch(code) or code in _REFERENCES else CODE_SANS_ENREGISTREMENT
 
 
 def demande_ancienne(reglages) -> dict | None:
@@ -187,14 +189,15 @@ def _trouver(profils, identifiant) -> dict:
 
 
 def profils_a_comparer(projet, codes) -> list:
-    """[{code, nom, demande}] des profils cochés, dans l'ordre ; « NORMAL » désigne celui du modèle.
+    """[{code, nom, demande}] des profils cochés, dans l'ordre ; « NORMAL » désigne celui du modèle,
+    « R1 » et suivants les profils de référence.
 
     Les valeurs sont figées ici : modifier ou supprimer un profil ensuite ne change pas la comparaison lancée.
     """
     codes = list(dict.fromkeys(str(c or CODE_MODELE) for c in codes)) if isinstance(codes, list) else []
     if not COMPARES_MIN <= len(codes) <= COMPARES_MAX:
         raise DemandeInvalide(f'Choisissez de {COMPARES_MIN} à {COMPARES_MAX} profils de demande à comparer.')
-    profils, retenus = lister(projet), []
+    profils, retenus = lister(projet) + pour_l_atelier(), []
     for code in codes:
         if code == CODE_MODELE:
             retenus.append({'code': code, 'nom': NOM_MODELE, 'demande': None})

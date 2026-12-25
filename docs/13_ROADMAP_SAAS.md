@@ -876,6 +876,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M Profil de demande (accord du propriétaire sur maquette, 25/12/2026) : multiplicateur et courbe de 24 coefficients comme dans
       EPANET, enregistrés sous un nom, rechargés et comparés de 2 à 4. Remplace les scénarios et profils types écrits dans HydroPilot.
       Courbe du modèle affichée corrigée : elle était plate sur SC2026-Base ([ADR 0031](adr/0031-profil-de-demande.md)).
+- [x] S Profils de référence publiés, pour un modèle sans courbe horaire (demande du propriétaire, 25/12/2026) : mesures de Biskra et
+      ville de 10 000 à 50 000 habitants, source citée ; 24 h proposées si le fichier ne prévoit qu'un instant
+      ([ADR 0032](adr/0032-profils-de-reference.md)).
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.

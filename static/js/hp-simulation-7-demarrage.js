@@ -66,10 +66,36 @@ function reglerDureeModele(heures, proposee) {
     }
     select.dispatchEvent(new Event('change', { bubbles: true }));
 }
+// Modèle à un seul instant dont la demande se met à varier (profil choisi) : 24 h proposées ; l'instant revient avec elle.
+let dureeProposeeParDemande = false;
+document.addEventListener('hp:demande', (e) => {
+    const select = document.getElementById('simDuration'), raison = document.getElementById('dureeRaison');
+    const instant = select && Array.from(select.options).find(o => o.value === 'modele' && o.text.startsWith('Instant'));
+    if (!instant) { return; }
+    if (e.detail.varie && select.value === 'modele') {
+        select.value = '24';
+        dureeProposeeParDemande = true;
+    } else if (!e.detail.varie && dureeProposeeParDemande && select.value === '24') {
+        select.value = 'modele';
+        dureeProposeeParDemande = false;
+    } else { return; }
+    raison.textContent = dureeProposeeParDemande ? 'Le fichier ne prévoit qu\'un seul instant, mais la demande choisie varie dans la journée : 24 h sont proposées.' : '';
+    raison.hidden = !dureeProposeeParDemande;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+});
 document.getElementById('simDuration')?.addEventListener('change', (e) => {
     const affichage = document.getElementById('durationDisplay');
     const heures = parseInt(e.target.value);
     if (affichage) affichage.textContent = heures ? `${heures} heures` : e.target.selectedOptions[0]?.text || '';
+    const raison = document.getElementById('dureeRaison'), seulInstant = e.target.selectedOptions[0]?.text.startsWith('Instant');
+    if (seulInstant && window.HPDemande?.varie()) {
+        raison.textContent = 'À un seul instant, seule la demande de 0 h est calculée : l\'heure de pointe est ignorée.';
+        raison.hidden = false;
+    } else if (raison.textContent.startsWith('À un seul instant') || (seulInstant && dureeProposeeParDemande)) {
+        raison.hidden = true;
+        raison.textContent = '';
+    }
+    if (seulInstant) { dureeProposeeParDemande = false; }
 });
 
 chargerModele();

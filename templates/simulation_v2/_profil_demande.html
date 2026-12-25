@@ -14,6 +14,7 @@
             <button type="button" class="btn btn-link" data-demande="renommer">Renommer</button>
             <button type="button" class="btn btn-link" data-demande="supprimer">Supprimer</button>
         </div>
+        <p class="hp-champ__aide hp-demande__source" id="demandeSource" role="status" hidden></p>
     </div>
     <div class="hp-champ">
         <label for="demandeMultiplicateur" class="hp-champ__etiquette">Multiplicateur de demande</label>
@@ -25,6 +26,7 @@
         <div id="demandeGraphe"></div>
         <figcaption id="demandeBilan" role="status"></figcaption>
     </figure>
+    <p class="hp-champ__aide" id="demandeAvis" role="status" hidden><strong>Même demande à toute heure :</strong> l'heure de pointe n'est pas représentée. Choisissez un profil de référence ou modifiez la courbe.</p>
     <details class="hp-repli" id="repliCourbe">
         <summary>
             <i class="fas fa-chart-line hp-repli__icone" aria-hidden="true"></i>

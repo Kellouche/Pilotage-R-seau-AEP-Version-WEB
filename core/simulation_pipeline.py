@@ -531,7 +531,8 @@ def execute_simulation(args, progress_cb=None):
 
     data_readiness = evaluate_data_readiness(
         project_dir=getattr(args, "project", None),
-        inp_path=getattr(args, "inp", None),
+        # Le modèle d'origine : la copie de calcul contient la courbe choisie, qui n'est pas une donnée terrain (ADR 0032).
+        inp_path=getattr(args, "inp_origine", None) or getattr(args, "inp", None),
     )
     pumping_context = _build_pumping_context(args, assets, data_readiness)
 

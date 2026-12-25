@@ -6,7 +6,8 @@
  * Objet : Profil de demande de l'atelier (window.HPDemande, ADR 0031) : multiplicateur et courbe de 24 coefficients,
  *         appliqués comme dans EPANET ; profils enregistrés sous un nom, rechargés, renommés, supprimés ; choix des
  *         profils à comparer. Les valeurs affichées servent au calcul même sans être enregistrées. Le serveur contrôle
- *         tout de nouveau (core/profils_demande.py).
+ *         tout de nouveau (core/profils_demande.py). Profils de référence (ADR 0032) : courbes publiées, à choisir,
+ *         jamais modifiées sur place ni appliquées d'office.
  */
 (function () {
     'use strict';
@@ -17,17 +18,19 @@
     function esc(t) { return String(t).replace(/[&<>"']/g, function (x) { return '&#' + x.charCodeAt(0) + ';'; }); }
     var lecture = Boolean(document.querySelector('.hp-atelier').dataset.lecture);
     var MULTI_MAX = 10, COEF_MAX = 20, NOM_MAX = 60, COMPARES_MAX = 4;
-    var NOM_MODELE = 'Celui du modèle', SANS_NOM = 'Demande modifiée';
+    var NOM_MODELE = 'Celui du modèle', SANS_NOM = 'Demande modifiée', MENTION = ' (profil de référence)';
     // Demande de référence : base × courbe(h) × multiplicateur + fixe(h) (gros consommateurs mesurés, jamais multipliés).
     var M = { nom: NOM_MODELE, base_m3h: 0, courbe: Array(24).fill(1), fixe_m3h: Array(24).fill(0), motifs: 1, calage: false }, connu = false;
-    var profils = [], choisi = '', courbe = M.courbe.slice(), multi = 1, fautes = {}, zone = null, nomCharge = '', cochesFaites = null;
+    var profils = [], references = [], choisi = '', courbe = M.courbe.slice(), multi = 1, fautes = {}, zone = null, nomCharge = '', cochesFaites = null, variait = null, posee = false;
 
     // ---------- Nombres et comparaisons ----------
     function nombre(v, d) { return v.toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
     function saisi(v) { return String(Math.round(v * 1000) / 1000).replace('.', ','); }
     function lireNombre(t) { t = t.trim().replace(',', '.'); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
     function differe(a, b) { return a.some(function (x, h) { return Math.abs(x - b[h]) > 6e-4; }); }
-    function trouve(id) { return profils.filter(function (p) { return p.id === id; })[0]; }
+    function trouve(id) { return profils.concat(references).filter(function (p) { return p.id === id; })[0]; }
+    function deReference(p) { return references.indexOf(p) >= 0; }
+    function plate(c) { return Math.max.apply(null, c) - Math.min.apply(null, c) < 1e-9; }
     function reference() { var p = trouve(choisi); return { courbe: (p && p.courbe) || M.courbe, multiplicateur: p ? p.multiplicateur : 1 }; }
     function modifie() { var r = reference(); return Math.abs(r.multiplicateur - multi) > 1e-9 || differe(courbe, r.courbe); }
     function change() { return Math.abs(multi - 1) > 1e-9 || differe(courbe, M.courbe); }
@@ -39,7 +42,7 @@
         var p = trouve(choisi);
         if (nomCharge) { return nomCharge; }
         if (!modifie()) { return p ? p.nom : NOM_MODELE; }
-        return p ? p.nom.slice(0, NOM_MAX - 11) + ' (modifié)' : SANS_NOM;
+        return p ? p.nom.replace(MENTION, '').slice(0, NOM_MAX - 11) + ' (modifié)' : SANS_NOM;
     }
     /* Demande à envoyer avec les réglages ; null pour celle du modèle telle quelle. */
     function lire() { return change() ? Object.assign({ nom: nom() }, valeurs()) : null; }
@@ -47,11 +50,13 @@
     /* Repose une demande enregistrée avec des réglages : le profil du même nom s'il a les mêmes valeurs, sinon ses valeurs. */
     function poser(demande) {
         var d = demande || { multiplicateur: 1, courbe: null };
-        var voulue = d.courbe || M.courbe, p = profils.filter(function (x) {
+        var voulue = d.courbe || M.courbe, p = profils.concat(references).filter(function (x) {
             return demande && x.nom === d.nom && Math.abs(x.multiplicateur - d.multiplicateur) < 1e-9 && !differe(x.courbe || M.courbe, voulue);
         })[0];
+        posee = true;   // des réglages rechargés gardent leur propre durée
         choisir(p ? p.id : '');
         if (demande && !p) { multi = d.multiplicateur; courbe = voulue.slice(); nomCharge = d.nom === SANS_NOM ? '' : d.nom || ''; champs(); actualiser(); }
+        posee = false;
     }
     /* Première erreur, au format des règles de hp-atelier.js. */
     function erreur() {
@@ -65,9 +70,9 @@
     function tracer() {
         $('demandeFigure').hidden = !connu;
         if (!connu) { return; }
-        var L = Math.max(240, $('demandeGraphe').clientWidth), H = 150, g = 38, b = 20, q0 = debits(M.courbe, 1), q1 = debits(courbe, multi), autre = change();
+        var L = Math.max(240, $('demandeGraphe').clientWidth), H = 150, b = 20, q0 = debits(M.courbe, 1), q1 = debits(courbe, multi), autre = change();
         var haut = Math.max.apply(null, q0.concat(q1)) || 1, p10 = Math.pow(10, Math.floor(Math.log10(haut / 4)));
-        var pas = [1, 2, 5, 10].map(function (k) { return k * p10; }).filter(function (p) { return haut / p <= 4.001; })[0], max = Math.ceil(haut / pas - 1e-9) * pas, dec = pas < 1 ? Math.ceil(-Math.log10(pas)) : 0;
+        var pas = [1, 2, 5, 10].map(function (k) { return k * p10; }).filter(function (p) { return haut / p <= 4.001; })[0], max = Math.ceil(haut / pas - 1e-9) * pas, dec = pas < 1 ? Math.ceil(-Math.log10(pas)) : 0, g = Math.max(38, 10 + 6.5 * nombre(max, dec).length);
         var x = function (h) { return g + h / 24 * (L - g - 6); }, y = function (v) { return H - b - v / max * (H - b - 26); }, s = '';
         for (var i = 0; i * pas <= max + 1e-9; i += 1) {
             var v = i * pas;
@@ -82,7 +87,8 @@
         }
         $('demandeGraphe').innerHTML = '<svg viewBox="0 0 ' + L + ' ' + H + '" height="' + H + '" role="img" aria-label="Demande du réseau, heure par heure">' + s + '</svg>';
         var somme = function (q) { return q.reduce(function (a, d) { return a + d; }, 0); }, pic = q1.indexOf(Math.max.apply(null, q1)), petit = function (d) { return nombre(d, d < 10 ? 1 : 0); };
-        $('demandeBilan').innerHTML = '<strong>' + petit(somme(q1)) + ' m³ par jour</strong>' + (autre ? ', au lieu de ' + petit(somme(q0)) : '') + '. Pointe : ' + petit(q1[pic]) + '\u00a0m³/h à ' + pic + '\u00a0h.'
+        var jour = petit(somme(q1)), avant = petit(somme(q0));
+        $('demandeBilan').innerHTML = '<strong>' + jour + ' m³ par jour</strong>' + (!autre ? '' : jour === avant ? ', comme le modèle' : ', au lieu de ' + avant) + (plate(q1) ? ', soit ' + petit(q1[0]) + '\u00a0m³/h à toute heure.' : '. Pointe : ' + petit(q1[pic]) + '\u00a0m³/h à ' + pic + '\u00a0h.')
             + (M.calage ? ' Avant calage sur les débits relevés.' : '');
     }
 
@@ -114,8 +120,17 @@
             profils.forEach(function (p) { groupe.append(new Option(p.nom, p.id)); });
             select.append(groupe);
         }
+        if (references.length) {
+            var publies = document.createElement('optgroup');
+            publies.label = 'Profils de référence';
+            references.forEach(function (p) { publies.append(new Option(p.nom.replace(MENTION, ''), p.id)); });
+            select.append(publies);
+        }
         select.value = choisi;
-        $('demandeLiens').hidden = lecture || !choisi;
+        var p = trouve(choisi), publie = deReference(p);
+        $('demandeLiens').hidden = lecture || !choisi || publie;
+        $('demandeSource').hidden = !publie;
+        $('demandeSource').innerHTML = publie ? '<strong>Profil de référence.</strong> ' + esc(p.description) + ' Source : <a href="' + esc(p.lien) + '" target="_blank" rel="noopener noreferrer" title="' + esc(p.source) + '">' + esc(p.citation) + '</a>.' : '';
     }
 
     // ---------- Bandeau : garder, renommer, supprimer ----------
@@ -138,14 +153,24 @@
             $('demandeNom').focus();
             return;
         }
-        z.innerHTML = '<p><strong>' + (p ? 'Profil « ' + esc(p.nom) + ' » modifié' : 'Demande modifiée') + '.</strong> Le calcul en tiendra compte. Enregistrez ces valeurs pour les retrouver plus tard.</p><div class="hp-demande__actions">'
-            + (p ? bouton('mettreAJour', 'Mettre à jour', 'btn-primary', fautif()) + bouton('nommer', 'Enregistrer sous un autre nom', 'btn-outline-secondary', fautif()) : bouton('nommer', 'Enregistrer ce profil', 'btn-primary', fautif()))
+        z.innerHTML = '<p><strong>' + (p ? 'Profil « ' + esc(p.nom.replace(MENTION, '')) + ' » modifié' : 'Demande modifiée') + '.</strong> Le calcul en tiendra compte. Enregistrez ces valeurs pour les retrouver plus tard.</p><div class="hp-demande__actions">'
+            + (p && !deReference(p) ? bouton('mettreAJour', 'Mettre à jour', 'btn-primary', fautif()) + bouton('nommer', 'Enregistrer sous un autre nom', 'btn-outline-secondary', fautif()) : bouton('nommer', 'Enregistrer ce profil', 'btn-primary', fautif()))
             + bouton('annuler', 'Annuler', 'btn-ghost') + '</div>';
     }
+    /* Le résultat d'un modèle à un seul instant dépend de la seule demande de 0 h : 24 h dès que la demande varie. */
+    function varie() { return !plate(debits(courbe, multi)); }
+    function annoncer(v) { document.dispatchEvent(new CustomEvent('hp:demande', { detail: { varie: v } })); }
+    function proposerDuree() {
+        var v = varie();
+        if (v !== variait && !posee) { annoncer(v); }
+        variait = v;
+    }
     function actualiser() {
-        $('demandeCourbeResume').textContent = differe(courbe, M.courbe) ? 'modifiée' : M.nom === NOM_MODELE ? 'du modèle' : 'mesurée';
+        var affiche = trouve(choisi);
+        $('demandeCourbeResume').textContent = deReference(affiche) && !differe(courbe, affiche.courbe) ? 'publiée' : differe(courbe, M.courbe) ? 'modifiée' : M.nom === NOM_MODELE ? 'du modèle' : 'mesurée';
         if (!fautif()) { tracer(); }
-        bandeau(); choixComparaison(); window.hpAtelier.rafraichir();
+        $('demandeAvis').hidden = !connu || varie();
+        proposerDuree(); bandeau(); choixComparaison(); window.hpAtelier.rafraichir();
     }
     function dire(texte) { $('demandeMessage').textContent = texte || ''; }
     function choisir(id) {
@@ -171,7 +196,7 @@
         if (!n) { throw new Error('Donnez un nom à ce profil.'); }
         if (/[\\/:*?"<>|]/.test(n)) { throw new Error('Le nom du profil ne peut pas contenir / \\ : * ? " < > |'); }
         if ([NOM_MODELE.toLowerCase(), SANS_NOM.toLowerCase(), 'normal'].indexOf(n) >= 0) { throw new Error('Ce nom est réservé. Choisissez-en un autre.'); }
-        if (profils.some(function (p) { return p.nom.toLowerCase() === n && p.id !== sauf; })) { throw new Error('Un profil porte déjà ce nom. Choisissez-en un autre.'); }
+        if (profils.concat(references).some(function (p) { return p.nom.toLowerCase() === n && p.id !== sauf; })) { throw new Error('Un profil porte déjà ce nom. Choisissez-en un autre.'); }
     }
     async function nommer() {
         var champ = $('demandeNom'), renomme = zone === 'renommer', envoi = champ.form.querySelector('[type=submit]');
@@ -224,14 +249,10 @@
     function choixComparaison() {
         var z = $('choixProfils');
         if (z.hidden) { return; }
-        var tous = [{ id: 'NORMAL', nom: M.nom }].concat(profils);
-        if (!profils.length) {
-            z.innerHTML = '<p class="hp-champ__aide mb-0">Enregistrez d\'abord un profil : il sera comparé à celui du modèle.</p>';
-            return;
-        }
-        var coches = cochesFaites || tous.slice(0, COMPARES_MAX).map(function (p) { return p.id; });
+        var siens = [{ id: 'NORMAL', nom: M.nom }].concat(profils), tous = siens.concat(references);
+        var coches = cochesFaites || siens.slice(0, COMPARES_MAX).map(function (p) { return p.id; });
         z.innerHTML = '<div class="hp-demande__liste">' + tous.map(function (p) { return '<label><input class="form-check-input" type="checkbox" value="' + esc(p.id) + '"' + (coches.indexOf(p.id) >= 0 ? ' checked' : '') + '> <span>' + esc(p.nom) + '</span></label>'; }).join('') + '</div>'
-            + '<button type="button" class="btn btn-primary btn-sm" id="comparerProfils"></button><p class="hp-champ__aide mb-0">De 2 à ' + COMPARES_MAX + ' profils enregistrés, avec les autres réglages ci-dessus.'
+            + '<button type="button" class="btn btn-primary btn-sm" id="comparerProfils"></button><p class="hp-champ__aide mb-0">De 2 à ' + COMPARES_MAX + ' profils, enregistrés ou de référence, avec les autres réglages ci-dessus.'
             + (modifie() ? ' Les valeurs modifiées ne sont comparées qu\'une fois enregistrées.' : '') + '</p>';
         compter();
     }
@@ -241,19 +262,23 @@
     }
     function ouvrirComparaison(ouvre) { $('choixProfils').hidden = !ouvre; $('autoWorkflowBtn').setAttribute('aria-expanded', ouvre ? 'true' : 'false'); choixComparaison(); }
     $('autoWorkflowBtn').addEventListener('click', function () { ouvrirComparaison($('choixProfils').hidden); });
-    $('choixProfils').addEventListener('change', function () { cochesFaites = codes(); compter(); });
+    $('choixProfils').addEventListener('change', function () {
+        cochesFaites = codes(); compter();
+        if (cochesFaites.some(function (c) { var p = trouve(c); return p && p.courbe && !plate(p.courbe); })) { annoncer(true); }
+    });
     $('choixProfils').addEventListener('click', function (e) { if (e.target.id === 'comparerProfils') { window.runAutoWorkflow(); } });
 
     // ---------- Ouverture de la page ----------
     document.addEventListener('hp:modele', function (e) {
         var d = e.detail || {};
         if (d.demande) { M = d.demande; connu = M.base_m3h > 0 || M.fixe_m3h.some(function (v) { return v > 0; }); }
-        profils = d.profils || [];
+        profils = d.profils || []; references = d.references || [];
         if (M.motifs > 1) { $('demandeCourbeAide').textContent = 'Moyenne des ' + M.motifs + ' courbes du modèle. Tant que vous ne la modifiez pas, chaque nœud garde la sienne ; une fois modifiée, elle s\'applique à tous.'; }
+        variait = !plate(M.courbe);   // durée du modèle déjà proposée par le serveur
         choisir('');
         dire(d.profils_erreur || '');
     });
     window.addEventListener('resize', function () { if (!fautif()) { tracer(); } });
 
-    window.HPDemande = { lire: lire, poser: poser, erreur: erreur, nom: nom, codes: codes, fermerChoix: function () { ouvrirComparaison(false); } };
+    window.HPDemande = { lire: lire, poser: poser, erreur: erreur, nom: nom, varie: varie, codes: codes, fermerChoix: function () { ouvrirComparaison(false); } };
 }());

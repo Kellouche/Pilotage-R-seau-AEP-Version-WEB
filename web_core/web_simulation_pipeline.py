@@ -28,6 +28,7 @@ from core.epanet_interface import ErreurCalculEpanet, charger_reseau, lancer_sim
 from core.network_inventory import as_list
 from core.epanet_patterns import PROFIL_MODELE, build_simulation_metadata, facteur_demande, lire_scenario, profil_type
 from core.profils_demande import code_demande, lire_demande
+from core.profils_reference import source_de
 from core.limites_pression import completer_rapports, controler_pressions
 from core.modele_inp import conserver_modele_calcul, duree_du_modele
 from core.ouvrages import calculer_ouvrages
@@ -645,6 +646,9 @@ def _build_simulation_metadata(inp_path: str, scenario: str, profil=None, inp_si
     if demande:   # profil de demande choisi pour ce calcul (ADR 0031)
         meta["scenario"].update(description=demande["nom"], category="profil", demand_factor=demande["multiplicateur"])
         meta["demande"] = demande
+        source = source_de(demande["courbe"])
+        if source:   # courbe publiée : les résultats disent d'où elle vient (ADR 0032)
+            meta["pattern"].update(label=f"profil de référence, {source}", description="Profil de référence", source=source)
     heures = duree_du_modele(inp_simulation or inp_path)
     libelle = f"{heures:g} heures" if heures else "Régime permanent"
     meta["time_variation"] = {"id": f"{heures:g}h", "label": libelle, "hours": heures}

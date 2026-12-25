@@ -22,10 +22,6 @@
         debit: { nom: 'Conduite', grandeur: 'débit', unite: 'l/s', balise: 'line' },
         debit_entrant: { nom: 'Source', grandeur: 'débit entrant', unite: 'l/s', balise: 'rect' }
     };
-    /* Courbe de modulation AEP indicative : 24 facteurs de moyenne 1,0 (support de formation
-       « Dimensionnement d'un réseau d'AEP à l'aide d'EPANET »), à remplacer par des mesures. */
-    var RESIDENTIEL = [0.366, 0.322, 0.293, 0.293, 0.366, 0.659, 1.170, 1.756, 1.243, 0.877, 0.805, 0.805,
-        1.097, 1.170, 0.877, 0.805, 0.951, 1.390, 2.000, 2.000, 1.902, 1.390, 0.877, 0.586];
 
     var reseau = null, brut = null, dessine = false, outils = null;
     var elements = {};      // { 'pression:BD1339': { id, grandeur } }
@@ -487,13 +483,13 @@
         $('terrainProfil').value = profil.origine;
         graphe.montrer(profil.valeurs, profil.origine);
         $('terrainProfilEtat').textContent = profil.origine === 'modele'
-            ? (profilModele.id ? 'Pattern ' + profilModele.id + ' du modèle. Glissez une barre pour le modifier.' : profilModele.motifs > 1 ? 'Moyenne des ' + profilModele.motifs + ' profils du modèle. Glissez une barre pour imposer ce profil à tous les nœuds.' : 'Le modèle n\'a pas de profil : demande constante.')
+            ? (profilModele.id ? 'Pattern ' + profilModele.id + ' du modèle. Glissez une barre pour le modifier.' : profilModele.motifs > 1 ? 'Moyenne des ' + profilModele.motifs + ' profils du modèle. Glissez une barre pour imposer ce profil à tous les nœuds.' : 'Le modèle n\'a pas de profil : demande constante. Glissez les barres d\'après vos mesures, ou choisissez un profil de référence dans « Profil de demande ».')
             : 'Ce profil remplace ceux du modèle sur tout le réseau.';
     }
     $('terrainBarres').addEventListener('pointerleave', rendreProfil);
     $('terrainProfil').addEventListener('change', function () {
         var o = this.value;
-        profil = { origine: o, valeurs: o === 'modele' ? profilModele.valeurs : (o === 'residentiel' ? RESIDENTIEL : profil.valeurs) };
+        profil = { origine: o, valeurs: o === 'modele' ? profilModele.valeurs : profil.valeurs };
         rendreProfil();
         changer();
     });
