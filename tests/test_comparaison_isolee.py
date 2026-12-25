@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-23
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Comparaison des 4 scénarios et calcul détaillé dans leur propre processus : parcours complet par
         les routes, arrêt réel, anciens résultats rendus après un arrêt ou un échec, état jamais lu à moitié.
 """
@@ -42,6 +42,11 @@ def _dossier():
 
 
 def _lire(nom):
+    for _ in range(20):   # sous Windows, un fichier que le serveur remplace refuse la lecture un court instant
+        try:
+            return json.loads((_dossier() / nom).read_text(encoding='utf-8'))
+        except PermissionError:
+            time.sleep(0.05)
     return json.loads((_dossier() / nom).read_text(encoding='utf-8'))
 
 
