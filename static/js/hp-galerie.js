@@ -410,6 +410,7 @@
         // Légende et liste visibles avant le tracé : la place du graphe est mesurée sur la scène restante.
         $('galLegendeBloc').hidden = $('galListeBloc').hidden = false;
         svg.setAttribute('tabindex', '0');
+        svg.classList.add('gal-courbe--ajustee');   // dessiné à la largeur de l'écran : pas de largeur minimale sur mobile
         var trace = null;
         dessinTrajet = function () {
             if (!trace || !svg.isConnected) { return; }

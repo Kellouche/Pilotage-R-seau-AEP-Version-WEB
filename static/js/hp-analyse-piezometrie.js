@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Ligne piézométrique d'un trajet de l'eau (window.HPAnalysePiezo), commune à la page de résultats et à la
  *         galerie : graphe (terrain, plage de service, ligne piézométrique, pompes, vannes, pertes par kilomètre),
  *         phrase, bilan des charges, légende et valeurs. Le trajet vient de hp-trajet.js : ses charges sont celles
@@ -12,6 +12,7 @@
     'use strict';
 
     var NS = 'http://www.w3.org/2000/svg';
+    var PLAGE_FOND = 0.16;                                                  // même teinte sur le graphe et dans la légende
     var CLASSES_PERTE = [[1, 0.1], [5, 0.35], [10, 0.65], [Infinity, 1]];   // m/km : une teinte, du clair au foncé
 
     function fr(v, n) {
@@ -88,11 +89,11 @@
         return [
             { forme: 'trait', couleur: jeton('--hp-info-mark'), libelle: 'Ligne piézométrique (charge)' },
             a(function (p) { return etat(m, p) === 'crit'; }) ? { forme: 'trait', couleur: jeton('--hp-crit-mark'), libelle: 'Pression insuffisante' } : null,
-            isFinite(seuils.min) && isFinite(seuils.max) ? { forme: 'pave', couleur: 'color-mix(in srgb, ' + jeton('--hp-ok-mark') + ' 22%, ' + jeton('--hp-bg-surface') + ')', libelle: 'Plage de service : ' + vc(seuils.min) + ' à ' + vc(seuils.max) + ' m au-dessus du terrain' } : null,
+            isFinite(seuils.min) && isFinite(seuils.max) ? { forme: 'pave', couleur: 'color-mix(in srgb, ' + jeton('--hp-ok-mark') + ' ' + PLAGE_FOND * 100 + '%, ' + jeton('--hp-bg-surface') + ')', libelle: 'Pression admise : ' + vc(seuils.min) + ' à ' + vc(seuils.max) + ' m au-dessus du terrain' } : null,
             { forme: 'pave', couleur: jeton('--hp-gray-300'), libelle: 'Terrain' },
             ouvrage('pump') ? { forme: 'pompe', couleur: jeton('--hp-info-mark'), libelle: 'Pompe' } : null,
             ouvrage('valve') ? { forme: 'vanne', couleur: jeton('--hp-info-mark'), libelle: 'Vanne' } : null,
-            { forme: 'pave', couleur: jeton('--hp-ink-700'), libelle: 'Bande : perte par km, du clair (moins de 1 m) au foncé (plus de 10 m)' }
+            { forme: 'pave', couleur: jeton('--hp-ink-700'), libelle: 'Barre du bas : perte par km, du clair (moins de 1 m) au foncé (plus de 10 m)' }
         ].filter(Boolean);
     }
     function legendeHtml(m, t, seuils) {
@@ -129,7 +130,14 @@
         };
         var sol = function (p) { return p.terrain; };
         if (plage) {
-            el('path', { d: contour(function (p) { return p.terrain + seuils.max; }) + contour(function (p) { return p.terrain + seuils.min; }, true) + 'Z', fill: jeton('--hp-ok-mark'), 'fill-opacity': 0.1 }, svg);
+            el('path', { d: contour(function (p) { return p.terrain + seuils.max; }) + contour(function (p) { return p.terrain + seuils.min; }, true) + 'Z', fill: jeton('--hp-ok-mark'), 'fill-opacity': PLAGE_FOND }, svg);
+            // Ses deux bords ; celui du haut est absent quand la limite sort du graphe.
+            [seuils.min, seuils.max].forEach(function (s) {
+                pts.forEach(function (p, k) {
+                    var a = pts[k - 1];
+                    if (k && X(p.x) - X(a.x) > 3 && p.terrain + s <= v1 && a.terrain + s <= v1) { el('line', { x1: X(a.x), y1: Y(a.terrain + s), x2: X(p.x), y2: Y(p.terrain + s), stroke: jeton('--hp-ok-mark'), 'stroke-width': 1.2, 'stroke-dasharray': '5 4' }, svg); }
+                });
+            });
         }
         el('path', { d: contour(sol) + 'L' + X(L) + ' ' + bas + 'L' + X(0) + ' ' + bas + 'Z', fill: jeton('--hp-gray-300') }, svg);
         el('path', { d: contour(sol), fill: 'none', stroke: jeton('--hp-gray-500'), 'stroke-width': 1.5 }, svg);
@@ -164,7 +172,39 @@
         var serre = Math.abs(Y(fin.charge) - Y(fin.terrain)) < police * 2.6, hautFin = Math.min(Y(fin.charge), Y(fin.terrain));
         el('text', { x: X(L) - (serre ? 0 : 10), y: serre ? hautFin - 11 : Math.min(bas - 4, (Y(fin.charge) + Y(fin.terrain)) / 2 + 4), 'text-anchor': 'end', 'font-size': police + 1, 'font-weight': 600, fill: noir, stroke: fond, 'stroke-width': 4, 'paint-order': 'stroke' }, svg, 'pression ' + fr(fin.pression, 1) + ' m');
 
-        // Bande : perte de charge par kilomètre de chaque conduite.
+        if (plage) { nommerPlage(); }
+
+        /* Nom de la bande, écrit dedans, à droite de préférence, sans toucher la ligne ni une autre étiquette. */
+        function nommerPlage() {
+            var a = function (x, f) {   // valeur de f à l'abscisse x (pixels), entre deux points du trajet
+                var k = 1;
+                while (k < pts.length - 1 && X(pts[k].x) < x) { k += 1; }
+                var p = pts[k - 1], q = pts[k], e = X(q.x) - X(p.x);
+                return f(p) + (e ? Math.max(0, Math.min(1, (x - X(p.x)) / e)) : 1) * (f(q) - f(p));
+            };
+            var etendue = vc(seuils.min) + ' à ' + vc(seuils.max) + ' m';
+            [['Pression admise', 'de ' + etendue + ' au-dessus du terrain'], ['Pression admise', etendue], ['Pression admise : ' + etendue]].some(function (textes) {
+                var l = Math.max.apply(null, textes.map(function (x) { return x.length; })) * police * 0.56, h = textes.length * ligne + 4;
+                for (var x0 = W - d - l - 8; x0 >= g + 8; x0 -= 12) {
+                    var hautB = haut, basB = bas, l0 = Infinity, l1 = -Infinity;
+                    for (var n = 0; n <= 12; n++) {
+                        var x = x0 + l * n / 12, sol2 = a(x, sol), y = Y(a(x, function (p) { return p.charge; }));
+                        hautB = Math.max(hautB, Y(sol2 + seuils.max)); basB = Math.min(basB, Y(sol2 + seuils.min));
+                        l0 = Math.min(l0, y); l1 = Math.max(l1, y);
+                    }
+                    for (var y0 = hautB + 4; y0 + h <= basB - 4; y0 += 6) {
+                        var libre = (y0 + h < l0 - 8 || y0 > l1 + 8) && !pris.some(function (r) { return x0 < r[1] + 8 && x0 + l > r[0] - 8 && y0 < r[2] + 6 && y0 + h > r[2] - ligne; });
+                        if (libre) {
+                            textes.forEach(function (texte, k) { el('text', { x: x0 + l, y: y0 + ligne * (k + 1) - 2, 'text-anchor': 'end', 'font-size': police, 'font-weight': k ? 400 : 600, fill: jeton('--hp-ok-text') }, svg, texte); });
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+        }
+
+        // Barre du bas : perte de charge par kilomètre de chaque conduite.
         pts.forEach(function (p, k) {
             if (!k || !conduite(p)) { return; }
             var a = X(pts[k - 1].x), b = X(p.x), classe = CLASSES_PERTE.filter(function (c) { return p.lien.unitaire < c[0]; })[0];
@@ -174,7 +214,7 @@
         var pasX = pasRond(L / 1000, etroit ? 4 : 7);
         for (var q = 0; q <= L / 1000 + 1e-9; q += pasX) { ecrire(X(q * 1000), y2 + h2 + police + 5, fr(q, pasX < 0.1 ? 2 : pasX < 1 ? 1 : 0), q ? 'middle' : 'start', encre); }
         ecrire(W - d, H - 8, 'Distance parcourue par l\'eau (km)', 'end', encre);
-        if (!etroit) { ecrire(g, H - 8, 'Bande : perte de charge par km', 'start', encre); }
+        if (!etroit) { ecrire(g, H - 8, 'Barre : perte de charge par km', 'start', encre); }
         if (options.bulle) { survol(svg, m, pts, options.bulle, { X: X, Y: Y, W: W, H: H, haut: haut, bas: y2 + h2, couleur: bleu, fond: fond }); }
     }
 

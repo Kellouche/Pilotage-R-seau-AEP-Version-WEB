@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Thème « Chemins critiques » de la page de résultats (window.HPResultatsChemins, gabarit
  *         simulation_v2/_chemins.html) : un seul trajet à la fois, sa ligne piézométrique, son tracé sur le plan et les
  *         conduites où il perd sa charge. Choix du trajet : hp-chemins.js ; graphe : hp-analyse-piezometrie.js.
@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    var NB_PERTES = 8, CLIC_PX = 5, MOTS = { crit: 'Critique', warn: 'Vigilance', ok: 'Conforme' };
+    var NB_PERTES = 8, MOTS = { crit: 'Critique', warn: 'Vigilance', ok: 'Conforme' };
 
     /* o : { nav, etatTheme, preparerPlan, rafraichir, implications, legende, modele, reseau } (hp-resultats.js) */
     function rendre(sec, d, o) {
@@ -92,18 +92,6 @@
 
         var commandes = window.HPChemins.creer({ m: m, top: role('top'), choix: role('choix'), instant: role('instant'), surTrajet: surTrajet });
 
-        // Clic sur le plan : le nœud le plus proche devient l'arrivée ; un glissement déplace seulement la vue.
-        var appui = null;
-        svg.addEventListener('pointerdown', function (ev) { appui = { x: ev.clientX, y: ev.clientY }; });
-        svg.addEventListener('click', function (ev) {
-            if (!appui || Math.hypot(ev.clientX - appui.x, ev.clientY - appui.y) > CLIC_PX) { return; }
-            var q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()), proche = null, mieux = Infinity;
-            svg.querySelectorAll('circle[data-id]').forEach(function (e) {
-                var ecart = Math.hypot(e.getAttribute('cx') - q.x, e.getAttribute('cy') - q.y);
-                if (ecart < mieux) { mieux = ecart; proche = e.dataset.id; }
-            });
-            if (proche) { commandes.choisir(proche, null, commandes.etat().i); }
-        });
         // Le graphe et les étiquettes du plan suivent la largeur de la page ; la section est dessinée avant d'être visible.
         var largeur = 0;
         if (window.ResizeObserver) {

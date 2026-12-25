@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Trajet de l'eau entre une source et un nœud, à une heure donnée (window.HPTrajet). Charges, vitesses et
  *         état des pompes sont ceux qu'EPANET a calculés : aucune grandeur hydraulique n'est recalculée. Le sens de
  *         l'eau est celui des charges décroissantes ; le trajet retenu est le plus rapide d'après les vitesses.
@@ -143,14 +143,18 @@
         return { source: depart, cible: cible, i: i, points: points, longueur: x, h: r.t[depart] / 3600, bilan: bilan };
     }
 
-    /* Points d'arrivée les plus défavorables : pression la plus basse des nœuds desservis, à leur plus mauvaise heure.
-       Deux nœuds alimentés par presque le même trajet ne comptent qu'une fois ; les voisins sont cités. */
-    function defavorables(m, combien) {
-        var liste = Object.keys(m.noeuds).filter(function (id) { return m.noeuds[id].desservi && !m.noeuds[id].douteux && (m.pressions[id] || []).length; }).map(function (id) {
+    /* Nœuds desservis, du plus bas au plus haut, chacun à sa plus mauvaise heure ; altitude douteuse écartée. */
+    function classer(m) {
+        return Object.keys(m.noeuds).filter(function (id) { return m.noeuds[id].desservi && !m.noeuds[id].douteux && (m.pressions[id] || []).length; }).map(function (id) {
             var serie = m.pressions[id].map(Number), min = Math.min.apply(null, serie);
             return { id: id, min: min, i: serie.indexOf(min) };
         }).sort(function (a, b) { return a.min - b.min; });
-        var retenus = [];
+    }
+
+    /* Points d'arrivée les plus défavorables : pression la plus basse des nœuds desservis, à leur plus mauvaise heure.
+       Deux nœuds alimentés par presque le même trajet ne comptent qu'une fois ; les voisins sont cités. */
+    function defavorables(m, combien) {
+        var liste = classer(m), retenus = [];
         for (var k = 0; k < liste.length && k < 400; k++) {
             var e = liste[k], tr = trajet(m, null, e.id, e.i);
             if (!tr) { continue; }
@@ -168,5 +172,19 @@
         return retenus;
     }
 
-    window.HPTrajet = { preparer: preparer, charge: charge, sources: sources, trajet: trajet, defavorables: defavorables };
+    /* Les chemins critiques que « top » ne montre pas : abonnés sous la pression minimale (règle unique de hp-lecture.js),
+       rangés par trajet. Groupes { rang (dans top, ou null), points }, sans groupe vide. */
+    function critiques(m, top) {
+        var rang = {}, groupes = [{ rang: null, points: [] }].concat(top.map(function (e, k) {
+            rang[e.id] = -1;
+            e.voisins.forEach(function (id) { rang[id] = k + 1; });
+            return { rang: k, points: [] };
+        }));
+        classer(m).forEach(function (e) {
+            if (rang[e.id] !== -1 && window.HPLecture.juger(m.lecture, e.id, e.min, e.min) === 'crit') { groupes[rang[e.id] || 0].points.push(e); }
+        });
+        return groupes.filter(function (g) { return g.points.length; });
+    }
+
+    window.HPTrajet = { preparer: preparer, charge: charge, sources: sources, trajet: trajet, defavorables: defavorables, critiques: critiques };
 }());

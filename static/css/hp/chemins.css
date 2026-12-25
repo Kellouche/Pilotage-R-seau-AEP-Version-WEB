@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Chemins critiques et ligne piézométrique, communs à la page de résultats (simulation_v2/_chemins.html) et à la
  *         galerie (hp-galerie.js) : liste des points défavorables, choix du trajet, bilan des charges, graphe, légende.
  */
@@ -32,8 +32,6 @@
 /* ---------- Choix du trajet et de l'heure ---------- */
 .hp-chemins__choix { display: grid; gap: var(--hp-space-2); }
 .hp-chemins__choix label { display: block; margin-bottom: 2px; color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
-.hp-chemins__choix [aria-invalid="true"] { border-color: var(--hp-crit-mark); }
-.hp-chemins__erreur { margin: 2px 0 0; color: var(--hp-crit-text); font-size: var(--hp-fs-xs); }
 .hp-chemins__instant { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hp-space-2) var(--hp-space-3); margin-top: var(--hp-space-3); padding-top: var(--hp-space-3); border-top: 1px solid var(--hp-border-subtle); }
 .hp-chemins__instant[hidden] { display: none; }
 .hp-chemins__instant output { min-width: 5rem; font-size: var(--hp-fs-lg); font-weight: var(--hp-fw-semibold); font-variant-numeric: tabular-nums; }
@@ -60,11 +58,11 @@
 .hp-chemins__table { max-height: 280px; margin-top: var(--hp-space-2); overflow: auto; }
 .hp-chemins__table .hp-res-table tbody tr { cursor: default; }
 .hp-chemins__table .hp-res-table td, .hp-chemins__table .hp-res-table th { padding: 4px var(--hp-space-2); white-space: nowrap; }
-.hp-chemins .hp-res-scene svg[data-role="plan"] { cursor: crosshair; }
 
 /* ---------- Légende et valeurs au survol ---------- */
-.gal-legende .hp-piezo-legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); font-size: var(--hp-fs-sm); }
-.gal-legende .hp-piezo-legende li { width: auto; gap: 0; padding: 0; border: 0; background: transparent; }
+.gal-scene > svg.gal-courbe.gal-courbe--ajustee { width: 100%; }
+.gal-legende .hp-res-scene__legende.hp-piezo-legende { display: flex; flex-wrap: wrap; gap: var(--hp-space-1) var(--hp-space-4); font-size: var(--hp-fs-sm); }
+.gal-legende .hp-res-scene__legende.hp-piezo-legende li { width: auto; gap: 0; padding: 0; border: 0; background: transparent; }
 .hp-piezo-cle { display: inline-block; flex: 0 0 auto; width: 18px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
 .hp-piezo-cle[data-forme="trait"] { height: 3px; vertical-align: 3px; }
 .hp-piezo-cle[data-forme="pompe"] { width: 12px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }

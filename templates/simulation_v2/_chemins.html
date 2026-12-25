@@ -2,9 +2,9 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-24
-  Date de modification : 2026-12-24
-  Objet : Thème « Chemins critiques » de la page de résultats : cinq points d'arrivée les plus défavorables, choix libre
-          d'un nœud d'arrivée, d'une source et d'une heure, ligne piézométrique du trajet, plan et pertes de charge.
+  Date de modification : 2026-12-25
+  Objet : Thème « Chemins critiques » de la page de résultats : cinq points d'arrivée les plus défavorables, liste
+          des autres chemins critiques, choix de la source et de l'heure, ligne piézométrique du trajet, plan et pertes de charge.
           Rempli par js/hp-resultats-chemins.js à partir du calcul EPANET ; aucune valeur dans le gabarit.
           Appelé avec les macros « etape » de _resultats.html et « plan_scene ». Styles : css/hp/chemins.css.
 #}
@@ -13,7 +13,7 @@
     <header class="hp-res-theme__tete"><h3 id="theme-chemins-titre">Chemins critiques</h3><span class="hp-res-etat" data-role="etat"></span></header>
     <p class="hp-chemins__message" data-role="sans-trajet" hidden></p>
     <div class="hp-chemins__corps" data-role="contenu">
-        <p class="hp-chemins__intro">La ligne piézométrique est la hauteur jusqu'où l'eau monterait&nbsp;: son écart avec le terrain est la pression.</p>
+        <p class="hp-chemins__intro">La ligne piézométrique est la hauteur jusqu'où l'eau monterait&nbsp;: son écart avec le terrain est la pression. Elle doit rester dans la bande claire&nbsp;: en dessous, la pression manque&nbsp;; au-dessus, elle est trop forte.</p>
         <div class="hp-chemins__grille">
             <div class="hp-chemins__commandes">
                 <div class="hp-chemins__carte">
@@ -22,8 +22,8 @@
                     <ol class="hp-chemins__top" data-role="top"></ol>
                 </div>
                 <div class="hp-chemins__carte">
-                    <h4>Tracer un autre chemin</h4>
-                    <p class="hp-chemins__aide">Choisissez le nœud d'arrivée ici ou d'un clic sur le plan.</p>
+                    <h4>Autres chemins critiques</h4>
+                    <p class="hp-chemins__aide">Tous les autres abonnés sous la pression minimale, chacun à sa plus mauvaise heure.</p>
                     <div class="hp-chemins__choix" data-role="choix"></div>
                 </div>
             </div>
@@ -41,7 +41,7 @@
     </div>
     <div class="hp-chemins__corps">
         <div class="hp-res-preuve">
-            {{ plan_scene('Trajet sur le plan', 'un clic sur un nœud trace sa ligne piézométrique') }}
+            {{ plan_scene('Trajet sur le plan', 'le trajet affiché, de la source à l\'arrivée') }}
             <div class="hp-res-graphe">
                 <p class="hp-res-graphe__titre">Où ce trajet perd sa charge</p><p class="hp-res-graphe__sous">les conduites du trajet qui perdent le plus, en mètres · un clic les montre sur le plan</p>
                 <svg data-role="graphe" role="img" aria-label="Où ce trajet perd sa charge"></svg>

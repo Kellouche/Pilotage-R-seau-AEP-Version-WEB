@@ -862,6 +862,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       décision du Golden Master mis à jour ([ADR 0022](adr/0022-seuil-de-recurrence-en-pourcentage.md)).
 - [x] S Plans : la carte changeait de taille au survol (signalé sur la figure 4 de la note, 25/12/2026). Sa largeur suivait
       le texte des coordonnées ; leur place est maintenant réservée, sur toutes les pages. Figure 4 à la largeur de la figure 1.
+- [x] S Chemins critiques (demande du 25/12/2026) : la bande de pression admise porte son nom sur le graphe ; une liste
+      déroulante des autres chemins critiques remplace le choix libre d'un nœud ([ADR 0023](adr/0023-seuls-les-chemins-critiques-se-tracent.md)).
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
 - [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).

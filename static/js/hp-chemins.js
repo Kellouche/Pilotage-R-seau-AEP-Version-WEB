@@ -2,11 +2,11 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-24
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Choix du trajet affiché (window.HPChemins), commun à la page de résultats et à la galerie : les cinq points
- *         d'arrivée les plus défavorables, puis nœud d'arrivée, source et heure au choix. Une source dont l'eau
- *         n'arrive pas au nœud à cette heure est montrée mais non sélectionnable. Les mêmes points donnent les
- *         indicateurs de la note. Trajets : hp-trajet.js.
+ *         d'arrivée les plus défavorables, puis la liste de tous les autres chemins critiques, et eux seuls (ADR 0023) ;
+ *         source et heure au choix. Une source dont l'eau n'arrive pas au nœud à cette heure est montrée mais non
+ *         sélectionnable. Les mêmes points donnent les indicateurs de la note. Trajets : hp-trajet.js.
  */
 (function () {
     'use strict';
@@ -27,8 +27,7 @@
         var P = window.HPAnalysePiezo, T = window.HPTrajet, esc = window.HPAnalyse.texte, heure = window.HPLecture.heure;
         var m = o.m, fr = P.fr, numero = dernierNumero += 1, etat = null;
         var id = function (nom) { return 'chemin-' + nom + '-' + numero; };
-        var ids = Object.keys(m.noeuds), arrivees = ids.filter(function (x) { return m.noeuds[x].type === 'junction'; });
-        var sources = ids.filter(function (x) { return m.noeuds[x].type !== 'junction'; });
+        var sources = Object.keys(m.noeuds).filter(function (x) { return m.noeuds[x].type !== 'junction'; });
 
         o.top.innerHTML = m.top.map(function (e, k) {
             var j = window.HPLecture.juger(m.lecture, e.id, e.min, e.min), n = e.voisins.length;
@@ -36,13 +35,20 @@
                 + '<span class="hp-chemins__pression"><i class="hp-chemins__point" data-etat="' + j + '" role="img" aria-label="' + (j === 'crit' ? 'critique' : j === 'warn' ? 'vigilance' : 'conforme') + '"></i>' + fr(e.min, 1) + ' m</span>'
                 + '<small>à ' + heure(m.heures[e.i]) + ', depuis ' + esc(e.source) + (n ? ' · ' + fr(n) + ' voisin' + (n > 1 ? 's' : '') : '') + '</small></button></li>';
         }).join('');
-        o.choix.innerHTML = '<div><label for="' + id('arrivee') + '">Nœud d\'arrivée</label><input class="form-control form-control-sm" id="' + id('arrivee') + '" data-champ="arrivee" list="' + id('liste') + '" autocomplete="off" spellcheck="false">'
-            + '<datalist id="' + id('liste') + '">' + arrivees.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join('') + '</datalist><p class="hp-chemins__erreur" role="alert" hidden>Ce nœud n\'existe pas dans le modèle.</p></div>'
+        var restants = {}, groupes = T.critiques(m, m.top), nombre = 0;
+        groupes.forEach(function (g) { g.points.forEach(function (e) { restants[e.id] = e; nombre += 1; }); });
+        o.choix.innerHTML = '<div><label for="' + id('arrivee') + '">Nœud d\'arrivée critique</label><select class="form-select form-select-sm" id="' + id('arrivee') + '" data-champ="arrivee"' + (nombre ? '' : ' disabled') + '>'
+            + '<option value="">' + (nombre > 1 ? 'Choisir parmi ' + fr(nombre) : nombre ? 'Choisir' : 'Aucun autre chemin critique') + '</option>'
+            + groupes.map(function (g) {
+                return '<optgroup label="' + (g.rang === null ? 'Autres chemins' : 'Même trajet que ' + (g.rang + 1) + ' · ' + esc(m.top[g.rang].id)) + '">' + g.points.map(function (e) {
+                    return '<option value="' + esc(e.id) + '">' + esc(e.id) + ' · ' + fr(e.min, fr(e.min, 1) === fr(m.lecture.min, 1) ? 2 : 1) + ' m à ' + heure(m.heures[e.i]) + '</option>';
+                }).join('') + '</optgroup>';
+            }).join('') + '</select></div>'
             + '<div><label for="' + id('source') + '">Source</label><select class="form-select form-select-sm" id="' + id('source') + '" data-champ="source"></select></div>';
         o.instant.innerHTML = '<output for="' + id('heure') + '"></output><input type="range" id="' + id('heure') + '" min="0" max="' + (m.heures.length - 1) + '" step="1" aria-label="Heure affichée">'
             + '<button type="button" class="btn btn-sm btn-outline-secondary">Heure la plus défavorable</button>';
         o.instant.hidden = m.heures.length < 2;
-        var arrivee = o.choix.querySelector('input'), erreur = o.choix.querySelector('.hp-chemins__erreur'), source = o.choix.querySelector('select');
+        var arrivee = o.choix.querySelector('[data-champ="arrivee"]'), source = o.choix.querySelector('[data-champ="source"]');
         var curseur = o.instant.querySelector('input'), affichee = o.instant.querySelector('output');
 
         function pireInstant(cible) {
@@ -62,9 +68,7 @@
         }
         function rendre() {
             var t = T.trajet(m, etat.source, etat.cible, etat.i), dispo = T.sources(m, etat.cible, etat.i), quand = heure(m.heures[etat.i]);
-            arrivee.value = etat.cible;
-            erreur.hidden = true;
-            arrivee.removeAttribute('aria-invalid');
+            arrivee.value = restants[etat.cible] ? etat.cible : '';
             curseur.value = etat.i;
             affichee.textContent = quand;
             curseur.setAttribute('aria-valuetext', quand);
@@ -75,18 +79,16 @@
                 : 'À ' + quand + ', aucune eau n\'arrive à ' + etat.cible + '.');
         }
         function choisir(cible, imposee, i) {
-            if (!m.noeuds[cible] || m.noeuds[cible].type !== 'junction') { return false; }
-            etat = { cible: cible, source: imposee || null, i: i === undefined ? pireInstant(cible) : i };
+            etat = { cible: cible, source: imposee || null, i: i };
             rendre();
-            return true;
         }
         o.top.addEventListener('click', function (ev) {
             var b = ev.target.closest('button');
             if (b) { choisir(m.top[b.dataset.rang].id, null, m.top[b.dataset.rang].i); }
         });
         arrivee.addEventListener('change', function () {
-            var saisi = arrivee.value.trim(), trouve = arrivees.indexOf(saisi) >= 0 ? saisi : arrivees.filter(function (x) { return x.toLowerCase() === saisi.toLowerCase(); })[0];
-            if (!trouve || !choisir(trouve, null, etat.i)) { erreur.hidden = false; arrivee.setAttribute('aria-invalid', 'true'); }
+            var e = restants[arrivee.value] || m.top[0];   // liste remise à vide : retour au premier chemin
+            choisir(e.id, null, e.i);
         });
         source.addEventListener('change', function () { etat.source = source.value || null; rendre(); });
         curseur.addEventListener('input', function () { etat.i = Number(curseur.value); rendre(); });
@@ -94,7 +96,7 @@
 
         var depart = o.depart || { cible: m.top[0].id, source: null, i: m.top[0].i };
         choisir(depart.cible, depart.source, depart.i);
-        return { choisir: choisir, rendre: rendre, etat: function () { return etat; } };
+        return { etat: function () { return etat; } };
     }
 
     /* Indicateurs de la note : la pression de chaque point défavorable, jugée comme partout ailleurs, puis les pertes du
