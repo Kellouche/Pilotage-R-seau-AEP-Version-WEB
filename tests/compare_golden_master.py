@@ -25,6 +25,7 @@ Codes de retour : 0 = PASS, 1 = différences détectées, 2 = erreur d'utilisati
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -331,6 +332,26 @@ def load_reference(project: str) -> dict:
         return json.load(f)
 
 
+def photo_a_la_date(reference: dict, calcule_le: str | None) -> dict:
+    """Photo valable à la date d'un résultat enregistré : une évolution décidée après ce calcul y est remise à « avant ».
+
+    Réservé à la relecture de résultats enregistrés. Le rejeu, lui, exige toujours les valeurs d'aujourd'hui.
+    """
+    photo = copy.deepcopy(reference)
+    for evolution in reversed((reference.get("meta") or {}).get("evolutions") or []):
+        if not calcule_le or str(calcule_le) >= evolution["date"]:
+            continue
+        print(f"  [NOTE] Résultats enregistrés avant l'ADR {evolution['adr']} : {len(evolution['points'])} point(s) de décision "
+              "comparés à leur valeur d'alors.")
+        for point in evolution["points"]:
+            *parents, feuille = point["chemin"].split(".")
+            cible = photo
+            for cle in parents:
+                cible = cible[cle]
+            cible[feuille] = point["avant"]
+    return photo
+
+
 def warn_environment(reference: dict) -> None:
     frozen_env = (reference.get("meta") or {}).get("environment") or {}
     current_env = package_versions()
@@ -354,8 +375,9 @@ def mode_compare(project: str) -> int:
         print("Si ce changement est volontaire, reglez la photo : --mode refreeze")
         return 1
 
-    new_metrics = extract_metrics(load_results_core(project_path))
-    checks = compare(reference, new_metrics, load_tolerances())
+    resultats = load_results_core(project_path)
+    photo = photo_a_la_date(reference, (resultats.get("project_info") or {}).get("timestamp"))
+    checks = compare(photo, extract_metrics(resultats), load_tolerances())
     return 0 if print_report(checks, f"comparaison des résultats actuels — projet {project}") else 1
 
 

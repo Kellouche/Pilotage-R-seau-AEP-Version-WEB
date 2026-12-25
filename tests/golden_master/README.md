@@ -44,6 +44,16 @@ La photo date du 25/10/2026. Son profil est noté `DOMESTIQUE`, mais le calcul s
 (`pattern_id` = `BASE`). Le rejeu demande donc le profil du fichier ; seuls ces deux noms sont repris de la photo, toutes
 les valeurs sont comparées.
 
+### Évolutions décidées
+
+Un changement volontaire et limité s'inscrit dans `meta.evolutions` de la photo : date, ADR, motif, et pour chaque point la
+valeur avant et après. Le rejeu exige les nouvelles valeurs. Seuls des résultats enregistrés avant la date de la décision
+sont comparés aux anciennes, sur ces points uniquement.
+
+| Date | ADR | Points | Objet |
+|---|---|---|---|
+| 25/12/2026 | [0022](../../docs/adr/0022-seuil-de-recurrence-en-pourcentage.md) | 4 sur 4 232 | Seuil de récurrence lu en pourcentage ; aucune valeur hydraulique changée |
+
 ## Règles de comparaison
 
 - **Pressions** : marge de ±0,01 m de colonne d'eau (1 cm).

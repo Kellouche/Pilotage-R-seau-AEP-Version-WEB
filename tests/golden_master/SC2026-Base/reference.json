@@ -6,6 +6,35 @@
    "numpy": "2.4.2",
    "pandas": "3.0.0"
   },
+  "evolutions": [
+   {
+    "adr": "0022",
+    "date": "2026-12-25T00:00:00",
+    "motif": "Seuil de récurrence lu en pourcentage, comme la page l'envoie ; hydraulique inchangée.",
+    "points": [
+     {
+      "apres": "ALERTE",
+      "avant": "OK",
+      "chemin": "metrics.agents.energy"
+     },
+     {
+      "apres": "ALERTE",
+      "avant": "OK",
+      "chemin": "metrics.agents.pressure"
+     },
+     {
+      "apres": 22.0,
+      "avant": 34.0,
+      "chemin": "metrics.confidence.score"
+     },
+     {
+      "apres": "Variante 1 - Investissement Hydraulique",
+      "avant": "Variante 1 - Pilotage Hydraulique",
+      "chemin": "metrics.variants.selected"
+     }
+    ]
+   }
+  ],
   "frozen_at": "2026-10-25T10:04:53+00:00",
   "frozen_by": "compare_golden_master.py v1.0",
   "git_commit": "b8ec7aedd31d7861b51b091b1f95c953ee139740",
@@ -20,14 +49,14 @@
  "metrics": {
   "agent_critical_nodes": 349,
   "agents": {
-   "energy": "OK",
+   "energy": "ALERTE",
    "hydraulic": "ALERTE",
-   "pressure": "OK"
+   "pressure": "ALERTE"
   },
   "confidence": {
    "conflicts_count": 0,
    "level": "low",
-   "score": 34.0,
+   "score": 22.0,
    "status_data": "indicatif_uniquement"
   },
   "crossing": {
@@ -5485,7 +5514,7 @@
   },
   "variants": {
    "count": 1,
-   "selected": "Variante 1 - Pilotage Hydraulique"
+   "selected": "Variante 1 - Investissement Hydraulique"
   }
  },
  "run": {

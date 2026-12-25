@@ -408,7 +408,7 @@
 
         var pc = d.dr.pumping_context || {}, meta = d.r.simulation_metadata || {};
         var recurrence = [p.seuil_recurrence_pression, p.seuil_recurrence_energie, p.seuil_recurrence_vitesse].every(function (v) { return v !== undefined; })
-            ? fr(p.seuil_recurrence_pression) + ' / ' + fr(p.seuil_recurrence_energie) + ' / ' + fr(p.seuil_recurrence_vitesse) + ' %' : null;
+            ? [p.seuil_recurrence_pression, p.seuil_recurrence_energie, p.seuil_recurrence_vitesse].map(function (v) { return fr(v >= 1 ? v : 100 * v); }).join(' / ') + ' %' : null;
         var paires = [
             ['Pression admissible', fr(d.s.min) + ' à ' + fr(d.s.max) + ' m'],
             ['Pression nominale des conduites', window.HPAvertissements.pn(d.r)],

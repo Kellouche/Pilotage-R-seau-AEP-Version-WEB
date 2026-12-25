@@ -60,6 +60,13 @@ from core.hydraulic_path_analysis import analyze_critical_hydraulic_paths, forma
 logger = logging.getLogger(__name__)
 
 
+def part_du_temps(seuil) -> float:
+    """Seuil de récurrence en proportion du temps : la page l'envoie en pourcentage entier (1 à 100), les profils en
+    proportion (0,10 à 0,25). Un profil ne va jamais jusqu'à 1 : « 1 » est donc 1 % (ADR 0022)."""
+    seuil = float(seuil)
+    return seuil / 100.0 if seuil >= 1.0 else seuil
+
+
 def _progress(progress_cb, pct, msg):
     if progress_cb:
         progress_cb(float(pct), str(msg))
@@ -499,12 +506,12 @@ def execute_simulation(args, progress_cb=None):
     _progress(progress_cb, 45, "Phase ACTUELLE - diagnostic pression/énergie...")
     final = select_best_round(rounds, args.seuil, args.seuil_max)
     final_analysis = final["analysis"]
-    pressure_diag = diagnostiquer_persistance_pression(rounds, seuil_recurrence=args.seuil_recurrence_pression)
+    pressure_diag = diagnostiquer_persistance_pression(rounds, seuil_recurrence=part_du_temps(args.seuil_recurrence_pression))
     energy_diag = diagnostiquer_persistance_energie(
         rounds,
         mode_pompe=args.mode_pompe,
-        seuil_recurrence=args.seuil_recurrence_energie,
-        seuil_recurrence_vitesse=args.seuil_recurrence_vitesse,
+        seuil_recurrence=part_du_temps(args.seuil_recurrence_energie),
+        seuil_recurrence_vitesse=part_du_temps(args.seuil_recurrence_vitesse),
     )
     velocity_hotspots_data = []
     try:
@@ -891,8 +898,8 @@ def execute_simulation(args, progress_cb=None):
         "seuil_vitesse_max": f"{args.seuil_vitesse_max:.2f}",
         "steps_valid": final_analysis.get("steps_valid"),
         "steps_total": final_analysis.get("steps_total"),
-        "seuil_recurrence_pression": f"{args.seuil_recurrence_pression:.2f}",
-        "seuil_recurrence_energie": f"{args.seuil_recurrence_energie:.2f}",
+        "seuil_recurrence_pression": f"{100.0 * part_du_temps(args.seuil_recurrence_pression):.0f} %",
+        "seuil_recurrence_energie": f"{100.0 * part_du_temps(args.seuil_recurrence_energie):.0f} %",
     }
     network_map_path = export_non_conformity_map(
         inp_path=args.inp,
@@ -1172,8 +1179,8 @@ def execute_simulation(args, progress_cb=None):
             "compare_future": compare_future,
             "procedure_declenchee": procedure_declenchee,
             "recurrence_ratio_pct": f"{100.0 * float(pressure_diag.get('recurrence_ratio', 0.0)):.1f}",
-            "seuil_recurrence_pression_pct": f"{100.0 * float(args.seuil_recurrence_pression):.0f}",
-            "seuil_recurrence_energie_pct": f"{100.0 * float(args.seuil_recurrence_energie):.0f}",
+            "seuil_recurrence_pression_pct": f"{100.0 * part_du_temps(args.seuil_recurrence_pression):.0f}",
+            "seuil_recurrence_energie_pct": f"{100.0 * part_du_temps(args.seuil_recurrence_energie):.0f}",
             "agent_dialogue": conference.get("transcript", []),
             "agent_graph_notes": conference.get("graph_notes", []),
             "agent_theses": conference.get("theses", []),
@@ -1232,8 +1239,8 @@ def execute_simulation(args, progress_cb=None):
             courbes_count=(curves_summary or {}).get("files_count", 0),
             audit_report_path=audit_report_path,
             procedure_declenchee=procedure_declenchee,
-            seuil_recurrence_pression=args.seuil_recurrence_pression,
-            seuil_recurrence_energie=args.seuil_recurrence_energie,
+            seuil_recurrence_pression=part_du_temps(args.seuil_recurrence_pression),
+            seuil_recurrence_energie=part_du_temps(args.seuil_recurrence_energie),
             taux_non_conformite_global=pressure_diag.get("recurrence_ratio", 0.0),
             decision_data_readiness=data_readiness,
             scenario_name=scenario_name,

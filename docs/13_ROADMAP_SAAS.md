@@ -857,9 +857,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       réelles pour les régulateurs, posés dans le sens de l'eau avec leur diamètre. Conduites à renforcer choisies sur
       la perte de charge mesurée en amont des nœuds en déficit ; multiplicateur de demande du modèle conservé ;
       rugosité diminuée (et non augmentée) hors Hazen-Williams. Une variante sans effet n'est plus simulée ni retenue.
+- [x] H Seuil de récurrence : la page l'envoie en pourcentage (30), le diagnostic le lisait comme une proportion ; aucun
+      nœud n'était jamais jugé en défaut persistant. Corrigé le 25/12/2026, hydraulique inchangée, quatre points de
+      décision du Golden Master mis à jour ([ADR 0022](adr/0022-seuil-de-recurrence-en-pourcentage.md)).
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
-- [ ] M Variantes déjà calculées : résultats à refaire en relançant le calcul du projet (rien n'est effacé).
+- [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).
 - [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
       (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses
       maximales est livrée en 6c-ter, la ligne piézométrique y est rattachée.
@@ -930,6 +933,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       critiques — cohérence des statuts et constats d'agents à revoir (sans toucher au Golden Master).
       Fait le 23/12/2026 : les constats comptent tous les nœuds, plus seulement les 4 premiers cités. Le statut « OK »
       (récurrence, figé par le Golden Master et non affiché par l'interface actuelle) reste inchangé.
+      Réglé le 25/12/2026 : ce « OK » venait du seuil de récurrence mal lu (ADR 0022).
 - [x] S Rendre déterministe le choix des secteurs dans `core/critical_crossing.py` (l. 955-959, `list(set(...))[:2]`).
       Fait le 23/12/2026 : voir la consigne de maintenance.
 - [x] M Calcul en demande dépendant de la pression (EPANET 2.2) pour les scénarios où une source seule

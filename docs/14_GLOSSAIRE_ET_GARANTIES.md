@@ -147,6 +147,7 @@ Chaque vérification notable est inscrite ici — c'est l'historique opposable d
 | 2026-10-25 | Gel de la photo de référence sur `SC2026-Base` (4 232 points contrôlés, empreintes des réseaux `.inp`) | Référence créée (`tests/golden_master/SC2026-Base/reference.json`) |
 | 2026-10-25 | Preuve complète : re-simulation intégrale sur copie du projet, comparaison automatique | **PASS 4 232 / 4 232 points, 0 écart** |
 | 2026-10-25 | Contrôle branché dans la suite de tests automatiques (`tests/test_golden_master.py`) | PASS en moins d'une seconde |
+| 2026-12-25 | Seuil de récurrence lu en pourcentage ([ADR 0022](adr/0022-seuil-de-recurrence-en-pourcentage.md)) : quatre points de décision mis à jour, simulation rejouée | 4 228 points identiques, dont toutes les pressions et vitesses |
 
 **Découverte du jour, à retenir** : le moteur EPANET (composant en langage C) refuse d'ouvrir
 les fichiers dont le chemin **absolu** contient des caractères accentués (ex.

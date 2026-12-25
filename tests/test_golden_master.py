@@ -28,6 +28,17 @@ def test_golden_master_results_unchanged():
     assert gm.mode_compare(PROJECT) == 0, "Régression hydraulique détectée : les résultats ont changé."
 
 
+def test_evolution_decidee_ne_vaut_que_pour_les_calculs_anterieurs():
+    """Un calcul fait après la décision doit donner les nouvelles valeurs ; hors décision, la photo ne bouge jamais."""
+    photo = gm.load_reference(PROJECT)
+    points = photo["meta"]["evolutions"][0]["points"]
+    assert gm.photo_a_la_date(photo, "2026-12-25T08:00:00") == photo == gm.photo_a_la_date(photo, None)
+    ancienne = gm.photo_a_la_date(photo, "2026-10-25T14:53:25")
+    ecarts = gm.compare(photo, ancienne["metrics"], gm.load_tolerances()).failures
+    assert sorted((c, r, n) for c, r, n, _ in ecarts) == sorted((p["chemin"], p["apres"], p["avant"]) for p in points)
+    assert len(points) == 4 and not any("nodes_" in p["chemin"] or "summary" in p["chemin"] for p in points)
+
+
 def test_golden_master_simulation_rejouee():
     """Le code actuel doit recalculer les valeurs de la photo, pas seulement les relire."""
     if not gm.reference_path(PROJECT).exists():
