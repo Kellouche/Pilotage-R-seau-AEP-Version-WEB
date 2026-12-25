@@ -23,6 +23,8 @@ M3H_PAR_LS = 3.6
 DEBIT_NUL_M3H = 0.05          # résidu admis dans un ouvrage fermé
 DIAMETRE_FERME_MM = 0.1       # clapet anti-retour : EPANET refuse de changer son état, on le rétrécit
 ESSAIS_SANS_EQUILIBRE = 10
+ESSAIS_REPRISE = 200
+AMORTISSEMENTS = (0.1, 10)    # reprises d'un instant sans équilibre, la seconde si la première ne suffit pas
 # Codes du toolkit EPANET 2.3
 _DIAMETRE, _ETAT, _REGLAGE, _COURBE_DE_MARCHE, _ETAT_POMPE = 0, 11, 12, 15, 16
 _PRESSION, _FOURNI, _DEMANDE, _NIVEAU, _NIVEAU_MIN, _NIVEAU_MAX = 11, 31, 32, 8, 20, 21
@@ -30,7 +32,8 @@ _DEBIT = 8
 _CLAPET, _TUYAU, _POMPE = 0, 1, 2
 _DUREE, _PAS, _PAS_RAPPORT, _DEBUT_RAPPORT = 0, 1, 5, 6
 _REINITIALISER_DEBITS = 10
-_SANS_EQUILIBRE = 14
+_ESSAIS, _SANS_EQUILIBRE, _AMORTISSEMENT = 0, 14, 17
+_CODES_SANS_EQUILIBRE = (1, 2)
 _POMPE_ARRETEE = 2
 _POMPE_BLOQUEE = (0, 1)        # arrêtée par EPANET faute de charge ou d'alimentation, pas par une commande
 
@@ -60,6 +63,7 @@ class ReseauArretable:
 
     def _preparer(self):
         wn, api = self.wn, self.wn.api
+        self.selon_pression = False
         self.points = [str(n) for n in wn.getNodeJunctionNameID()]
         rang_noeud = {str(n): i for i, n in enumerate(wn.getNodeNameID())}
         rang_lien = {str(n): i for i, n in enumerate(wn.getLinkNameID(), start=1)}
@@ -97,6 +101,7 @@ class ReseauArretable:
         self.wn.setDemandModel('PDA', self.pda['pmin'], self.pda['preq'], self.pda['pexp'])
         if self.wn.getDemandModel().DemandModelType != 'PDA':
             raise ErreurCalculEpanet('EPANET a refusé la demande dépendante de la pression.')
+        self.selon_pression = True
 
     def garder(self, retenus):
         """Limite les calculs suivants aux jonctions retenues (masque)."""
@@ -139,6 +144,26 @@ class ReseauArretable:
                 api.ENsetlinkvalue(i, _REGLAGE, reglage)
         self._relancer_pompes(instant)
 
+    def _equilibrer(self) -> tuple[int, bool]:
+        """Calcule l'instant courant : (instant, équilibre trouvé). Une pompe décrite par sa seule puissance fait osciller EPANET
+        quand l'eau manque ; il est alors relancé au même instant avec plus d'essais et un amortissement. Le calcul en
+        demande imposée n'est pas repris : il doit rester celui de la simulation normale."""
+        api = self.wn.api
+        instant, code = int(api.ENrunH()), api.errcode
+        if code in _CODES_SANS_EQUILIBRE and self.selon_pression:
+            essais, amorti = api.ENgetoption(_ESSAIS), api.ENgetoption(_AMORTISSEMENT)
+            api.ENsetoption(_ESSAIS, max(essais, ESSAIS_REPRISE))
+            for valeur in AMORTISSEMENTS:
+                api.ENsetoption(_AMORTISSEMENT, valeur)
+                instant, code = int(api.ENrunH()), api.errcode
+                if code not in _CODES_SANS_EQUILIBRE:
+                    break
+            api.ENsetoption(_ESSAIS, essais)
+            api.ENsetoption(_AMORTISSEMENT, amorti)
+        if code > 100:
+            raise ErreurCalculEpanet(expliquer(self.wn, f'Error {code}'))
+        return instant, code not in _CODES_SANS_EQUILIBRE
+
     def _bloquees(self) -> set:
         return {i for i in self.pompes if int(self.wn.api.ENgetlinkvalue(i, _ETAT_POMPE)) in _POMPE_BLOQUEE}
 
@@ -160,16 +185,18 @@ class ReseauArretable:
     def calculer(self, heures, arretes=(), debut_h=0, fin_h=0):
         """Une ligne par heure et une colonne par point : pression la plus basse (m), eau demandée et fournie (m³).
 
-        Les volumes sont cumulés sur les pas réels d'EPANET, plus courts qu'une heure s'il le faut.
+        Les volumes sont cumulés sur les pas réels d'EPANET, plus courts qu'une heure s'il le faut. Un instant sans équilibre
+        n'est pas compté (« ecartees ») ; une heure qui n'a aucun instant équilibré garde les valeurs d'EPANET (« douteuses »).
         """
-        wn, api = self.wn, self.wn.api
+        api = self.wn.api
         fermes = [self.liens[n] for n in arretes]
         if not fermes:
             self.repos, self.repos_bloquees = {}, {}
         a, b = int(debut_h * HEURE_S), int(fin_h * HEURE_S)
         duree, p = int(heures * HEURE_S), self.rangs
-        r = SimpleNamespace(pression=np.full((heures, len(p)), np.inf), demande=np.zeros((heures, len(p))),
-                            fourni=np.zeros((heures, len(p))), debit={n: np.zeros(heures) for n in self.vises}, desequilibre=set())
+        r, brut = (SimpleNamespace(pression=np.full((heures, len(p)), np.inf), demande=np.zeros((heures, len(p))),
+                                   fourni=np.zeros((heures, len(p))), debit={n: np.zeros(heures) for n in self.vises}) for _ in range(2))
+        compte = np.zeros(heures)   # part de chaque heure calculée avec un équilibre
         api.ENsettimeparam(_DUREE, duree)
         ferme = False
         with warnings.catch_warnings():
@@ -189,12 +216,8 @@ class ReseauArretable:
                     elif ferme:
                         self._rouvrir(fermes, instant)
                         ferme = False
-                    instant = int(api.ENrunH())
-                    if api.errcode > 100:
-                        raise ErreurCalculEpanet(expliquer(wn, f'Error {api.errcode}'))
+                    instant, equilibre = self._equilibrer()
                     h = instant // HEURE_S
-                    if api.errcode in (1, 2):
-                        r.desequilibre.add(h)
                     pression = np.array(api.ENgetnodevalues(_PRESSION))[p]
                     demande, fourni = np.array(api.ENgetnodevalues(_DEMANDE))[p], np.array(api.ENgetnodevalues(_FOURNI))[p]
                     debits = {n: api.ENgetlinkvalue(i, _DEBIT) * self.m3h for n, i in self.liens.items()}
@@ -209,16 +232,27 @@ class ReseauArretable:
                         break
                     suite = int(api.ENnextH())
                     part = suite / HEURE_S
-                    r.pression[h] = np.minimum(r.pression[h], pression)
-                    r.demande[h] += demande * self.m3h * part
-                    r.fourni[h] += fourni * self.m3h * part
+                    x = r if equilibre else brut
+                    compte[h] += part if equilibre else 0
+                    x.pression[h] = np.minimum(x.pression[h], pression)
+                    x.demande[h] += demande * self.m3h * part
+                    x.fourni[h] += fourni * self.m3h * part
                     for n, q in debits.items():
-                        r.debit[n][h] += abs(q) * part
+                        x.debit[n][h] += abs(q) * part
                     instant += suite
             finally:
                 if ferme:
                     self._neutraliser(fermes, False)
                 api.ENcloseH()
+        rates = np.isfinite(brut.pression).any(1)
+        r.douteuses, r.ecartees = ({int(h) for h in np.flatnonzero(rates & v)} for v in (compte < 1e-6, compte >= 1e-6))
+        for h in r.douteuses:
+            r.pression[h], r.demande[h], r.fourni[h] = brut.pression[h], brut.demande[h], brut.fourni[h]
+            for n in self.vises:
+                r.debit[n][h] = brut.debit[n][h]
+        for h in r.ecartees:   # moyenne des instants équilibrés, étendue à l'heure
+            for serie in (r.demande, r.fourni, *r.debit.values()):
+                serie[h] /= compte[h]
         if not np.isfinite(r.pression).all():
             raise ErreurCalculEpanet('EPANET s\'est arrêté avant la fin de la période demandée.')
         return r

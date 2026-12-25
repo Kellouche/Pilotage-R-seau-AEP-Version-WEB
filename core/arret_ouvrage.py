@@ -125,7 +125,8 @@ def _au_centimetre(pression):
 
 def analyser(sans, avec, a, f, seuil) -> dict:
     """Effet de l'arrêt sur les heures de calcul [a, f[ : totaux, effet sur chaque point et heures touchées."""
-    p0, p1 = _au_centimetre(sans.pression[a:f]), _au_centimetre(avec.pression[a:f])
+    # Sous 0 m, le point ne reçoit plus d'eau : une pression négative d'EPANET n'est plus qu'un artifice de calcul.
+    p0, p1 = (np.maximum(_au_centimetre(x.pression[a:f]), 0) for x in (sans, avec))
     d, f0, f1 = sans.demande[a:f], sans.fourni[a:f], avec.fourni[a:f]
     sec0, sec1 = (d > 0) & (f0 <= PART_SANS_EAU * d), (d > 0) & (f1 <= PART_SANS_EAU * d)
     bas0, bas1 = sec0 | (p0 < seuil), sec1 | (p1 < seuil)
@@ -155,6 +156,10 @@ def analyser(sans, avec, a, f, seuil) -> dict:
             'min_sans': plus_basse(p0, sec0.any(0)), 'min_avec': plus_basse(p1, sec1.any(0)),
         },
     }
+
+
+def _heures(heures, a, f, depart) -> list:
+    return sorted({(h + depart) % 24 for h in heures if a <= h < f})
 
 
 def _resume(bilan) -> dict:
@@ -254,7 +259,8 @@ def comparer(arguments) -> dict:
         resultat = {
             **commun, 'totaux': bilan['totaux'], **_details(reseau, bilan, c.sans, avec, a, f, vue),
             'debit_des_ouvrages': {o['cle']: float(sum(c.sans.debit[li][a:b].sum() for li in o['liens']) / duree) for o in ouvrages},
-            'desequilibre': sorted((h + depart) % 24 for h in avec.desequilibre | c.sans.desequilibre if a <= h < f),
+            'desequilibre': _heures(c.sans.douteuses | avec.douteuses, a, f, depart),
+            'ecartees': _heures((c.sans.ecartees | avec.ecartees) - c.sans.douteuses - avec.douteuses, a, f, depart),
         }
         if arguments['type'] in ('panne', 'source'):
             resultat['durees'] = [{'duree': d, **_resume(analyser(c.sans, avec, a, a + d, seuil))}

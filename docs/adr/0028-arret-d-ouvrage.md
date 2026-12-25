@@ -32,11 +32,17 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
 10. **Étude** : chaque ouvrage est arrêté seul, puis classé du plus gênant au moins gênant ; 50 ouvrages au plus.
 11. **Rien n'est écrit dans le projet.** Un lecteur et une démonstration peuvent donc comparer.
 
+12. **Instant sans équilibre** (ajout du 25/12/2026). Des pompes décrites par leur seule puissance font osciller EPANET quand l'eau manque ; il
+    rend alors des pressions sans rapport avec le réseau (−6 655 933 m sur ky9). L'instant est recalculé avec 200 essais et un
+    amortissement de 0,1, puis de 10. S'il reste sans équilibre, il n'est pas compté ; si toute l'heure l'est, ses valeurs sont gardées et la
+    page le dit. Le calcul en demande imposée, qui doit rester celui de la simulation normale, n'est pas repris.
+13. **Pression bornée à 0 m** : en dessous, le point ne reçoit plus d'eau et la valeur d'EPANET ne décrit plus rien.
+
 ## Conséquences
 
 - Aucun résultat existant ne change ; le Golden Master est inchangé.
 - Contrôle : mêmes volumes et mêmes pressions que des arrêts écrits en commandes horaires dans un fichier EPANET, sur SC2026-Base, Net1, Net3,
   ky3, ky10, ky14 et Micropolis. Seule différence voulue : la relance des pompes du point 6 (ky3, ky10, ky14).
-- Quand EPANET ne trouve pas d'équilibre à certaines heures, la page les cite ; un modèle qui demande l'arrêt du calcul dans ce cas est
-  poursuivi, avec ce même avertissement.
+- Sur 39 réseaux d'essai calculés sur 48 heures, la reprise du point 12 trouve un équilibre à chaque instant.
+  Un modèle qui demande l'arrêt du calcul sans équilibre est poursuivi.
 - Les zones isolées par des vannes, les fuites et la qualité de l'eau ne sont pas calculées.

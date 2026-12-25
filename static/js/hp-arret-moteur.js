@@ -58,7 +58,7 @@
         var g = reponse.grilles, np = reponse.points.length, a = reponse.debut, r = {
             demande: demande, t: reponse.totaux, points: reponse.points, np: np, seuil: reponse.seuil, pda: reponse.pda, a: a, b: a + reponse.duree,
             f: a + reponse.duree + reponse.suites, suites: reponse.suites, methode: reponse.methode, durees: reponse.durees, creneaux: reponse.creneaux,
-            coefficient: reponse.coefficient, debits: reponse.debit_des_ouvrages, desequilibre: reponse.desequilibre, pireH: a + reponse.pire_heure
+            coefficient: reponse.coefficient, debits: reponse.debit_des_ouvrages, desequilibre: reponse.desequilibre, ecartees: reponse.ecartees, pireH: a + reponse.pire_heure
         };
         r.n = r.f - r.a;
         r.touches = reponse.touches.map(function (p) { return Object.assign({}, p, { id: reponse.points[p.point], effet: EFFETS[p.effet] }); });

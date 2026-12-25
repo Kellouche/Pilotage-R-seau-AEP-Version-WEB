@@ -12,12 +12,13 @@ import json
 import os
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from core.arret_epanet import ReseauArretable
-from core.arret_ouvrage import ArretImpossible, choisir, comparer, inventaire
+from core.arret_ouvrage import ArretImpossible, analyser, choisir, comparer, inventaire
 from core.epanet_interface import charger_reseau
 from core.processus_epanet import ErreurTache
 from tests.test_route_network_data import _entetes, client_reseau  # noqa: F401 (fixture)
@@ -177,6 +178,52 @@ def test_pompe_privee_d_eau_relancee_au_retour_de_l_eau(tmp_path):
         avec = r.calculer(36, ['P1'], 8, 12)
     assert avec.debit['A'][8:12].max() < 0.05
     assert avec.debit['A'][13] == pytest.approx(sans.debit['A'][13], rel=0.5) and avec.debit['A'][13] > 1
+
+
+PEU_D_ESSAIS = '[OPTIONS]\n Trials 2\n Unbalanced Continue 0\n'
+
+
+def _sans_arret(chemin, heures=24):
+    with ReseauArretable(chemin, PDA, []) as reseau:
+        reseau.demande_selon_pression()
+        return reseau.calculer(heures)
+
+
+def test_instant_sans_equilibre_repris_avec_plus_d_essais(tmp_path, monkeypatch):
+    attendu = _sans_arret(_reseau(tmp_path))
+    repris = _sans_arret(_reseau(tmp_path, suite=PEU_D_ESSAIS, nom='peu.inp'))
+    assert not attendu.douteuses | attendu.ecartees | repris.douteuses | repris.ecartees
+    assert repris.fourni == pytest.approx(attendu.fourni, rel=0.01)
+    assert repris.pression == pytest.approx(attendu.pression, abs=0.3)
+    monkeypatch.setattr('core.arret_epanet.AMORTISSEMENTS', ())
+    assert _sans_arret(_reseau(tmp_path, suite=PEU_D_ESSAIS, nom='sans.inp')).douteuses   # sans la reprise, l'essai ne prouverait rien
+
+
+def test_instant_sans_equilibre_non_compte(tmp_path, monkeypatch):
+    inp = _reseau(tmp_path)
+    inp.write_text(inp.read_text(encoding='utf-8').replace('Hydraulic Timestep 1:00', 'Hydraulic Timestep 0:15'), encoding='utf-8')
+    attendu, calcul = _sans_arret(inp), ReseauArretable._equilibrer
+
+    def rate(reseau):   # toute l'heure 7 et le premier quart de l'heure 5
+        instant = calcul(reseau)[0]
+        return instant, instant // 3600 != 7 and instant != 5 * 3600
+
+    monkeypatch.setattr(ReseauArretable, '_equilibrer', rate)
+    lu = _sans_arret(inp)
+    assert (lu.ecartees, lu.douteuses) == ({5}, {7})
+    assert lu.demande == pytest.approx(attendu.demande)          # l'heure reste entière
+    assert (lu.pression[5] >= attendu.pression[5]).all()
+    assert lu.pression[7] == pytest.approx(attendu.pression[7])
+
+
+def test_sous_zero_metre_la_pression_vaut_zero():
+    """Point privé d'eau une partie de l'heure : EPANET donne une pression négative, qui ne décrit plus rien."""
+    d = np.full((1, 2), 10.0)
+    sans = SimpleNamespace(pression=np.array([[-5.0, 30.0]]), demande=d, fourni=np.array([[3.0, 10.0]]))
+    avec = SimpleNamespace(pression=np.array([[-60.0, 25.0]]), demande=d, fourni=np.array([[3.0, 10.0]]))
+    t = analyser(sans, avec, 0, 1, 20)['totaux']
+    assert t['min_avec'] == {'pression': 0.0, 'point': 0, 'heure': 0}
+    assert (t['sec'], t['passe'], t['aggrave']) == (0, 0, 0)
 
 
 def test_reseau_a_reservoir_observe_apres_la_remise_en_service(tmp_path):

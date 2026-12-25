@@ -57,9 +57,12 @@
 
     /* Ce que l'utilisateur doit savoir avant de se fier aux chiffres. */
     function reserves(r, ouvrages) {
-        var l = [];
+        var l = [], heures = function (h) { return A.enListe(h.slice(0, 6).map(function (x) { return x + ' h'; })) + (h.length > 6 ? ' (et ' + pl(h.length - 6, 'autre heure', 'autres heures') + ')' : ''); };
         if (r.desequilibre.length) {
-            l.push('EPANET n\'a pas trouvé d\'équilibre à ' + A.enListe(r.desequilibre.slice(0, 6).map(function (h) { return h + ' h'; })) + (r.desequilibre.length > 6 ? ' (et ' + (r.desequilibre.length - 6) + ' autres heures)' : '') + ' : les valeurs ' + (r.desequilibre.length > 1 ? 'de ces heures' : 'de cette heure') + ' sont à prendre avec prudence.');
+            l.push('EPANET n\'a pas trouvé d\'équilibre à ' + heures(r.desequilibre) + ' : les valeurs ' + (r.desequilibre.length > 1 ? 'de ces heures' : 'de cette heure') + ' sont à prendre avec prudence.');
+        }
+        if (r.ecartees.length) {
+            l.push('EPANET n\'a pas trouvé d\'équilibre à certains instants, à ' + heures(r.ecartees) + '. Ces instants ne sont pas comptés.');
         }
         ouvrages.forEach(function (o) {
             if (r.debits && r.debits[o.cle] < SENSIBLE) { l.push(esc(A.nom(o)) + ' ne transporte pas d\'eau à ces heures, même sans arrêt.'); }
