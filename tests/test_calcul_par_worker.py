@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
 import core.tasks.simulation_tasks as taches
 import core.tasks.workflow_tasks as comparaisons
@@ -208,3 +209,21 @@ def test_sans_l_option_le_site_calcule(site, monkeypatch):
             break
         time.sleep(0.1)
     assert len(lances) == 1 and worker.process_next_job() is False
+
+
+@pytest.mark.parametrize("route", ["/run_simulation", "/run_auto_workflow", "/run_auto_workflow_continue"])
+def test_calculs_simultanes_limites_quel_que_soit_le_lancement(site, route):
+    """Formule à un calcul à la fois : la comparaison et le calcul détaillé suivent la même règle que la simulation simple."""
+    client, dossier, lances = site
+    with get_db_session() as s:
+        projet = s.execute(select(Project)).scalar_one()
+        projet.organization.billing_plan = "education"
+        autre = Project(org_id=projet.org_id, slug="reseau-b", name="Réseau B")
+        s.add(autre)
+        s.flush()
+        s.add(Job(org_id=projet.org_id, project_id=autre.id, job_type="simulation", status="pending"))
+        s.commit()
+    (dossier / "workflow_auto_pending.json").write_text('{"screening_summary": [{"scenario": "POINTE"}]}', encoding="utf-8")
+    refus = client.post(route, json={"project_id": "reseau-a", "selected_scenario": "POINTE"})
+    assert refus.status_code == 429 and refus.get_json()["quota_exceeded"] == "concurrent_simulations"
+    assert lances == [] and (dossier / "workflow_auto_pending.json").exists()

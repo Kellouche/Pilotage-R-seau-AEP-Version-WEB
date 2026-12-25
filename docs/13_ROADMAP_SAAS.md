@@ -412,6 +412,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (S) Quotas stricts d'infrastructure : nombre de projets max, taille max du `.inp` et calculs simultanés.
 
 **3.3 Facturation & Licences (D6 — Pivot Marché B2B/B2G DZD)**
+      Depuis le 25/12/2026, la limite de calculs simultanés vaut aussi pour la comparaison et le calcul détaillé.
+- [ ] S Nombre de calculs par mois : prévu dans `core/quotas.py` (50 en essai et académique, 300 en bureau d'études), jamais
+      vérifié ni annoncé sur la page des tarifs. À appliquer ou à retirer : décision commerciale du propriétaire.
 - [x] M (M) Grille tarifaire officielle en Dinars Algériens (DZD) affichée sur la landing page publique
       et intégrée dans le formulaire d'inscription.
 - [x] M (M) Cycle de vie : Démo 14 j active → bandeau dynamique de compte à rebours → expiration / suspension

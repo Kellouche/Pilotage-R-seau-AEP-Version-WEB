@@ -41,6 +41,24 @@ logger = logging.getLogger(__name__)
 bp_workflow = Blueprint('workflow', __name__)
 
 
+def _refus_calculs_simultanes(project_id):
+    """Réponse 429 si la formule n'autorise pas un calcul de plus en même temps, sinon None (comparaison et calcul détaillé)."""
+    from sqlalchemy import select
+
+    from core.database import get_db_session
+    from core.jobs import clore_jobs_abandonnes
+    from core.models import Organization, Project
+    from core.quotas import check_concurrent_simulations_quota
+
+    with get_db_session() as session:
+        projet = session.execute(select(Project).where((Project.slug == project_id) | (Project.id == project_id))).scalar_one_or_none()
+        if projet is None:
+            return None
+        clore_jobs_abandonnes(session, projet.id)
+        permis, message = check_concurrent_simulations_quota(session, session.get(Organization, projet.org_id))
+    return None if permis else (jsonify({'success': False, 'error': message, 'quota_exceeded': 'concurrent_simulations'}), 429)
+
+
 def _register_routes_on(app):
     @app.route('/run_simulation', methods=['POST'])
     def run_simulation():
@@ -322,6 +340,9 @@ def _register_routes_on(app):
 
             base_config, _ = appliquer_seuils_du_document(payload, Path(project_path), construire_config(payload))
             etat_commun = {'simulation_mode': simulation_mode, 'readiness_gate': readiness_gate}
+            refus = _refus_calculs_simultanes(project_id)
+            if refus:
+                return refus
 
             lancer_en_arriere_plan(
                 tache='comparaison',
@@ -377,6 +398,9 @@ def _register_routes_on(app):
             lire_scenario(scenario_retenu)
             if scenarios and scenario_retenu not in scenarios:
                 return jsonify({'success': False, 'error': f"Scénario absent de la comparaison : {scenario_retenu}."}), 400
+            refus = _refus_calculs_simultanes(project_id)
+            if refus:
+                return refus
 
             lancer_en_arriere_plan(
                 tache='calcul_detaille',
