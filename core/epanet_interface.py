@@ -23,6 +23,7 @@ from epyt.epanet import epanet
 
 from core import memoire_calculs
 from core.controle_modele import exiger_modele_accepte
+from core.echec_calcul import expliquer
 from core.inp_parser import MARQUE_RESTITUTION, UNITES_US
 
 UNSUPPORTED_SECTIONS = {"[VSD_PUMPS]"}
@@ -251,7 +252,7 @@ def _calculer(wn, grandeurs, rangs=None):
             return series, messages
         if not any(re.search(r'error 30', m, re.IGNORECASE) for m in erreurs):
             break
-    raise ErreurCalculEpanet(f"EPANET n'a pas pu calculer le réseau : {erreurs[0]}")
+    raise ErreurCalculEpanet(expliquer(wn, erreurs[0]))
 
 
 def lancer_simulation(wn):
