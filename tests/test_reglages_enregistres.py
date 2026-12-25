@@ -36,7 +36,7 @@ def test_le_serveur_accepte_chaque_reglage_de_l_atelier():
 
 def test_chaque_parametre_du_calcul_est_enregistrable():
     """Tout champ lu pour lancer un calcul figure dans la table ; le débit passe par HPDebit, testé plus bas."""
-    source = (RACINE / 'templates/simulation_v2/_scripts.html').read_text(encoding='utf-8')
+    source = (RACINE / 'static/js/hp-simulation-6-comparaison.js').read_text(encoding='utf-8')
     debut = source.index('function getSimulationConfig()')
     lus = set(re.findall(r"getElementById\('(\w+)'\)", source[debut:source.index('};', debut)]))
     assert lus and lus - {identifiant for _, identifiant, _ in champs()} == set()

@@ -28,8 +28,14 @@ VALEURS = [
 CHAMPS = ["action.action", "action.evidence", "action.expected_impact", "action.trigger_threshold", "summary.worst_node"]
 
 
+def _scripts_simulation():
+    fichiers = sorted((RACINE / "static/js").glob("hp-simulation-*.js"))
+    assert len(fichiers) == 7
+    return "".join(f.read_text(encoding="utf-8") for f in fichiers)
+
+
 def _insertions():
-    texte = (RACINE / "templates/simulation_v2/_scripts.html").read_text(encoding="utf-8")
+    texte = _scripts_simulation()
     for ligne in texte.splitlines():
         # Un libellé d'option ou une adresse n'est pas interprété comme du HTML.
         if "<" in ligne:
@@ -46,7 +52,7 @@ def test_script_herite_echappe_les_valeurs_du_modele():
 
 
 def test_aucune_valeur_du_modele_dans_un_attribut_de_clic():
-    texte = (RACINE / "templates/simulation_v2/_scripts.html").read_text(encoding="utf-8")
+    texte = _scripts_simulation()
     assert not re.search(r'onclick="[^"]*\$\{', texte)
 
 
