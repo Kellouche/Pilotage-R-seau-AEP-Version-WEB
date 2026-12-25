@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import core.tasks.simulation_tasks as taches
+import core.tasks.workflow_tasks as comparaisons
 import core.worker as worker
 from core.auth import create_user_with_org
 from core.database import get_db_session, init_db
@@ -108,6 +109,62 @@ def test_arret_demande_avant_le_debut(site):
     client.post("/stop_simulation/reseau-a", json={})
     assert worker.process_next_job() is False
     assert lances == [] and _statut_en_base() == "cancelled" and simulation_en_cours(dossier) is False
+
+
+RESULTAT = {"workflow_auto": {"worst_scenario": "POINTE", "worst_scenarios_ex_aequo": ["POINTE"]}}
+
+
+@pytest.fixture
+def comparaison(site, monkeypatch):
+    client, dossier, _ = site
+    lances = []
+
+    def calcul(nom, arguments, sur_progression, annule, delai_s):
+        lances.append((nom, arguments))
+        sur_progression(50, "Scénario 2 sur 4")
+        (dossier / "results_core.json").write_text("{}", encoding="utf-8")
+        return RESULTAT
+
+    monkeypatch.setattr(comparaisons, "executer_suivi", calcul)
+    monkeypatch.setattr(comparaisons, "publier_resultats", lambda *_: None)
+    monkeypatch.setattr(comparaisons, "publier_annexes", lambda *_: None)
+    return client, dossier, lances
+
+
+def test_comparaison_puis_calcul_detaille_par_le_worker(comparaison):
+    client, dossier, lances = comparaison
+    assert client.post("/run_auto_workflow", json={"project_id": "reseau-a"}).get_json()["success"] is True
+    assert lances == [] and lire_etat(dossier)["en_attente"] is True and simulation_en_cours(dossier) is True
+
+    assert worker.process_next_job() is True
+    etat = lire_etat(dossier)
+    assert etat["status"] == "awaiting_confirmation" and "POINTE" in etat["message"] and etat["results"] == RESULTAT
+    assert _statut_en_base() == "completed"
+
+    attente = dossier / "workflow_auto_pending.json"
+    attente.write_text('{"worst_scenario": "POINTE", "screening_summary": [{"scenario": "POINTE"}]}', encoding="utf-8")
+    client.post("/run_auto_workflow_continue", json={"project_id": "reseau-a"})
+    assert worker.process_next_job() is True
+    etat = lire_etat(dossier)
+    assert etat["status"] == "completed" and etat["message"] == "Calcul détaillé terminé. Scénario : POINTE."
+    assert [nom for nom, _ in lances] == ["comparaison", "calcul_detaille"] and not attente.exists()
+
+
+def test_comparaison_en_echec(comparaison, monkeypatch):
+    client, dossier, _ = comparaison
+    monkeypatch.setattr(comparaisons, "executer_suivi", lambda *_, **__: 1 / 0)
+    client.post("/run_auto_workflow", json={"project_id": "reseau-a"})
+    assert worker.process_next_job() is True
+    assert lire_etat(dossier)["status"] == "error" and _statut_en_base() == "failed"
+    assert not (dossier / "results_core.json").exists()
+
+
+def test_comparaison_arretee_avant_le_debut(comparaison):
+    client, dossier, lances = comparaison
+    client.post("/run_auto_workflow", json={"project_id": "reseau-a"})
+    client.post("/stop_simulation/reseau-a", json={})
+    assert worker.process_next_job() is False
+    assert lances == [] and lire_etat(dossier)["status"] == "cancelled" and _statut_en_base() == "cancelled"
 
 
 def test_sans_l_option_le_site_calcule(site, monkeypatch):

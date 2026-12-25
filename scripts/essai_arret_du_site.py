@@ -6,7 +6,7 @@ Date de modification : 2026-12-25
 Objet : Preuve réelle, avec EPANET : le site est arrêté brutalement pendant une simulation confiée au worker. Le calcul doit
         se terminer, son résultat se lire après le redémarrage du site, et valoir celui d'un calcul mené sans arrêt.
         Tout se passe dans un dossier et une base temporaires.
-Usage : python -m scripts.essai_arret_du_site projects/SC2026-Base/data/<modele>.inp
+Usage : python -m scripts.essai_arret_du_site projects/SC2026-Base/data/<modele>.inp [comparaison]
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ with get_db_session() as s:
         org = create_user_with_org(session=s, email='essai@regie-eaux.test', password='Essai-2026-solide', full_name='E', org_name='E',
                                    billing_plan='exploitation')[1]
         s.add(Project(org_id=org.id, slug='essai', name='essai')); s.commit()
-app.run(host='127.0.0.1', port={port}, threaded=True)
+app.run(host='127.0.0.1', port={port}, threaded=True, debug=False, use_reloader=False)
 """
 WORKER = "import sys; sys.path.insert(0, {racine!r}); from core.worker import run_worker_loop; run_worker_loop()"
 
@@ -108,36 +108,41 @@ def _arreter(p: subprocess.Popen) -> None:
         p.wait(timeout=20)
 
 
-def _simuler(modele: Path, avec_arret: bool) -> dict:
+FINIS = ("completed", "awaiting_confirmation", "error", "failed", "interrupted", "cancelled")
+
+
+def _simuler(modele: Path, avec_arret: bool, comparaison: bool) -> dict:
     e = Essai(modele, par_worker=avec_arret)
     try:
         site = e.site()
         if avec_arret:
             e.demarrer(WORKER, "worker.log")
-        e.appeler("/run_simulation", {"project_id": "essai", "config": {"scenario": "normal"}})
+        e.appeler("/run_auto_workflow" if comparaison else "/run_simulation", {"project_id": "essai", "config": {"scenario": "normal"}})
         if avec_arret:
             e.attendre(lambda s: s.get("status") == "running" and s.get("progress", 0) >= 5, 120)
             _arreter(site)
             print(f"site arrêté à {e.etat().get('progress')} % du calcul", flush=True)
-        e.attendre(lambda s: s.get("status") in ("completed", "failed", "interrupted", "cancelled"), 600)
+        e.attendre(lambda s: s.get("status") in FINIS, 600)
         if avec_arret:
             e.site()
-        resultat = e.appeler("/get_project_results/essai")
-        return {"statut": e.appeler("/simulation_status/essai")["status"], "synthese": resultat.get("summary")}
+        etat = e.appeler("/simulation_status/essai")
+        synthese = (etat.get("results") or {}).get("workflow_auto") if comparaison else e.appeler("/get_project_results/essai").get("summary")
+        (synthese or {}).pop("traceability", None)   # noms de fichiers horodatés, différents à chaque calcul
+        return {"statut": etat["status"], "synthese": synthese}
     finally:
         e.fermer()
         shutil.rmtree(e.dossier, ignore_errors=True)
 
 
-def main(modele: str) -> int:
+def main(modele: str, action: str = "simulation") -> int:
     with ThreadPoolExecutor(2) as x:
-        sans, avec = x.map(lambda a: _simuler(Path(modele), a), (False, True))
+        sans, avec = x.map(lambda a: _simuler(Path(modele), a, action == "comparaison"), (False, True))
     differences = {k for k in {**(sans["synthese"] or {}), **(avec["synthese"] or {})}
                    if (sans["synthese"] or {}).get(k) != (avec["synthese"] or {}).get(k)}
     print(f"sans arrêt : {sans['statut']} ; site arrêté : {avec['statut']} ; {len(sans['synthese'] or {})} indicateurs, "
           f"différences : {sorted(differences) or 'aucune'}")
-    return 0 if sans["statut"] == avec["statut"] == "completed" and sans["synthese"] and not differences else 1
+    return 0 if sans["statut"] == avec["statut"] in ("completed", "awaiting_confirmation") and sans["synthese"] and not differences else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(*sys.argv[1:3]))

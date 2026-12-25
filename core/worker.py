@@ -16,6 +16,7 @@ import os
 import signal
 import time
 from datetime import datetime, timedelta, timezone
+from functools import partial
 
 from sqlalchemy import select
 
@@ -26,6 +27,7 @@ from core.journalisation import configurer
 from core.models import Job, Organization
 from core.quotas import get_plan_limits
 from core.tasks.simulation_tasks import execute_simulation_task
+from core.tasks.workflow_tasks import ETATS_FINAUX, executer_calcul
 
 configurer(production=(os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production")
 logger = logging.getLogger("hydropilot.worker")
@@ -135,6 +137,12 @@ def process_next_job() -> bool:
                 doc_thresholds_applied=payload.get("doc_thresholds_applied", False),
                 simulation_mode=payload.get("simulation_mode"),
                 readiness_gate=payload.get("readiness_gate"),
+            )
+        elif job_type in ETATS_FINAUX:
+            options = payload["options"]
+            executer_calcul(
+                job_id, job_type, payload["projet"], en_base=True,
+                etat_final=partial(ETATS_FINAUX[job_type], arguments=options["arguments"]), **options,
             )
         else:
             logger.error("Type de job inconnu : %s pour job_id=%s", job_type, job_id)

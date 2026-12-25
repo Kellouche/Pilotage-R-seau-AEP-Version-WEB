@@ -71,6 +71,16 @@ def test_comptes_fenetre_et_mediane(session):
     assert texte.endswith("\n")
 
 
+def test_plus_longue_attente_dans_la_file(session):
+    assert mesurer(session, maintenant=MAINTENANT)["attente_max_s"] == 0
+    _travail(session, "pending", age_j=1 / 24)
+    _travail(session, "pending", age_j=0.5 / 24, type_="comparaison")
+    _travail(session, "running", age_j=5)
+    mesures = mesurer(session, maintenant=MAINTENANT)
+    assert mesures["attente_max_s"] == 3600
+    assert "\nhydropilot_attente_calcul_max_secondes 3600\n" in format_prometheus(mesures)
+
+
 def test_rien_de_mesurable_rien_d_invente(session):
     _travail(session, "failed", age_j=1)
     mesures = mesurer(session, FauxStockage(panne=True), maintenant=MAINTENANT)
@@ -113,7 +123,10 @@ def test_composition_docker_sans_stockage_public_et_journaux_limites():
         assert composition.count("${DOCKER_" + secret + ":?") >= 2, secret
     ports = re.findall(r'^\s+- "([\d.:]+)"', composition, re.M)
     assert [p for p in ports if not p.startswith("127.0.0.1:")] == ["5000:5000"] and len(ports) == 7
-    assert composition.count("logging: *journaux") == composition.count("container_name:") > 0
+    blocs = re.split(r"^  (?=[\w-]+:$)", composition.split("\nservices:\n")[1].split("\nvolumes:\n")[0], flags=re.M)[1:]
+    assert len(blocs) == 8 and [b.split(":")[0] for b in blocs if "logging: *journaux" not in b] == []
+    # Modèles et résultats : même volume pour le site, le worker et la sauvegarde.
+    assert {b.split(":")[0] for b in blocs if "projets:/app/projects" in b} == {"web", "worker", "sauvegarde"}
 
 
 def test_age_de_la_derniere_sauvegarde(session, tmp_path, monkeypatch):

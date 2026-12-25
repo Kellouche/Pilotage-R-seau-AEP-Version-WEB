@@ -322,22 +322,11 @@ def _register_routes_on(app):
             base_config, _ = appliquer_seuils_du_document(payload, Path(project_path), construire_config(payload))
             etat_commun = {'simulation_mode': simulation_mode, 'readiness_gate': readiness_gate}
 
-            def etat_final(resultat):
-                workflow = resultat['workflow_auto']
-                ex_aequo = workflow['worst_scenarios_ex_aequo']
-                note = f" Ex aequo : {', '.join(ex_aequo)}." if len(ex_aequo) > 1 else ''
-                return {
-                    'status': 'awaiting_confirmation',
-                    'message': f"Comparaison terminée. Scénario le plus défavorable : {workflow['worst_scenario']}.{note}",
-                    'results': resultat,
-                }
-
             lancer_en_arriere_plan(
                 tache='comparaison',
                 project_id=project_id,
                 arguments={'inp_path': str(inp_candidates[0]), 'base_config': base_config, **etat_commun},
                 message_initial='Initialisation de la comparaison des 4 scénarios...',
-                etat_final=etat_final,
                 etat_commun=etat_commun,
                 nb_calculs=4,
             )
@@ -392,11 +381,6 @@ def _register_routes_on(app):
                 project_id=project_id,
                 arguments={'pending': pending, 'scenario': scenario_retenu},
                 message_initial='Initialisation de la simulation détaillée après confirmation...',
-                etat_final=lambda resultat: {
-                    'status': 'completed',
-                    'message': f'Calcul détaillé terminé. Scénario : {scenario_retenu}.',
-                    'results': resultat,
-                },
                 a_supprimer=pending_file,
             )
 

@@ -5,9 +5,9 @@ Date de création : 2026-12-24
 Date de modification : 2026-12-25
 Objet : Métriques métier minimales de la plateforme (phase 4), au format texte de Prometheus : simulations
         par état (depuis l'origine et sur 30 jours), durée médiane des simulations abouties sur 30 jours,
-        artefacts présents dans le stockage, espace du disque de travail, taille de la base, âge de la dernière sauvegarde. Uniquement des comptes lus dans la base et le stockage : une
-        valeur qui ne peut pas être mesurée (aucune simulation aboutie, stockage illisible) n'est pas publiée.
-        Les comparaisons de scénarios et calculs détaillés, sans travail en base, n'y figurent pas.
+        artefacts présents dans le stockage, espace du disque de travail, taille de la base, âge de la
+        dernière sauvegarde, plus longue attente dans la file du worker. Uniquement des mesures : une valeur qui ne peut pas être mesurée (aucune simulation aboutie, stockage illisible) n'est pas publiée.
+        Les comparaisons de scénarios et calculs détaillés ne sont comptés que dans l'attente.
         Aucun calcul hydraulique ici.
 """
 
@@ -56,6 +56,8 @@ def mesurer(session, stockage=None, maintenant: Optional[datetime] = None, dossi
     if durees:
         mesures["duree_mediane_s"] = statistics.median(durees)
         mesures["abouties_mesurees"] = len(durees)
+    plus_ancien = session.execute(select(func.min(Job.created_at)).where(Job.status == "pending")).scalar()
+    mesures["attente_max_s"] = round((maintenant - _utc(plus_ancien)).total_seconds()) if plus_ancien else 0
     try:
         disque = shutil.disk_usage(dossier_travail)
         mesures["disque_libre"], mesures["disque_total"] = disque.free, disque.total
@@ -108,6 +110,7 @@ def format_prometheus(mesures: dict[str, Any]) -> str:
             f"hydropilot_artefacts_stockes {mesures['artefacts']}",
         ]
     for cle, nom, aide in (
+        ("attente_max_s", "hydropilot_attente_calcul_max_secondes", "Plus longue attente en cours dans la file du worker, 0 si elle est vide."),
         ("disque_libre", "hydropilot_disque_libre_octets", "Espace libre du disque où tournent les calculs."),
         ("disque_total", "hydropilot_disque_total_octets", "Taille du disque où tournent les calculs."),
         ("base_octets", "hydropilot_base_octets", "Taille de la base de données."),

@@ -34,16 +34,16 @@ Mesures de référence : 5 simulations simultanées de 5 organisations rendent c
 seul (`scripts/essai_simulations_simultanees.py`) ; une simulation de 7 jours sur 12 523 nœuds ne dégrade pas
 le temps de réponse du site (`scripts/essai_temps_reponse.py`).
 
-**Qui calcule ?** Par défaut, le serveur web : un redémarrage coupe la simulation, close « interrompu ». Avec
-`CALCULS_PAR_WORKER=true` (Docker), il la dépose dans la file et le service `worker` la mène : elle se termine même si le
-site redémarre. Ce réglage exige un `worker` en marche qui partage la base **et** le dossier `projects/`. Une simulation
-qui reste « En attente d'un calculateur libre » : `docker compose ps worker`, puis `docker compose logs worker`. La
-comparaison de scénarios et le calcul détaillé restent menés par le serveur web.
+**Qui calcule ?** Par défaut, le serveur web : un redémarrage coupe le calcul, clos « interrompu ». Avec
+`CALCULS_PAR_WORKER=true` (Docker), il dépose simulations, comparaisons de scénarios et calculs détaillés dans une file que
+le service `worker` traite : ils se terminent même si le site redémarre. Ce réglage exige un `worker` en marche qui partage
+la base **et** le dossier `projects/`. La formule la plus élevée passe d'abord ; après 15 minutes d'attente, un calcul passe
+devant tous les autres. Deux calculs à la fois : `docker compose up -d --scale worker=2`. Un calcul qui reste « En attente
+d'un calculateur libre » : `docker compose ps worker`, puis `docker compose logs worker`.
 
 ```yaml
-- alert: SimulationsSansCalculateur
-  expr: hydropilot_simulations_total{etat="pending"} > 0
-  for: 30m
+- alert: CalculsEnAttente
+  expr: hydropilot_attente_calcul_max_secondes > 1800
 ```
 
 **Projets et mise à jour de l'image.** Le volume `projets` garde les modèles et les résultats. **Site déployé avant le

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-10-25
-Date de modification : 2026-12-24
+Date de modification : 2026-12-25
 Objet : Gestionnaire unifié des tâches asynchrones et cycle de vie des Jobs (ADR 0003).
         Un travail annulé reste annulé : aucune progression tardive ne le remet « en cours ».
         Un travail « running » porte dans result_refs['proprietaire'] l'identité du processus qui le mène ;
@@ -36,6 +36,7 @@ def create_job(
     job_type: str,
     payload: Optional[Dict[str, Any]] = None,
     status: str = "pending",
+    job_id: Optional[str] = None,
 ) -> Job:
     """
     Crée et enregistre un nouveau Job dans la base relationnelle.
@@ -46,6 +47,7 @@ def create_job(
     if status == "running":
         refs["proprietaire"] = identite_courante()
     job = Job(
+        **({"id": job_id} if job_id else {}),
         org_id=org_id,
         project_id=project_id,
         job_type=job_type,

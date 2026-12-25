@@ -367,10 +367,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       touché. L'ancien redémarrage du worker remettait en attente tous les travaux en cours, y compris ceux menés par le site,
       qui pouvaient alors être calculés deux fois (`tests/test_reprise_calcul.py`).
 - [x] Kill du process web pendant une simulation : la simulation se termine et son résultat est consultable.
-      Fait le 25/12/2026 pour les simulations, avec `CALCULS_PAR_WORKER=true` (posé dans Docker) : sur
+      Fait le 25/12/2026 pour les simulations, les comparaisons et le calcul détaillé, avec `CALCULS_PAR_WORKER=true` (posé dans Docker) : sur
       SC2026-Base, site tué à 5 % du calcul, simulation terminée par le worker, 23 indicateurs identiques à ceux du calcul
       sans arrêt (`python -m scripts.essai_arret_du_site <modele.inp>`, un peu plus d'une minute ; base SQLite).
-      Par défaut (poste local, sans worker), le site garde la main. Reste : comparaison de scénarios et calcul détaillé.
+      Même essai sur la comparaison des 4 scénarios, site tué à 13 % : terminée, classement et chiffres identiques (1 min 40).
+      Par défaut (poste local, sans worker), le site garde la main. Jamais essayé avec Docker ni PostgreSQL (absents du poste).
 - [x] H Docker : `projects/`, où l'application lit et écrit modèles et résultats, n'était dans aucun volume ; recréer le
       conteneur web effaçait les projets des clients. Fait le 25/12/2026 : volume `projets`, partagé avec le worker et la
       sauvegarde. Même risque chez un hébergeur sans disque durable (`render.yaml`, offre gratuite) : à trancher.
