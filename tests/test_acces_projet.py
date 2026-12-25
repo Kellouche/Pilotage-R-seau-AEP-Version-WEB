@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-22
+Date de modification : 2026-12-25
 Objet : Cloisonnement des projets par organisation (serveur) : décision d'accès, garde globale
         sur tous les project_id et job_id de la requête, atelier, import et clé d'API.
         Base SQLite et dossier projects/ temporaires ; aucun calcul EPANET réel n'est lancé.
@@ -141,7 +141,6 @@ def test_project_id_dans_json_formulaire_ou_parametres(env):
         ('/run_simulation', 'post', {'json': {'project_id': None}}),
         ('/run_auto_workflow', 'post', {'json': {'project_id': None}}),
         ('/run_auto_workflow_continue', 'post', {'json': {'project_id': None}}),
-        ('/run_web_simulation', 'post', {'json': {'project_id': None}}),
         ('/apply_variant', 'post', {'json': {'project_id': None}}),
         ('/extract_simulation_document', 'post', {'data': {'project_id': None}}),
         ('/get_simulation_profiles', 'get', {'query_string': {'project_id': None}}),
@@ -336,7 +335,6 @@ def test_identifiant_json_non_textuel_refuse(env):
         '/run_simulation',
         '/run_auto_workflow',
         '/run_auto_workflow_continue',
-        '/run_web_simulation',
     ]
     valeurs = [123, 123.0, 0, True, ['123'], {'a': 1}]
     for route in routes:

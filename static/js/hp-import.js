@@ -7,7 +7,7 @@
  *         envoi à /upload avec progression MESURÉE (octets envoyés), puis phase d'analyse sans
  *         pourcentage ; erreurs (format, quota) affichées dans la fenêtre ; choix des unités
  *         (/get_units, /save_units) puis ouverture de l'atelier de simulation.
- *         Remplace static/js/upload.js pour cette page (upload.js reste lié à l'orpheline index.html).
+ *         Remplace static/js/upload.js pour cette page (supprimé depuis).
  */
 (function () {
     'use strict';

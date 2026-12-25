@@ -646,7 +646,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       français (404, 403, 500…), qui étaient celles de Flask, en anglais ; quota d'import, quota de calcul et calcul en échec
       vérifiés dans le navigateur (cause affichée, réglages rendus à l'utilisateur).
 - [ ] S Page de statut publique (uptime, incidents).
-- [ ] S (S) `templates/dashboard.html` : les graphiques « Évolution temporelle » et « Tendances »
+- [x] S (S) (gabarit supprimé le 25/12/2026, aucune page ne l'affichait) `templates/dashboard.html` : les graphiques « Évolution temporelle » et « Tendances »
       sont tracés avec `Math.random()` — à remplacer par les séries simulées (chiffres mesurés
       uniquement).
 - [x] S Rapport (`/report/<projet>`) : débordement horizontal en mobile. Réglé par la refonte de la note : mesuré le 24/12/2026
@@ -671,10 +671,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Console opérateur : l'aperçu et le téléchargement des devis passent le nom et l'adresse du contact dans l'adresse de la
       page (`/admin/proforma/…`), donc dans les journaux du serveur : passer en envoi de formulaire (relevé le 24/12/2026).
       Fait le 24/12/2026 : les deux routes n'acceptent plus que le formulaire (POST) ; une adresse qui porte ces données est refusée.
-- [ ] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
+- [x] S Gabarits orphelins (`index.html`, `config_prototype.html`, `epanet_report_modal.html`,
       avec `_navbar_user.html`, `static/css/style.css`, `static/js/upload.js` — remplacé par
       `hp-import.js` dans l'espace projets — et `simulation_v2/_scripts.html.bak|.restore`) :
-      suppression différée, à confirmer par le propriétaire.
+      supprimés le 25/12/2026, avec l'accord du propriétaire.
 - [x] S Projet neuf (jamais simulé) : `GET /get_project_results/<projet>` répondait 404 et laissait une erreur console.
       Réglé dans l'atelier et les résultats par la refonte, dans la note et la galerie le 24/12/2026.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import (ruff F821) dans
@@ -810,8 +810,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       demande leur courbe ; le conseil de relever la pression maximale n'est plus donné dans ce cas.
       Les scénarios jour, nuit et pointe ont été comparés à EPANET seul sur 30 réseaux : identiques sur 23 ; les 7 autres ont de telles
       pompes, et EPANET y varie déjà face à lui-même pour un millionième de demande.
-- [ ] S Route `POST /export_csv/<projet>` : plus appelée par l'interface ; son repli « équilibre » met la pression d'un nœud en face de
-      la vitesse d'une conduite sans rapport. À retirer avec le code inutilisé.
+- [x] S Route `POST /export_csv/<projet>` : plus appelée par l'interface ; son repli « équilibre » met la pression d'un nœud en face de
+      la vitesse d'une conduite sans rapport. Supprimée le 25/12/2026.
 - [x] M Calcul arrêté par EPANET : le message dit en français la cause et l'heure de l'arrêt (25/12/2026).
 - [x] M Page de résultats lente sur les grands réseaux : résultats téléchargés deux fois, sans compression, avec un détail que rien
       ne lit. Sur 2 347 nœuds, 36 Mo reçus deviennent 2 Mo et l'affichage passe de 17,6 à 7 s ; 10,5 s à 12 523 nœuds (25/12/2026).
@@ -887,8 +887,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       (`core/decision_readiness.py`, `_load_rules`) : le repli doit être « indicatif ».
       Fait le 23/12/2026 : fichier absent, illisible ou vide d'exigences → les exigences livrées s'appliquent.
 - [x] S `web_core/web_routes_simulation.py` : `Organization` utilisé sans import dans `run_web_simulation`.
-- [ ] S Ancienne route `POST /run_web_simulation` : ignore la durée choisie et n'est plus appelée par l'interface ;
-      à corriger ou à retirer, décision du propriétaire.
+- [x] S Ancienne route `POST /run_web_simulation` : ignore la durée choisie et n'est plus appelée par l'interface ;
+      supprimée le 25/12/2026, avec l'accord du propriétaire.
 - [x] S (réglé : réseaux futurs écrits dans `outputs/reseaux_futurs/` sous le nom du modèle ; les copies déjà présentes restent à nettoyer) Copies `tmp*_future_*.inp` laissées dans `projects/<projet>/data` à chaque calcul modifié ; le premier `.inp`
       par ordre alphabétique étant pris comme modèle, elles peuvent en prendre la place.
 - [x] M Qualité du modèle (décision du 18/12/2026, avant l'étape 4 de la 6c) : outil **descriptif**, sans seuil
@@ -945,8 +945,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       mais imprimé sous « Montant TTC ». Une fois tranché, un seul endroit doit porter les prix.
 - [ ] H (S) Devis, proforma et page de licence : le registre de commerce, le NIF, le NIS et le RIB imprimés semblent être des
       valeurs d'exemple. Un client pourrait payer sur ce compte. Vraies valeurs à fournir par le propriétaire.
-- [ ] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
-      suppression différée, à confirmer par le propriétaire.
+- [x] S Gabarits devenus orphelins après la phase 6a (`dashboard.html`, `project_dashboard.html`) :
+      supprimés le 25/12/2026, avec l'accord du propriétaire.
 - [x] S (fichiers supprimés le 23/12/2026, avec l'accord du propriétaire ; styles retirés le 25/12/2026) Fichiers remplacés en phase 6a, plus chargés ni inclus : `simulation_v2/_synthese.html`,
       `simulation_v2/_analyse.html`, `static/css/hp/analyse.css`, et les styles de l'ancienne synthèse dans
       `poste.css` (`.hp-synthese`, `.hp-bandeau`, `.hp-indicateur`, `.hp-agent`, `.hp-horizon`).
@@ -967,7 +967,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       partagés et de démonstration (`PROJETS_PARTAGES`), l'appliquer à toutes les routes, et tester.
       Fait le 23/12/2026 : règle unique `decision_acces_projet` (démonstrations, base, projets locaux d'une organisation autorisée).
 - [ ] S Visionneuse modale de navigation des cartes (image, zoom et déplacement) — différée, décision du 18/12/2026.
-- [ ] S `core/map_renderer.py` : code mort (aucun import) — suppression à décider par le propriétaire.
+- [x] S Code qu'aucune page ni aucun calcul n'appelle : 18 modules de `core/` et `web_core/` (dont `core/map_renderer.py`), le dossier
+      `deprecation/`, les gabarits, scripts et styles orphelins. Supprimés le 25/12/2026, avec l'accord du propriétaire.
+- [ ] S Scripts hors du site, conservés : `database/`, `publications/`, `gabarit_pdf/`. À garder ou à sortir du dépôt, décision du
+      propriétaire. `core/worker.py` et `core/whatsapp_notifier.py` attendent la mise en ligne.
+- [ ] S Guides 03 et 04, § A.7 « Top nœuds critiques » : la figure décrite n'est plus produite par le calcul ; section à revoir.
 - [x] S En-tête global : le menu utilisateur dépassait du cadre en tablette pour un projet de démonstration ; nom de
       l'utilisateur et libellé du bouton de copie masqués sous 992 et 1 200 px (24/12/2026).
 - [x] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrivait dans `#criticalPathsContent` absent
@@ -1067,7 +1071,7 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       25/12/2026 : le script de l'atelier (2 778 lignes dans la page) devient sept fichiers identiques, les clics passent par
       `static/js/hp-actions.js`. Corrigé en même temps : dans la console d'administration, un nom d'organisation piégé
       s'exécutait et une apostrophe cassait les boutons. Gabarits `admin/licenses.html` et `admin/subscribers.html` :
-      plus servis (leurs adresses ouvrent la console unique), suppression à décider par le propriétaire.
+      plus servis (leurs adresses ouvrent la console unique), supprimés le 25/12/2026.
 - [ ] M (M) Test d'intrusion léger (interne ou prestataire) avant lancement commercial.
 - [ ] M (M) Conformité données personnelles : export et suppression du compte (droit à la
       portabilité/effacement), registre de traitement, DPA type pour les clients.
@@ -1152,7 +1156,7 @@ L'ensemble des routes sensibles fait l'objet d'un cloisonnement strict par déco
 | `bp_network` (`web_routes_network.py`) | `/network_data/*`, chemins critiques | 4 routes | `@require_project_access` | 🟢 100% Cloisonné |
 | `bp_report` (`web_routes_report.py`) | `/dashboard/*`, `/report/*` | 7 routes | `@require_project_access` | 🟢 100% Cloisonné |
 | `bp_outputs` (`web_routes_outputs.py`) | `/outputs/*`, `/static/curves/*` | 10 routes | `@require_project_access`, anti-path traversal via `send_from_directory` | 🟢 100% Cloisonné & Sécurisé |
-| `bp_export` (`web_routes_export.py`) | `/export_csv/*`, `/generate_high_res/*` | 4 routes | `@require_project_access` | 🟢 100% Cloisonné |
+| `bp_export` (`web_routes_export.py`) | `/generate_high_res/*`, `/generate_all_high_res/*` | 3 routes | `@require_project_access` | 🟢 100% Cloisonné |
 | `bp_units` (`web_routes_units.py`) | `/get_units/*`, `/save_units/*` | 2 routes | `@require_project_access` | 🟢 100% Cloisonné |
 | `bp_misc` (`web_routes_misc.py`) | `/`, `/tarifs`, `/health`, `/ready` | 20 routes | Public (landing page, healthchecks) et redirections d'anciennes routes desktop | 🟢 Conforme |
 

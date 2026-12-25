@@ -17,10 +17,10 @@ from core.limite_tentatives import LimiteTentatives
 FENETRE_S = 600
 CALCULS = frozenset({
     "workflow.run_simulation", "workflow.run_auto_workflow", "workflow.run_auto_workflow_continue",
-    "simulation.run_web_simulation", "simulation.apply_variant",
+    "simulation.apply_variant",
 })
 FICHIERS = frozenset({
-    "export.generate_high_res_single", "export.generate_all_high_res", "export.export_csv_data",
+    "export.generate_high_res_single", "export.generate_all_high_res",
     "workflow.extract_simulation_document", "projects.upload_file", "projects.copier_demonstration",
     "terrain.importer_donnees",
 })

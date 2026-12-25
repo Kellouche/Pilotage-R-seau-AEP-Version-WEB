@@ -39,7 +39,7 @@ def test_au_dela_de_la_limite(client):
 def test_les_familles_et_les_autres_pages_sont_separees(client):
     for _ in range(4):
         client.post("/run_simulation", json={"project_id": "absent"})
-    assert client.post("/export_csv/absent", json={}).status_code != 429
+    assert client.post("/generate_all_high_res/absent", json={}).status_code != 429
     assert client.post("/stop_simulation/absent", json={}).status_code != 429
     assert client.get("/health").status_code == 200
 

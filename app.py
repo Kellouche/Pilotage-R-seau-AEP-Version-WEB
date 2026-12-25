@@ -29,7 +29,6 @@ from core.critical_paths import (
     build_critical_paths_list,
 )
 from core.results_manager import load_results, ResultsNotFoundError
-from web_core.web_routes_export import export_csv_data
 
 # Instance par défaut de l'application
 app = create_app()

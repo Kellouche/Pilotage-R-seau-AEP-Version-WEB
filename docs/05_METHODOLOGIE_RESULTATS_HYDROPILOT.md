@@ -21,7 +21,6 @@ Ce guide est destiné aux :
 
 - `core/simulation_pipeline.py` — Pipeline de simulation hydraulique principal (EPANET)
 - `core/hydraulic_path_analysis.py` — Analyse des chemins critiques, scoring des goulots d'étranglement et recommandations
-- `core/hydraulic_utils.py` — Utilitaires de calcul hydraulique et formatage des résumés techniques
 - `core/critical_paths.py` — Algorithme de détection et parcours de graphe orienté
 - `core/performance_curves.py` — Synthèse des séries temporelles et enveloppes de performance
 - `core/critical_crossing.py` — Analyse de croisement temporel-spatial (heures et segments critiques)

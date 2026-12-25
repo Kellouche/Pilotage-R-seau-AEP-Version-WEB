@@ -9,10 +9,9 @@ from pathlib import Path
 from flask import Blueprint, current_app, jsonify, render_template, request
 
 from core.erreurs_publiques import detail_public
-from core.auth_decorators import require_auth, resolve_actor
+from core.auth_decorators import resolve_actor
 from core.database import get_db_session
-from core.epanet_patterns import ScenarioInconnu, lire_scenario
-from core.models import Organization, Project
+from core.models import Project
 from sqlalchemy import select
 from web_core.etat_resultats import fichier_local
 
@@ -141,117 +140,6 @@ def simulation(project_id):
 def simulation_resultats(project_id):
     """Résultats de la dernière simulation du projet (page distincte de l'atelier)."""
     return _rendre_atelier(project_id, 'resultats')
-
-
-@bp_simulation.route('/run_web_simulation', methods=['POST'])
-def run_web_simulation():
-    """Exécute la simulation web via le système de jobs asynchrones."""
-    try:
-        data = request.get_json() or {}
-        project_id = data.get('project_id')
-        scenario = lire_scenario(data.get('scenario', 'normal'))
-        config_overrides = data.get('config_overrides', {})
-
-        actor, org, role = resolve_actor()
-
-        if org:
-            # Vérifier que le projet appartient à l'organisation
-            with get_db_session() as session:
-                project = session.execute(
-                    select(Project).where(
-                        (Project.slug == project_id) | (Project.id == project_id)
-                    )
-                ).scalar_one_or_none()
-
-                if not project or project.org_id != org.id:
-                    return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
-
-            # Vérifier les droits (engineer minimum pour lancer une simulation)
-            from core.auth_decorators import has_sufficient_role
-            if not has_sufficient_role(role, "engineer"):
-                return jsonify({'success': False, 'error': 'Droits insuffisants'}), 403
-        else:
-            project_path = f'projects/{project_id}'
-            if not os.path.exists(project_path):
-                return jsonify({'success': False, 'error': 'Projet non trouvé'}), 404
-
-        # Trouver le fichier INP
-        project_path = f'projects/{project_id}'
-        inp_path = None
-        if os.path.exists(project_path):
-            data_dir = os.path.join(project_path, 'data')
-            if os.path.exists(data_dir):
-                inp_files = [f for f in os.listdir(data_dir) if f.endswith('.inp')]
-                if inp_files:
-                    inp_path = os.path.join(data_dir, inp_files[0])
-
-        if not inp_path:
-            return jsonify({'success': False, 'error': 'Fichier INP non trouvé'}), 404
-
-        # Créer un job asynchrone au lieu d'exécuter synchronously
-        from core.jobs import create_job
-        from core.tasks import execute_simulation_task
-
-        with get_db_session() as session:
-            effective_org_id = str(org.id) if org else None
-            if not effective_org_id:
-                proj_ref = session.execute(
-                    select(Project).where((Project.slug == project_id) | (Project.id == project_id))
-                ).scalar_one_or_none()
-                if proj_ref:
-                    effective_org_id = str(proj_ref.org_id)
-                else:
-                    # Trouver une organisation par défaut ou la première existante
-                    first_org = session.execute(select(Organization)).scalars().first()
-                    effective_org_id = str(first_org.id) if first_org else "default-org"
-
-            job = create_job(
-                session=session,
-                org_id=effective_org_id,
-                project_id=project_id,
-                job_type="simulation",
-                payload={
-                    "scenario": scenario,
-                    "config_overrides": config_overrides,
-                    "inp_path": inp_path,
-                },
-                status="running",   # exécuté dans cette requête : le worker ne le prend pas
-            )
-
-        # Lancer le task asynchrone (en dev, exécute synchronously pour simplifier)
-        # En production, utiliser Celery/RQ
-        try:
-            execute_simulation_task(
-                job_id=job.id,
-                project_id=project_id,
-                inp_path=inp_path,
-                scenario=scenario,
-                config_overrides=config_overrides,
-            )
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
-            return jsonify({
-                'success': False,
-                'error': f'Erreur de simulation: {detail_public(e)}'
-            }), 500
-
-        return jsonify({
-            'success': True,
-            'message': f'Simulation lancée (job_id: {job.id})',
-            'job_id': job.id,
-            'status': job.status
-        })
-
-    except ScenarioInconnu as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': detail_public(e)
-        }), 500
 
 
 @bp_simulation.route('/get_simulation_profiles')

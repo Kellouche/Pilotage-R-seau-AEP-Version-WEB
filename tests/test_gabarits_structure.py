@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-17
+Date de modification : 2026-12-25
 Objet : Garde-fous de la structure des gabarits (phase 1 de la refonte UI) : chaque page étend
         un gabarit de templates/layouts, aucune ressource n'est chargée depuis un CDN et aucune
         barre de navigation n'est dupliquée dans les pages.
@@ -15,9 +15,6 @@ import pytest
 
 RACINE_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 
-# Gabarits orphelins (rendus par aucune route) : suppression différée à la demande du propriétaire.
-ORPHELINS_DIFFERES = {"index.html", "config_prototype.html", "epanet_report_modal.html"}
-
 # Documents HTML complets autorisés : la racine commune et le référentiel de développement /design.
 DOCUMENTS_AUTORISES = {"layouts/_racine.html", "design/styleguide.html"}
 
@@ -27,9 +24,7 @@ MOTIF_NAVBAR = re.compile(r'class="[^"]*\bnavbar\b')
 
 def _gabarits():
     for chemin in sorted(RACINE_TEMPLATES.rglob("*.html")):
-        relatif = chemin.relative_to(RACINE_TEMPLATES).as_posix()
-        if relatif not in ORPHELINS_DIFFERES:
-            yield relatif, chemin.read_text(encoding="utf-8")
+        yield chemin.relative_to(RACINE_TEMPLATES).as_posix(), chemin.read_text(encoding="utf-8")
 
 
 GABARITS = list(_gabarits())

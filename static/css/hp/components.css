@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-17
+ * Date de modification : 2026-12-25
  * Objet : Composants récurrents HydroPilot (préfixe hp-) : en-tête de page, panneau, tuile KPI,
  *         pastille d'état métier, état vide, liste de valeurs, barre d'outils, étapes, squelette.
  *         Démonstration vivante : page /design (environnements de développement et de test).
@@ -401,7 +401,7 @@
     background: var(--hp-bg-surface);
 }
 
-/* ---------- Zone de dépôt de fichier (import .inp, piloté par static/js/upload.js) ---------- */
+/* ---------- Zone de dépôt de fichier (import .inp, piloté par static/js/hp-import.js) ---------- */
 .upload-area {
     border: 2px dashed var(--hp-border-strong);
     border-radius: var(--hp-radius-md);

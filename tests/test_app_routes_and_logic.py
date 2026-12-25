@@ -513,15 +513,15 @@ class TestGetTimeVariationsRoute:
         assert "default" in data
 
 
-class TestRunWebSimulationRoute:
-    """Tests pour POST /run_web_simulation."""
+class TestScenarioDemande:
+    """Tests des routes qui lancent un calcul."""
 
     def test_run_simulation_missing_project(self, client):
-        resp = client.post("/run_web_simulation",
+        resp = client.post("/run_simulation",
                           json={"project_id": "_inexistant_999", "scenario": "normal"})
         assert resp.status_code == 404
 
-    @pytest.mark.parametrize("route", ["/run_web_simulation", "/run_simulation", "/run_auto_workflow"])
+    @pytest.mark.parametrize("route", ["/run_simulation", "/run_auto_workflow"])
     def test_scenario_hors_catalogue_refuse_avant_tout_calcul(self, client, monkeypatch, route):
         """Le nom du scénario sert à nommer des fichiers : « ../ » écrivait hors du projet (25/12/2026)."""
         def interdit(*a, **k):
@@ -605,36 +605,6 @@ class TestGetExportStylesRoute:
         assert resp.status_code == 200
         data = resp.get_json()
         assert "full_config" in data
-
-
-class TestExportCsvRoute:
-    """Tests pour POST /export_csv/<project_id>."""
-
-    def test_export_csv_missing_path(self, client):
-        resp = client.post(f"/export_csv/{TEST_PROJECT_ID}", json={})
-        assert resp.status_code == 400
-
-    def test_export_csv_pressure_time_series(self, client):
-        """Export CSV pour les séries temporelles de pression."""
-        resp = client.post(f"/export_csv/{TEST_PROJECT_ID}",
-                          json={"file_path": "graphiques_300_dpi/pressure_time_series.png"})
-        if resp.status_code == 200:
-            assert "text/csv" in resp.content_type
-            csv_data = resp.data.decode("utf-8", errors="replace")
-            assert len(csv_data) > 0
-            assert "Heure" in csv_data or "heure" in csv_data.lower()
-
-    def test_export_csv_velocity_time_series(self, client):
-        """Export CSV pour les séries temporelles de vitesse."""
-        resp = client.post(f"/export_csv/{TEST_PROJECT_ID}",
-                          json={"file_path": "graphiques_300_dpi/velocity_time_series.png"})
-        if resp.status_code == 200:
-            assert "text/csv" in resp.content_type
-
-    def test_export_csv_not_found_project(self, client):
-        resp = client.post("/export_csv/_inexistant_999",
-                          json={"file_path": "some_file.png"})
-        assert resp.status_code in (404, 500)
 
 
 class TestGenerateHighResRoute:
@@ -962,11 +932,6 @@ class TestEdgeCases:
         resp = client.get(f"/get_project_results/{TEST_PROJECT_ID}")
         ct = resp.headers.get('Content-Type', '')
         assert 'charset=utf-8' in ct.lower() or 'application/json' in ct.lower()
-
-    def test_export_csv_invalid_project(self, client):
-        resp = client.post("/export_csv/_does_not_exist",
-                          json={"file_path": "test.png"})
-        assert resp.status_code in (404, 500)
 
     def test_get_units_returns_valid_structure(self, client):
         resp = client.get(f"/get_units/{TEST_PROJECT_ID}")

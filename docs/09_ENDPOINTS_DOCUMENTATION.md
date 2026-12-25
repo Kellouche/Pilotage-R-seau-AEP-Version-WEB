@@ -132,7 +132,6 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/simulation` | Sélecteur de projet pour paramétrage de simulation |
 | GET | `/simulation/<project_id>` | Atelier de simulation EPANET : réglages (scénario, profil, durée, plages admissibles), plan du réseau coloré par le dernier calcul, lancement. Filtré par organisation (404 sinon) |
 | GET | `/simulation/<project_id>/resultats` | Résultats de la dernière simulation, page distincte de l'atelier, lue comme une décision : barre latérale (sommaire et tableau de bord), puis 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur), 2. Diagnostic (pressions, vitesses, chemins critiques : constat, plan et histogramme, tableau et courbe, actions liées ; export SVG des plans), 3. Leviers (actions par horizon avec retour terrain via `POST /project/<project_id>/feedback`, variantes, thèses des agents), 4. Fiabilité (données terrain, hypothèses et seuils). Filtré par organisation (404 sinon) |
-| POST | `/run_web_simulation` | Lancement de simulation web directe |
 | GET | `/get_simulation_profiles` | Profils de demande (`MODELE` par défaut, profils types de moyenne 1) et durée du modèle (`duree_modele_h`) ; `avertissements` : altitudes à 0 m douteuses du fichier ; `pression_requise` : `{metres, texte}` lue dans le fichier (`REQUIRED PRESSURE`), `null` si absente |
 | GET | `/get_simulation_scenarios` | Scénarios traduits dans EPANET par un facteur de demande (Normal, Jour, Nuit, Pointe, saisons, 10 ans) |
 | GET | `/get_time_variations` | Options de durées temporelles de calcul (24h, 48h, 7 jours) |
@@ -193,7 +192,6 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/get_export_styles` | Styles graphiques certifiés disponibles (DPI, palettes de couleurs) |
 | POST | `/generate_high_res/<project_id>` | Génération à la demande d'une figure dans un style choisi (72 à 600 DPI, processus à part) ; **404** hors du projet, **503** serveur occupé |
 | POST | `/generate_all_high_res/<project_id>` | Génération en lot des figures à 300 DPI du dernier calcul (processus à part) ; **409** pendant un calcul, **503** serveur occupé |
-| POST | `/export_csv/<project_id>` | Téléchargement des séries temporelles complètes au format CSV |
 
 ---
 

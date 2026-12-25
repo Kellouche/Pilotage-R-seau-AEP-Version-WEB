@@ -5,14 +5,11 @@ Vérifie :
   - Accès à la page d'accueil
   - Navigation vers la liste des projets
   - Accès au projet SC2026-Base
-  - Export CSV via l'interface graphique
-  - Vérification du contenu du fichier CSV téléchargé
+  - Présence de la galerie des sorties
 """
 
 import sys
 import os
-import json
-from pathlib import Path
 
 import pytest
 
@@ -21,7 +18,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from app import app
 
 PROJECT_ID = "SC2026-Base"
-CSV_STEM = "pressure_time_series"
 
 
 @pytest.fixture(autouse=True)
@@ -29,29 +25,6 @@ def _connexion(connecter, monkeypatch):
     """Chaque client ouvert par ces vérifications est celui d'un compte connecté."""
     client = connecter(app)
     monkeypatch.setattr(app, "test_client", lambda *a, **k: client)
-
-
-def _fetch_csv_data():
-    """Effectue la requête d'export CSV pour tests."""
-    file_path = f"graphiques_300_dpi/{CSV_STEM}.png"
-    with app.test_client() as client:
-        resp = client.post(
-            f"/export_csv/{PROJECT_ID}",
-            json={"file_path": file_path},
-            content_type="application/json"
-        )
-        assert resp.status_code == 200, f"export_csv a retourne {resp.status_code}"
-        content_type = resp.content_type or ""
-        assert "text/csv" in content_type, f"Mauvais content-type: {content_type}"
-        csv_data = resp.data.decode("utf-8", errors="replace")
-        assert len(csv_data) > 0, "CSV vide"
-        return csv_data
-
-
-@pytest.fixture
-def csv_data():
-    """Fixture pytest fournissant le contenu CSV exporté."""
-    return _fetch_csv_data()
 
 
 def test_home_page():
@@ -140,49 +113,10 @@ def test_outputs_viewer_page():
             "Bouton CSV non trouve dans la page"
 
 
-def test_export_csv_api():
-    """Teste l'export CSV via l'endpoint API (simulation du clic bouton)."""
-    csv_data = _fetch_csv_data()
-    lines = csv_data.strip().split("\n")
-    assert len(lines) > 1, f"Pas assez de lignes: {len(lines)}"
-
-    header = lines[0]
-    assert "Heure" in header, f"Header invalide: {header}"
-
-    # Sauvegarder pour verification manuelle
-    out_path = Path(__file__).parent / f"exported_{CSV_STEM}.csv"
-    out_path.write_text(csv_data, encoding="utf-8")
-
-
-def test_csv_content(csv_data):
-    """Vérifie la qualite du contenu CSV exporte."""
-    lines = csv_data.strip().split("\n")
-    header = lines[0]
-    sep = ";" if ";" in header else ","
-    cols = header.split(sep)
-    assert len(cols) > 1, "CSV avec une seule colonne"
-    assert "Heure" in cols[0], f"Premiere colonne inattendue: {cols[0]}"
-
-    # Verifier quelques lignes de donnees
-    data_lines = lines[1:]
-    numeric_count = 0
-    for line in data_lines[:5]:
-        parts = line.split(sep)
-        if len(parts) == len(cols):
-            for val in parts[1:]:
-                try:
-                    float(val)
-                    numeric_count += 1
-                except ValueError:
-                    pass
-
-    assert numeric_count > 0, "Aucune valeur numerique trouvee dans le CSV"
-
-
 def run_all():
     """Execute tous les tests browser."""
     print(f"\n{'='*60}")
-    print(f"TEST BROWSER - HydroPilot Web Dashboard")
+    print("TEST BROWSER - HydroPilot Web Dashboard")
     print(f"Projet cible: {PROJECT_ID}")
     print(f"{'='*60}\n")
 
@@ -206,30 +140,9 @@ def run_all():
             print(f"  [ECHEC] {e}")
             results[name] = f"ECHEC: {e}"
 
-    # Test export CSV specifique
-    print(f"[TEST] Export CSV via API...")
-    csv_data = None
-    try:
-        test_export_csv_api()
-        csv_data = _fetch_csv_data()
-        results["Export CSV API"] = "OK"
-    except Exception as e:
-        print(f"  [ECHEC] {e}")
-        results["Export CSV API"] = f"ECHEC: {e}"
-
-    # Verification contenu CSV
-    if csv_data:
-        print(f"[TEST] Verification contenu CSV...")
-        try:
-            test_csv_content(csv_data)
-            results["Verification contenu CSV"] = "OK"
-        except Exception as e:
-            print(f"  [ECHEC] {e}")
-            results["Verification contenu CSV"] = f"ECHEC: {e}"
-
     # Resume
     print(f"\n{'='*60}")
-    print(f"RESUME")
+    print("RESUME")
     print(f"{'='*60}")
     ok_count = sum(1 for v in results.values() if v == "OK")
     total = len(results)

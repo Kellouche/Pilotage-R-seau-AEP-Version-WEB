@@ -473,7 +473,6 @@ class EndpointAuditor:
         self.run_test(sec, "simulation.get_simulation_scenarios", "GET", "/get_simulation_scenarios", "/get_simulation_scenarios", "eng_alpha", [200], notes="Scénarios préconfigurés")
         self.run_test(sec, "simulation.get_time_variations", "GET", "/get_time_variations", "/get_time_variations", "eng_alpha", [200], notes="Variations temporelles")
         self.run_test(sec, "simulation.apply_variant", "POST", "/apply_variant", "/apply_variant", "eng_alpha", [200, 400], content_type="application/json", data={"project_id": proj_id, "variant_key": "variant_1"}, notes="Variante hydraulique")
-        self.run_test(sec, "simulation.run_web_simulation", "POST", "/run_web_simulation", "/run_web_simulation", "eng_alpha", [200, 302], content_type="application/json", data={"project_id": proj_id}, notes="Lancement web simulation")
 
         # =========================================================================
         # SECTION 7 : WORKFLOW AUTOMATIQUE & CHRONIQUES (11 routes)
@@ -519,7 +518,6 @@ class EndpointAuditor:
         self.run_test(sec, "export.get_export_styles", "GET", "/get_export_styles", "/get_export_styles", "eng_alpha", [200], notes="Styles graphiques HD")
         self.run_test(sec, "export.generate_high_res_single", "POST", "/generate_high_res/<project_id>", f"/generate_high_res/{proj_id}", "eng_alpha", [200, 400], content_type="application/json", data={"figure": "pressure"}, notes="Génération planche HD")
         self.run_test(sec, "export.generate_all_high_res", "POST", "/generate_all_high_res/<project_id>", f"/generate_all_high_res/{proj_id}", "eng_alpha", [200], content_type="application/json", notes="Génération toutes planches HD")
-        self.run_test(sec, "export.export_csv_data", "POST", "/export_csv/<project_id>", f"/export_csv/{proj_id}", "eng_alpha", [200], content_type="application/json", data={"file_path": "graphiques_300_dpi/pressure_time_series.png"}, notes="Téléchargement CSV")
 
         # =========================================================================
         # SECTION 11 : GESTION DES SORTIES & OUTPUTS (10 routes / 12 règles)
@@ -551,7 +549,7 @@ class EndpointAuditor:
         self.run_test(sec, "misc.health", "GET", "/health", "/health", "anonymous", [200], notes="Healthcheck conteneur")
         self.run_test(sec, "misc.ready", "GET", "/ready", "/ready", "anonymous", [200], notes="Readiness probe")
         self.run_test(sec, "misc.favicon", "GET", "/favicon.ico", "/favicon.ico", "anonymous", [204, 200], notes="Favicon")
-        self.run_test(sec, "static", "GET", "/static/<path:filename>", "/static/css/style.css", "anonymous", [200, 304], notes="Fichier CSS statique")
+        self.run_test(sec, "static", "GET", "/static/<path:filename>", "/static/css/hp/components.css", "anonymous", [200, 304], notes="Fichier CSS statique")
         self.run_test(sec, "misc.desktop_dashboard", "GET", "/desktop_dashboard/<project_id>", f"/desktop_dashboard/{proj_id}", "eng_alpha", [302, 200], notes="Redirection legacy desktop")
         self.run_test(sec, "misc.desktop_workflow_dashboard", "GET", "/desktop_workflow_dashboard/<project_id>", f"/desktop_workflow_dashboard/{proj_id}", "eng_alpha", [302, 200], notes="Redirection workflow desktop")
         self.run_test(sec, "misc.migration_dashboard", "GET", "/migration_dashboard/<project_id>", f"/migration_dashboard/{proj_id}", "eng_alpha", [302, 200], notes="Redirection migration")

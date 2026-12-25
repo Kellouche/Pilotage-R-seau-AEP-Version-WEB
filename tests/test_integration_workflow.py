@@ -4,14 +4,14 @@ Couvre le cycle de vie complet d'un projet sans simulation longue :
 1. Consultation du catalogue de projets (GET /projects_list)
 2. Téléversement d'un réseau EPANET léger (POST /upload)
 3. Consultation de la topologie et statistiques (GET /network_data/<id>)
-4. Exécution du moteur de calcul complet (POST /run_web_simulation)
+4. Exécution du moteur de calcul complet (POST /run_simulation)
 5. Récupération des résultats et KPIs (GET /get_project_results/<id>)
 6. Listing des artefacts générés (GET /get_outputs_list/<id>)
 7. Suppression propre du projet (DELETE /delete_project/<id>)
 """
 
-import os
 import shutil
+import time
 from pathlib import Path
 import pytest
 from sqlalchemy import select
@@ -28,9 +28,8 @@ def client():
     with app.test_client() as c:
         # Créer un utilisateur de test et se connecter
         from core.database import get_db_session
-        from core.models import User, Organization, Membership
+        from core.models import User
         from core.auth import create_user_with_org
-        from flask_login import login_user
 
         with get_db_session() as session:
             # Créer utilisateur test s'il n'existe pas
@@ -121,20 +120,22 @@ def test_full_project_lifecycle_integration(client):
         # 4. Lancer la simulation hydraulique complète
         # Le client est déjà authentifié via le fixture
         resp_sim = client.post(
-            "/run_web_simulation",
+            "/run_simulation",
             json={
                 "project_id": project_id,
-                "scenario": "normal",
-                "config_overrides": {
-                    "genererGraphiquesHauteResolution": False
-                }
+                "config": {"scenario": "normal", "genererGraphiquesHauteResolution": False},
             }
         )
         assert resp_sim.status_code == 200, f"Simulation échouée : {resp_sim.data}"
         sim_json = resp_sim.get_json()
         assert sim_json.get("success") is True
-        # Avec le système de jobs, on reçoit un job_id au lieu des résultats directs
-        # On récupère les résultats via get_project_results
+        # Le calcul tourne en arrière-plan, comme sur le site : on suit son état jusqu'à la fin.
+        limite = time.time() + 180
+        etat = {}
+        while time.time() < limite and etat.get("status") not in ("completed", "failed", "cancelled"):
+            time.sleep(0.5)
+            etat = client.get(f"/simulation_status/{project_id}").get_json() or {}
+        assert etat.get("status") == "completed", etat
 
         # 5. Récupérer les résultats structurés
         resp_res = client.get(f"/get_project_results/{project_id}")

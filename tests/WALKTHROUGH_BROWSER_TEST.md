@@ -39,16 +39,7 @@ Le test automatisé utilise le client de test Flask (`app.test_client()`) pour s
 - **Statut :** OK — 22 086 octets
 - Le bouton d'export CSV (`exportToCsv`) est présent dans la page.
 
-## 8. Export CSV via API (`POST /export_csv/SC2026-Base`)
-
-- **Statut :** OK
-- **Fichier :** `pressure_time_series` → `export_pressure_time_series.csv`
-- **Contenu :** 13 colonnes, 25 lignes de données, 60 valeurs numériques vérifiées
-- Le séparateur est `;` (point-virgule).
-- L'en-tête contient `Heure (h)` + 12 identifiants de nœuds.
-- Les valeurs de pression sont des floats valides sur les 24 heures de simulation.
-
-## 9. Résumé
+## 8. Résumé
 
 | Test                        | Résultat |
 |-----------------------------|----------|
@@ -58,19 +49,15 @@ Le test automatisé utilise le client de test Flask (`app.test_client()`) pour s
 | Données réseau              | ✅ OK     |
 | Liste outputs               | ✅ OK     |
 | Page outputs viewer         | ✅ OK     |
-| Export CSV API              | ✅ OK     |
-| Vérification contenu CSV   | ✅ OK     |
 
-**Résultat final : 8/8 tests passés.**
+**Résultat final : 6/6 tests passés.**
 
 ---
 
 ## Fichiers de test
 
 - `tests/verify_browser_test.py` — Script de test browser automatisé
-- `tests/verify_csv_api.py` — Script de test API export CSV
 - `tests/verify_trace_gen.py` — Script de test génération de trace
-- `tests/exported_pressure_time_series.csv` — Fichier CSV exporté lors du test
 
 ## Commande d'exécution
 
