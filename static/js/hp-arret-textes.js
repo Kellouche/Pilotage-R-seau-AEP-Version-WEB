@@ -22,26 +22,27 @@
         return type + ' : ' + A.enListe(noms) + (d.inconnue ? ', à partir de ' + d.a + ' h, fin inconnue' : ', de ' + d.a + ' h à ' + A.hj(d.b));
     }
     function phrases(r) {
-        var t = r.t, s = A.seuil(r.seuil), inconnue = r.demande.inconnue;
+        var t = r.t, inconnue = r.demande.inconnue;
         var p = inconnue ? 'à partir de ' + r.a + ' h' : (r.suites ? 'pour un arrêt ' : '') + 'de ' + r.a + ' h à ' + hj(r.b);
-        var titre = t.sec ? pl(t.sec, 'point', 'points') + ' sur ' + nb(r.np) + ' sans eau, ' + p
-            : t.passe ? 'Aucun point privé d\'eau, mais ' + pl(t.passe, 'point passe', 'points passent') + ' sous ' + s + ', ' + p
-                : 'Aucun point privé d\'eau, ' + p;
+        var b = r.bilan('periode'), titre = (b.total ? pl(b.total, 'point mal desservi', 'points mal desservis') + ' sur ' + nb(r.np) + (b.avant && b.nouveaux ? ',' : '') : 'Aucun point mal desservi')
+            + (b.avant && b.nouveaux ? ' au lieu de ' + nb(b.avant) : b.total && !b.nouveaux ? ', autant que sans l\'arrêt' : '') + ', ' + p;
         var manque = t.perdu > SENSIBLE
             ? (inconnue ? 'Si l\'arrêt dure 24 heures, ' + vol(t.perdu) + ' ne sont pas fournis' : vol(t.perdu) + ' ne sont pas fournis à cause de l\'arrêt') + ', sur ' + vol(t.demande) + ' demandés.'
             : 'Au total, l\'eau fournie ne baisse pas (' + vol(t.avec) + ')' + (t.sec ? ' : d\'autres points en reçoivent davantage.' : '.');
-        var suite = [manque, t.sec_avec > t.sec ? pl(t.sec_avec - t.sec, 'autre point manque', 'autres points manquent') + ' d\'eau même sans l\'arrêt.' : '', t.sec && t.passe ? pl(t.passe, 'autre point passe', 'autres points passent') + ' sous ' + s + '.' : '',
-            t.aggrave ? pl(t.aggrave, 'point déjà mal desservi dans le cas normal est aggravé.', 'points déjà mal desservis dans le cas normal sont aggravés.') : '',
+        var suite = [detail(r, b), manque,
             r.suites ? 'Ces chiffres comptent l\'arrêt et les ' + r.suites + ' heures qui suivent' + (t.encore ? ' ; à la fin, ' + pl(t.encore, 'point reste', 'points restent') + ' sans eau.' : ', car les réservoirs prolongent ou retardent ses effets.') : ''];
         return { titre: titre, suite: suite.filter(Boolean).join(' ') };
     }
 
-    /* Le même décompte partout : cartes, onglet des points touchés et rapport. n : { sec, passe, aggrave }. */
-    function touches(r, n) {
-        var s = A.seuil(r.seuil), l = [n.sec ? nb(n.sec) + ' sans eau' : '', n.passe ? pl(n.passe, 'passe', 'passent') + ' sous ' + s : '', n.aggrave ? pl(n.aggrave, 'déjà mal desservi est aggravé', 'déjà mal desservis sont aggravés') : ''].filter(Boolean);
-        return l.length ? pl(n.sec + n.passe + n.aggrave, 'point touché', 'points touchés') + ' : ' + A.enListe(l) : 'Aucun point touché';
+    /* Le même décompte partout : le total d'abord, cas normal compris, puis ce que l'arrêt ajoute et ce qu'il aggrave (r.bilan). */
+    function malDesservis(total, sec) { return total ? pl(total, 'point mal desservi', 'points mal desservis') + (!sec ? '' : sec < total ? ', dont ' + nb(sec) + ' sans eau' : (total > 1 ? ', tous' : ',') + ' sans eau') : 'Aucun point mal desservi'; }
+    function somme(b) { return !b.total ? '' : !b.nouveaux ? 'les mêmes que sans l\'arrêt' : !b.avant ? 'tous à cause de l\'arrêt' : nb(b.avant) + ' du cas normal + ' + nb(b.nouveaux) + ' à cause de l\'arrêt'; }
+    function detail(r, b) {
+        var s = A.seuil(r.seuil), tous = (b.nouveaux > 1 ? ', tous ' : ', ') + (b.nouveauxSec ? 'sans eau' : 'sous ' + s);
+        var ajoute = b.nouveauxSec && b.nouveauxBas ? ' : ' + nb(b.nouveauxSec) + ' sans eau et ' + nb(b.nouveauxBas) + ' sous ' + s : tous;
+        return (b.nouveaux ? 'L\'arrêt ajoute ' + pl(b.nouveaux, 'point mal desservi', 'points mal desservis') + ajoute + '.' : 'L\'arrêt n\'ajoute aucun point mal desservi.')
+            + (b.aggraves ? ' Il aggrave aussi ' + pl(b.aggraves, 'point qui l\'était déjà', 'points qui l\'étaient déjà') + (b.dejaSec ? ', dont ' + nb(b.dejaSec) + ' qu\'il prive d\'eau' : '') + '.' : '');
     }
-    function malDesservis(n) { return pl(n[1] + n[2], 'point mal desservi', 'points mal desservis') + (n[2] ? ', dont ' + nb(n[2]) + ' sans eau' : ''); }
 
     function periode(r) { return 'De ' + r.a + ' h à ' + hj(r.f) + (r.suites ? '<br><small class="hp-text-secondary">arrêt et ' + r.suites + ' h suivantes</small>' : ''); }
 
@@ -50,15 +51,15 @@
         var ligne = function (n, a, b, e) { return '<tr><th scope="row">' + n + '</th><td class="n">' + a + '</td><td class="n">' + b + '</td><td class="n ecart">' + e + '</td></tr>'; };
         var lieu = function (m) { return m ? A.metres(m.pression) + '<br><small class="hp-text-secondary">' + esc(m.point) + ', à ' + hj(r.a + m.heure) + '</small>' : '–'; };
         var points = function (n, a, b) { return ligne(n, nb(a), nb(b), signe(b - a, nb(Math.abs(b - a)))); };
-        var perdu = Math.round(t.perdu * 10), ecart = t.min_sans && t.min_avec ? t.min_avec.pression - t.min_sans.pression : null;
+        var perdu = Math.round(t.perdu * 10), b = r.bilan('periode'), ecart = t.min_sans && t.min_avec ? t.min_avec.pression - t.min_sans.pression : null;
         return '<div class="ao-defile"><table class="ao-table"><thead><tr><th scope="col">' + periode(r) + '</th><th scope="col" class="n">Sans arrêt</th><th scope="col" class="n">Avec l\'arrêt</th><th scope="col" class="n">Écart</th></tr></thead><tbody>'
             + ligne('Eau fournie', vol(t.sans), vol(t.avec), signe(-perdu, vol(Math.abs(t.perdu))))
             + ligne('Demande non servie', vol(t.demande - t.sans), vol(t.demande - t.avec), signe(perdu, vol(Math.abs(t.perdu))))
-            + points('Points sans eau au moins une heure', t.sec_sans, t.sec_avec)
-            + points('Points sous ' + s + ' au moins une heure<br><small class="hp-text-secondary">points sans eau compris</small>', t.bas_sans, t.bas_avec)
+            + points('Points mal desservis<br><small class="hp-text-secondary">sous ' + s + ' ou sans eau au moins une heure</small>', b.avant, b.total)
+            + points('dont sans eau au moins une heure', b.secAvant, b.sec)
             + ligne('Pression au sol la plus basse<br><small class="hp-text-secondary">hors points sans eau</small>', lieu(t.min_sans), lieu(t.min_avec), ecart === null ? '–' : signe(Math.round(ecart * 10), nb(Math.abs(ecart), 1) + ' m'))
             + '</tbody></table></div>'
-            + (t.remonte ? '<p class="ao-note">' + pl(t.remonte, 'point ne passe plus', 'points ne passent plus') + ' sous ' + s + ' pendant l\'arrêt : la partie coupée consomme moins, le reste du réseau gagne en pression.</p>' : '');
+            + (t.remonte ? '<p class="ao-note">' + pl(t.remonte, 'point mal desservi du cas normal ne passe plus', 'points mal desservis du cas normal ne passent plus') + ' sous ' + s + ' pendant l\'arrêt : la partie coupée consomme moins, le reste du réseau gagne en pression. ' + (t.remonte > 1 ? 'Ils restent comptés' : 'Il reste compté') + ' dans le total.</p>' : '');
     }
 
     function methode(r) {
@@ -154,7 +155,7 @@
     }
 
     window.HPArretTextes = {
-        rappel: rappel, phrases: phrases, touches: touches, malDesservis: malDesservis, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
+        rappel: rappel, phrases: phrases, malDesservis: malDesservis, somme: somme, detailler: detail, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
         verdictEtude: verdictEtude, classement: classement, rapportEtude: rapportEtude
     };
 }());

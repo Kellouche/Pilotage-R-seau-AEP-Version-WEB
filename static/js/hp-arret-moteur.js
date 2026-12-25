@@ -91,6 +91,19 @@
             for (var i = 0; i < np; i++) { n[r.sansArret(k, i)]++; }
             return n;
         };
+        /* Points mal desservis avec l'arrêt : tous ceux du cas normal, plus ceux que l'arrêt ajoute. « sec » : dont sans eau.
+           Le total n'est donc jamais inférieur au cas normal ; c'est la somme des points colorés de la seconde carte. */
+        r.bilan = function (k) {
+            var avant = r.compterSansArret(k), b = { avant: avant[1] + avant[2], secAvant: avant[2], sec: avant[2], nouveauxSec: 0, nouveauxBas: 0, dejaSec: 0, dejaBas: 0 };
+            for (var i = 0; i < np; i++) {
+                var e = r.effet(k, i), s = r.sansArret(k, i);
+                if (e === 'sec') { b[s ? 'dejaSec' : 'nouveauxSec']++; if (s !== 2) { b.sec++; } } else if (e === 'passe') { b.nouveauxBas++; } else if (e === 'aggrave') { b.dejaBas++; }
+            }
+            b.nouveaux = b.nouveauxSec + b.nouveauxBas;
+            b.aggraves = b.dejaSec + b.dejaBas;
+            b.total = b.avant + b.nouveaux;
+            return b;
+        };
         /* Points que l'arrêt ne touche pas, selon leur état sans l'arrêt : [bien desservis, mal desservis, sans eau]. */
         r.compterInchanges = function (k) {
             var n = [0, 0, 0];

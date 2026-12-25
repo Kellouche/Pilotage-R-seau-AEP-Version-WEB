@@ -53,6 +53,7 @@
 .ao-cartes > .ao-carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; margin-bottom: var(--hp-space-4); }   /* cartes à la même hauteur, quel que soit leur titre */
 .ao-carte { margin: 0; }
 .ao-carte figcaption { font-weight: var(--hp-fw-semibold); margin-bottom: var(--hp-space-2); }
+.ao-carte figcaption small { display: block; font-size: inherit; }
 .ao-carte figcaption span { display: block; min-height: 1.5em; font-weight: var(--hp-fw-regular); color: var(--hp-text-secondary); }
 .ao-carte > svg { width: 100%; height: auto; max-height: calc(100vh - var(--hp-topbar-height) - var(--hp-space-8)); display: block; border: 1px solid var(--hp-border-subtle); border-radius: var(--hp-radius-sm); background: var(--hp-bg-surface); }
 .ao-outils { display: flex; flex-wrap: wrap; gap: var(--hp-space-3); align-items: center; margin-bottom: var(--hp-space-3); }

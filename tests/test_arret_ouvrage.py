@@ -462,24 +462,36 @@ def test_page_et_menu(projet):
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
 def test_un_seul_decompte_des_points_touches():
-    """Cartes, onglet des points touchés et rapport : mêmes nombres, sur toute la période."""
+    """Le total avec l'arrêt comprend le cas normal : il est la somme des couleurs de la seconde carte, à la période comme à chaque heure."""
     r = _comparer(SC2026, 'travaux', ['conduite:GD379', 'conduite:GD376'], 6, 6)
     script = """
         global.window = {};
         ['moteur', 'figures', 'textes'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
         const r = window.HPArret.lire(JSON.parse(require('fs').readFileSync(0)), { cles: [], type: 'travaux' }), T = window.HPArretTextes;
-        const heures = []; for (let k = r.a; k < r.f; k++) { heures.push([r.compterEffets(k), r.compterSansArret(k), r.compter(0, k), r.compter(1, k)]); }
-        console.log(JSON.stringify([r.compterEffets('periode'), r.touches.length, r.compterSansArret('periode'), T.touches(r, r.t), T.malDesservis([0, 3, 2]), heures,
+        const heures = []; for (let k = r.a; k < r.f; k++) { heures.push([r.compterEffets(k), r.compterSansArret(k), r.compter(0, k), r.compter(1, k), r.bilan(k), r.compterInchanges(k)]); }
+        const b = r.bilan('periode');
+        console.log(JSON.stringify([r.compterEffets('periode'), r.touches.length, r.compterSansArret('periode'), [T.malDesservis(b.total, b.sec), T.somme(b), T.detailler(r, b), T.phrases(r).titre, T.tableau(r), [T.malDesservis(5, 5), T.malDesservis(1, 1), T.malDesservis(0, 0), T.detailler(r, { nouveaux: 53, nouveauxSec: 0, nouveauxBas: 53 }), T.detailler(r, { nouveaux: 1, nouveauxSec: 1, nouveauxBas: 0 }), T.detailler(r, {})]], b, heures,
             window.HPArret.meilleur([{ debut: 0, sec: 2, perdu: 1 }, { debut: 1, sec: 1, perdu: 9.04 }, { debut: 2, sec: 1, perdu: 9.01 }])]));
     """
     sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, input=json.dumps(r).encode()).stdout
-    effet, touches, normal, texte, mal, heures, mieux = json.loads(sortie)
+    effet, touches, normal, textes, b, heures, mieux = json.loads(sortie)
     t = r['totaux']
     assert (effet['sec'], effet['passe'], effet['aggrave']) == (t['sec'], t['passe'], t['aggrave']) and touches == t['sec'] + t['passe'] + t['aggrave']
     assert sum(effet.values()) == sum(normal) == 350 and normal[2] == t['sec_sans'] and normal[1] + normal[2] == t['bas_sans']
-    assert texte == '201 points touchés : 15 sans eau, 53 passent sous 20 m et 133 déjà mal desservis sont aggravés'
-    assert mal == '5 points mal desservis, dont 2 sans eau' and mieux == 1
-    for e, n, sans, avec in heures:
+    assert mieux == 1 and b['avant'] == t['bas_sans'] and b['total'] == t['bas_avec'] + t['remonte'] and b['sec'] >= t['sec_avec']
+    assert b['nouveauxSec'] + b['dejaSec'] == t['sec'] and b['nouveauxBas'] == t['passe'] and b['dejaBas'] == t['aggrave']
+    total, somme, detail, titre, tableau, cas = textes
+    assert cas == ['5 points mal desservis, tous sans eau', '1 point mal desservi, sans eau', 'Aucun point mal desservi',
+                   'L\'arrêt ajoute 53 points mal desservis, tous sous 20 m.', 'L\'arrêt ajoute 1 point mal desservi, sans eau.',
+                   'L\'arrêt n\'ajoute aucun point mal desservi.']
+    assert total.startswith(f"{b['total']} points mal desservis, dont {b['sec']} sans eau")
+    assert somme == f"{b['avant']} du cas normal + {b['nouveaux']} à cause de l'arrêt"
+    assert detail == ('L\'arrêt ajoute 57 points mal desservis : 4 sans eau et 53 sous 20 m. Il aggrave aussi 144 points qui l\'étaient déjà, '
+                      'dont 11 qu\'il prive d\'eau.')
+    assert titre == f"{b['total']} points mal desservis sur 350, au lieu de {b['avant']}, de 6 h à 12 h"
+    assert f'<td class="n">{b["avant"]}</td><td class="n">{b["total"]}</td><td class="n ecart">+{b["nouveaux"]}</td>' in tableau
+    for e, n, sans, avec, h, autres in heures:
+        assert h['total'] >= h['avant'] == n[1] + n[2] and h['total'] == autres[1] + autres[2] + e['sec'] + e['passe'] + e['aggrave']
         assert sum(e.values()) == 350 and n[1:] == [sans['bas'], sans['sec']]
         assert e['sec'] == avec['sec'] and all(e[c] <= touches for c in ('sec', 'passe', 'aggrave'))
 

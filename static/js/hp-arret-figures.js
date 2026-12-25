@@ -111,10 +111,12 @@
         var reperes = '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source"/>') + source + '</li>'
             + '<li>' + svg(16, 16, '<rect x="3" y="3" width="10" height="10" class="ao-c-source--fermee" stroke-width="1.8"/>') + source + (reserves ? ' à l\'arrêt' : ' fermée') + '</li>';
         if (!cas) { return liste(avant(r.compterSansArret(k)) + reperes); }
-        var n = r.compterEffets(k), touches = n.passe + n.aggrave;
-        var dont = !touches ? '' : !n.aggrave ? 'bien desservi' + (touches > 1 ? 's' : '') + ' avant l\'arrêt' : !n.passe ? 'déjà mal desservi' + (touches > 1 ? 's' : '') + ' avant l\'arrêt'
-            : 'dont ' + A.pl(n.passe, 'bien desservi', 'bien desservis') + ' avant l\'arrêt et ' + A.pl(n.aggrave, 'déjà mal desservi', 'déjà mal desservis');
-        return '<div><p class="ao-groupe">Touchés par l\'arrêt</p>' + liste(pastille('touche', 'Moins bien desservi à cause de l\'arrêt', touches) + (dont ? '<li class="ao-dont">' + dont + '</li>' : '') + pastille('prive', 'Sans eau à cause de l\'arrêt', n.sec))
+        var b = r.bilan(k), dont = function (neufs, deja) {
+            var t = !neufs && !deja ? '' : !deja ? 'bien desservi' + (neufs > 1 ? 's' : '') + ' sans l\'arrêt' : !neufs ? 'déjà mal desservi' + (deja > 1 ? 's' : '') + ' sans l\'arrêt'
+                : 'dont ' + A.pl(neufs, 'bien desservi', 'bien desservis') + ' sans l\'arrêt et ' + A.pl(deja, 'déjà mal desservi', 'déjà mal desservis');
+            return t ? '<li class="ao-dont">' + t + '</li>' : '';
+        };
+        return '<div><p class="ao-groupe">Touchés par l\'arrêt</p>' + liste(pastille('touche', 'Moins bien desservi à cause de l\'arrêt', b.nouveauxBas + b.dejaBas) + dont(b.nouveauxBas, b.dejaBas) + pastille('prive', 'Sans eau à cause de l\'arrêt', b.nouveauxSec + b.dejaSec) + dont(b.nouveauxSec, b.dejaSec))
             + '<p class="ao-groupe">Autres points : mêmes couleurs que sans arrêt</p>' + liste(avant(r.compterInchanges(k)))
             + '<p class="ao-groupe">Ouvrages</p>' + liste('<li>' + svg(16, 16, '<circle cx="8" cy="8" r="6.5" class="ao-c-marque" stroke-width="1.5"/><path class="ao-c-arret" stroke-width="1.8" d="M5.5 5.5l5 5m0 -5l-5 5"/>') + 'Ouvrage arrêté</li>' + reperes) + '</div>';
     }

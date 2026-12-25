@@ -43,7 +43,7 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
     l'avancement et peut s'arrêter puis reprendre. Une seule demande dépassait le délai du serveur : sur ky9, les 24 créneaux prennent environ
     5 minutes. Le calcul n'est pas simplifié pour aller plus vite : chaque créneau donne les chiffres qu'aurait sa propre comparaison.
 15. **Un seul décompte** : par défaut les cartes couvrent toute la période. Celle de gauche montre le pire état sans l'arrêt, celle de droite ce
-    que l'arrêt change ; ses nombres sont ceux des points touchés et du rapport. Une heure précise reste au choix.
+    que l'arrêt change ; le total affiché suit le point 20. Une heure précise reste au choix.
 16. **Couleurs des cartes** (accord du propriétaire, 25/12/2026). La seconde carte garde les couleurs de la première, gris, orange et rouge,
     partout où l'arrêt ne dégrade rien. Deux couleurs nouvelles montrent son effet : violet, moins bien desservi (passe sous le seuil ou aggravé) ;
     noir, sans eau. La légende sépare les points touchés des autres et donne leur nombre ; le total est celui des points du
@@ -56,6 +56,10 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
 18. **Réservoir plein ou vide** : l'état d'une liaison près d'un réservoir est jugé sur son niveau à cet instant, et non sur le niveau initial.
 19. **Modèle qui se vide seul** : si, sans aucun arrêt, le manque d'eau du lendemain dépasse 1 % de la demande et le double du premier jour, la
     page le dit : les effets comptés après la remise en service et le meilleur créneau en dépendent.
+20. **Le total avec l'arrêt comprend le cas normal** (demande du propriétaire, 25/12/2026). La carte, le verdict, le tableau et le rapport
+    donnent d'abord les points mal desservis : ceux du cas normal, plus ceux que l'arrêt ajoute. Le détail vient ensuite : ajoutés, puis
+    aggravés. Ce total égale la somme des points colorés de la seconde carte et n'est jamais inférieur au cas normal. Un point qui remonte
+    au-dessus du seuil pendant l'arrêt reste compté, et la page le dit. (Remplace « 461 points touchés » en face de « 600 mal desservis ».)
 
 ## Conséquences
 

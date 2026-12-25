@@ -204,15 +204,15 @@
             for (k = r.a; k < r.f; k++) { heures += '<option value="' + k + '"' + (k === S.heure ? ' selected' : '') + '>' + hj(k) + (k === r.pireH && r.t.perdu > 0.05 ? ' (il manque le plus d\'eau)' : k === r.b ? ' (remise en service)' : '') + '</option>'; }
             return '<div class="ao-outils"><div><label class="form-label" for="aoHeure">Période affichée</label><select class="form-select" id="aoHeure">' + heures + '</select></div></div><div class="ao-cartes">'
                 + [0, 1].map(function (cas) {
-                    var compte = cas ? T.touches(r, r.compterEffets(S.heure)) : T.malDesservis(r.compterSansArret(S.heure));
-                    return '<figure class="ao-carte"><figcaption>' + (cas ? 'Avec l\'arrêt' : 'Cas normal, sans arrêt') + ' <span>' + compte + '</span></figcaption>' + carteEnBloc(cas) + F.legende(r, reseau.reserves, S.heure, cas) + '</figure>';
-                }).join('') + '</div><p class="ao-aide">' + (S.heure === 'periode' ? 'Mal desservi : sous ' + seuil() + ' ou sans eau pendant au moins une heure de la période.'
-                    : 'Ces nombres valent pour cette heure seulement. Sur toute la période, ' + T.touches(r, r.t).replace('Aucun', 'aucun') + '.') + '</p>';
+                    var b = r.bilan(S.heure), compte = cas ? T.malDesservis(b.total, b.sec) : T.malDesservis(b.avant, b.secAvant), somme = cas && T.somme(b);
+                    return '<figure class="ao-carte"><figcaption>' + (cas ? 'Avec l\'arrêt' : 'Cas normal, sans arrêt') + ' <span>' + compte + (somme ? '<small>' + somme + '</small>' : '') + '</span></figcaption>' + carteEnBloc(cas) + F.legende(r, reseau.reserves, S.heure, cas) + '</figure>';
+                }).join('') + '</div><p class="ao-aide">' + (S.heure === 'periode' ? T.detailler(r, r.bilan('periode')) + ' Mal desservi : sous ' + seuil() + ' ou sans eau pendant au moins une heure de la période.'
+                    : 'Ces nombres valent pour cette heure seulement. Avec l\'arrêt, sur toute la période : ' + T.malDesservis(r.bilan('periode').total, r.bilan('periode').sec).replace('Aucun', 'aucun') + '.') + '</p>';
         },
         points: function (r) {
             if (!r.touches.length) { return '<p>L\'arrêt ne prive aucun point d\'eau, n\'en fait passer aucun sous ' + seuil() + ' et n\'aggrave aucun point déjà mal desservi.</p>'; }
             var E = effets(), l = r.touches.filter(function (p) { return !S.filtre || p.effet === S.filtre; }), v = S.tout ? l : l.slice(0, LIGNES);
-            return '<div class="ao-outils"><div><label class="form-label" for="aoFiltre">Effet de l\'arrêt</label><select class="form-select" id="aoFiltre"><option value="">Tous (' + nb(r.touches.length) + ')</option>'
+            return '<p>' + T.detailler(r, r.bilan('periode')) + '</p><div class="ao-outils"><div><label class="form-label" for="aoFiltre">Effet de l\'arrêt</label><select class="form-select" id="aoFiltre"><option value="">Tous (' + nb(r.touches.length) + ')</option>'
                 + Object.keys(E).filter(function (c) { return r.t[c]; }).map(function (c) { return '<option value="' + c + '"' + (S.filtre === c ? ' selected' : '') + '>' + E[c][0] + ' (' + nb(r.t[c]) + ')</option>'; }).join('')
                 + '</select></div><button type="button" class="btn btn-outline-secondary" id="aoCsv">Exporter en CSV</button></div><div class="ao-defile"><table class="ao-table"><thead><tr><th scope="col">Point</th><th scope="col">Effet</th><th scope="col" class="n">Heures touchées</th><th scope="col" class="n">Pression au sol la plus basse,<br>sans arrêt</th><th scope="col" class="n">avec<br>l\'arrêt</th><th scope="col" class="n">Eau non fournie</th></tr></thead><tbody>'
                 + v.map(function (p) { return '<tr><th scope="row">' + esc(p.id) + '</th><td><span class="hp-status hp-status--' + E[p.effet][1] + '">' + E[p.effet][0] + '</span></td><td class="n">' + p.heures + '</td><td class="n">' + A.metres(p.min_sans) + '</td><td class="n">' + (p.sec ? 'sans eau' : A.metres(p.min_avec)) + '</td><td class="n">' + nb(p.perdu, 2) + ' m³</td></tr>'; }).join('')
