@@ -69,6 +69,9 @@ class BaseConfig:
     # Vrai : les simulations sont confiées au processus core.worker et survivent à un redémarrage du site.
     # Il faut alors un worker en marche qui partage la base et le dossier projects/ ; sinon elles attendent sans fin.
     CALCULS_PAR_WORKER = os.environ.get("CALCULS_PAR_WORKER", "false").strip().lower() in ("true", "1", "oui")
+    # Demandes par compte et par dix minutes : lancements de calcul, puis exports et imports de fichiers.
+    CALCULS_PAR_10_MIN = int(os.environ.get("CALCULS_PAR_10_MIN", 30))
+    FICHIERS_PAR_10_MIN = int(os.environ.get("FICHIERS_PAR_10_MIN", 60))
     JSON_AS_ASCII = False
     # Durée du cookie « Rester connecté » (Flask-Login, 365 jours par défaut) : alignée sur le
     # libellé de la page de connexion (templates/auth/login.html).

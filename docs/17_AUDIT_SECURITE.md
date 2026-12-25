@@ -39,8 +39,8 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 | V7 Erreurs et journaux | Partiel | Détail au journal seulement ; actions sensibles tracées. Pas d'envoi d'alerte |
 | V8 Données personnelles | Partiel | Export et effacement du compte. Registre et contrat type à rédiger |
 | V9 Communications | Non vérifié | HTTPS assuré par le mandataire, à contrôler sur le serveur réel |
-| V10 Code malveillant | Partiel | Dépendances figées et contrôlées en CI ; `flask-cors` est installé sans être utilisé |
-| V11 Logique métier | Partiel | Quotas par offre, durée et montant bornés. Pas de limite générale du nombre de requêtes |
+| V10 Code malveillant | Partiel | Dépendances figées et contrôlées en CI ; `flask-cors`, inutilisé, retiré |
+| V11 Logique métier | Partiel | Quotas par offre, durée et montant bornés ; calculs, exports et imports limités par compte (`tests/test_limite_actions.py`). Pas de limite sur les simples lectures |
 | V12 Fichiers | Conforme | Nom nettoyé, taille limitée à 16 Mo, contenu contrôlé, chemins bornés à la racine du stockage |
 | V13 API | Non concerné | Pas encore de clés d'API |
 | V14 Configuration | Partiel | Production refusée avec un secret absent ou publié. Pages d'accueil et de rapport EPANET : styles et scripts chargés depuis un tiers sans empreinte de contrôle |
@@ -58,10 +58,9 @@ aucun serveur en ligne, aucune base PostgreSQL et aucun conteneur Docker réel n
 
 **À faire sans décision**
 
-- Limiter le nombre de requêtes par compte sur les calculs et les exports (au mandataire ou dans l'application).
 - Sortir les scripts des pages, puis interdire les scripts en ligne.
-- Le compteur d'essais est propre à chaque processus : le partager par Redis si le site tourne sur plusieurs processus.
-- Retirer `flask-cors` ; servir depuis le site les styles et scripts chargés chez un tiers.
+- Les compteurs (essais de connexion, calculs, fichiers) sont propres à chaque processus : les partager par Redis si le site tourne sur plusieurs processus.
+- Servir depuis le site les styles et scripts chargés chez un tiers.
 
 ## 4. À régler sur le serveur
 

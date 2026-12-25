@@ -159,6 +159,8 @@ def create_app(config: Optional[Union[str, Type[BaseConfig], Dict[str, Any]]] = 
     installer_protections(app)
     from core.garde_acces import installer_garde
     installer_garde(app)
+    from core.limite_actions import installer_limite_actions
+    installer_limite_actions(app)
     from hydropilot.pages_erreur import installer_pages_erreur
     installer_pages_erreur(app)
 
