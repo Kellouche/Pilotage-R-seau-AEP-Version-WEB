@@ -639,10 +639,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       tablette/mobile ; corrections ciblées. Mesuré le 25/12/2026 à 1440, 820 et 390 px sur 15 pages : aucun débordement.
       Repris le même jour de 360 à 1920 px : aucun débordement, mais largeur plafonnée et textes des graphes de « Résultats » à 6 px
       sur un écran de 1366. Corrigé ([ADR 0030](adr/0030-pages-a-cartes-sur-toute-la-largeur.md)).
-- [ ] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
-      25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne.
       Console du super-administrateur mesurée le même jour : contrastes, noms des boutons, icônes et colonne des actions corrigés ;
       ses styles sont passés de la page à `static/css/hp/admin.css`.
+- [ ] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
+      25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne.
 - [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un
       script de mesure maison (axe-core n'est pas installé) : textes gris, extraits de code, badge de la version démo et jours restants
       relevés à 4,5 au moins ; titre principal sur les résultats et la licence ; boutons à icône agrandis. Aucun champ sans nom.
@@ -978,7 +978,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       `deprecation/`, les gabarits, scripts et styles orphelins. Supprimés le 25/12/2026, avec l'accord du propriétaire.
 - [ ] S Scripts hors du site, conservés : `database/`, `publications/`, `gabarit_pdf/`. À garder ou à sortir du dépôt, décision du
       propriétaire. `core/worker.py` et `core/whatsapp_notifier.py` attendent la mise en ligne.
-- [ ] S Guides 03 et 04, § A.7 « Top nœuds critiques » : la figure décrite n'est plus produite par le calcul ; section à revoir.
+- [x] S Guides 03 et 04, § A.7 « Top nœuds critiques » : remplacé le 25/12/2026 par la carte « Heures sous le seuil minimal ».
+- [ ] S Guides 03 et 04, annexe A, et guide 05, § 5 : la plupart des autres figures décrites sont retirées de l'application (équilibre
+      pression et vitesse, pression selon la distance, croisement temporel et spatial, séries horaires, carte de non-conformité).
+      Annexe à refondre sur les figures actuelles, dans un seul guide ; décision du propriétaire, car beaucoup de texte disparaît.
 - [x] S En-tête global : le menu utilisateur dépassait du cadre en tablette pour un projet de démonstration ; nom de
       l'utilisateur et libellé du bouton de copie masqués sous 992 et 1 200 px (24/12/2026).
 - [x] S Page de résultats : `loadCriticalPaths` (`_scripts.html`) écrivait dans `#criticalPathsContent` absent

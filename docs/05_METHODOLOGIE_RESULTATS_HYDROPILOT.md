@@ -363,17 +363,10 @@ Lecture:
 - bande sous `0.3`: stagnation probable.
 - bande au-dessus `2.0`: risque hydraulique/énergétique.
 
-## 5.3 `top_noeuds_critiques.png`
+## 5.3 `carte_heures_sous_seuil.png`
 
-Type:
-- barres horizontales, score mixte:
-  - `score = 0.7 * pressure_non_ok_pct + 0.3 * velocity_non_ok_pct`
-
-Objectif:
-- prioriser les nœuds d'action terrain.
-
-Lecture:
-- ordre décroissant = priorité d'intervention.
+Remplace `top_noeuds_critiques.png`, qui n'est plus produite. Chaque nœud est coloré selon les heures passées sous le seuil minimal
+de pression : [guide 03, annexe A.7](03_GUIDE_EXPLOITATION_UTILISATEURS_A_Z.md#a7--heures-sous-le-seuil-minimal).
 
 ## 5.4 `pressure_nonconformity_heatmap.png`
 
@@ -548,7 +541,7 @@ Champs clés dans `results_core.json` :
 
 1. Lire `summary` + `kpis.service` pour le statut global.
 2. Vérifier `decision_confidence` et `readiness` (qualité de décision).
-3. Identifier top nœuds critiques (`top_noeuds_critiques.png`).
+3. Identifier les nœuds les plus longtemps sous le seuil (`carte_heures_sous_seuil.png`).
 4. Vérifier si problème localisé ou global (`has_only_global_crossings`).
 5. Lire la carte future pour le plan d'intervention.
 6. Prioriser les actions traçables `immediat_0_24h`.
