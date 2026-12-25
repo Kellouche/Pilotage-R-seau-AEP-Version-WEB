@@ -15,7 +15,7 @@ import logging
 import os
 import signal
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
@@ -23,7 +23,8 @@ from core.database import get_db_session
 from core.identite_processus import identite_courante
 from core.jobs import clore_travaux_interrompus
 from core.journalisation import configurer
-from core.models import Job
+from core.models import Job, Organization
+from core.quotas import get_plan_limits
 from core.tasks.simulation_tasks import execute_simulation_task
 
 configurer(production=(os.environ.get("ENVIRONMENT") or os.environ.get("FLASK_ENV") or "").lower() == "production")
@@ -57,6 +58,32 @@ def clore_interrompus() -> None:
         logger.error("Erreur lors de la clôture des travaux interrompus : %s", e)
 
 
+# Au-delà de cette attente, un travail passe devant tous les autres, quelle que soit la formule : personne n'attend sans fin.
+ATTENTE_MAX_S = 900.0
+
+
+def choisir_travail(session, maintenant: datetime | None = None) -> str | None:
+    """
+    Numéro du prochain travail : d'abord celui qui attend depuis trop longtemps, puis la formule la plus élevée
+    (docs/15 : « file prioritaire »), puis l'ordre d'arrivée.
+    """
+    attente = session.execute(
+        select(Job.id, Job.created_at, Organization.billing_plan)
+        .outerjoin(Organization, Organization.id == Job.org_id).where(Job.status == "pending")
+    ).all()
+    if not attente:
+        return None
+    limite = (maintenant or datetime.now(timezone.utc)) - timedelta(seconds=ATTENTE_MAX_S)
+
+    def ordre(ligne) -> tuple:
+        cree = ligne.created_at if ligne.created_at.tzinfo else ligne.created_at.replace(tzinfo=timezone.utc)
+        if cree <= limite:
+            return 0, 0, cree
+        return 1, -get_plan_limits(ligne.billing_plan or "")["max_concurrent_simulations"], cree
+
+    return min(attente, key=ordre).id
+
+
 def process_next_job() -> bool:
     """
     Sélectionne et exécute le prochain job en attente.
@@ -69,12 +96,15 @@ def process_next_job() -> bool:
 
     # 1. Sélection atomique du premier job en attente
     with get_db_session() as session:
-        job = session.execute(
-            select(Job).where(Job.status == "pending").order_by(Job.created_at.asc()).limit(1).with_for_update(skip_locked=True)
-        ).scalar_one_or_none()
-
-        if not job:
+        choisi = choisir_travail(session)
+        if not choisi:
             return False
+        # Repris sous verrou : un autre worker a pu le prendre entre-temps ; on repasse alors aussitôt.
+        job = session.execute(
+            select(Job).where(Job.id == choisi, Job.status == "pending").with_for_update(skip_locked=True)
+        ).scalar_one_or_none()
+        if not job:
+            return True
 
         job.status = "running"
         job.message = "Prise en charge par le worker conteneurisé..."

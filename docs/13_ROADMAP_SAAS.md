@@ -349,7 +349,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M (M) Historique des simulations par projet (table `simulations`), avec persistance relationnelle des 23 KPIs de synthèse (`summary_kpis`), durée d'exécution et endpoint de consultation `GET /api/projects/<project_id>/simulations` (`tests/test_tasks.py` PASS).
 - [ ] M (S) Notifications fin de simulation (email — préparation phase 3 ; hook interne pour
       brancher WhatsApp ensuite).
-- [ ] S File d'attente prioritaire : clients Entreprise > Pro > Découverte (deux files Celery).
+- [x] S File d'attente prioritaire : clients Entreprise > Pro > Découverte. Fait le 25/12/2026 dans `core/worker.py`, sans Celery :
+      la formule la plus élevée passe d'abord, puis l'ordre d'arrivée ; après 15 minutes d'attente un travail passe devant
+      tous les autres. N'agit que si les simulations sont confiées au worker (`CALCULS_PAR_WORKER`).
 
 ### Jalon de sortie (acceptation)
 
