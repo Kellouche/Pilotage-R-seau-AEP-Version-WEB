@@ -734,10 +734,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Galerie : chaque carte de chemins critiques reprend le scénario de son image (source seule ou
       fonctionnement normal) et le panneau de lecture l'indique ; plus de mélange des deux scénarios (19/12/2026).
 - [ ] L Scénario de secours : choisir la ou les sources arrêtées et la période, puis verdict, chemins, tronçon
-      limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR.
-- [ ] M « Arrêter un ouvrage » (pompe, réservoir, conduite) depuis l'atelier et comparer au fonctionnement normal :
-      maquette préparée le 25/12/2026 sur SC2026-Base (deux conduites, une source, deux créneaux, calculés par EPANET) ;
-      à valider par le propriétaire avant de coder. Proche du scénario de secours ci-dessus.
+      limitant et comparaison au fonctionnement normal ; lié aux variantes ; méthode unique fixée par un ADR. L'arrêt d'une source
+      et sa comparaison sont couverts par la page « Arrêt d'ouvrage » ; restent les chemins critiques et le tronçon limitant.
+- [x] M « Arrêter un ouvrage » : page « Arrêt d'ouvrage » du projet, livrée le 25/12/2026 d'après la maquette validée
+      ([ADR 0028](adr/0028-arret-d-ouvrage.md)). Cinq types (travaux prévus, entretien, panne ou casse, source indisponible,
+      étude) ; conduites, pompes, vannes, sources et réservoirs ; comparaison sans et avec l'arrêt, cartes, points touchés,
+      meilleur créneau ou effet selon la durée, rapport A4. Contrôlée par des calculs EPANET séparés sur sept réseaux.
 - [x] M Session de vérification des calculs : unifier les deux analyses de chemins critiques. Fait le 24/12/2026 : cartes,
       profils, CSV et rapport texte suivent le trajet réel de l'eau ([ADR 0021](adr/0021-chemins-critiques-trajet-reel.md)).
       Les pressions très négatives du scénario source seule sont traitées par les ADR 0009 et 0019.

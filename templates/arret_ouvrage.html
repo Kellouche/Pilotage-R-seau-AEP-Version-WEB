@@ -1,0 +1,63 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-25
+  Date de modification : 2026-12-25
+  Objet : Page « Arrêt d'ouvrage » (/arret/<projet>, ADR 0028) : type, ouvrages, période et simulation normale à
+          gauche ; comparaison sans et avec l'arrêt, cartes, points touchés, créneau et rapport à droite.
+          Remplie par js/hp-arret*.js ; styles : css/hp/arret.css.
+#}
+{% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
+
+{% block title %}HydroPilot — Arrêt d'ouvrage {{ project_id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/arret.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Arrêt d'ouvrage</li>{% endblock %}
+
+{% block content %}
+<div id="arret" data-projet="{{ project_id }}" data-nom="{{ nom_projet }}">
+    <header class="hp-page-header">
+        <div>
+            <h1 class="hp-page-header__title">Arrêt d'ouvrage</h1>
+            <p class="hp-page-header__subtitle">Comparez le réseau sans et avec un arrêt. Votre simulation normale n'est pas modifiée.</p>
+        </div>
+    </header>
+    <div class="ao-page">
+        <form class="hp-panel ao-choix" id="aoForm" aria-label="Préparer l'arrêt">
+            <fieldset><legend>1. Type d'arrêt</legend><div id="aoTypes" class="ao-types"></div></fieldset>
+            <fieldset>
+                <legend>2. Ouvrages à arrêter</legend>
+                <div id="aoListes"></div>
+                <ul id="aoRetenus" class="ao-retenus" aria-label="Ouvrages choisis"></ul>
+                <p class="ao-aide" id="aoEnsemble"></p>
+            </fieldset>
+            <fieldset>
+                <legend>3. Période</legend>
+                <div class="ao-periode">
+                    <div><label class="form-label" for="aoDebut">Début</label><select class="form-select" id="aoDebut"></select></div>
+                    <div><label class="form-label" for="aoFin">Fin</label><select class="form-select" id="aoFin"></select></div>
+                </div>
+            </fieldset>
+            <fieldset><legend>4. Simulation normale</legend><div id="aoReference" class="ao-ref" role="status"></div></fieldset>
+            <div>
+                <button type="submit" class="btn btn-primary w-100" id="aoComparer" disabled>Comparer sans et avec l'arrêt</button>
+                <p class="ao-aide" id="aoManque" role="status"></p>
+            </div>
+        </form>
+        <section class="ao-resultats" id="aoResultats" aria-label="Résultats"></section>
+    </div>
+    <div id="aoBulle" class="ao-bulle" hidden></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-arret-moteur.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-figures.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-textes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-choix.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret.js') }}"></script>
+{% endblock %}

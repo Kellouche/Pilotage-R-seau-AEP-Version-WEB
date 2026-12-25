@@ -118,6 +118,11 @@ def _tache_apercu_debit(arguments: dict[str, Any]) -> dict[str, Any]:
         return {'refus': str(exc)}
 
 
+def _tache_arret_ouvrage(arguments: dict[str, Any]) -> dict[str, Any]:
+    from core.arret_ouvrage import comparer
+    return comparer(arguments)
+
+
 def _tache_controler_modele(arguments: dict[str, Any]) -> dict[str, Any]:
     """Lève ModeleRefuse, avec les lignes en cause, si EPANET ne peut pas calculer ce modèle."""
     from core.controle_modele import ModeleRefuse, message_refus, refus_epanet
@@ -220,6 +225,7 @@ def _tache_figure(nom: str) -> Callable[[dict[str, Any]], Any]:
 TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_terrain': _tache_apercu_terrain,
     'apercu_debit': _tache_apercu_debit,
+    'arret_ouvrage': _tache_arret_ouvrage,
     'controler_modele': _tache_controler_modele,
     'preparer_projet': _tache_preparer_projet,
     'carte_initiale': _tache_carte_initiale,

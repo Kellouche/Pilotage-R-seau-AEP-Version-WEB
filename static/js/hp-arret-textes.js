@@ -1,0 +1,139 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-25
+ * Date de modification : 2026-12-25
+ * Objet : Page « Arrêt d'ouvrage » : verdict, tableau de comparaison, classement d'une étude et rapport A4 remis à
+ *         l'exploitation. Toutes les valeurs viennent de la comparaison calculée par EPANET.
+ */
+(function () {
+    'use strict';
+
+    var A = window.HPArret, nb = A.nb, pl = A.pl, vol = A.vol, hj = A.hj, esc = A.esc, SENSIBLE = 0.05;
+    var TITRES = {
+        travaux: 'Arrêt pour travaux prévus', entretien: 'Arrêt pour entretien', panne: 'Arrêt pour panne ou casse',
+        source: 'Source indisponible', etude: 'Étude d\'arrêt'
+    };
+
+    function phrases(r) {
+        var t = r.t, s = A.seuil(r.seuil), inconnue = r.demande.inconnue;
+        var p = inconnue ? 'à partir de ' + r.a + ' h' : (r.suites ? 'pour un arrêt ' : '') + 'de ' + r.a + ' h à ' + hj(r.b);
+        var titre = t.sec ? pl(t.sec, 'point', 'points') + ' sur ' + nb(r.np) + ' sans eau, ' + p
+            : t.passe ? 'Aucun point privé d\'eau, mais ' + pl(t.passe, 'point passe', 'points passent') + ' sous ' + s + ', ' + p
+                : 'Aucun point privé d\'eau, ' + p;
+        var manque = t.perdu > SENSIBLE
+            ? (inconnue ? 'Si l\'arrêt dure 24 heures, ' + vol(t.perdu) + ' ne sont pas fournis' : vol(t.perdu) + ' ne sont pas fournis à cause de l\'arrêt') + ', sur ' + vol(t.demande) + ' demandés.'
+            : 'Au total, l\'eau fournie ne baisse pas (' + vol(t.avec) + ')' + (t.sec ? ' : d\'autres points en reçoivent davantage.' : '.');
+        var suite = [manque, t.sec_avec > t.sec ? pl(t.sec_avec - t.sec, 'autre point manque', 'autres points manquent') + ' d\'eau même sans l\'arrêt.' : '', t.sec && t.passe ? pl(t.passe, 'autre point passe', 'autres points passent') + ' sous ' + s + '.' : '',
+            t.aggrave ? pl(t.aggrave, 'point déjà sous ' + s + ' baisse', 'points déjà sous ' + s + ' baissent') + ' encore.' : '',
+            r.suites ? 'Ces chiffres comptent l\'arrêt et les ' + r.suites + ' heures qui suivent' + (t.encore ? ' ; à la fin, ' + pl(t.encore, 'point reste', 'points restent') + ' sans eau.' : ', car les réservoirs prolongent ou retardent ses effets.') : ''];
+        return { titre: titre, suite: suite.filter(Boolean).join(' ') };
+    }
+
+    function periode(r) { return 'De ' + r.a + ' h à ' + hj(r.f) + (r.suites ? '<br><small class="hp-text-secondary">arrêt et ' + r.suites + ' h suivantes</small>' : ''); }
+
+    function tableau(r) {
+        var t = r.t, s = A.seuil(r.seuil), signe = function (v, x) { return v > 0 ? '+' + x : v < 0 ? '−' + x : '0'; };
+        var ligne = function (n, a, b, e) { return '<tr><th scope="row">' + n + '</th><td class="n">' + a + '</td><td class="n">' + b + '</td><td class="n ecart">' + e + '</td></tr>'; };
+        var lieu = function (m) { return m ? A.metres(m.pression) + '<br><small class="hp-text-secondary">' + esc(m.point) + ', à ' + hj(r.a + m.heure) + '</small>' : '–'; };
+        var points = function (n, a, b) { return ligne(n, nb(a), nb(b), signe(b - a, nb(Math.abs(b - a)))); };
+        var perdu = Math.round(t.perdu * 10), ecart = t.min_sans && t.min_avec ? t.min_avec.pression - t.min_sans.pression : null;
+        return '<div class="ao-defile"><table class="ao-table"><thead><tr><th scope="col">' + periode(r) + '</th><th scope="col" class="n">Sans arrêt</th><th scope="col" class="n">Avec l\'arrêt</th><th scope="col" class="n">Écart</th></tr></thead><tbody>'
+            + ligne('Eau fournie', vol(t.sans), vol(t.avec), signe(-perdu, vol(Math.abs(t.perdu))))
+            + ligne('Demande non servie', vol(t.demande - t.sans), vol(t.demande - t.avec), signe(perdu, vol(Math.abs(t.perdu))))
+            + points('Points sans eau au moins une heure', t.sec_sans, t.sec_avec)
+            + points('Points sous ' + s + ' au moins une heure<br><small class="hp-text-secondary">points sans eau compris</small>', t.bas_sans, t.bas_avec)
+            + ligne('Pression au sol la plus basse<br><small class="hp-text-secondary">hors points sans eau</small>', lieu(t.min_sans), lieu(t.min_avec), ecart === null ? '–' : signe(Math.round(ecart * 10), nb(Math.abs(ecart), 1) + ' m'))
+            + '</tbody></table></div>'
+            + (t.remonte ? '<p class="ao-note">' + pl(t.remonte, 'point ne passe plus', 'points ne passent plus') + ' sous ' + s + ' pendant l\'arrêt : la partie coupée consomme moins, le reste du réseau gagne en pression.</p>' : '');
+    }
+
+    function methode(r) {
+        var n = r.methode, s = A.seuil(r.seuil), exemple = n.normale !== n.ici
+            ? '<p>Exemple sans aucun arrêt, à ' + n.heure + ' h : ' + pl(n.normale, 'point', 'points') + ' sous ' + s + ' dans la simulation normale, ' + nb(n.ici) + ' ici.</p>' : '';
+        return '<details class="ao-methode"><summary>Pourquoi ces chiffres peuvent différer de la page Résultats</summary><p>La simulation normale suppose que toute la demande est servie, même quand la pression manque. Ici, sous '
+            + s + ', EPANET réduit l\'eau fournie. La même règle sert pour les deux colonnes, sans et avec l\'arrêt : l\'écart ne vient que de l\'arrêt.</p>' + exemple + '</details>';
+    }
+
+    /* Ce que l'utilisateur doit savoir avant de se fier aux chiffres. */
+    function reserves(r, ouvrages) {
+        var l = [];
+        if (r.desequilibre.length) {
+            l.push('EPANET n\'a pas trouvé d\'équilibre à ' + A.enListe(r.desequilibre.slice(0, 6).map(function (h) { return h + ' h'; })) + (r.desequilibre.length > 6 ? ' (et ' + (r.desequilibre.length - 6) + ' autres heures)' : '') + ' : les valeurs ' + (r.desequilibre.length > 1 ? 'de ces heures' : 'de cette heure') + ' sont à prendre avec prudence.');
+        }
+        ouvrages.forEach(function (o) {
+            if (r.debits && r.debits[o.cle] < SENSIBLE) { l.push(esc(A.nom(o)) + ' ne transporte pas d\'eau à ces heures, même sans arrêt.'); }
+        });
+        return l.map(function (t) { return '<div class="alert alert-warning ao-change">' + t + '</div>'; }).join('');
+    }
+
+    function points(liste) {
+        return '<ul class="ao-feuille__points">' + liste.map(function (p) { return p.id; }).sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); })
+            .map(function (id) { return '<li>' + esc(id) + '</li>'; }).join('') + '</ul>';
+    }
+
+    function suppositions(r, panne) {
+        var s = A.seuil(r.seuil), l = ['Seuls les ouvrages listés sont fermés.'];
+        if (panne) { l.push('L\'ouvrage est déjà isolé : l\'eau perdue par une fuite n\'est pas comptée.'); }
+        l.push('Sous ' + s + ', EPANET réduit l\'eau fournie ; à ' + A.seuil(r.pda.pmin) + ', le point ne reçoit plus d\'eau.');
+        l.push('Un point du modèle peut desservir plusieurs abonnés.');
+        if (Math.abs((r.coefficient || 1) - 1) > 0.005) { l.push('La demande est calée sur vos relevés : coefficient ' + nb(r.coefficient, 2) + '.'); }
+        return '<h3>Ce que ce calcul suppose</h3><ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    }
+
+    function feuille(type, reseau, quand, corps) {
+        return '<article class="ao-feuille"><header><h2>' + TITRES[type] + '</h2><p class="mb-0">Réseau ' + esc(reseau.nom) + ', ' + quand + '. Établi le ' + new Date().toLocaleDateString('fr-FR') + '.</p></header>'
+            + corps + '<div class="ao-visa"><div>Établi par</div><div>Responsable de l\'exploitation</div><div>Date et signature</div></div></article>';
+    }
+
+    function aFaire(r, type, ouvrages, sec) {
+        var noms = function (genre) { return ouvrages.filter(function (o) { return genre.indexOf(o.genre) >= 0; }).map(function (o) { return esc(o.id); }); };
+        var conduites = noms(['conduite', 'vanne']), pompes = noms(['pompe']), sources = noms(['source', 'reservoir']);
+        return [
+            conduites.length ? 'Repérer sur le terrain les vannes qui isolent ' + A.enListe(conduites) + '. Si les vannes les plus proches coupent d\'autres conduites, ajoutez-les et refaites la comparaison : le calcul ne ferme que les ouvrages listés.' : '',
+            pompes.length ? 'Arrêter et condamner ' + A.enListe(pompes) + '.' : '', sources.length ? 'Fermer toutes les liaisons de ' + A.enListe(sources) + '.' : '',
+            sec.length ? (type === 'panne' ? 'Informer' : 'Prévenir') + ' les abonnés ' + (sec.length > 1 ? 'des ' + nb(sec.length) + ' points sans eau listés plus bas.' : 'du point sans eau ' + esc(sec[0].id) + '.') : '',
+            r.touches.length ? 'À la réouverture, contrôler la pression au point ' + esc(r.touches[0].id) + ', le plus touché.' : 'À la réouverture, contrôler la pression près des ouvrages arrêtés.'
+        ].filter(Boolean);
+    }
+
+    function rapport(r, type, ouvrages, reseau, carte) {
+        var sec = r.touches.filter(function (p) { return p.effet === 'sec'; }), passe = r.touches.filter(function (p) { return p.effet === 'passe'; });
+        var ph = phrases(r), quand = r.demande.inconnue ? 'à partir de ' + r.a + ' h, fin inconnue (calcul sur 24 heures d\'arrêt)' : 'de ' + r.a + ' h à ' + hj(r.b);
+        return feuille(type, reseau, quand, '<p class="ao-feuille__essentiel">' + ph.titre + '</p><p>' + ph.suite + '</p>'
+            + '<h3>Ouvrages arrêtés</h3><table class="ao-table"><tbody>' + ouvrages.map(function (o) { return '<tr><th scope="row">' + esc(A.nom(o)) + '</th><td>' + esc(A.detail(o)) + '</td></tr>'; }).join('') + '</tbody></table>'
+            + '<h3>Sans et avec l\'arrêt</h3>' + tableau(r) + '<h3>À faire</h3><ol>' + aFaire(r, type, ouvrages, sec).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
+            + (carte ? '<h3>Réseau avec l\'arrêt, à ' + hj(r.pireH) + (r.t.perdu > SENSIBLE ? ' (heure où il manque le plus d\'eau)' : '') + '</h3>' + carte : '')
+            + (sec.length ? '<h3>Points sans eau (' + nb(sec.length) + ')</h3>' + points(sec) : '')
+            + (passe.length ? '<h3>Points qui passent sous ' + A.seuil(r.seuil) + ' à cause de l\'arrêt (' + nb(passe.length) + ')</h3>' + points(passe) : '')
+            + suppositions(r, type === 'panne'));
+    }
+
+    /* ---- Étude : chaque ouvrage arrêté seul, du plus gênant au moins gênant ---- */
+    function verdictEtude(e) {
+        var p = e.lignes[0], s = A.seuil(e.seuil), quand = 'de ' + e.a + ' h à ' + hj(e.b), effet = p.sec || p.passe || p.perdu > SENSIBLE;
+        if (!effet) { return { titre: 'Aucun de ces arrêts ne gêne le service, ' + quand, suite: 'Arrêtés un par un, ces ouvrages ne privent aucun point d\'eau et ne réduisent pas l\'eau fournie.' }; }
+        return {
+            titre: (e.lignes.length > 1 ? 'Arrêt le plus gênant : ' : 'Arrêt de ') + esc(A.nom(p.ouvrage).charAt(0).toLowerCase() + A.nom(p.ouvrage).slice(1)) + ', ' + quand,
+            suite: (p.sec ? pl(p.sec, 'point', 'points') + ' sur ' + nb(e.np) : 'Aucun point') + ' sans eau, ' + (p.passe ? pl(p.passe, p.sec ? 'autre passe' : 'point passe', p.sec ? 'autres passent' : 'points passent') + ' sous ' + s + ', ' : '') + vol(Math.max(p.perdu, 0)) + ' non fournis.'
+                + (e.suites ? ' Chaque ligne compte l\'arrêt et les ' + e.suites + ' heures qui suivent.' : '')
+        };
+    }
+    function classement(e, boutons) {
+        return '<div class="ao-defile"><table class="ao-table"><thead><tr><th scope="col" class="n">Rang</th><th scope="col">Ouvrage arrêté seul</th><th scope="col" class="n">Points sans eau</th><th scope="col" class="n">Autres points passés sous ' + A.seuil(e.seuil) + '</th><th scope="col" class="n">Eau non fournie</th><th scope="col" class="n">Débit moyen<br>sans arrêt</th>' + (boutons ? '<th></th>' : '') + '</tr></thead><tbody>'
+            + e.lignes.map(function (x, i) {
+                return '<tr><td class="n">' + (i + 1) + '</td><th scope="row">' + esc(A.nom(x.ouvrage)) + '<br><small class="hp-text-secondary">' + esc(A.detail(x.ouvrage)) + '</small></th><td class="n">' + nb(x.sec) + '</td><td class="n">' + nb(x.passe) + '</td><td class="n">' + vol(Math.max(x.perdu, 0)) + '</td><td class="n">' + nb(x.debit, 1) + ' m³/h</td>'
+                    + (boutons ? '<td class="n"><button type="button" class="btn btn-outline-primary btn-sm" data-detail="' + esc(x.cle) + '">Voir le détail</button></td>' : '') + '</tr>';
+            }).join('') + '</tbody></table></div><p class="ao-aide">Classement : d\'abord le plus de points sans eau, puis le plus d\'eau non fournie.</p>';
+    }
+    function rapportEtude(e, reseau) {
+        var v = verdictEtude(e);
+        return feuille('etude', reseau, pl(e.lignes.length, 'ouvrage arrêté', 'ouvrages arrêtés chacun à son tour') + ', de ' + e.a + ' h à ' + hj(e.b),
+            '<p class="ao-feuille__essentiel">' + v.titre + '</p><p>' + v.suite + '</p><h3>Classement</h3>' + classement(e, false) + suppositions(e, false));
+    }
+
+    window.HPArretTextes = {
+        phrases: phrases, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
+        verdictEtude: verdictEtude, classement: classement, rapportEtude: rapportEtude
+    };
+}());

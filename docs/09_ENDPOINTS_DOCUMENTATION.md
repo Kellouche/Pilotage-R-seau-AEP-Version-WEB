@@ -230,6 +230,10 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 |---------|----------|-------------|
 | GET | `/modele/<project_id>` | Page « Qualité du modèle » : constats, carte et tableau par classe |
 | GET | `/modele/<project_id>/qualite` | Diamètres, longueurs, rugosités et matériaux par classe, constats sur les unités, corrections possibles avec leur effet ; `?constats=1` : les constats seuls ; 422 si le fichier est illisible |
+| GET | `/arret/<project_id>` | Page « Arrêt d'ouvrage » ([ADR 0028](adr/0028-arret-d-ouvrage.md)) |
+| GET | `/arret/<project_id>/ouvrages` | Ouvrages qui peuvent être arrêtés (déjà à l'arrêt dans le modèle : `arrete`), plan du réseau et état de la simulation normale ; 422 si le fichier est illisible |
+| GET | `/arret/<project_id>/reference` | État de la simulation normale : `valable`, `perimee` (avec `raison`), `absente` ou `en_cours`, et réglages à lui donner |
+| POST | `/arret/<project_id>/comparer` | Comparaison sans et avec l'arrêt, sans rien écrire dans le projet : `type`, `ouvrages`, `debut` (heure d'horloge), `duree` (1 à 24 h), `creneaux` (`auto` ou `oui`) ; 409 sans simulation normale valable, 422 si l'arrêt ne peut pas être calculé |
 | POST | `/modele/<project_id>/unites` | Correction des unités confirmée (rôle ingénieur) : `mode` = `valeurs`, `unite` (avec `unite`) ou `retablir`, et `empreinte` du fichier montré. Original gardé dans `originaux/`, trace dans le journal d'audit ; 400 si EPANET n'ouvre pas le modèle corrigé, 409 si un calcul est en cours ou si le modèle a changé |
 
 ### Données terrain

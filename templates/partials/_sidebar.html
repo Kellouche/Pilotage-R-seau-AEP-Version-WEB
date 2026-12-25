@@ -59,6 +59,7 @@
                     {{ lien(url_for('simulation.simulation', project_id=projet_actif), 'fa-sliders', 'Atelier', ep == 'simulation.simulation') }}
                     {{ lien(url_for('qualite.page_qualite', project_id=projet_actif), 'fa-clipboard-check', 'Qualité du modèle', ep == 'qualite.page_qualite') }}
                     {{ lien(url_for('simulation.simulation_resultats', project_id=projet_actif), 'fa-chart-column', 'Résultats', ep == 'simulation.simulation_resultats') }}
+                    {{ lien(url_for('arret.page_arret', project_id=projet_actif), 'fa-circle-stop', 'Arrêt d’ouvrage', ep == 'arret.page_arret') }}
                     {{ lien(url_for('report.report', project_id=projet_actif), 'fa-file-lines', 'Rapport', ep in ['report.report', 'report.view_text_report', 'outputs.outputs_viewer']) }}
                 </ul>
             </div>
