@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-25
  * Objet : Outils des plans de la vue résultats (window.HPPlanOutils) : grille graduée en
  *         coordonnées du modèle (axes x et y), barre d'outils (zoom avant, zoom arrière, vue
  *         d'ensemble, échelle graphique, position du curseur en x et y), déplacement du plan à la
@@ -84,11 +84,21 @@
             var b = svg.getBoundingClientRect();
             return b.width ? Math.min(b.width / vue[2], b.height / vue[3]) : 0;
         }
+        function texteCurseur(u, v, dec) { return 'x ' + fr(rep.x(u), dec) + ' · y ' + fr(rep.y(v), dec) + (rep.unite ? ' ' + rep.unite : ''); }
+        /* Place des coordonnées réservée d'avance (zoom maximal compris) : le survol ne change pas la mise en page.
+           Elle ne fait que grandir, pour ne pas osciller avec la taille du plan. */
+        var reserve = 0;
+        function reserverCurseur() {
+            var dec = decimales(rep.k * base[2] / vue[2] / (pixelsParUnite() * ZOOM_MAX));
+            var n = Math.max(texteCurseur(base[0], base[1], dec).length, texteCurseur(base[0] + base[2], base[1] + base[3], dec).length);
+            if (n > reserve) { reserve = n; sortieCurseur.style.minWidth = 'min(100%, ' + n + 'ch)'; }
+        }
         /* Grille : lignes aux valeurs rondes des coordonnées du modèle, libellés sur les bords. */
         function dessinerGrille() {
             grille.textContent = '';
             var ppu = pixelsParUnite();
             if (!ppu) { return; }
+            reserverCurseur();
             window.HPCarte.placerEtiquettes(svg);   // suivent la vue et la taille du plan, comme la grille
             var parPixel = 1 / ppu, police = 10.5 * parPixel;
             var pas = pasRond(rep.k * 90 * parPixel), dec = decimales(pas);
@@ -221,7 +231,7 @@
                 regler();
             }
             var p = versPlan(ev), dec = decimales(rep.k / pixelsParUnite());
-            sortieCurseur.textContent = 'x ' + fr(rep.x(p.x), dec) + ' · y ' + fr(rep.y(p.y), dec) + (rep.unite ? ' ' + rep.unite : '');
+            sortieCurseur.textContent = texteCurseur(p.x, p.y, dec);
         });
         function lacher() { glisse = null; svg.classList.remove('is-glisse'); }
         svg.addEventListener('pointerup', lacher);

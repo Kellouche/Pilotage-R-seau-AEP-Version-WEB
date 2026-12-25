@@ -860,6 +860,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] H Seuil de récurrence : la page l'envoie en pourcentage (30), le diagnostic le lisait comme une proportion ; aucun
       nœud n'était jamais jugé en défaut persistant. Corrigé le 25/12/2026, hydraulique inchangée, quatre points de
       décision du Golden Master mis à jour ([ADR 0022](adr/0022-seuil-de-recurrence-en-pourcentage.md)).
+- [x] S Plans : la carte changeait de taille au survol (signalé sur la figure 4 de la note, 25/12/2026). Sa largeur suivait
+      le texte des coordonnées ; leur place est maintenant réservée, sur toutes les pages. Figure 4 à la largeur de la figure 1.
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
 - [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).

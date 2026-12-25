@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-18
+ * Date de modification : 2026-12-25
  * Objet : Note de résultats (templates/report.html, js/hp-note.js) — feuille imprimable et volet
  *         latéral : en-tête, sections numérotées, conclusion, tableaux, figures, agents, fiabilité,
  *         annexe ; tablette et mobile ; impression A4 (feuille seule, plan sur fond clair).
@@ -71,6 +71,7 @@
 .note-figure--large { grid-column: 1 / -1; }
 .note-figure__cadre { flex: 1; display: grid; place-items: center; padding: var(--hp-space-3); background: var(--hp-bg-surface); }
 .note-figure__cadre--carte { background: var(--hp-carte-fond); }
+.note-figure__cadre > .hp-res-scene { width: 100%; min-width: 0; }   /* sinon la largeur suit le texte de la barre d'outils */
 .note-figure__cadre svg { width: 100%; height: auto; display: block; }
 .note-figure__cadre img { width: 100%; height: auto; display: block; }
 .note-figure figcaption { padding: var(--hp-space-2) var(--hp-space-3) var(--hp-space-3); border-top: 1px solid var(--hp-border-subtle); font-size: var(--hp-fs-xs); line-height: 1.5; color: var(--hp-text-secondary); }
