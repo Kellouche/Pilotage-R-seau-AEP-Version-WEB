@@ -642,9 +642,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       sur un écran de 1366. Corrigé ([ADR 0030](adr/0030-pages-a-cartes-sur-toute-la-largeur.md)).
       Console du super-administrateur mesurée le même jour : contrastes, noms des boutons, icônes et colonne des actions corrigés ;
       ses styles sont passés de la page à `static/css/hp/admin.css`.
-- [ ] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
+- [x] S « Résultats » relit 13 Mo pour SC2026-Base : 2 à 3 s seul, jusqu'à 12 s quand trois navigateurs l'ouvrent ensemble (mesuré le
       25/12/2026 sur le serveur de développement). À alléger avant la mise en ligne. Fait le 25/12/2026 : les chemins critiques
-      ne partent plus qu'une fois au lieu de trois, 3,1 Mo envoyés au lieu de 7,8. Reste la lecture du fichier, 0,4 à 0,6 s à chaque appel.
+      ne partent plus qu'une fois au lieu de trois, 3,1 Mo envoyés au lieu de 7,8. Fait le 26/12/2026 : fichiers écrits
+      sans mise en forme, 8,0 Mo au lieu de 13,2, écrits en 0,2 s au lieu de 0,7 et relus en 0,2 s au lieu de 0,3. Les anciens fichiers
+      restent lus ; ils s'allègent au calcul suivant.
 - [x] S Accessibilité de base : contrastes, focus visibles, labels de formulaires. Fait le 25/12/2026 sur les mêmes pages, avec un
       script de mesure maison (axe-core n'est pas installé) : textes gris, extraits de code, badge de la version démo et jours restants
       relevés à 4,5 au moins ; titre principal sur les résultats et la licence ; boutons à icône agrandis. Aucun champ sans nom.
@@ -950,6 +952,10 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       n'est pas dans le modèle. Même règle pour un réservoir, dont le modèle donne le radier. Pressions, pertes et bilan inchangés.
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
+- [ ] H Variantes : la conduite limitante n'est pas proposée (relevé le 26/12/2026). Sur SC2026-Base, la variante retenue réduit la demande
+      à 92 % ; agrandir la seule conduite `wLink_14` (771 m, DN 164 → 200) ramène de 349 à 0 le nombre de points sous 20 m, contrôlé par un
+      calcul EPANET séparé, et les chemins critiques la désignent déjà. Même manque sur AKID_LOTFI13-Base. Touche les agents : accord du
+      propriétaire nécessaire, à traiter avec l'espace « Exploitation » (programme de travaux ordonné, chaque étape calculée).
 - [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).
 - [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
       (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses

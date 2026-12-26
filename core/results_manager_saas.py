@@ -19,6 +19,7 @@ from core.results_manager import (
     ResultsManagerError,
     ResultsNotFoundError,
     ResultsFormatError,
+    en_json,
     split_results,
     resume_du_debut,
     EXPORT_KEYS,
@@ -92,7 +93,7 @@ class ResultsManagerSaaS:
         # Écrire results_core.json
         self.storage.put_bytes(
             core_key,
-            json.dumps(core_results, indent=2, ensure_ascii=False).encode("utf-8"),
+            en_json(core_results).encode("utf-8"),
             content_type="application/json",
         )
         logger.info(f"Écrit: {core_key}")
@@ -101,7 +102,7 @@ class ResultsManagerSaaS:
         if write_export and export_key and export_results.get("simulation"):
             self.storage.put_bytes(
                 export_key,
-                json.dumps(export_results, indent=2, ensure_ascii=False).encode("utf-8"),
+                en_json(export_results).encode("utf-8"),
                 content_type="application/json",
             )
             logger.info(f"Écrit: {export_key}")

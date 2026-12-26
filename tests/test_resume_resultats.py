@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-26
 Objet : Les listes de projets lisent le statut et la date au début du fichier de résultats, sans le charger en entier.
 """
 
@@ -55,3 +55,14 @@ def test_resume_depuis_le_stockage(tmp_path, monkeypatch):
     gestion.storage.put_bytes(cle, json.dumps(RESULTATS).encode('utf-8'))
     _sans_lecture_complete(monkeypatch)
     assert gestion.load_results_summary('org-a', 'reseau')['summary'] == RESULTATS['summary']
+
+
+def test_resultats_ecrits_sans_mise_en_forme(tmp_path):
+    """Un fichier de résultats tient sur une ligne, en local comme dans le stockage, et se relit à l'identique."""
+    complet = {**RESULTATS, 'simulation': {'pressions': [1.5, None], 'node_series': {'é': [1]}}}
+    results_manager.write_split_results(tmp_path, complet)
+    gestion = ResultsManagerSaaS(LocalStore(tmp_path / 'stockage'))
+    cle, _ = gestion.write_split_results('org-a', 'reseau', complet)
+    ecrit = (tmp_path / 'results_core.json').read_bytes()
+    assert ecrit == gestion.storage.get_bytes(cle) and b'\n' not in ecrit and b'": ' not in ecrit
+    assert results_manager.load_results(tmp_path, load_export=True) == gestion.load_results('org-a', 'reseau', load_export=True) == complet
