@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Page « Arrêt d'ouvrage » (Blueprint, ADR 0028) :
         - GET  /arret/<projet>           : page ;
         - GET  /arret/<projet>/ouvrages  : ouvrages qui peuvent être arrêtés et état de la simulation normale ;
@@ -36,11 +36,11 @@ TYPES_A_CRENEAU = ('travaux', 'entretien')   # une panne ou une source perdue ne
 ERREURS_EXPLIQUEES = ('ArretImpossible', 'ErreurCalculEpanet', 'ModeleRefuse', 'CalageImpossible')
 
 
-def _refus(message: str, code: int, **extra):
+def refus(message: str, code: int, **extra):
     return jsonify({'success': False, 'error': message, **extra}), code
 
 
-def _reference(project_id, chemin) -> dict:
+def reference_de(project_id, chemin) -> dict:
     return etat_reference(project_id, chemin, getattr(g, 'current_org', None), getattr(g, 'current_role', None))
 
 
@@ -57,13 +57,13 @@ def page_arret(project_id):
 def ouvrages_du_projet(project_id):
     with modele_du_projet(project_id) as chemin:
         if not chemin:
-            return _refus('Aucun fichier de modèle dans ce projet.', 404)
+            return refus('Aucun fichier de modèle dans ce projet.', 404)
         try:
             contenu = inventaire(chemin)
         except (OSError, ValueError) as erreur:
             logger.warning("Lecture des ouvrages impossible (%s) : %s", project_id, erreur)
-            return _refus('Le fichier du modèle est illisible.', 422)
-        return jsonify({'success': True, **contenu, 'reference': _reference(project_id, chemin), 'ouvrages_max': OUVRAGES_MAX})
+            return refus('Le fichier du modèle est illisible.', 422)
+        return jsonify({'success': True, **contenu, 'reference': reference_de(project_id, chemin), 'ouvrages_max': OUVRAGES_MAX})
 
 
 @bp_arret.route('/arret/<project_id>/reference')
@@ -71,8 +71,8 @@ def ouvrages_du_projet(project_id):
 def reference_du_projet(project_id):
     with modele_du_projet(project_id) as chemin:
         if not chemin:
-            return _refus('Aucun fichier de modèle dans ce projet.', 404)
-        return jsonify({'success': True, 'reference': _reference(project_id, chemin)})
+            return refus('Aucun fichier de modèle dans ce projet.', 404)
+        return jsonify({'success': True, 'reference': reference_de(project_id, chemin)})
 
 
 def _demande() -> dict:
@@ -106,8 +106,8 @@ def comparer_arret(project_id):
     try:
         demande = _demande()
     except ValueError as erreur:
-        return _refus(str(erreur), 400)
-    return _calculer(project_id, demande)
+        return refus(str(erreur), 400)
+    return calculer(project_id, demande)
 
 
 @bp_arret.route('/arret/<project_id>/creneaux', methods=['POST'])
@@ -118,33 +118,33 @@ def creneaux_arret(project_id):
         demande = _demande()
         heures = _heures_de_debut(demande)
     except ValueError as erreur:
-        return _refus(str(erreur), 400)
-    return _calculer(project_id, {**demande, 'heures': heures})
+        return refus(str(erreur), 400)
+    return calculer(project_id, {**demande, 'heures': heures})
 
 
-def _calculer(project_id, demande):
-    """Calcul EPANET dans un processus à part ; la simulation normale doit être valable."""
+def calculer(project_id, demande, tache='arret_ouvrage', echec='Le calcul de cet arrêt a échoué.',
+             trop_long='Le calcul de cet arrêt est trop long ou s\'est interrompu. Choisissez moins d\'ouvrages ou une période plus courte.'):
+    """Calcul EPANET dans un processus à part ; la simulation normale doit être valable. Sert aussi à la page « Incendie »."""
     with modele_du_projet(project_id) as chemin:
         if not chemin:
-            return _refus('Aucun fichier de modèle dans ce projet.', 404)
-        reference = _reference(project_id, chemin)
+            return refus('Aucun fichier de modèle dans ce projet.', 404)
+        reference = reference_de(project_id, chemin)
         if reference['etat'] != 'valable':
-            return _refus('Il manque une simulation normale valable.', 409, reference=reference)
+            return refus('Il manque une simulation normale valable.', 409, reference=reference)
         try:
             modele = str(Path(chemin).resolve())
             donnees = lire(Path('projects') / project_id, types_elements(modele))
-            resultat = executer('arret_ouvrage', {**demande, 'inp': modele, 'donnees': donnees, 'seuil': reference['seuil'],
-                                                  'pas_s': reference['pas_s']}, delai_s=DELAI_S)
+            resultat = executer(tache, {**demande, 'inp': modele, 'donnees': donnees, 'seuil': reference['seuil'], 'pas_s': reference['pas_s']}, delai_s=DELAI_S)
         except ServeurOccupe as erreur:
-            return _refus(str(erreur), 503)
+            return refus(str(erreur), 503)
         except ErreurTache as erreur:
             if erreur.type_erreur not in ERREURS_EXPLIQUEES:
-                logger.error("Comparaison d'arrêt impossible (%s) : %s %s", project_id, erreur.type_erreur, erreur.message_erreur)
-                return _refus('Le calcul de cet arrêt a échoué.', 500)
-            return _refus(erreur.message_erreur, 422)
+                logger.error("Calcul « %s » impossible (%s) : %s %s", tache, project_id, erreur.type_erreur, erreur.message_erreur)
+                return refus(echec, 500)
+            return refus(erreur.message_erreur, 422)
         except ProcessusInterrompu:
-            return _refus('Le calcul de cet arrêt est trop long ou s\'est interrompu. Choisissez moins d\'ouvrages ou une période plus courte.', 503)
+            return refus(trop_long, 503)
         except (OSError, ValueError) as erreur:
-            logger.error("Comparaison d'arrêt impossible (%s) : %s", project_id, erreur)
-            return _refus('Le fichier du modèle est illisible.', 422)
+            logger.error("Calcul « %s » impossible (%s) : %s", tache, project_id, erreur)
+            return refus('Le fichier du modèle est illisible.', 422)
     return jsonify({'success': True, **resultat})

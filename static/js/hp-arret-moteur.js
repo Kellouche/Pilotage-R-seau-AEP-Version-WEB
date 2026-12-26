@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Page « Arrêt d'ouvrage » : lecture de la comparaison calculée par le serveur (grilles heure par point),
  *         écriture des nombres, des heures et des noms d'ouvrages. Aucun calcul hydraulique ici.
  */
@@ -11,7 +11,8 @@
 
     var GENRES = {
         conduite: ['Conduite', 'conduites'], pompe: ['Pompe', 'pompes'], vanne: ['Vanne', 'vannes'],
-        source: ['Source', 'sources'], reservoir: ['Réservoir', 'réservoirs']
+        source: ['Source', 'sources'], reservoir: ['Réservoir', 'réservoirs'],
+        point: ['Point', 'points']   // page « Incendie » : un poteau se place à un point du modèle
     };
     var EFFETS = { 1: 'sec', 2: 'passe', 3: 'aggrave' };
 
@@ -37,6 +38,7 @@
 
     function nom(o) { return GENRES[o.genre][0] + ' ' + o.id; }
     function detail(o) {
+        if (o.genre === 'point') { return 'Point du modèle'; }
         if (o.genre === 'source' || o.genre === 'reservoir') {
             return (o.liens.length > 1 ? o.liens.length + ' liaisons fermées : ' : 'Liaison fermée : ') + o.liens.slice(0, 4).join(', ') + (o.liens.length > 4 ? '…' : '');
         }

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Calcul EPANET d'un réseau dont des ouvrages sont fermés entre deux instants (ADR 0028). La demande
         dépend de la pression, sans et avec l'arrêt. Pendant l'arrêt, aucune commande, règle ni courbe de
         marche du modèle ne peut rouvrir l'ouvrage ; à la remise en service, il reprend l'état qu'il a au même
@@ -220,15 +220,18 @@ class ReseauArretable:
             if vitesse > 0:
                 api.ENsetlinkvalue(i, _REGLAGE, vitesse)
 
-    def calculer(self, heures, arretes=(), debut_h=0, fin_h=0):
+    def calculer(self, heures, arretes=(), debut_h=0, fin_h=0, evenement=None):
         """Une ligne par heure et une colonne par point : pression la plus basse (m), eau demandée et fournie (m³).
 
         Les volumes sont cumulés sur les pas réels d'EPANET, plus courts qu'une heure s'il le faut. Un instant sans équilibre
         n'est pas compté (« ecartees ») ; une heure qui n'a aucun instant équilibré garde les valeurs d'EPANET (« douteuses »).
+        « evenement » : autre chose qu'un arrêt, entre les mêmes heures (core/incendie.py) ; avant(en_cours) règle le réseau à
+        chaque pas, apres(en_cours, equilibre) lit le résultat.
         """
         api = self.wn.api
         fermes = [self.liens[n] for n in arretes]
-        if not fermes:
+        normal = not fermes and evenement is None
+        if normal:
             self.repos, self.repos_bloquees, self.repos_debits = {}, {}, {}
         a, b = int(debut_h * HEURE_S), int(fin_h * HEURE_S)
         duree, p = int(heures * HEURE_S), self.rangs
@@ -254,10 +257,17 @@ class ReseauArretable:
                     elif ferme:
                         self._rouvrir(fermes, instant)
                         ferme, controle = False, instant + HEURE_S
-                    if fermes and instant >= controle:
+                    en_cours = evenement is not None and a <= instant < b
+                    if evenement is not None:
+                        evenement.avant(en_cours)
+                        if instant >= b > controle - HEURE_S:   # juste après l'événement
+                            controle = instant
+                    if not normal and instant >= controle:
                         self._relancer_pompes(instant, fermes if ferme else ())
                         controle = instant + HEURE_S
                     instant, equilibre = self._equilibrer()
+                    if evenement is not None:
+                        evenement.apres(en_cours, equilibre)
                     h = instant // HEURE_S
                     pression = np.array(api.ENgetnodevalues(_PRESSION))[p]
                     demande, fourni = np.array(api.ENgetnodevalues(_DEMANDE))[p], np.array(api.ENgetnodevalues(_FOURNI))[p]
@@ -266,7 +276,7 @@ class ReseauArretable:
                         fuite = next((n for n in arretes if abs(debits[n]) > DEBIT_NUL_M3H), None)
                         if fuite:
                             raise ArretImpossible(f'EPANET laisse passer de l\'eau dans {fuite} malgré sa fermeture : cet arrêt ne peut pas être calculé.')
-                    if not fermes and self.genre:
+                    if normal:
                         self.repos[instant] = {i: self._etat(i) for i in self.genre}
                         self.repos_bloquees[instant], self.repos_debits[instant] = self._bloquees(), self._debits_pompes()
                     if instant >= duree:

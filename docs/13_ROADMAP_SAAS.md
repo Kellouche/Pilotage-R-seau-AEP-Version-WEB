@@ -889,9 +889,11 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       calcul ordinaire d'EPANET et renvoient à « Arrêt d'ouvrage » pour une ressource qui manque ou n'est pas disponible.
 - [x] S « Arrêt d'ouvrage » : une recherche au-dessus du plan remplace les cinq listes (demande du propriétaire, 26/12/2026).
 - [ ] M « Arrêt d'ouvrage » : fenêtre des points sans eau, pour une alimentation par citernes. En discussion : points retenus, volume, limites.
-- [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
-      les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
-      abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.
+- [x] M « Incendie » : page du projet, livrée le 26/12/2026 d'après la maquette et les choix du propriétaire ([ADR 0035](adr/0035-incendie.md)) :
+      60 m³/h pendant 2 h à 1 bar par défaut, poteaux choisis un par un sur le plan. Débit disponible, effet sur les abonnés, heures, rapport A4.
+      Contrôlée par des calculs EPANET écrits autrement sur quatre réseaux.
+- [ ] M « Sécheresse » : niveau de source abaissé et débit de source limité, les deux (décision du propriétaire, 26/12/2026). Maquette d'abord.
+      « Panne de pompe » est couverte par « Arrêt d'ouvrage ».
 - [x] M Modifier le débit (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Ajouter ou
       retirer un débit à un nœud ou à tout le réseau, distinct des relevés.
       Fait le 23/12/2026 : réglage de l'atelier, effet avant et après calculé par EPANET, rappel dans les résultats et

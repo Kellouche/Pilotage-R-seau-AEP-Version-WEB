@@ -1,0 +1,72 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-26
+  Date de modification : 2026-12-26
+  Objet : Page « Incendie » (/incendie/<projet>, ADR 0035) : poteaux, besoin, heure et simulation normale à gauche ; plan où
+          choisir les poteaux, puis débit disponible, effet sur le réseau, heures et rapport à droite.
+          Remplie par js/hp-incendie*.js ; styles : css/hp/arret.css et css/hp/incendie.css.
+#}
+{% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
+
+{% block title %}HydroPilot — Incendie {{ project_id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/arret.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/incendie.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Incendie</li>{% endblock %}
+
+{% block content_class %}hp-content--full{% endblock %}
+
+{% block content %}
+<div id="incendie" data-projet="{{ project_id }}" data-nom="{{ nom_projet }}">
+    <header class="hp-page-header">
+        <div>
+            <h1 class="hp-page-header__title">Incendie</h1>
+            <p class="hp-page-header__subtitle" id="inRappel" data-accueil="Vérifiez le débit que le réseau peut donner à vos poteaux. Votre simulation normale n'est pas modifiée.">Vérifiez le débit que le réseau peut donner à vos poteaux. Votre simulation normale n'est pas modifiée.</p>
+        </div>
+        <div class="hp-page-header__actions"><button type="button" class="btn btn-outline-primary" id="inModifier" aria-controls="inForm" aria-expanded="false" hidden></button></div>
+    </header>
+    <div class="ao-page" id="inPage">
+        <form class="hp-panel ao-choix" id="inForm" aria-label="Préparer la vérification" novalidate>
+            <fieldset>
+                <legend>1. Poteaux d'incendie</legend>
+                <div id="inSansPlan"></div>
+                <p class="ao-aide" id="inAide"></p>
+                <ul id="inRetenus" class="ao-retenus in-retenus" aria-label="Poteaux choisis"></ul>
+                <button type="button" class="btn btn-ghost btn-sm" id="inVider" hidden>Retirer tous les poteaux</button>
+            </fieldset>
+            <fieldset>
+                <legend>2. Besoin</legend>
+                <div class="in-besoin">
+                    <div><label class="form-label" for="inDebit">Débit (m³/h)</label><input class="form-control" type="number" id="inDebit" min="{{ debits[0] }}" max="{{ debits[1] }}" step="1" value="{{ debit }}" inputmode="decimal"></div>
+                    <div><label class="form-label" for="inDuree">Durée</label><select class="form-select" id="inDuree">{% for d in range(durees[0], durees[1] + 1) %}<option value="{{ d }}"{% if d == duree %} selected{% endif %}>{{ d }} h</option>{% endfor %}</select></div>
+                    <div><label class="form-label" for="inPression">Pression à garder (m)</label><input class="form-control" type="number" id="inPression" min="{{ pressions[0] }}" max="{{ pressions[1] }}" step="1" value="{{ pression }}" inputmode="decimal"></div>
+                </div>
+                <p class="ao-aide">10 m = 1 bar. {{ debit }} m³/h pendant {{ duree }} h à 1 bar est une valeur de départ : suivez les exigences de votre protection civile.</p>
+            </fieldset>
+            <fieldset><legend>3. Début de l'incendie</legend><select class="form-select" id="inDebut" aria-label="Début de l'incendie"><option value="">Heure de plus forte consommation</option>{% for h in range(24) %}<option value="{{ h }}">{{ h }} h</option>{% endfor %}</select></fieldset>
+            <fieldset><legend>4. Simulation normale</legend><div id="inReference" class="ao-ref" role="status"></div></fieldset>
+            <div>
+                <button type="submit" class="btn btn-primary w-100" id="inVerifier" disabled>Vérifier les poteaux</button>
+                <p class="ao-aide" id="inManque" role="status"></p>
+            </div>
+        </form>
+        <section class="ao-resultats" id="inResultats" aria-label="Résultats"></section>
+    </div>
+    <div id="inBulle" class="ao-bulle" hidden></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-arret-moteur.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-reference-normale.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-figures.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-choix.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-incendie-plan.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-incendie-textes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-incendie.js') }}"></script>
+{% endblock %}

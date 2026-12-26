@@ -17,7 +17,7 @@ from core.limite_tentatives import LimiteTentatives
 FENETRE_S = 600
 CALCULS = frozenset({
     "workflow.run_simulation", "workflow.run_auto_workflow", "workflow.run_auto_workflow_continue",
-    "simulation.apply_variant", "arret.comparer_arret", "arret.creneaux_arret",
+    "simulation.apply_variant", "arret.comparer_arret", "arret.creneaux_arret", "incendie.verifier_poteaux",
 })
 FICHIERS = frozenset({
     "export.generate_high_res_single", "export.generate_all_high_res",

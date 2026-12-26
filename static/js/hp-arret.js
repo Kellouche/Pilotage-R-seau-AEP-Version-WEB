@@ -14,13 +14,14 @@
     var A = window.HPArret, F = window.HPArretFigures, T = window.HPArretTextes, nb = A.nb, pl = A.pl, hj = A.hj, esc = A.esc;
     var $ = function (id) { return document.getElementById(id); }, adresse = '/arret/' + encodeURIComponent(racine.dataset.projet);
     var TYPES = [['travaux', 'Travaux prévus'], ['entretien', 'Entretien'], ['panne', 'Panne ou casse'], ['source', 'Source indisponible'], ['etude', 'Étude']];
-    var LIGNES = 15, SUIVI_MS = 2500;
+    var LIGNES = 15;
     // type, cles, a (début), b (fin), inconnue : ce que l'utilisateur choisit ; r : comparaison affichée ; e : étude affichée ;
     // plie : formulaire rangé, les résultats prennent toute la largeur.
     var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 'periode', filtre: '', tout: false, calcul: false, perime: false, plie: false };
-    var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, recherche = null, retour = '', reference = null, parCle = {}, suivi = null;
+    var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, recherche = null, retour = '', parCle = {};
+    var appeler = window.HPReference.appeler, normale = window.HPReference.creer({ zone: $('aoReference'), projet: racine.dataset.projet, adresse: adresse, verbe: 'comparer', change: function () { dessinerChoix(); } });
 
-    function seuil() { return A.seuil((S.r || S.e || reference || { seuil: 20 }).seuil); }
+    function seuil() { return A.seuil((S.r || S.e || normale.lu || { seuil: 20 }).seuil); }
     function effets() { return { sec: ['Sans eau', 'prive'], passe: ['Passe sous ' + seuil(), 'touche'], aggrave: ['Déjà mal desservi, aggravé', 'touche'] }; }
     function ouvrages(cles) { return cles.map(function (c) { return parCle[c]; }); }
     function finInconnuePossible() { return S.type === 'panne' || S.type === 'source'; }
@@ -43,19 +44,6 @@
         if (i >= 0) { S.cles.splice(i, 1); } else if (S.cles.length < reseau.ouvrages_max) { S.cles.push(cle); }
         change();
     }
-    function dessinerReference() {
-        var etats = {
-            valable: ['ok', 'Valable', 'Calculée le ' + (reference.date ? new Date(reference.date).toLocaleDateString('fr-FR') : '–') + '. Demande du modèle, paramètres ordinaires, rien de changé depuis.'],
-            perimee: ['warn', 'Plus valable', esc(reference.raison) + ' Il faut une simulation du cas normal avant de comparer.'],
-            absente: ['warn', 'Absente', 'Ce projet n\'a pas encore de simulation du cas normal. Il en faut une avant de comparer.'],
-            en_cours: ['info', 'En cours', esc(reference.message || 'La simulation de ce projet est en cours.') + ' Vous pourrez comparer dès qu\'elle sera terminée.']
-        }[reference.etat];
-        var proposer = reference.etat === 'perimee' || reference.etat === 'absente', l = reference.lancement;
-        $('aoReference').innerHTML = '<span class="hp-status hp-status--' + etats[0] + '">' + etats[1] + '</span><p>' + etats[2] + '</p>'
-            + (!proposer ? '' : l ? '<p>Elle utilisera le profil du modèle et les paramètres ordinaires (pression minimale ' + A.seuil(l.pressure_min) + ').' + (reference.etat === 'perimee' ? ' Elle remplacera les résultats affichés du projet.' : '') + '</p><button type="button" class="btn btn-outline-primary btn-sm" id="aoLancer">Accepter et lancer la simulation normale</button>'
-                : '<p>' + esc(reference.empechement) + '</p>')
-            + (reference.erreur ? '<p class="ao-erreur" role="alert">' + esc(reference.erreur) + '</p>' : '');
-    }
     function dessinerChoix() {
         $('aoRetenus').innerHTML = ouvrages(S.cles).map(function (o) {
             return '<li><span>' + esc(A.nom(o)) + '<small>' + esc(A.detail(o)) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-retirer="' + esc(o.cle) + '" aria-label="Retirer ' + esc(A.nom(o)) + '"><i class="fas fa-xmark" aria-hidden="true"></i></button></li>';
@@ -67,8 +55,8 @@
         for (k = 0; k < 24; k++) { debut += option(k, k + ' h', k === S.a); fin += option(S.a + k + 1, hj(S.a + k + 1), !S.inconnue && S.a + k + 1 === S.b); }
         $('aoDebut').innerHTML = debut;
         $('aoFin').innerHTML = fin;
-        if (reference) { dessinerReference(); }
-        var manque = !reseau ? 'Lecture du réseau…' : !S.type ? 'Choisissez un type d\'arrêt.' : !S.cles.length ? 'Choisissez au moins un ouvrage.' : reference.etat !== 'valable' ? 'Il manque une simulation normale valable.' : '';
+        if (normale.lu) { normale.dessiner(); }
+        var manque = !reseau ? 'Lecture du réseau…' : !S.type ? 'Choisissez un type d\'arrêt.' : !S.cles.length ? 'Choisissez au moins un ouvrage.' : normale.lu.etat !== 'valable' ? 'Il manque une simulation normale valable.' : '';
         $('aoComparer').disabled = !!manque || S.calcul;
         $('aoComparer').innerHTML = S.calcul ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Calcul en cours…' : S.type === 'etude' ? 'Comparer ces arrêts' : 'Comparer sans et avec l\'arrêt';
         $('aoManque').textContent = manque;
@@ -103,12 +91,6 @@
     }
 
     /* ---- Serveur ---- */
-    async function appeler(url, corps) {
-        var reponse = await fetch(url, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) } : undefined);
-        var lu = await reponse.json().catch(function () { return {}; });
-        if (!reponse.ok) { var e = new Error(lu.error || 'Le serveur n\'a pas répondu correctement. Réessayez.'); e.lu = lu; throw e; }
-        return lu;
-    }
     function demande() { return { type: S.type, cles: S.cles.slice(), a: S.a, b: S.inconnue ? S.a + 24 : S.b, inconnue: S.inconnue }; }
 
     function corps(d) { return { type: d.type, ouvrages: d.cles, debut: d.a, duree: d.b - d.a }; }
@@ -140,7 +122,7 @@
             window.scrollTo(0, 0);   // le formulaire rangé, les résultats commencent en haut de la page
         } catch (erreur) {
             S.calcul = false;
-            if (erreur.lu && erreur.lu.reference) { reference = erreur.lu.reference; }
+            if (erreur.lu && erreur.lu.reference) { normale.lu = erreur.lu.reference; }
             dessinerChoix();
             if (!S.r && !S.e) { $('aoResultats').classList.remove('est-perime'); }
             message('danger', erreur.message);
@@ -169,33 +151,6 @@
     async function lotDeCreneaux(r, c) {
         var reste = Array.from({ length: 24 }, function (_, h) { return h; }).filter(function (h) { return !c.faites.some(function (x) { return x.debut === h; }); });
         try { c.faites = c.faites.concat((await appeler(adresse + '/creneaux', Object.assign(corps(r.demande), { heures: reste }))).creneaux); } finally { c.lot = null; }
-    }
-
-    async function lancerNormale() {
-        $('aoLancer').disabled = true;
-        try {
-            await appeler('/run_simulation', { project_id: racine.dataset.projet, config_overrides: reference.lancement });
-            reference = Object.assign({}, reference, { etat: 'en_cours', message: '', erreur: '' });
-            suivre();
-        } catch (erreur) { reference = Object.assign({}, reference, { erreur: erreur.message }); }
-        dessinerChoix();
-    }
-    function suivre() {
-        window.clearTimeout(suivi);
-        suivi = window.setTimeout(async function () {
-            try {
-                var etat = await appeler('/simulation_status/' + encodeURIComponent(racine.dataset.projet)), fini = ['running', 'queued', 'pending'].indexOf(String(etat.status).toLowerCase()) < 0;
-                if (fini) {
-                    reference = (await appeler(adresse + '/reference')).reference;
-                    if (reference.etat === 'en_cours') { suivre(); }
-                    if (reference.etat !== 'valable' && etat.status !== 'completed' && etat.message) { reference.erreur = 'La simulation normale n\'a pas abouti : ' + etat.message; }
-                } else {
-                    reference = Object.assign({}, reference, { etat: 'en_cours', message: 'Calcul à ' + Math.round(etat.progress || 0) + ' %.' });
-                    suivre();
-                }
-                dessinerChoix();
-            } catch (_) { suivre(); }   // coupure passagère : le suivi reprend
-        }, SUIVI_MS);
     }
 
     /* ---- Résultats ---- */
@@ -312,7 +267,6 @@
     racine.addEventListener('click', function (e) {
         var c = function (s) { return e.target.closest(s); }, x = c('[data-retirer]');
         if (x) { S.cles = S.cles.filter(function (i) { return i !== x.dataset.retirer; }); change(); }
-        if (c('#aoLancer')) { lancerNormale(); }
         if (c('#aoModifier')) {
             S.plie = !S.plie;
             // Modifier l'arrêt se fait sur le plan ; ranger les choix ramène au thème que l'on lisait.
@@ -376,13 +330,13 @@
     dessinerResultats();
     appeler(adresse + '/ouvrages').then(function (lu) {
         reseau = lu;
-        reference = lu.reference;
+        normale.lu = lu.reference;
         lu.ouvrages.forEach(function (o) { parCle[o.cle] = o; });
         plan = F.plan(lu);
         recherche = window.HPArretChoix.creer({ ouvrages: lu.ouvrages, permis: genresPermis, choisis: function () { return S.cles; }, choisir: choisirTrouve });
         if (plan) { choixPlan = window.HPArretPlan.creer({ plan: plan, recherche: recherche.element, milieu: F.milieu, rond: F.rond, choisis: function () { return S.cles; }, basculer: basculer, annoncer: placerBulle }); choixPlan.limiter(genresPermis()); } else { $('aoSansPlan').appendChild(recherche.element); }
         dessinerChoix();
         dessinerResultats();
-        if (reference.etat === 'en_cours') { suivre(); }
+        if (normale.lu.etat === 'en_cours') { normale.suivre(); }
     }).catch(function (erreur) { $('aoManque').textContent = ''; message('danger', erreur.message); });
 }());

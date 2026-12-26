@@ -27,12 +27,12 @@
         return rangs[0].concat(rangs[1], rangs[2], rangs[3]);
     }
 
-    /* o : { ouvrages, permis(), choisis(), choisir(ouvrage) }. Rend { element, viser() } : viser() place le curseur dans le champ. */
+    /* o : { ouvrages, permis(), choisis(), choisir(ouvrage), textes }. Rend { element, viser() } : viser() place le curseur dans le champ. */
     function creer(o) {
-        var boite = document.createElement('div'), vise = 0, vus = [];
+        var boite = document.createElement('div'), vise = 0, vus = [], dit = o.textes || { invite: 'Rechercher un ouvrage', nom: 'Rechercher un ouvrage à arrêter', liste: 'Ouvrages trouvés', rien: 'Aucun ouvrage de ce nom' };
         boite.className = 'ao-recherche';
-        boite.innerHTML = '<i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" class="form-control form-control-sm" id="aoRecherche" autocomplete="off" spellcheck="false" placeholder="Rechercher un ouvrage" aria-label="Rechercher un ouvrage à arrêter" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aoTrouves">'
-            + '<ul class="ao-recherche__liste" id="aoTrouves" role="listbox" aria-label="Ouvrages trouvés" hidden></ul>';
+        boite.innerHTML = '<i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" class="form-control form-control-sm" id="aoRecherche" autocomplete="off" spellcheck="false" placeholder="' + dit.invite + '" aria-label="' + dit.nom + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aoTrouves">'
+            + '<ul class="ao-recherche__liste" id="aoTrouves" role="listbox" aria-label="' + dit.liste + '" hidden></ul>';
         var champ = boite.querySelector('input'), liste = boite.querySelector('ul');
 
         function fermer() { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); champ.removeAttribute('aria-activedescendant'); }
@@ -49,7 +49,7 @@
                 var pris = retenus.indexOf(x.cle) >= 0;
                 return '<li role="option" id="aoTrouve' + k + '" data-rang="' + k + '" aria-selected="' + pris + '"' + (x.arrete ? ' class="est-arrete"' : '') + '><i class="' + (pris ? 'fas fa-square-check' : 'far fa-square') + '" aria-hidden="true"></i><span>' + A.esc(A.nom(x))
                     + '<small>' + (x.arrete ? 'Déjà à l\'arrêt dans le modèle' : A.esc(A.detail(x))) + '</small></span></li>';
-            }).join('') + (tous.length > VISIBLES ? '<li class="ao-recherche__note">' + A.nb(tous.length - VISIBLES) + ' autres : précisez la recherche</li>' : '') + (vus.length ? '' : '<li class="ao-recherche__note">Aucun ouvrage de ce nom</li>');
+            }).join('') + (tous.length > VISIBLES ? '<li class="ao-recherche__note">' + A.nb(tous.length - VISIBLES) + ' autres : précisez la recherche</li>' : '') + (vus.length ? '' : '<li class="ao-recherche__note">' + dit.rien + '</li>');
             liste.hidden = false;
             champ.setAttribute('aria-expanded', 'true');
             marquer();

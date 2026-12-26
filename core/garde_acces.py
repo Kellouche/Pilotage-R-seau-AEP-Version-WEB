@@ -38,6 +38,7 @@ ENDPOINTS_PUBLICS = frozenset({
 ENDPOINTS_POST_LECTURE = frozenset({
     'arret.comparer_arret',  # calcule sans et avec un arrêt, sans rien enregistrer
     'arret.creneaux_arret',
+    'incendie.verifier_poteaux',  # idem pour un incendie
     'projects.copier_demonstration',  # lit le modèle d'une démonstration sans la modifier
     'terrain.apercu_donnees',  # compare des relevés au calcul, sans rien enregistrer
     'terrain.apercu_modification_debit',  # avant et après un débit ajouté, sans rien enregistrer

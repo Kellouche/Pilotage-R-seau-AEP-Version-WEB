@@ -1,0 +1,31 @@
+/*
+ * Projet : HydroPilot SaaS (AEP)
+ * Auteur : Dr Abdelhakim KELLOUCHE
+ * Date de création : 2026-12-26
+ * Date de modification : 2026-12-26
+ * Objet : Page « Incendie » : compléments à css/hp/arret.css. Couleurs et espacements : jetons de tokens.css.
+ */
+.in-besoin { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hp-space-3); }
+.in-besoin > :last-child { grid-column: 1 / -1; }
+.in-retenus { max-height: 16rem; overflow-y: auto; }
+.in-retenus:empty { display: none; }
+.in-oui { fill: var(--hp-accent); } .in-moitie { fill: var(--hp-warn-mark); } .in-peu { fill: var(--hp-crit-mark); }
+.in-rien { fill: var(--hp-bg-surface); stroke: var(--hp-crit-mark); stroke-width: 1.8; }
+.in-choisir { fill: var(--hp-gray-500); } .in-libre { fill: var(--hp-neutral-mark); }
+.in-anneau { fill: var(--hp-bg-surface); stroke: var(--hp-text); stroke-width: 2; } .in-anneau--vise { stroke-width: 3.5; } .in-coeur { fill: var(--hp-text); }
+.in-source { fill: var(--hp-gray-700); }
+.in-vise { fill: none; stroke: var(--hp-text); stroke-width: 2; pointer-events: none; }
+.in-besoin-trait { stroke: var(--hp-text); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.in-carte { margin: 0; }
+.in-carte > svg { display: block; width: 100%; height: auto; border: 1px solid var(--hp-border-subtle); border-radius: var(--hp-radius-sm); background: var(--hp-bg-surface); }
+.in-scene { height: clamp(22rem, calc(100vh - 19rem), 52rem); }
+.in-scene > svg:first-child { cursor: pointer; }
+.in-legende strong { color: var(--hp-text); }
+.in-tete { display: flex; flex-wrap: wrap; gap: var(--hp-space-2) var(--hp-space-4); align-items: center; justify-content: space-between; margin-bottom: var(--hp-space-3); }
+.in-tete h2, .in-tete h3 { font-size: var(--hp-fs-lg); margin: 0; }
+.in-voir { display: flex; align-items: center; gap: var(--hp-space-2); min-width: 0; } .in-voir .form-label { margin: 0; white-space: nowrap; } .in-voir .form-select { width: auto; min-width: 0; max-width: 100%; }
+.in-table-a4 { font-size: var(--hp-fs-sm); } .in-table-a4 thead th { white-space: normal !important; }
+.in-actions { white-space: nowrap; }
+@media (max-width: 767.98px) { .in-scene { height: 24rem; } .in-voir { flex: 1 1 100%; } }
+@media screen and (max-width: 767.98px) { .in-carte > svg { max-height: 24rem; } }
+@media print { .ao-feuille .in-carte { max-width: 98mm; } .ao-visa { break-before: avoid; break-inside: avoid; } }
