@@ -53,16 +53,16 @@
     }
 
     function periode(r) { return 'de ' + r.a + ' h à ' + hj(r.b); }
-    function rappel(r) { return pl(r.poteaux.length, 'poteau', 'poteaux') + ', ' + besoinLu(r.besoin) + ' pendant ' + r.duree + ' h, ' + periode(r) + ', en gardant ' + A.seuil(r.reste); }
+    function rappel(r) { return pl(r.poteaux.length, 'poteau', 'poteaux') + ', ' + besoinLu(r.besoin) + ' pendant ' + r.duree + ' h, en gardant ' + A.seuil(r.reste); }
 
     function verdict(r) {
-        var n = r.poteaux.length, ok = r.tenus.length, besoin = besoinLu(r.besoin), faible = r.parFaiblesse[0], suite = [];
+        var n = r.poteaux.length, ok = r.tenus.length, besoin = besoinLu(r.besoin), tenue = ' pendant ' + r.duree + ' h', faible = r.parFaiblesse[0], suite = [];
         var titre = n === 1
-            ? 'Le poteau ' + esc(faible.id) + (ok ? ' donne ' : ' ne donne pas ') + besoin + ', ' + periode(r)
-            : (ok === n ? 'Les ' + n + ' poteaux donnent ' : ok ? nb(ok) + ' poteau' + (ok > 1 ? 'x' : '') + ' sur ' + n + (ok > 1 ? ' donnent ' : ' donne ') : 'Aucun des ' + n + ' poteaux ne donne ') + besoin + ', ' + periode(r);
+            ? 'Le poteau ' + esc(faible.id) + (ok ? ' donne ' : ' ne donne pas ') + besoin + tenue
+            : (ok === n ? 'Les ' + n + ' poteaux donnent ' : ok ? nb(ok) + ' poteau' + (ok > 1 ? 'x' : '') + ' sur ' + n + (ok > 1 ? ' donnent ' : ' donne ') : 'Aucun des ' + n + ' poteaux ne donne ') + besoin + tenue;
         var quoi = faible.classe === 'rien' ? 'il ne donne rien en gardant ' + A.seuil(r.reste) + ' de pression' : (faible.tenu ? 'il pourrait donner ' : '') + debit(faible.valeur) + (faible.tenu ? '' : ' au plus') + ' en gardant ' + A.seuil(r.reste) + ' de pression';
         suite.push((n === 1 ? quoi.charAt(0).toUpperCase() + quoi.slice(1) : 'Le plus faible est ' + esc(faible.id) + ' : ' + quoi) + '.');
-        if (n === 1) { suite.push(detailEffet(r, faible)); } else { suite.push('Un seul incendie à la fois.'); }
+        if (n === 1) { suite.push(detailEffet(r, faible)); } else { suite.push('Chaque poteau est vérifié seul : un seul incendie à la fois.'); }
         return { titre: titre, suite: suite.join(' ') };
     }
 
@@ -84,7 +84,7 @@
     function faible(x) { return !x.tenu && (x.faible < 0 || x.valeur < x.disponible[x.faible] - TOLERANCE) ? debit(x.valeur) + ', pendant l\'incendie' : x.faible < 0 ? '–' : debit(x.disponible[x.faible]) + ', à ' + x.faible + ' h'; }
     /* « boutons » : tableau de la page ; sans eux, tableau du rapport, plus étroit et sans l'heure la plus faible. */
     function tableau(r, boutons) {
-        return '<div class="ao-defile"><table class="ao-table' + (boutons ? '' : ' in-table-a4') + '"><thead><tr><th scope="col">Poteau</th><th scope="col">Pour ' + besoinLu(r.besoin) + '</th><th scope="col" class="n">Débit disponible<br>' + periode(r) + '</th>' + (boutons ? '<th scope="col" class="n">Au plus faible<br>de la journée</th>' : '') + '<th scope="col" class="n">Pression au sol<br>sans incendie</th><th scope="col" class="n">Pression au sol<br>pendant l\'incendie</th><th scope="col" class="n">Points mal desservis<br>ajoutés</th>' + (boutons && r.voir ? '<th></th>' : '') + '</tr></thead><tbody>'
+        return '<div class="ao-defile"><table class="ao-table' + (boutons ? '' : ' in-table-a4') + '"><thead><tr><th scope="col">Poteau</th><th scope="col">Pour ' + besoinLu(r.besoin) + '</th><th scope="col" class="n">Débit<br>disponible</th>' + (boutons ? '<th scope="col" class="n">Au plus faible<br>de la journée</th>' : '') + '<th scope="col" class="n">Pression au sol<br>sans incendie</th><th scope="col" class="n">Pression au sol<br>pendant l\'incendie</th><th scope="col" class="n">Points mal desservis<br>ajoutés</th>' + (boutons && r.voir ? '<th></th>' : '') + '</tr></thead><tbody>'
             + r.parFaiblesse.map(function (x) {
                 return '<tr><th scope="row">' + esc(x.id) + '</th><td>' + etiquette(x) + '</td><td class="n">' + debit(x.valeur) + (boutons ? '</td><td class="n">' + faible(x) : '') + '</td><td class="n">' + metres(x.sans) + '</td><td class="n">' + metres(x.pression_mini) + '</td><td class="n">' + nb(x.effets.nouveaux_sec + x.effets.nouveaux_bas) + '</td>'
                     + (boutons && r.voir ? '<td class="n in-actions"><button type="button" class="btn btn-outline-primary btn-sm" data-effet="' + esc(x.id) + '">Voir l\'effet</button></td>' : '') + '</tr>';
@@ -117,7 +117,7 @@
         });
         s += '<path class="in-besoin-trait" d="M' + G + ' ' + f(y(r.besoin)) + 'H' + (L - 12) + '"/><path class="in-besoin-trait" d="M' + (L - 172) + ' 10h26"/><text class="ao-g-fort" x="' + (L - 14) + '" y="14" text-anchor="end">Demandé : ' + besoinLu(r.besoin) + '</text>';
         return '<div class="ao-defile"><svg class="ao-g-svg" viewBox="0 0 ' + L + ' ' + HT + '" role="img" aria-label="Débit disponible au poteau ' + esc(x.id) + ', heure par heure">' + s + '</svg></div>'
-            + '<p class="ao-aide">Débit que le point peut donner à chaque heure en gardant ' + A.seuil(r.reste) + ', réservoirs à leur niveau normal. Zone claire : l\'incendie vérifié.</p>';
+            + '<p class="ao-aide">Débit que le point peut donner à chaque heure en gardant ' + A.seuil(r.reste) + ', réservoirs à leur niveau normal. Zone claire : heures de plus forte consommation, retenues pour la vérification.</p>';
     }
 
     /* Ce que l'utilisateur doit savoir avant de se fier aux chiffres. */
@@ -129,7 +129,7 @@
         return l.map(function (t) { return '<div class="alert alert-warning ao-change">' + t + '</div>'; }).join('');
     }
     function suppositions(r) {
-        var l = ['Un seul incendie à la fois.',
+        var l = ['Un seul incendie à la fois : chaque poteau est vérifié seul.', 'L\'incendie est placé quand le réseau consomme le plus, ' + periode(r) + '.',
             'Le débit est pris au point du modèle : les pertes du branchement et du poteau ne sont pas comptées. Une mesure au poteau reste nécessaire.',
             'L\'eau tirée ne fait jamais descendre la pression du point sous ' + A.seuil(r.reste) + '.', 'Sous ' + A.seuil(r.seuil) + ', les abonnés reçoivent moins d\'eau, comme dans la page « Arrêt d\'ouvrage ».',
             'Les sources gardent leur niveau pendant l\'incendie. Ce qui se passe après, quand les réservoirs se remplissent, n\'est pas compté.', 'Débit, durée et pression sont ceux que vous avez choisis : vérifiez-les auprès de votre protection civile.'];
@@ -151,7 +151,7 @@
     }
 
     window.HPIncendieTextes = {
-        lire: lire, classe: classe, debit: debit, besoinLu: besoinLu, metres: metres, periode: periode, rappel: rappel, verdict: verdict, titreEffet: titreEffet, detailEffet: detailEffet, tableau: tableau,
+        lire: lire, classe: classe, debit: debit, besoinLu: besoinLu, metres: metres, rappel: rappel, verdict: verdict, titreEffet: titreEffet, detailEffet: detailEffet, tableau: tableau,
         quand: quand, courbe: courbe, reserves: reserves, rapport: rapport, csv: csv
     };
 }());

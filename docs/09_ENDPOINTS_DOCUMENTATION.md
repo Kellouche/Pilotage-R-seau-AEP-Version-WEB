@@ -241,7 +241,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/incendie/<project_id>` | Page « Incendie » ([ADR 0035](adr/0035-incendie.md)) |
 | GET | `/incendie/<project_id>/reseau` | Plan du réseau, points où placer un poteau (`jonctions`), nombre de poteaux admis et état de la simulation normale ; 422 si le fichier est illisible |
 | GET | `/incendie/<project_id>/reference` | État de la simulation normale, comme `/arret/<project_id>/reference` |
-| POST | `/incendie/<project_id>/verifier` | Débit disponible à chaque poteau et effet d'un incendie, sans rien écrire dans le projet : `poteaux` (30 au plus), `debit` (5 à 500 m³/h), `duree` (1 à 6 h), `pression` à garder (0 à 50 m), `debut` (heure d'horloge, ou `null` pour l'heure de plus forte consommation) ; 409 sans simulation normale valable, 422 si le calcul est impossible |
+| POST | `/incendie/<project_id>/verifier` | Débit disponible à chaque poteau et effet d'un incendie, sans rien écrire dans le projet : `poteaux` (30 au plus), `debit` (5 à 500 m³/h), `duree` (1 à 6 h), `pression` à garder (0 à 50 m), à l'heure de plus forte consommation ; 409 sans simulation normale valable, 422 si le calcul est impossible |
 | POST | `/modele/<project_id>/unites` | Correction des unités confirmée (rôle ingénieur) : `mode` = `valeurs`, `unite` (avec `unite`) ou `retablir`, et `empreinte` du fichier montré. Original gardé dans `originaux/`, trace dans le journal d'audit ; 400 si EPANET n'ouvre pas le modèle corrigé, 409 si un calcul est en cours ou si le modèle a changé |
 
 ### Données terrain

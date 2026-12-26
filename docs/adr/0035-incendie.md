@@ -15,7 +15,13 @@ coûte aux abonnés. L'exploitant a besoin du débit qu'un poteau peut donner, �
    ce n'est pas une règle nationale.
 2. **Poteaux choisis un par un**, sur le plan ou par leur nom, 30 au plus. Le modèle ne les connaît pas. Le navigateur retient le choix ; rien
    n'est écrit dans le projet, si bien qu'un lecteur et une démonstration peuvent vérifier.
-3. **Un seul incendie à la fois**, par défaut à l'heure où le réseau consomme le plus.
+3. **Un seul incendie à la fois**, placé à l'heure où le réseau consomme le plus. Plusieurs poteaux choisis sont vérifiés l'un après l'autre,
+   chacun dans son propre calcul ; leurs débits ne s'ajoutent jamais. L'heure d'un incendie est imprévisible : la page ne la demande pas
+   (décision du propriétaire, 26/12/2026) ; le rapport cite cette hypothèse. EPANET ne prescrit ni l'heure ni le nombre d'incendies ; sa
+   méthode (altitude augmentée de la pression à garder) est celle du point 4. Les règles consultées ajoutent l'incendie à la journée de
+   plus forte consommation (État de Washington, WAC 246-290-230) : l'heure de pointe de la journée simulée est plus sévère que sa moyenne.
+   **Un seul poteau par incendie** (décision du propriétaire, 26/12/2026) : la réserve d'incendie des réservoirs, 120 m³, est celle d'un
+   poteau de 60 m³/h pendant 2 heures. L'usage de deux poteaux pour un même incendie, admis par certains règlements, n'est pas vérifié.
 4. **Le poteau dans EPANET** : un limiteur de débit, puis un clapet vers un niveau fixe, « altitude du point + pression à garder ». Le point
    donne le débit demandé si sa pression le permet, sinon ce qu'il peut donner à cette pression, jamais davantage. Il n'est ouvert que
    pendant l'incendie : les réservoirs et les pompes réagissent comme ils le feraient.

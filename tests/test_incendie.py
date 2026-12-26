@@ -137,7 +137,7 @@ def test_jonctions_seulement(tmp_path):
 
 # ---------- Adresses ----------
 
-DEMANDE = {'poteaux': ['C'], 'debit': 60, 'duree': 2, 'pression': 10, 'debut': None}
+DEMANDE = {'poteaux': ['C'], 'debit': 60, 'duree': 2, 'pression': 10}
 
 
 def test_verification_par_le_site_sans_rien_ecrire(projet):  # noqa: F811
@@ -155,7 +155,7 @@ def test_verification_par_le_site_sans_rien_ecrire(projet):  # noqa: F811
 
 @pytest.mark.parametrize('changement', [
     {'poteaux': []}, {'poteaux': 'C'}, {'poteaux': [1]}, {'poteaux': [str(k) for k in range(31)]}, {'debit': 0}, {'debit': '60'}, {'debit': True},
-    {'debit': float('nan')}, {'duree': 7}, {'duree': 1.5}, {'pression': 51}, {'pression': None}, {'debut': 24}, {'debut': True},
+    {'debit': float('nan')}, {'duree': 7}, {'duree': 1.5}, {'pression': 51}, {'pression': None},
 ])
 def test_demande_mal_formee(projet, changement):  # noqa: F811
     client, cles, *_ = projet
@@ -169,7 +169,7 @@ def test_autre_organisation_et_page(projet):  # noqa: F811
         assert client.get(adresse, headers=_entetes(cles['a'])).status_code == 200
     assert client.post('/incendie/reseau-a/verifier', json=DEMANDE, headers=_entetes(cles['b'])).status_code == 404
     page = client.get('/incendie/reseau-a', headers=_entetes(cles['a'])).get_data(as_text=True)
-    assert 'value="60"' in page and 'hp-incendie.js' in page and 'href="/incendie/reseau-a"' in page
+    assert 'value="60"' in page and 'hp-incendie.js' in page and 'inDebut' not in page and 'href="/incendie/reseau-a"' in page
 
 
 # ---------- Textes ----------
@@ -181,11 +181,12 @@ global.window = {}; global.atob = function (t) { return Buffer.from(t, 'base64')
 ['arret-moteur', 'arret-figures', 'incendie-textes'].forEach(function (f) { require('./static/js/hp-' + f + '.js'); });
 var T = window.HPIncendieTextes, r = T.lire(JSON.parse(require('fs').readFileSync(0, 'utf8')), {}), x = r.poteaux[1];
 process.stdout.write(JSON.stringify({ v: T.verdict(r), e: T.titreEffet(r, x), d: T.detailEffet(r, x), q: T.quand(r, x), ordre: r.parFaiblesse.map(function (p) { return p.id; }), classes: r.poteaux.map(function (p) { return p.classe; }),
-    debits: [59.96, 7523, 0, 16.92, null].map(T.debit), csv: T.csv(r).split('\\r\\n').length }));
+    rapport: T.rapport(r, 'R', ''), debits: [59.96, 7523, 0, 16.92, null].map(T.debit), csv: T.csv(r).split('\\r\\n').length }));
 """
     lu = json.loads(subprocess.run(['node', '-e', script], input=json.dumps(sc2026), check=True, cwd=RACINE, timeout=30, capture_output=True, encoding='utf-8').stdout)
     propre = lambda t: t.replace('\u202f', ' ').replace('\xa0', ' ')   # noqa: E731
-    assert lu['v']['titre'] == 'Aucun des 2 poteaux ne donne 60 m³/h, de 10 h à 12 h' and 'Le plus faible est GD3518 : 5,9 m³/h au plus' in lu['v']['suite']
+    assert lu['v']['titre'] == 'Aucun des 2 poteaux ne donne 60 m³/h pendant 2 h' and 'Le plus faible est GD3518 : 5,9 m³/h au plus' in lu['v']['suite']
+    assert 'vérifié seul' in lu['v']['suite'] and lu['rapport'].count('de 10 h à 12 h') == 1
     assert lu['e'] == 'Incendie au poteau GD3638 : 326 autres points mal desservis au lieu de 273'
     assert 'ajoute 53 points mal desservis, tous sous 20 m' in lu['d'] and lu['q'].endswith('si l\'incendie commence entre 3 h et 4 h.')
     assert lu['ordre'] == ['GD3518', 'GD3638'] and lu['classes'] == ['peu', 'moitie'] and lu['csv'] == 3

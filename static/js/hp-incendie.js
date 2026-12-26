@@ -33,15 +33,15 @@
         retenir();
         change();
     }
-    /* « Heure de plus forte consommation » vaut null ; une saisie illisible vaut NaN et bloque le bouton. */
+    /* Une saisie illisible vaut NaN et bloque le bouton. */
     function demande() {
-        return { poteaux: S.poteaux.slice(), debit: $('inDebit').valueAsNumber, duree: +$('inDuree').value, pression: $('inPression').valueAsNumber, debut: $('inDebut').value === '' ? null : +$('inDebut').value };
+        return { poteaux: S.poteaux.slice(), debit: $('inDebit').valueAsNumber, duree: +$('inDuree').value, pression: $('inPression').valueAsNumber };
     }
     function horsBornes(champ) { var v = champ.valueAsNumber; return !(v >= +champ.min && v <= +champ.max); }
     function dessinerChoix() {
         $('inRetenus').innerHTML = S.poteaux.map(function (id) { return '<li><span>' + esc(id) + '</span><button type="button" class="btn btn-ghost btn-sm" data-retirer="' + esc(id) + '" aria-label="Retirer ' + esc(id) + '"><i class="fas fa-xmark" aria-hidden="true"></i></button></li>'; }).join('');
         $('inVider').hidden = S.poteaux.length < 2;
-        $('inAide').textContent = S.poteaux.length ? S.poteaux.length + ' sur ' + (reseau ? reseau.poteaux_max : '') + ' au plus.' : plan ? 'Cliquez sur le plan ou cherchez un point par son nom. Le modèle ne dit pas où sont vos poteaux.' : 'Cherchez un point par son nom.';
+        $('inAide').textContent = S.poteaux.length ? S.poteaux.length + ' sur ' + (reseau ? reseau.poteaux_max : '') + ' au plus, vérifiés un par un : un seul incendie à la fois.' : plan ? 'Cliquez sur le plan ou cherchez un point par son nom. Le modèle ne dit pas où sont vos poteaux.' : 'Cherchez un point par son nom.';
         if (normale.lu) { normale.dessiner(); }
         var d = $('inDebit'), p = $('inPression'), manque = !reseau ? 'Lecture du réseau…' : !S.poteaux.length ? 'Choisissez au moins un poteau.' : horsBornes(d) ? 'Le débit va de ' + d.min + ' à ' + d.max + ' m³/h.' : horsBornes(p) ? 'La pression à garder va de ' + p.min + ' à ' + p.max + ' m.' : normale.lu.etat !== 'valable' ? 'Il manque une simulation normale valable.' : '';
         $('inManque').textContent = S.calcul ? '' : manque;
@@ -174,8 +174,8 @@
             var x = poteauVu();
             if (x) { var e = etatEffet(r, x); scene(zone, selecteur(true), e, T.titreEffet(r, x), legendeEffet(r, x, e.n)); zone.insertAdjacentHTML('afterbegin', '<h3>' + T.titreEffet(r, x) + '</h3><p class="ao-note mt-0 mb-3">' + T.detailEffet(r, x) + '</p>'); return; }
             var d = etatDispo(r);
-            scene(zone, selecteur(true), d, 'Débit disponible ' + T.periode(r), legendeDispo(r, d.n));
-            zone.insertAdjacentHTML('beforeend', '<p class="ao-aide">Débit le plus faible ' + T.periode(r) + ', en gardant ' + A.seuil(r.reste) + ' au point, un seul incendie à la fois. Cliquez sur un poteau pour voir l\'effet d\'un incendie.</p>');
+            scene(zone, selecteur(true), d, 'Débit disponible', legendeDispo(r, d.n));
+            zone.insertAdjacentHTML('beforeend', '<p class="ao-aide">Débit que chaque point peut donner en gardant ' + A.seuil(r.reste) + ', un seul incendie à la fois. Cliquez sur un poteau pour voir l\'effet d\'un incendie.</p>');
         },
         poteaux: function (zone, r) { zone.innerHTML = '<div class="ao-outils"><button type="button" class="btn btn-outline-secondary btn-sm" id="inCsv"><i class="fas fa-download me-2" aria-hidden="true"></i>Tableau CSV</button></div>' + T.tableau(r, true); },
         heures: function (zone, r) {
@@ -187,7 +187,7 @@
             var x = poteauVu(), figure = function (titre, etat, legende) { return '<h3>' + titre + '</h3><figure class="in-carte">' + C.figure(plan, etat, titre) + legende + '</figure>'; }, s = '';
             if (plan) {
                 var d = etatDispo(r);
-                s = figure('Débit disponible ' + T.periode(r), d, legendeDispo(r, d.n));
+                s = figure('Débit disponible en chaque point', d, legendeDispo(r, d.n));
                 if (x) { var e = etatEffet(r, x); s += figure(T.titreEffet(r, x), e, '<p class="mb-0 mt-2">' + T.detailEffet(r, x) + '</p>' + legendeEffet(r, x, e.n)); }
             }
             zone.innerHTML = '<div class="ao-outils"><button type="button" class="btn btn-primary" id="inImprimer"><i class="fas fa-print me-2" aria-hidden="true"></i>Imprimer ou enregistrer en PDF</button>' + (plan ? '<div><label class="form-label" for="inVoir">Ajouter</label><select class="form-select" id="inVoir"><option value="">Aucun effet détaillé</option>' + r.parFaiblesse.map(function (y) { return '<option value="' + esc(y.id) + '"' + (y.id === S.vu ? ' selected' : '') + '>L\'effet d\'un incendie à ' + esc(y.id) + '</option>'; }).join('') + '</select></div>' : '') + '</div>' + T.rapport(r, racine.dataset.nom, s);
@@ -214,7 +214,7 @@
 
     /* ---- Événements ---- */
     $('inForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('inVerifier').disabled) { verifier(); } });
-    ['inDebit', 'inPression', 'inDuree', 'inDebut'].forEach(function (id) { $(id).addEventListener('change', change); });
+    ['inDebit', 'inPression', 'inDuree'].forEach(function (id) { $(id).addEventListener('change', change); });
     ['inDebit', 'inPression'].forEach(function (id) { $(id).addEventListener('input', dessinerChoix); });
     racine.addEventListener('click', function (e) {
         var c = function (s) { return e.target.closest(s); }, x = c('[data-retirer]');

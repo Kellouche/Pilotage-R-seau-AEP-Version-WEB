@@ -60,16 +60,14 @@ def reference_du_projet(project_id):
 
 
 def _demande() -> dict:
-    """Poteaux, besoin et heure demandés ; ValueError si l'un d'eux n'a pas de sens."""
+    """Poteaux et besoin demandés ; ValueError si l'un d'eux n'a pas de sens."""
     corps = request.get_json(silent=True)
     corps = corps if isinstance(corps, dict) else {}
-    poteaux, debut, duree = corps.get('poteaux'), corps.get('debut'), corps.get('duree')
+    poteaux, duree = corps.get('poteaux'), corps.get('duree')
     if not isinstance(poteaux, list) or not poteaux or not all(isinstance(p, str) for p in poteaux):
         raise ValueError('Choisissez au moins un poteau.')
     if len(set(poteaux)) > POTEAUX_MAX:
         raise ValueError(f'Choisissez au plus {POTEAUX_MAX} poteaux à la fois.')
-    if debut is not None and (type(debut) is not int or not 0 <= debut < 24):
-        raise ValueError('L\'incendie commence à une heure de la journée, de 0 à 23.')
     if type(duree) is not int or not DUREES_H[0] <= duree <= DUREES_H[1]:
         raise ValueError(f'L\'incendie dure de {DUREES_H[0]} à {DUREES_H[1]} heures.')
     lus = {}
@@ -78,7 +76,7 @@ def _demande() -> dict:
         if type(valeur) not in (int, float) or not mini <= valeur <= maxi:   # NaN n'est dans aucun intervalle
             raise ValueError(f'{nom} doit être compris entre {mini} et {maxi} {unite}.')
         lus[cle] = float(valeur)
-    return {'poteaux': poteaux, 'debut': debut, 'duree': duree, **lus}
+    return {'poteaux': poteaux, 'duree': duree, **lus}
 
 
 @bp_incendie.route('/incendie/<project_id>/verifier', methods=['POST'])

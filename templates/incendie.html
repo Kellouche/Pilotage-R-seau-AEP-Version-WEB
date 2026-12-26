@@ -3,7 +3,7 @@
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-26
   Date de modification : 2026-12-26
-  Objet : Page « Incendie » (/incendie/<projet>, ADR 0035) : poteaux, besoin, heure et simulation normale à gauche ; plan où
+  Objet : Page « Incendie » (/incendie/<projet>, ADR 0035) : poteaux, besoin et simulation normale à gauche ; plan où
           choisir les poteaux, puis débit disponible, effet sur le réseau, heures et rapport à droite.
           Remplie par js/hp-incendie*.js ; styles : css/hp/arret.css et css/hp/incendie.css.
 #}
@@ -48,8 +48,7 @@
                 </div>
                 <p class="ao-aide">10 m = 1 bar. {{ debit }} m³/h pendant {{ duree }} h à 1 bar est une valeur de départ : suivez les exigences de votre protection civile.</p>
             </fieldset>
-            <fieldset><legend>3. Début de l'incendie</legend><select class="form-select" id="inDebut" aria-label="Début de l'incendie"><option value="">Heure de plus forte consommation</option>{% for h in range(24) %}<option value="{{ h }}">{{ h }} h</option>{% endfor %}</select></fieldset>
-            <fieldset><legend>4. Simulation normale</legend><div id="inReference" class="ao-ref" role="status"></div></fieldset>
+            <fieldset><legend>3. Simulation normale</legend><div id="inReference" class="ao-ref" role="status"></div></fieldset>
             <div>
                 <button type="submit" class="btn btn-primary w-100" id="inVerifier" disabled>Vérifier les poteaux</button>
                 <p class="ao-aide" id="inManque" role="status"></p>

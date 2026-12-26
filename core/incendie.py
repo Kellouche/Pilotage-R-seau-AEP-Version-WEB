@@ -210,7 +210,7 @@ def verifier(arguments) -> dict:
             c.preparer(JOUR_H)
             demande_h = c.sans.demande.sum(1)
             pointe = (int(np.argmax(np.round(demande_h, 6))) + depart) % 24
-            debut = pointe if debut is None else int(debut)
+            debut = pointe if debut is None else int(debut)   # une autre heure ne sert qu'aux contrôles
             a = (debut - depart) % JOUR_H
             b = a + duree
             r.poser_poteau()
