@@ -63,6 +63,9 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
 21. **Choix sur le plan** (demande du propriétaire, 26/12/2026). Les cinq listes d'ouvrages disparaissent. On clique sur le plan, ou l'on cherche un
     ouvrage par son nom ou son genre au-dessus de lui ; l'ouvrage trouvé est ajouté à l'arrêt et montré. Sans coordonnées dans le modèle, la
     recherche reste dans le formulaire.
+22. **Chaque carte décrit son cas** (demande du propriétaire, 26/12/2026). L'infobulle de gauche donne l'état du point sans l'arrêt ; celle de
+    droite, ce que l'arrêt lui fait, avec les mots de la légende. La liste « Période affichée » nomme les heures de l'arrêt et donne l'eau non
+    fournie à chaque heure. (Remplace « Toute la période » et « il manque le plus d'eau », vrai dans le créneau mais lu comme un défaut du créneau.)
 
 ## Conséquences
 

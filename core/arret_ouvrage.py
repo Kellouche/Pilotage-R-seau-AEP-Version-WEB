@@ -145,10 +145,9 @@ def analyser(sans, avec, a, f, seuil) -> dict:
         h, i = np.unravel_index(np.argmin(p[:, libres]), (len(p), len(libres)))
         return {'pression': float(p[h, libres[i]]), 'point': int(libres[i]), 'heure': int(h)}
 
-    manque = (f0 - f1).sum(1)
     return {
         'effet': effet, 'perdu_par_point': perdu, 'heures': (par_heure > 0).sum(0), 'par_heure': par_heure,
-        'p0': p0, 'p1': p1, 'sec0': sec0, 'sec1': sec1, 'bas0': bas0, 'bas1': bas1, 'pire_heure': int(np.argmax(manque)),
+        'p0': p0, 'p1': p1, 'sec0': sec0, 'sec1': sec1, 'bas0': bas0, 'bas1': bas1,
         'totaux': {
             'demande': float(d.sum()), 'sans': float(f0.sum()), 'avec': float(f1.sum()), 'perdu': float(perdu.sum()),
             'sec': int((effet == 1).sum()), 'passe': int((effet == 2).sum()), 'aggrave': int((effet == 3).sum()),
@@ -186,7 +185,7 @@ def _details(reseau, bilan, sans, avec, a, f, vue) -> dict:
     d = sans.demande[a:f]
     part = lambda fourni: np.where(d > 0, fourni / np.where(d > 0, d, 1), 0) * 10000   # noqa: E731
     return {
-        'points': points, 'pire_heure': bilan['pire_heure'],
+        'points': points,
         'touches': [{'point': int(i), 'effet': int(bilan['effet'][i]), 'heures': int(bilan['heures'][i]),
                      'min_sans': float(bilan['p0'][:, i].min()), 'min_avec': float(bilan['p1'][:, i].min()),
                      'sec': bool(bilan['sec1'][:, i].any()), 'perdu': round(float(bilan['perdu_par_point'][i]), 3)} for i in ordre],

@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Page « Arrêt d'ouvrage » : verdict, tableau de comparaison, classement d'une étude et rapport A4 remis à
  *         l'exploitation. Toutes les valeurs viennent de la comparaison calculée par EPANET.
  */
@@ -45,6 +45,35 @@
     }
 
     function periode(r) { return 'De ' + r.a + ' h à ' + hj(r.f) + (r.suites ? '<br><small class="hp-text-secondary">arrêt et ' + r.suites + ' h suivantes</small>' : ''); }
+
+    /* Choix de ce que montrent les cartes : l'arrêt entier, avec ses heures, ou une seule heure avec l'eau qu'il y retire. */
+    function duree(r) { return 'De ' + r.a + ' h à ' + hj(r.f) + (r.suites ? ' (l\'arrêt et les ' + r.suites + ' h suivantes)' : ' (tout l\'arrêt)'); }
+    function uneHeure(r, k) {
+        var x = r.courbe.find(function (c) { return c.k === k; }), perdu = x ? x.sans - x.avec : 0;
+        return 'De ' + hj(k) + ' à ' + hj(k + 1) + (k === r.b ? ', remise en service' : '') + (perdu > SENSIBLE ? ' : ' + vol(perdu) + ' non fournis' : '');
+    }
+
+    /* Chaque carte décrit son propre cas : à gauche l'état du point sans l'arrêt, à droite ce que l'arrêt lui fait. Mêmes mots que la légende. */
+    function infobulle(r, cas, k, i) {
+        var s = A.seuil(r.seuil), avant = r.sansArret(k, i), effet = r.effet(k, i), entier = k === 'periode', heures = [], sec = 0, bas = 0, besoin = 0, recu = 0, h;
+        for (h = entier ? r.a : k; h < (entier ? r.f : k + 1); h++) { heures.push(h); }
+        heures.forEach(function (x) {
+            var e = r.etat[cas](x, i), d = r.besoin(x, i);
+            sec += e === 2; bas += e === 1; besoin += d; recu += d * r.recu[cas](x, i);
+        });
+        var etat = ['Bien desservi (' + s + ' ou plus)', 'Mal desservi (sous ' + s + ')', 'Sans eau'][avant];
+        if (cas) {
+            etat = { sec: 'Sans eau à cause de l\'arrêt', passe: 'Moins bien desservi à cause de l\'arrêt :\nil passe sous ' + s, aggrave: 'Moins bien desservi à cause de l\'arrêt :\nil était déjà sous ' + s }[effet]
+                || etat + ', comme sans l\'arrêt';
+        }
+        var sur = function (n) { return n + ' h sur ' + heures.length; };
+        var l = [r.points[i] + (cas ? ', avec l\'arrêt' : ', sans arrêt') + (entier ? '' : ', à ' + hj(k)), etat];
+        if (entier && sec) { l.push('Sans eau : ' + sur(sec)); }
+        if (entier && bas) { l.push('Sous ' + s + ' : ' + sur(bas)); }
+        if (!sec) { l.push('Pression au sol' + (entier ? ' la plus basse' : '') + ' : ' + A.metres(entier ? r.plusBasse(cas, i) : r.pression[cas](k, i))); }
+        if (besoin > 0) { l.push('Eau reçue : ' + nb(recu, 2) + ' sur ' + nb(besoin, 2) + ' m³ demandés'); }
+        return l.join('\n');
+    }
 
     function tableau(r) {
         var t = r.t, s = A.seuil(r.seuil), signe = function (v, x) { return v > 0 ? '+' + x : v < 0 ? '−' + x : '0'; };
@@ -155,7 +184,7 @@
     }
 
     window.HPArretTextes = {
-        rappel: rappel, phrases: phrases, malDesservis: malDesservis, somme: somme, detailler: detail, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
+        rappel: rappel, duree: duree, uneHeure: uneHeure, infobulle: infobulle, phrases: phrases, malDesservis: malDesservis, somme: somme, detailler: detail, tableau: tableau, methode: methode, reserves: reserves, rapport: rapport,
         verdictEtude: verdictEtude, classement: classement, rapportEtude: rapportEtude
     };
 }());

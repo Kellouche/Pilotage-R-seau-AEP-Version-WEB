@@ -517,7 +517,7 @@ def test_la_seconde_carte_ne_change_que_les_points_touches():
         global.window = {};
         ['moteur', 'figures'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
         const F = window.HPArretFigures, r = window.HPArret.lire(JSON.parse(require('fs').readFileSync(0)), { cles: [], type: 'travaux' });
-        console.log(JSON.stringify(['periode', r.a, r.pireH].map(k => {
+        console.log(JSON.stringify(['periode', r.a, r.a + 2].map(k => {
             const points = r.points.map((_, i) => [F.couleur(r, 0, k, i), F.couleur(r, 1, k, i), r.effet(k, i)]);
             return { points, effets: r.compterEffets(k), inchanges: r.compterInchanges(k), legende: F.legende(r, 0, k, 1).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ') };
         })));
@@ -530,6 +530,32 @@ def test_la_seconde_carte_ne_change_que_les_points_touches():
         assert sum(vue['inchanges']) + sum(vue['effets'][e] for e in ('sec', 'passe', 'aggrave')) == 350
         assert vue['inchanges'][0] == vue['effets']['']
     assert 'arrêt : 186 dont 53 bien desservis' in vues[0]['legende'] and '133 déjà mal desservis Sans eau à cause de l\'arrêt : 15' in vues[0]['legende']
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_chaque_carte_decrit_son_propre_cas():
+    """L'infobulle suit la couleur du point sur la carte survolée ; la liste nomme les heures de l'arrêt et l'eau perdue à chacune."""
+    r = _comparer(SC2026, 'travaux', ['conduite:GD379', 'conduite:GD376'], 6, 6)
+    script = """
+        global.window = {};
+        ['moteur', 'figures', 'textes'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
+        const F = window.HPArretFigures, T = window.HPArretTextes, r = window.HPArret.lire(JSON.parse(require('fs').readFileSync(0)), { cles: [], type: 'travaux' });
+        const vues = ['periode', r.a + 2].map(k => r.points.map((_, i) => [0, 1].map(cas => [F.couleur(r, cas, k, i), T.infobulle(r, cas, k, i)])));
+        const heures = []; for (let k = r.a; k < r.f; k++) { heures.push(T.uneHeure(r, k)); }
+        console.log(JSON.stringify([vues, T.duree(r), T.duree(Object.assign({}, r, { f: 24, suites: 12 })), heures]));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, input=json.dumps(r).encode()).stdout
+    vues, duree, avec_suites, heures = json.loads(sortie)
+    assert duree == 'De 6 h à 12 h (tout l\'arrêt)' and avec_suites == 'De 6 h à 24 h (l\'arrêt et les 12 h suivantes)'
+    mots = {'ok': 'Bien desservi (20 m ou plus)', 'bas': 'Mal desservi (sous 20 m)', 'sec': 'Sans eau', 'touche': 'Moins bien desservi à cause de l\'arrêt', 'prive': 'Sans eau à cause de l\'arrêt'}
+    for vue in vues:
+        for (couleur0, sans), (couleur1, avec) in vue:
+            assert ', sans arrêt' in sans.split('\n')[0] and ', avec l\'arrêt' in avec.split('\n')[0] and sans != avec
+            assert sans.split('\n')[1] == mots[couleur0] and avec.split('\n')[1].startswith(mots[couleur1])
+            assert 'à cause' not in sans
+    perdus = [float(h.split(' : ')[1].split(' ')[0].replace(',', '.')) for h in heures]
+    assert len(heures) == 6 and heures[0].startswith('De 6 h à 7 h : ') and heures[0].endswith(' non fournis')
+    assert sum(perdus) == pytest.approx(r['totaux']['perdu'], abs=0.6)
 
 
 # ---------- Plan où l'on choisit les ouvrages ----------

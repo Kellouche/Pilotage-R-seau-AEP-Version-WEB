@@ -161,8 +161,8 @@
         comparaison: function (r) { return T.tableau(r) + '<h3>Eau fournie, heure par heure</h3>' + F.debit(r, largeurUtile()) + T.methode(r); },
         cartes: function (r) {
             if (!plan) { return sansPlan; }
-            var heures = '<option value="periode"' + (S.heure === 'periode' ? ' selected' : '') + '>Toute la période</option>', k;
-            for (k = r.a; k < r.f; k++) { heures += '<option value="' + k + '"' + (k === S.heure ? ' selected' : '') + '>' + hj(k) + (k === r.pireH && r.t.perdu > 0.05 ? ' (il manque le plus d\'eau)' : k === r.b ? ' (remise en service)' : '') + '</option>'; }
+            var heures = '<option value="periode"' + (S.heure === 'periode' ? ' selected' : '') + '>' + T.duree(r) + '</option>', k;
+            for (k = r.a; k < r.f; k++) { heures += '<option value="' + k + '"' + (k === S.heure ? ' selected' : '') + '>' + T.uneHeure(r, k) + '</option>'; }
             return '<div class="ao-outils"><div><label class="form-label" for="aoHeure">Période affichée</label><select class="form-select" id="aoHeure">' + heures + '</select></div></div><div class="ao-cartes">'
                 + [0, 1].map(function (cas) {
                     var b = r.bilan(S.heure), compte = cas ? T.malDesservis(b.total, b.sec) : T.malDesservis(b.avant, b.secAvant), somme = cas && T.somme(b);
@@ -309,13 +309,7 @@
         if (i < 0) { vise.setAttribute('cx', -50); return ''; }
         var p = plan.noeud(r.points[i]), k = S.onglet === 'rapport' ? 'periode' : S.heure;
         vise.setAttribute('cx', p[0]); vise.setAttribute('cy', p[1]);
-        if (k === 'periode') {
-            var touche = r.touches.find(function (x) { return x.point === i; }), bas = function (cas) { return A.metres(r.plusBasse(cas, i)); };
-            return r.points[i] + '\n' + (touche ? effets()[touche.effet][0] + ', ' + pl(touche.heures, 'heure touchée', 'heures touchées') : r.pire[i] ? 'Mal desservi dans le cas normal, l\'arrêt n\'aggrave rien' : 'Bien desservi, avec ou sans l\'arrêt')
-                + '\nPression au sol la plus basse sans arrêt : ' + bas(0) + '\nPression au sol la plus basse avec l\'arrêt : ' + bas(1) + (touche ? '\nEau non fournie : ' + nb(touche.perdu, 2) + ' m³' : '');
-        }
-        var besoin = r.besoin(k, i), etat = function (cas) { return r.etat[cas](k, i) === 2 ? 'sans eau' : A.metres(r.pression[cas](k, i)) + ', ' + nb(besoin * r.recu[cas](k, i), 2) + ' m³/h reçus'; };
-        return r.points[i] + ', à ' + hj(k) + '\nPression au sol sans arrêt : ' + etat(0) + '\nPression au sol avec l\'arrêt : ' + etat(1) + '\nDemande : ' + nb(besoin, 2) + ' m³/h';
+        return T.infobulle(r, +dessin.dataset.carte, k, i);
     }
     racine.addEventListener('pointermove', function (e) {
         if (e.target.closest('.ao-plan')) { return; }   // le plan de choix gère sa propre bulle
