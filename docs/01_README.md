@@ -112,4 +112,5 @@ python app.py
 - **Grille Tarifaire & Plans Métier :** [`docs/15_PLANS_TARIFAIRES.md`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/docs/15_PLANS_TARIFAIRES.md)
 - **Fiche Produit & Personas :** [`docs/14_FICHE_PRODUIT_CADRAGE.md`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/docs/14_FICHE_PRODUIT_CADRAGE.md)
 - **Glossaire & Garantie Scientifique :** [`docs/14_GLOSSAIRE_ET_GARANTIES.md`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/docs/14_GLOSSAIRE_ET_GARANTIES.md)
+- **Module « Modèle du réseau » (fiche, cahier des charges, feuille de route) :** [`docs/modele_reseau/`](modele_reseau/01_FICHE.md)
 - **Décisions d'Architecture (ADRs) :** [`docs/adr/`](file:///d:/Pilotage-Réseau-AEP-Version-WEB-main/docs/adr/)

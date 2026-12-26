@@ -896,6 +896,8 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       ([ADR 0037](adr/0037-secheresse.md)) : une ou plusieurs sources donnent moins d'eau, réponses comparées (réduire la consommation, nouvel
       apport, tour d'eau si le réseau s'y prête), pompes arrêtées avec leur source, rapport A4. Le débit de source limité remplace le niveau abaissé.
       « Panne de pompe » est couverte par « Arrêt d'ouvrage ».
+- [ ] Module « Modèle du réseau », option commerciale : consulter et modifier le modèle dans le site. Sous-projet à part, avec sa propre
+      [feuille de route](modele_reseau/03_FEUILLE_DE_ROUTE.md) ; son avancement ne se suit que là-bas.
 - [x] M Modifier le débit (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Ajouter ou
       retirer un débit à un nœud ou à tout le réseau, distinct des relevés.
       Fait le 23/12/2026 : réglage de l'atelier, effet avant et après calculé par EPANET, rappel dans les résultats et
