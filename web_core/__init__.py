@@ -18,6 +18,7 @@ from web_core.web_routes_profils import bp_profils
 from web_core.web_routes_projects import bp_projects
 from web_core.web_routes_qualite import bp_qualite
 from web_core.web_routes_report import bp_report
+from web_core.web_routes_secheresse import bp_secheresse
 from web_core.web_routes_simulation import bp_simulation
 from web_core.web_routes_terrain import bp_terrain
 from web_core.web_routes_units import bp_units
@@ -34,6 +35,7 @@ ALL_BLUEPRINTS = (
     bp_galerie,
     bp_arret,
     bp_incendie,
+    bp_secheresse,
     bp_avis,
     bp_profils,
     bp_qualite,
@@ -56,6 +58,7 @@ __all__ = [
     "bp_galerie",
     "bp_arret",
     "bp_incendie",
+    "bp_secheresse",
     "bp_avis",
     "bp_profils",
     "bp_qualite",

@@ -892,7 +892,9 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] M « Incendie » : page du projet, livrée le 26/12/2026 d'après la maquette et les choix du propriétaire ([ADR 0035](adr/0035-incendie.md)) :
       60 m³/h pendant 2 h à 1 bar par défaut, poteaux choisis un par un sur le plan. Débit disponible, effet sur les abonnés, heures, rapport A4.
       Contrôlée par des calculs EPANET écrits autrement sur quatre réseaux.
-- [ ] M « Sécheresse » : niveau de source abaissé et débit de source limité, les deux (décision du propriétaire, 26/12/2026). Maquette d'abord.
+- [x] M « Sécheresse » : page du projet, livrée le 26/12/2026 d'après la maquette et les règles acceptées par le propriétaire
+      ([ADR 0037](adr/0037-secheresse.md)) : une ou plusieurs sources donnent moins d'eau, réponses comparées (réduire la consommation, nouvel
+      apport, tour d'eau si le réseau s'y prête), pompes arrêtées avec leur source, rapport A4. Le débit de source limité remplace le niveau abaissé.
       « Panne de pompe » est couverte par « Arrêt d'ouvrage ».
 - [x] M Modifier le débit (retour du propriétaire, 23/12/2026) : un débit relevé remplace, il ne s'ajoute pas. Ajouter ou
       retirer un débit à un nœud ou à tout le réseau, distinct des relevés.

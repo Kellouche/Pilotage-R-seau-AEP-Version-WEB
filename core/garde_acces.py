@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Garde d'accès globale de l'application. Toute route dont l'endpoint n'est pas public
         exige un acteur authentifié, par session Flask-Login ou par clé d'API. La décision se
         prend sur request.endpoint, jamais sur un préfixe d'adresse : une route de projet servie
@@ -39,6 +39,8 @@ ENDPOINTS_POST_LECTURE = frozenset({
     'arret.comparer_arret',  # calcule sans et avec un arrêt, sans rien enregistrer
     'arret.creneaux_arret',
     'incendie.verifier_poteaux',  # idem pour un incendie
+    'secheresse.sources_du_projet',  # idem pour une sécheresse
+    'secheresse.calculer_secheresse',
     'projects.copier_demonstration',  # lit le modèle d'une démonstration sans la modifier
     'terrain.apercu_donnees',  # compare des relevés au calcul, sans rien enregistrer
     'terrain.apercu_modification_debit',  # avant et après un débit ajouté, sans rien enregistrer

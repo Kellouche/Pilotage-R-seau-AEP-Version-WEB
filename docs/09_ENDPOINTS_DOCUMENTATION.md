@@ -1,6 +1,6 @@
 # Documentation Complète des Endpoints API — HydroPilot SaaS
 
-**Dernière mise à jour :** 25 décembre 2026  
+**Dernière mise à jour :** 26 décembre 2026  
 **Exhaustivité :** `tests/test_documentation_routes.py` échoue si une route manque ici ou n'existe plus  
 **Architecture :** Application Factory Flask (`hydropilot.create_app`), Multi-Tenant PostgreSQL, Stockage S3/MinIO, Worker Asynchrone, RBAC et Console Opérateur SaaS.
 
@@ -242,6 +242,11 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 | GET | `/incendie/<project_id>/reseau` | Plan du réseau, points où placer un poteau (`jonctions`), nombre de poteaux admis et état de la simulation normale ; 422 si le fichier est illisible |
 | GET | `/incendie/<project_id>/reference` | État de la simulation normale, comme `/arret/<project_id>/reference` |
 | POST | `/incendie/<project_id>/verifier` | Débit disponible à chaque poteau et effet d'un incendie, sans rien écrire dans le projet : `poteaux` (30 au plus), `debit` (5 à 500 m³/h), `duree` (1 à 6 h), `pression` à garder (0 à 50 m), à l'heure de plus forte consommation ; 409 sans simulation normale valable, 422 si le calcul est impossible |
+| GET | `/secheresse/<project_id>` | Page « Sécheresse » ([ADR 0037](adr/0037-secheresse.md)) |
+| GET | `/secheresse/<project_id>/reseau` | Plan du réseau, points où un apport peut arriver (`jonctions`) et état de la simulation normale ; 422 si le fichier est illisible |
+| GET | `/secheresse/<project_id>/reference` | État de la simulation normale, comme `/arret/<project_id>/reference` |
+| POST | `/secheresse/<project_id>/sources` | Sources qui alimentent le réseau et eau donnée un jour normal, sources fermées, point le mieux relié, tour d'eau possible ou non ; 409 sans simulation normale valable |
+| POST | `/secheresse/<project_id>/calculer` | Eau reçue par chaque point, sans rien faire et pour chaque réponse, sans rien écrire dans le projet : `sources`, `manque` (10, 20, 30, 40 ou 50 %), `plafond` (les autres sources ne donnent pas plus qu'un jour normal), `apport` (`null`, ou `point` et `volume` de 1 à 1 000 000 m³ par jour) ; 409 sans simulation normale valable, 422 si le calcul est impossible |
 | POST | `/modele/<project_id>/unites` | Correction des unités confirmée (rôle ingénieur) : `mode` = `valeurs`, `unite` (avec `unite`) ou `retablir`, et `empreinte` du fichier montré. Original gardé dans `originaux/`, trace dans le journal d'audit ; 400 si EPANET n'ouvre pas le modèle corrigé, 409 si un calcul est en cours ou si le modèle a changé |
 
 ### Données terrain

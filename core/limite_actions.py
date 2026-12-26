@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Limite de demandes par compte sur les actions coûteuses (calculs, exports, imports). Elle arrête un programme qui
         s'emballe, pas une personne qui travaille ; le nombre de calculs simultanés reste réglé par la formule (core/quotas).
 """
@@ -18,6 +18,7 @@ FENETRE_S = 600
 CALCULS = frozenset({
     "workflow.run_simulation", "workflow.run_auto_workflow", "workflow.run_auto_workflow_continue",
     "simulation.apply_variant", "arret.comparer_arret", "arret.creneaux_arret", "incendie.verifier_poteaux",
+    "secheresse.calculer_secheresse",
 })
 FICHIERS = frozenset({
     "export.generate_high_res_single", "export.generate_all_high_res",

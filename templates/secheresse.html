@@ -1,0 +1,80 @@
+{#
+  Projet : HydroPilot SaaS (AEP)
+  Auteur : Dr Abdelhakim KELLOUCHE
+  Date de création : 2026-12-26
+  Date de modification : 2026-12-26
+  Objet : Page « Sécheresse » (/secheresse/<projet>, ADR 0037) : source qui manque d'eau, réponse de l'exploitant et
+          simulation normale à gauche ; eau reçue par chaque point, comparaison des réponses et rapport à droite.
+          Remplie par js/hp-secheresse*.js ; styles : css/hp/arret.css, css/hp/incendie.css (plan) et css/hp/secheresse.css.
+#}
+{% extends "layouts/app.html" %}
+{% set hp_menu = 'poste' %}
+
+{% block title %}HydroPilot — Sécheresse {{ project_id }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/arret.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/incendie.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hp/secheresse.css') }}">
+{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projets</a></li><li class="breadcrumb-item"><a href="{{ url_for('simulation.simulation', project_id=project_id) }}">{{ project_id }}</a></li><li class="breadcrumb-item active" aria-current="page">Sécheresse</li>{% endblock %}
+
+{% block content_class %}hp-content--full{% endblock %}
+
+{% block content %}
+<div id="secheresse" data-projet="{{ project_id }}" data-nom="{{ nom_projet }}">
+    <header class="hp-page-header se-entete">
+        <div>
+            <h1 class="hp-page-header__title">Sécheresse</h1>
+            <p class="hp-page-header__subtitle">Voyez qui manque d'eau quand une source en donne moins, et ce que change chaque réponse. Votre simulation normale n'est pas modifiée.</p>
+        </div>
+    </header>
+    <div class="ao-page">
+        <form class="hp-panel ao-choix" id="seForm" aria-label="Préparer la sécheresse" novalidate>
+            <fieldset>
+                <legend>1. Source qui manque d'eau</legend>
+                <div class="ao-types" id="seSources"></div>
+                <p class="ao-aide" id="seAideSources" role="status"></p>
+                <div id="seQuantites" hidden>
+                    <label class="form-label" for="seNiveau">Eau disponible par jour</label>
+                    <select class="form-select" id="seNiveau">{% for m in manques %}<option value="{{ m }}"{% if m == manque %} selected{% endif %}>{{ m }} % de moins</option>{% endfor %}</select>
+                    <div id="seAutres" hidden><label class="form-label" for="seAutresChoix">Autres sources</label>
+                    <select class="form-select" id="seAutresChoix"><option value="libre">Peuvent donner davantage</option><option value="normal">Pas plus qu'un jour normal</option></select></div>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>2. Réponse de l'exploitant</legend>
+                <div class="ao-types se-types" id="seReponses"></div>
+                <p class="ao-aide" id="seAideReponse" role="status"></p>
+                <div class="se-apport" id="seApport" hidden>
+                    <p class="form-label mt-0">Point d'arrivée</p>
+                    <div id="seRecherche"></div>
+                    <ul class="ao-retenus" id="sePoint" aria-label="Point d'arrivée choisi"></ul>
+                    <div class="se-conseils" id="seConseils"></div>
+                    <label class="form-label" for="seVolume">Volume (m³ par jour)</label>
+                    <input class="form-control" type="number" id="seVolume" min="{{ volumes[0] }}" max="{{ volumes[1] }}" step="1" inputmode="decimal">
+                </div>
+                <p class="ao-aide" id="seAideTour"></p>
+            </fieldset>
+            <fieldset><legend>3. Simulation normale</legend><div id="seReference" class="ao-ref" role="status"></div></fieldset>
+            <div>
+                <button type="submit" class="btn btn-primary w-100" id="seCalculer" disabled>Calculer les réponses</button>
+                <p class="ao-aide" id="seManque" role="status"></p>
+            </div>
+        </form>
+        <section class="ao-resultats" id="seResultats" aria-label="Résultats"></section>
+    </div>
+    <div id="seBulle" class="ao-bulle" hidden></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hp-arret-moteur.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-reference-normale.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-figures.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-arret-choix.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-incendie-plan.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-secheresse-textes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hp-secheresse.js') }}"></script>
+{% endblock %}

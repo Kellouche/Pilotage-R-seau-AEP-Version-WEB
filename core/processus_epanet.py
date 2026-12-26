@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-22
-Date de modification : 2026-12-24
+Date de modification : 2026-12-26
 Objet : Exécution isolée des tâches EPANET / matplotlib dans un sous-processus Python
         séparé (python -m core.processus_epanet). La bibliothèque EPANET ne tolère qu'un
         réseau ouvert par processus : deux chargements simultanés provoquent un plantage
@@ -128,6 +128,16 @@ def _tache_incendie(arguments: dict[str, Any]) -> dict[str, Any]:
     return verifier(arguments)
 
 
+def _tache_secheresse(arguments: dict[str, Any]) -> dict[str, Any]:
+    from core.secheresse import calculer
+    return calculer(arguments)
+
+
+def _tache_secheresse_sources(arguments: dict[str, Any]) -> dict[str, Any]:
+    from core.secheresse import lire_sources
+    return lire_sources(arguments)
+
+
 def _tache_controler_modele(arguments: dict[str, Any]) -> dict[str, Any]:
     """Lève ModeleRefuse, avec les lignes en cause, si EPANET ne peut pas calculer ce modèle."""
     from core.controle_modele import ModeleRefuse, message_refus, refus_epanet
@@ -232,6 +242,8 @@ TACHES: dict[str, Callable[[dict[str, Any]], Any]] = {
     'apercu_debit': _tache_apercu_debit,
     'arret_ouvrage': _tache_arret_ouvrage,
     'incendie': _tache_incendie,
+    'secheresse': _tache_secheresse,
+    'secheresse_sources': _tache_secheresse_sources,
     'controler_modele': _tache_controler_modele,
     'preparer_projet': _tache_preparer_projet,
     'carte_initiale': _tache_carte_initiale,
