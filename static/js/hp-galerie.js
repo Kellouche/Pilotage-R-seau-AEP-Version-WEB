@@ -397,11 +397,9 @@
             }
             if (isFinite(A.nombre(pointe, NaN))) { cles.push({ valeur: vc(A.nombre(pointe, NaN)), unite: 'h', libelle: 'Heure de pointe de la demande' }); }
         } else if (/^vitesses_lineaire_classes/.test(nom)) {
-            var lin = Details.lineaire(d, reseau), avisLin = document.createElement('li');
-            $('galTitre').textContent = f.titre + ' : ' + (/matériau/.test(lin.groupes[lin.groupes.length - 1].titre) ? 'vitesse, diamètre et matériau' : 'vitesse, diamètre et rugosité');
-            $('galSous').textContent = 'Trois lectures du même linéaire : km, part et nombre de conduites';
-            avisLin.textContent = lin.note;
-            $('galNotes').appendChild(avisLin);
+            var lin = Details.lineaire(d, reseau);
+            $('galTitre').textContent = f.titre + ' : vitesse, diamètre et rugosité';
+            $('galSous').textContent = 'Trois lectures du même linéaire : km, part et nombre de conduites. Diamètres et rugosités du modèle EPANET.';
             svg.classList.add('gal-courbe--texte');
             svg.hpLargeur = Math.max(300, Math.min(720, scene.clientWidth));
             ajuster(svg, function () { A.repartitions(svg, lin.groupes, d.totalKm); });

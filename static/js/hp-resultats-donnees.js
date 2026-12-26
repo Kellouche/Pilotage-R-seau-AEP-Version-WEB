@@ -81,7 +81,7 @@
                 ferme: !!infos.ferme && pointe < 0.001,
                 classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
                 longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN),
-                rugosite: num(infos.rugosite, NaN), materiau: infos.materiau || ''
+                rugosite: num(infos.rugosite, NaN)
             };
         }).filter(function (l) { return isFinite(l.max); });
         d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });

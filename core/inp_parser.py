@@ -65,19 +65,6 @@ def _non_nul(mot) -> bool:
         return False
 
 
-# Matériaux reconnus dans la description d'une conduite (texte après « ; ») ; aucun autre indice n'est interprété.
-MATERIAUX = tuple((re.compile(motif, re.IGNORECASE), nom) for motif, nom in (
-    (r"\b(pehd|hdpe|poly[ée]thyl[èe]ne|pe ?(80|100))\b", "PEHD"), (r"\b(u?pvc|pvc-?[uo])\b", "PVC"),
-    (r"fonte ductile|ductile iron", "Fonte ductile"), (r"fonte|cast iron", "Fonte"), (r"\b(acier|steel)\b", "Acier"),
-    (r"amiante|asbestos", "Amiante-ciment"), (r"\b(b[ée]ton|concrete)\b", "Béton"), (r"plasti(que|c)\b", "Plastique"),
-))
-
-
-def _materiau(description):
-    """Matériau nommé dans la description d'une conduite ; chaîne vide s'il n'y est pas."""
-    return next((nom for motif, nom in MATERIAUX if motif.search(description)), "")
-
-
 def parse_inp_file(inp_path):
     """Parse un fichier INP EPANET et retourne les éléments du réseau, en unités métriques (m, mm).
 
@@ -88,7 +75,7 @@ def parse_inp_file(inp_path):
         tuple: (nodes, links, coordinates)
             - nodes: liste de dicts {id, type, x, y, ...} ; `desservi` pour une jonction qui a une demande
             - links: liste de dicts {id, from, to, type} ; `ferme` pour une conduite fermée dans le modèle ;
-              `rugosite` (coefficient, ou mm pour Darcy-Weisbach) et `materiau` si la description de la conduite le nomme
+              `rugosite` (coefficient, ou mm pour Darcy-Weisbach)
             - coordinates: dict {node_id: {x, y}}
     """
     nodes = []
@@ -165,9 +152,6 @@ def parse_inp_file(inp_path):
                         lien['rugosite'] = round(float(parts[5]) * rugosite, 6)
                     except (IndexError, ValueError):
                         pass
-                    materiau = _materiau(line.partition(';')[2])
-                    if materiau:
-                        lien['materiau'] = materiau
                     if 'CLOSED' in (mot.upper() for mot in line.split(';', 1)[0].split()[6:]):
                         fermes.add(link_id)
                     links.append(lien)

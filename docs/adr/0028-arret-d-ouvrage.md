@@ -60,6 +60,9 @@ une conduite de SC2026-Base semblait toucher 189 points alors qu'elle n'en prive
     donnent d'abord les points mal desservis : ceux du cas normal, plus ceux que l'arrêt ajoute. Le détail vient ensuite : ajoutés, puis
     aggravés. Ce total égale la somme des points colorés de la seconde carte et n'est jamais inférieur au cas normal. Un point qui remonte
     au-dessus du seuil pendant l'arrêt reste compté, et la page le dit. (Remplace « 461 points touchés » en face de « 600 mal desservis ».)
+21. **Choix sur le plan** (demande du propriétaire, 26/12/2026). Les cinq listes d'ouvrages disparaissent. On clique sur le plan, ou l'on cherche un
+    ouvrage par son nom ou son genre au-dessus de lui ; l'ouvrage trouvé est ajouté à l'arrêt et montré. Sans coordonnées dans le modèle, la
+    recherche reste dans le formulaire.
 
 ## Conséquences
 

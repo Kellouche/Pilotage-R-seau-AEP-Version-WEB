@@ -112,7 +112,7 @@ def decrire(chemin: str) -> dict:
 COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png",
                       "vitesses_lineaire_classes.png", "ligne_piezometrique_chemin_critique.png", "recommandations.png")
 # La page y montre plus que l'image du calcul : trois répartitions au lieu d'une.
-SOUS_TITRES_DE_LA_PAGE = {"vitesses_lineaire_classes.png": "par vitesse, diamètre et matériau"}
+SOUS_TITRES_DE_LA_PAGE = {"vitesses_lineaire_classes.png": "par vitesse, diamètre et rugosité"}
 
 
 def courbes_de_la_page() -> list[dict]:

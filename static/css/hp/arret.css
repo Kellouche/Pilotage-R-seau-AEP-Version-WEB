@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Page « Arrêt d'ouvrage » : préparation de l'arrêt, comparaison, cartes, courbes et rapport A4 imprimable.
  *         Couleurs et espacements : jetons de tokens.css.
  */
@@ -17,15 +17,8 @@
 .ao-types input { accent-color: var(--hp-accent); }
 .ao-aide { margin: var(--hp-space-2) 0 0; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
 .ao-aide:empty { display: none; }
-.ao-liste { position: relative; margin-bottom: var(--hp-space-2); }
-.ao-liste > button { width: 100%; text-align: left; cursor: pointer; }
-.ao-liste__panneau { position: absolute; z-index: 20; inset: calc(100% + 4px) 0 auto 0; background: var(--hp-bg-surface); border: 1px solid var(--hp-border-strong); border-radius: var(--hp-radius-md); box-shadow: var(--hp-shadow-md); padding: var(--hp-space-2); }
-.ao-liste__options { list-style: none; margin: var(--hp-space-2) 0 0; padding: 0; max-height: 17rem; overflow-y: auto; }
-.ao-liste__options li { display: grid; grid-template-columns: 1.25rem 1fr; padding: var(--hp-space-2); border-radius: var(--hp-radius-sm); cursor: pointer; }
-.ao-liste__options li.vise, .ao-liste__options li:hover { background: var(--hp-bg-active); }
-.ao-liste__options li[aria-disabled=true] { color: var(--hp-text-tertiary); cursor: default; background: none; }
-.ao-liste__options small, .ao-retenus small { display: block; color: var(--hp-text-secondary); font-weight: var(--hp-fw-regular); }
-.ao-liste__options i { color: var(--hp-accent); padding-top: 3px; }
+.ao-retenus small { display: block; color: var(--hp-text-secondary); font-weight: var(--hp-fw-regular); }
+.ao-vers-plan { display: none; margin-top: var(--hp-space-2); } .ao-vers-plan.est-utile:not([hidden]) { display: inline-block; }   /* inutile quand le plan est déjà à côté */
 .ao-retenus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--hp-space-1); }
 .ao-retenus li { display: flex; align-items: center; justify-content: space-between; padding: var(--hp-space-1) var(--hp-space-1) var(--hp-space-1) var(--hp-space-3); background: var(--hp-bg-muted); border-radius: var(--hp-radius-sm); font-weight: var(--hp-fw-medium); }
 .ao-periode { display: grid; grid-template-columns: 2fr 3fr; gap: var(--hp-space-3); }
@@ -96,7 +89,7 @@
 .ao-feuille figure { max-width: 130mm; margin: 0 auto; break-inside: avoid; }
 .ao-visa { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--hp-space-4); margin-top: var(--hp-space-6); break-inside: avoid; }
 .ao-visa div { border-top: 1px solid var(--hp-border-strong); padding-top: var(--hp-space-1); min-height: 20mm; font-size: var(--hp-fs-sm); color: var(--hp-text-secondary); }
-@media (max-width: 1099.98px) { .ao-page { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1099.98px) { .ao-page { grid-template-columns: minmax(0, 1fr); } .ao-vers-plan:not([hidden]) { display: inline-block; } }
 @media (max-width: 767.98px) { .ao-cartes { grid-template-columns: minmax(0, 1fr); } .ao-feuille { padding: var(--hp-space-4); } .ao-theme { padding: var(--hp-space-4); } .ao-visa { grid-template-columns: 1fr; } .ao-g-svg { min-width: 38rem; } .ao-table { font-size: var(--hp-fs-sm); } .ao-table th, .ao-table td { padding-right: var(--hp-space-2); } .ao-table thead th { white-space: normal; } .ao-table .n small { white-space: normal; } .ao-table td + th { min-width: 11rem; } }
 @media screen and (max-width: 767.98px) { .ao-carte .ao-c-texte { font-size: 32px; } }   /* unités du plan : 9 à 11 px sur un téléphone */
 @media print {
@@ -107,7 +100,17 @@
 
 /* Plan où l'on choisit les ouvrages (hp-arret-plan.js) */
 .ao-choisir { padding: var(--hp-space-4) var(--hp-space-5); }
-.ao-choisir > h2 { font-size: var(--hp-fs-lg); margin: 0 0 var(--hp-space-3); }
+.ao-plan__titre-ligne { display: flex; flex-wrap: wrap; gap: var(--hp-space-2) var(--hp-space-4); align-items: center; justify-content: space-between; margin-bottom: var(--hp-space-3); }
+.ao-plan__titre-ligne h2 { font-size: var(--hp-fs-lg); margin: 0; }
+.ao-recherche { position: relative; flex: 1 1 15rem; max-width: 24rem; }
+.ao-recherche > i { position: absolute; z-index: 1; left: var(--hp-space-3); top: 50%; transform: translateY(-50%); color: var(--hp-text-tertiary); pointer-events: none; }
+.ao-recherche > input { padding-left: var(--hp-space-8); }
+.ao-recherche__liste { position: absolute; z-index: 20; inset: calc(100% + 4px) 0 auto 0; max-height: 17rem; overflow-y: auto; list-style: none; margin: 0; padding: var(--hp-space-2); background: var(--hp-bg-surface); border: 1px solid var(--hp-border-strong); border-radius: var(--hp-radius-md); box-shadow: var(--hp-shadow-md); }
+.ao-recherche__liste[hidden] { display: none; }
+.ao-recherche__liste [role=option] { display: grid; grid-template-columns: 1.25rem 1fr; padding: var(--hp-space-2); border-radius: var(--hp-radius-sm); cursor: pointer; }
+.ao-recherche__liste [role=option].vise, .ao-recherche__liste [role=option]:hover { background: var(--hp-bg-active); }
+.ao-recherche__liste [role=option] i { color: var(--hp-accent); padding-top: 3px; } .ao-recherche__liste .est-arrete { color: var(--hp-text-tertiary); }
+.ao-recherche__liste small { display: block; color: var(--hp-text-secondary); } .ao-recherche__note { padding: var(--hp-space-2); color: var(--hp-text-secondary); font-size: var(--hp-fs-sm); }
 .ao-plan__tete { display: flex; flex-wrap: wrap; gap: var(--hp-space-2) var(--hp-space-4); justify-content: space-between; margin-bottom: var(--hp-space-3); }
 .ao-plan__genres { display: flex; flex-wrap: wrap; gap: var(--hp-space-1); }
 .ao-plan__zoom { display: flex; gap: var(--hp-space-1); }

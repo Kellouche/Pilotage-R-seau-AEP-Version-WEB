@@ -545,3 +545,30 @@ def test_classes_de_diametre_de_l_adr_0029():
     """
     sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True, text=True).stdout
     assert json.loads(sortie) == [[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, -1, -1], [0, 1, 2, 3, 4, 5]]
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node absent')
+def test_recherche_d_un_ouvrage():
+    """Nom exact d'abord, puis début du nom, puis le reste ; un genre donne tous ses ouvrages ; le type d'arrêt limite les genres."""
+    script = """
+        global.window = {};
+        ['moteur', 'choix'].forEach(f => require('./static/js/hp-arret-' + f + '.js'));
+        const liste = [['conduite', 'AP1'], ['conduite', 'P10'], ['conduite', 'P1'], ['pompe', 'P1'], ['pompe', 'Relevage'], ['reservoir', 'Réserve'], ['source', 'S']].map(o => ({ genre: o[0], id: o[1] }));
+        const chercher = (t, permis) => window.HPArretChoix.trouver(liste, t, permis || null).map(o => o.genre + ' ' + o.id);
+        console.log(JSON.stringify([chercher('p1'), chercher('pompe'), chercher('pompe p1'), chercher('reserv'), chercher('p1', ['source', 'reservoir']), chercher(' '), chercher('zz'), chercher('réservoirs')]));
+    """
+    sortie = subprocess.run(['node', '-e', script], check=True, cwd=Path(__file__).parent.parent, timeout=30, capture_output=True).stdout
+    assert json.loads(sortie) == [
+        ['conduite P1', 'pompe P1', 'conduite P10', 'conduite AP1'], ['pompe P1', 'pompe Relevage'], ['pompe P1'], ['reservoir Réserve'], [], [], [],
+        ['reservoir Réserve']]
+
+
+def test_plus_de_liste_deroulante_d_ouvrages(projet):
+    """Demande du propriétaire (26/12/2026) : le plan et sa recherche remplacent les listes ; sans plan, la recherche reste dans le formulaire."""
+    client, cles, *_ = projet
+    texte = client.get('/arret/reseau-a', headers=_entetes(cles['a'])).get_data(as_text=True)
+    assert 'aoListes' not in texte and 'id="aoSansPlan"' in texte and 'id="aoVersPlan"' in texte
+    js = Path(__file__).parent.parent / 'static' / 'js'
+    page, plan = ((js / nom).read_text(encoding='utf-8') for nom in ('hp-arret.js', 'hp-arret-plan.js'))
+    assert "$('aoSansPlan').appendChild(recherche.element)" in page and 'choixPlan.situer(o)' in page
+    assert 'appendChild(o.recherche)' in plan

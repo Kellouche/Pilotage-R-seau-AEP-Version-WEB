@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Page « Arrêt d'ouvrage » : plan du réseau où l'on choisit les ouvrages d'un clic. Un genre d'ouvrage à la
  *         fois est mis en avant ; les conduites sont colorées par classe de diamètre (ADR 0029). Couleurs : css/hp/arret.css.
  */
@@ -30,11 +30,11 @@
 
     /* o : {plan (HPArretFigures.plan), milieu, rond, choisis(), basculer(cle), annoncer(texte, x, y)}. */
     function creer(o) {
-        var P = o.plan, ouvrages = P.reseau.ouvrages, parGenre = {}, permis = null, genre = '', base = [25, 25, P.W - 50, P.H - 75], vue = base.slice(), groupes = [], glisse = null;
+        var P = o.plan, ouvrages = P.reseau.ouvrages, parGenre = {}, permis = null, genre = '', base = [25, 25, P.W - 50, P.H - 75], vue = base.slice(), groupes = [], glisse = null, cherche = null;
         ouvrages.forEach(function (x) { (parGenre[x.genre] = parGenre[x.genre] || []).push(x); });
         var racine = document.createElement('div');
         racine.className = 'ao-plan';
-        racine.innerHTML = '<div class="ao-plan__tete"><div class="ao-plan__genres" role="group" aria-label="Ouvrages à montrer sur le plan"></div>'
+        racine.innerHTML = '<div class="ao-plan__titre-ligne"><h2>Choisissez les ouvrages à arrêter sur le plan</h2></div><div class="ao-plan__tete"><div class="ao-plan__genres" role="group" aria-label="Ouvrages à montrer sur le plan"></div>'
             + '<div class="ao-plan__zoom" role="group" aria-label="Zoom du plan"><button type="button" class="btn btn-outline-secondary btn-sm" data-zoom="moins" aria-label="Zoom arrière"><i class="fas fa-minus" aria-hidden="true"></i></button>'
             + '<button type="button" class="btn btn-outline-secondary btn-sm" data-zoom="plus" aria-label="Zoom avant"><i class="fas fa-plus" aria-hidden="true"></i></button>'
             + '<button type="button" class="btn btn-outline-secondary btn-sm" data-zoom="tout">Tout le réseau</button></div></div>'
@@ -42,6 +42,7 @@
             + '<svg class="ao-plan__nord" width="24" height="34" aria-hidden="true"><path d="M3 32l9 -20l9 20l-9 -5z" class="ao-c-nord"/><text x="12" y="10" text-anchor="middle" font-size="11" class="ao-c-texte">N</text></svg>'
             + '<div class="ao-plan__echelle" aria-hidden="true"><i></i><span></span></div><div class="ao-plan__pile" hidden></div></div><ul class="ao-legende"></ul><p class="ao-aide"></p>';
         var svg = racine.querySelector('.ao-plan__scene > svg'), couche = function (c) { return svg.querySelector('[data-c="' + c + '"]'); }, pile = racine.querySelector('.ao-plan__pile'), survol = svg.querySelector('.ao-p-survol');
+        racine.firstChild.appendChild(o.recherche);
         svg.querySelector('.ao-p-fond').setAttribute('d', P.fond);
 
         function lieu(x) {
@@ -128,9 +129,10 @@
             racine.querySelector('[data-zoom="plus"]').disabled = z >= ZOOM_MAX * 0.99;
             dessinerSymboles();
         }
+        function dansLaVue(p) { return [0, 1].every(function (i) { return p[i] > vue[i] + vue[i + 2] * 0.06 && p[i] < vue[i] + vue[i + 2] * 0.94; }); }
         function borner() { [0, 1].forEach(function (i) { vue[i] = Math.max(base[i], Math.min(base[i] + base[i + 2] - vue[i + 2], vue[i])); }); }
         function zoomer(facteur, centre) {
-            var z = Math.max(1, Math.min(ZOOM_MAX, base[2] / vue[2] * facteur)), r = base[2] / z / vue[2], c = centre || [vue[0] + vue[2] / 2, vue[1] + vue[3] / 2];
+            var z = Math.max(1, Math.min(ZOOM_MAX, base[2] / vue[2] * facteur)), r = base[2] / z / vue[2], c = centre || (cherche && dansLaVue(cherche) ? cherche : [vue[0] + vue[2] / 2, vue[1] + vue[3] / 2]);
             vue = [c[0] - (c[0] - vue[0]) * r, c[1] - (c[1] - vue[1]) * r, vue[2] * r, vue[3] * r];
             borner();
             pile.hidden = true;
@@ -154,7 +156,7 @@
             racine.querySelector('.ao-legende').innerHTML = (genre === 'conduite' ? '<li class="ao-plan__titre">Diamètre</li>' : '') + l.map(function (x) { return '<li>' + x + '</li>'; }).join('');
             racine.querySelector('.ao-aide').textContent = 'Cliquez sur ' + UN[genre] + ' pour l\'arrêter, cliquez encore pour l\'enlever. Ctrl + molette pour zoomer, puis faites glisser le plan.'
                 + (genre === 'conduite' ? ' Classes de diamètre : étude nationale française des réseaux d\'eau potable (Irstea, 2018), selon le diamètre intérieur.' : '');
-            svg.setAttribute('aria-label', 'Plan du réseau, ' + A.GENRES[genre][1] + ' en évidence. Les listes permettent le même choix au clavier.');
+            svg.setAttribute('aria-label', 'Plan du réseau, ' + A.GENRES[genre][1] + ' en évidence. La recherche permet le même choix au clavier.');
         }
 
         /* Ouvrages sous le curseur : la conduite la plus proche, ou tous ceux d'un même groupe de symboles. */
@@ -243,6 +245,18 @@
             dessinerTheme();
             appliquer();
         }
+        /* Ouvrage trouvé par la recherche : son genre passe en évidence et il revient à l'écran, sans changer le zoom. Les boutons
+           de zoom partent ensuite de lui. */
+        function situer(x) {
+            var p = lieu(x);
+            if (genre !== x.genre) { montrer(x.genre); }
+            cherche = p;
+            if (!p) { return; }
+            if (!dansLaVue(p)) { vue[0] = p[0] - vue[2] / 2; vue[1] = p[1] - vue[3] / 2; borner(); }
+            pile.hidden = true;
+            appliquer();
+            survol.setAttribute('d', x.liens.map(function (i) { return P.liens[i] ? trace(P.liens[i]) : ''; }).join(''));
+        }
         /* liste : genres permis, ou null pour tous. */
         function limiter(liste) {
             permis = liste;
@@ -250,7 +264,7 @@
             if (possibles.length) { montrer(possibles.indexOf(genre) >= 0 ? genre : possibles[0]); }
         }
         limiter(null);
-        return { element: racine, montrer: montrer, limiter: limiter, rafraichir: dessinerSymboles };
+        return { element: racine, montrer: montrer, limiter: limiter, situer: situer, rafraichir: dessinerSymboles };
     }
 
     window.HPArretPlan = { creer: creer, classeDn: classeDn, CLASSES_DN: CLASSES_DN };

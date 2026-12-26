@@ -881,10 +881,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       ([ADR 0032](adr/0032-profils-de-reference.md)).
 - [x] M Six remarques du propriétaire sur les résultats (26/12/2026) : nœud le plus défavorable nommé avec son chemin ; point non alimenté :
       ce qu'il signifie et ce que l'exploitant et le bureau d'études ont à faire ; carte agrandie qui suit l'élément choisi ; « Heures sous
-      la pression minimale » avec la part des nœuds par classe ; linéaire par vitesse, diamètre et matériau
-      ([ADR 0033](adr/0033-materiau-des-conduites.md)) ; les trois priorités en tête d'« Actions par horizon ».
-- [ ] M Option « demande selon la pression » (PDA) pour la simulation normale : aujourd'hui, seuls « Arrêt d'ouvrage » et le calcul de chaque
-      source seule donnent le débit réellement livré. À décider par le propriétaire.
+      la pression minimale » avec la part des nœuds par classe ; linéaire par vitesse, diamètre et rugosité
+      ([ADR 0034](adr/0034-rugosite-a-la-place-du-materiau.md)) ; les trois priorités en tête d'« Actions par horizon ».
+- [x] S Demande selon la pression (PDA) dans la simulation normale : écartée par le propriétaire (26/12/2026). Les résultats restent ceux du
+      calcul ordinaire d'EPANET et renvoient à « Arrêt d'ouvrage » pour une ressource qui manque ou n'est pas disponible.
+- [x] S « Arrêt d'ouvrage » : une recherche au-dessus du plan remplace les cinq listes (demande du propriétaire, 26/12/2026).
+- [ ] M « Arrêt d'ouvrage » : fenêtre des points sans eau, pour une alimentation par citernes. En discussion : points retenus, volume, limites.
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.

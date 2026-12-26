@@ -164,7 +164,7 @@ Les routes à `job_id` suivent la même règle : job d’une autre organisation 
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| GET | `/network_data/<project_id>` | Données topologiques réseau pour rendu cartographique (nœuds, conduites) ; par conduite, `rugosite` (mm pour Darcy-Weisbach) et `materiau` si sa description le nomme ; `formule_perte` du modèle ([ADR 0033](adr/0033-materiau-des-conduites.md)) |
+| GET | `/network_data/<project_id>` | Données topologiques réseau pour rendu cartographique (nœuds, conduites) ; par conduite, `rugosite` (mm pour Darcy-Weisbach) ; `formule_perte` du modèle ([ADR 0034](adr/0034-rugosite-a-la-place-du-materiau.md)) |
 | GET | `/get_critical_paths_data/<project_id>` | Données géométriques des chemins critiques (goulots d'étranglement) |
 | GET | `/get_critical_paths_list/<project_id>` | Liste hiérarchisée des branches sous forte perte de charge |
 | GET | `/simulation_results/<project_id>` | Distribution spatiale des résultats de simulation |

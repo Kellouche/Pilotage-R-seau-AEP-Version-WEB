@@ -5,8 +5,7 @@
  * Date de modification : 2026-12-26
  * Objet : Compléments de lecture des sorties graphiques (window.HPGalerieDetails) : chemin de l'eau jusqu'au nœud le
  *         plus défavorable, part des nœuds par durée sous la pression minimale, linéaire par vitesse, diamètre et
- *         matériau, et conduite à tenir quand un point n'est pas alimenté. Tout vient du calcul et du modèle : un
- *         matériau que le modèle ne nomme pas n'est jamais deviné, la rugosité est montrée à sa place.
+ *         rugosité, et conduite à tenir quand un point n'est pas alimenté. Tout vient du calcul et du modèle.
  */
 (function () {
     'use strict';
@@ -18,7 +17,7 @@
     var NOMS_RUGOSITE = { 'H-W': 'coefficient de Hazen-Williams', 'D-W': 'en mm', 'C-M': 'coefficient de Manning' };
     var RANGS_MAX = 6;
 
-    // ---------- Linéaire par vitesse, diamètre et matériau ----------
+    // ---------- Linéaire par vitesse, diamètre et rugosité ----------
     function ligne(libelle, couleur, liens) {
         return { libelle: libelle, couleur: couleur, n: liens.length, valeur: liens.reduce(function (t, l) { return t + (isFinite(l.longueur) ? l.longueur : 0); }, 0) / 1000 };
     }
@@ -29,12 +28,6 @@
             return ligne(c[1], jeton(c[2]), pris);
         });
         return lignes.concat(ligne('Diamètre absent', jeton('--hp-carte-noeud'), reste)).filter(function (l) { return l.n; });
-    }
-    function parMateriau(liens) {
-        var lots = {};
-        liens.forEach(function (l) { var m = l.materiau || 'Non indiqué'; (lots[m] = lots[m] || []).push(l); });
-        return Object.keys(lots).map(function (m) { return ligne(m, jeton(m === 'Non indiqué' ? '--hp-carte-noeud' : '--hp-series-1'), lots[m]); })
-            .sort(function (a, b) { return (a.libelle === 'Non indiqué') - (b.libelle === 'Non indiqué') || b.valeur - a.valeur; });
     }
     /* Une barre par valeur du modèle ; au-delà de six valeurs, des tranches de même largeur. */
     function parRugosite(liens) {
@@ -53,19 +46,13 @@
         if (connus.length < liens.length) { lignes.push(ligne('Rugosité absente', jeton('--hp-carte-noeud'), liens.filter(function (l) { return !(l.rugosite > 0); }))); }
         return lignes;
     }
-    /* Trois répartitions du même linéaire : { groupes: [{ titre, lignes }], note }. */
+    /* Trois répartitions du même linéaire : { groupes: [{ titre, lignes }] }. */
     function lineaire(d, reseau) {
-        var nommes = d.liens.filter(function (l) { return l.materiau; }), n = nommes.length, note = '';
-        var groupes = [{ titre: 'Par vitesse de pointe', lignes: d.repartitionV }, { titre: 'Par diamètre intérieur', lignes: parDiametre(d.liens) }];
-        if (n && n * 2 >= d.liens.length) {
-            groupes.push({ titre: 'Par matériau', lignes: parMateriau(d.liens) });
-            note = 'Matériau lu dans la description des conduites du modèle.';
-        } else {
-            groupes.push({ titre: 'Par rugosité (' + (NOMS_RUGOSITE[(reseau || {}).formule_perte] || 'valeur du modèle') + ')', lignes: parRugosite(d.liens) });
-            note = 'Le modèle ' + (n ? 'nomme le matériau de ' + fr(n) + ' conduite' + (n > 1 ? 's' : '') + ' seulement sur ' + fr(d.liens.length) : 'ne nomme pas le matériau des conduites')
-                + ' : la rugosité, la seule donnée qui en dépend, est montrée à sa place. Pour l\'obtenir, écrivez le matériau (PEHD, PVC, fonte…) dans la description de chaque conduite sous EPANET.';
-        }
-        return { groupes: groupes.filter(function (g) { return g.lignes.length; }), note: note };
+        var groupes = [
+            { titre: 'Par vitesse de pointe', lignes: d.repartitionV }, { titre: 'Par diamètre intérieur', lignes: parDiametre(d.liens) },
+            { titre: 'Par rugosité (' + (NOMS_RUGOSITE[(reseau || {}).formule_perte] || 'valeur du modèle') + ')', lignes: parRugosite(d.liens) }
+        ];
+        return { groupes: groupes.filter(function (g) { return g.lignes.length; }) };
     }
 
     // ---------- Part des nœuds par durée sous la pression minimale ----------
@@ -118,8 +105,8 @@
             r.faire.push(['Exploitant', 'vérifier que les vannes du trajet sont ouvertes en grand et mesurer la pression à ' + ch.cible + a + '. Si elle est bonne, le modèle est à corriger : saisir la mesure dans « Données terrain ».']);
             r.faire.push(['Bureau d\'études', 'vérifier la demande' + de + (isFinite(coef) ? ' (coefficient ' + vc(coef) + ')' : '') + (troncon ? ', puis étudier le renforcement de ' + troncon + ', la plus forte perte du trajet.' : '.')]);
         }
-        r.faire.push(['Débit réellement livré', '« Arrêt d\'ouvrage » le calcule, pour le cas normal aussi, et compte les points sans eau.']);
-        r.reserve = ch.modePDA ? '' : 'Aucune pression n\'est tracée : EPANET impose toute la demande et aboutit ici à une valeur impossible dans la réalité.';
+        r.faire.push(['Eau réellement reçue', (ch.modePDA ? 'pour' : 'ces résultats suivent le calcul ordinaire d\'EPANET, qui impose toute la demande. Pour') + ' le cas où la ressource manque ou n\'est pas disponible, « Arrêt d\'ouvrage » calcule l\'eau que chaque point reçoit et compte les points sans eau.']);
+        r.reserve = ch.modePDA ? '' : 'Aucune pression n\'est tracée : la valeur calculée est impossible dans la réalité.';
         return r;
     }
 

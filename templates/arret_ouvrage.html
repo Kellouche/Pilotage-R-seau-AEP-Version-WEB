@@ -2,7 +2,7 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-25
-  Date de modification : 2026-12-25
+  Date de modification : 2026-12-26
   Objet : Page « Arrêt d'ouvrage » (/arret/<projet>, ADR 0028) : type, ouvrages, période et simulation normale à
           gauche ; plan où choisir les ouvrages, puis comparaison sans et avec l'arrêt, cartes, points touchés, créneau et rapport à droite.
           Remplie par js/hp-arret*.js ; styles : css/hp/arret.css.
@@ -34,9 +34,11 @@
             <fieldset><legend>1. Type d'arrêt</legend><div id="aoTypes" class="ao-types"></div></fieldset>
             <fieldset>
                 <legend>2. Ouvrages à arrêter</legend>
-                <div id="aoListes"></div>
+                <div id="aoSansPlan"></div>
+                <p class="ao-aide" id="aoSansChoix"></p>
                 <ul id="aoRetenus" class="ao-retenus" aria-label="Ouvrages choisis"></ul>
                 <p class="ao-aide" id="aoEnsemble"></p>
+                <button type="button" class="btn btn-outline-primary btn-sm ao-vers-plan" id="aoVersPlan" hidden>Choisir sur le plan</button>
             </fieldset>
             <fieldset>
                 <legend>3. Période</legend>

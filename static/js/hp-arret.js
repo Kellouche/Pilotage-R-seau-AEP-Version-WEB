@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Page « Arrêt d'ouvrage » : préparation de l'arrêt, simulation normale exigée, puis résultats par thèmes.
  *         Le calcul se fait au serveur (web_core/web_routes_arret.py) ; rien n'est enregistré dans le projet.
  */
@@ -18,7 +18,7 @@
     // type, cles, a (début), b (fin), inconnue : ce que l'utilisateur choisit ; r : comparaison affichée ; e : étude affichée ;
     // plie : formulaire rangé, les résultats prennent toute la largeur.
     var S = { type: '', cles: [], a: 6, b: 12, inconnue: false, r: null, e: null, onglet: 'comparaison', heure: 'periode', filtre: '', tout: false, calcul: false, perime: false, plie: false };
-    var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, reference = null, parCle = {}, suivi = null;
+    var bulle = $('aoBulle'), reseau = null, plan = null, choixPlan = null, recherche = null, retour = '', reference = null, parCle = {}, suivi = null;
 
     function seuil() { return A.seuil((S.r || S.e || reference || { seuil: 20 }).seuil); }
     function effets() { return { sec: ['Sans eau', 'prive'], passe: ['Passe sous ' + seuil(), 'touche'], aggrave: ['Déjà mal desservi, aggravé', 'touche'] }; }
@@ -26,14 +26,17 @@
     function finInconnuePossible() { return S.type === 'panne' || S.type === 'source'; }
 
     /* ---- Choix ---- */
-    function dessinerListes() {
-        var genres = S.type === 'source' ? ['source', 'reservoir'] : null;
-        window.HPArretChoix.construire($('aoListes'), reseau.ouvrages, genres, function () { return S.cles; }, basculer, function (genre) {
-            if (!choixPlan) { return; }
-            if ((S.r || S.e) && S.onglet !== 'plan') { S.onglet = 'plan'; dessinerResultats(); }
-            choixPlan.montrer(genre);
-        });
-        if (choixPlan) { choixPlan.limiter(genres); }
+    function genresPermis() { return S.type === 'source' ? ['source', 'reservoir'] : null; }
+    /* Un ouvrage trouvé par la recherche : ajouté à l'arrêt, ou retiré s'il y était, puis montré sur le plan. */
+    function choisirTrouve(o) {
+        if (!o.arrete) { basculer(o.cle); }
+        if (choixPlan) { choixPlan.situer(o); }
+    }
+    /* Le plan et sa recherche, où qu'ils soient : autre onglet, ou plus bas sur un petit écran. */
+    function allerAuPlan() {
+        if ((S.r || S.e) && S.onglet !== 'plan') { S.onglet = 'plan'; dessinerResultats(); }
+        choixPlan.element.scrollIntoView({ block: 'start' });
+        recherche.viser();
     }
     function basculer(cle) {
         var i = S.cles.indexOf(cle);
@@ -57,6 +60,8 @@
         $('aoRetenus').innerHTML = ouvrages(S.cles).map(function (o) {
             return '<li><span>' + esc(A.nom(o)) + '<small>' + esc(A.detail(o)) + '</small></span><button type="button" class="btn btn-ghost btn-sm" data-retirer="' + esc(o.cle) + '" aria-label="Retirer ' + esc(A.nom(o)) + '"><i class="fas fa-xmark" aria-hidden="true"></i></button></li>';
         }).join('');
+        $('aoSansChoix').textContent = !reseau || S.cles.length ? '' : choixPlan ? 'Cliquez sur les ouvrages du plan, ou cherchez-les par leur nom.' : 'Le modèle n\'a pas de plan : cherchez les ouvrages par leur nom.';
+        $('aoVersPlan').hidden = !choixPlan;
         $('aoEnsemble').textContent = S.cles.length < 2 ? '' : S.type === 'etude' ? 'Ces ouvrages sont arrêtés chacun à son tour.' : 'Ces ouvrages sont arrêtés ensemble.';
         var option = function (v, texte, choisi) { return '<option value="' + v + '"' + (choisi ? ' selected' : '') + '>' + texte + '</option>'; }, k, debut = '', fin = finInconnuePossible() ? option('inconnue', 'Inconnue', S.inconnue) : '';
         for (k = 0; k < 24; k++) { debut += option(k, k + ' h', k === S.a); fin += option(S.a + k + 1, hj(S.a + k + 1), !S.inconnue && S.a + k + 1 === S.b); }
@@ -78,6 +83,7 @@
     function dessinerCadre() {
         var resultats = !!(S.r || S.e), plie = resultats && S.plie && !S.perime, b = $('aoModifier'), d = S.r ? S.r.demande : S.e;
         $('aoPage').classList.toggle('est-plie', plie);
+        $('aoVersPlan').classList.toggle('est-utile', resultats && S.onglet !== 'plan');
         b.hidden = !resultats || S.perime;
         b.setAttribute('aria-expanded', String(!plie));
         b.textContent = plie ? 'Modifier l\'arrêt' : 'Ranger les choix';
@@ -253,7 +259,7 @@
         dessinerCadre();
         bulle.hidden = true;   // ce qu'elle décrivait n'est peut-être plus affiché
         if (!r && !etude && choixPlan) {
-            zone.innerHTML = '<div class="hp-panel ao-choisir"><h2>Choisissez les ouvrages à arrêter sur le plan</h2></div>';
+            zone.innerHTML = '<div class="hp-panel ao-choisir"></div>';
             zone.firstChild.appendChild(choixPlan.element);
             return;
         }
@@ -297,7 +303,7 @@
         S.type = e.target.value;
         S.inconnue = S.type === 'panne';
         if (S.type === 'source') { S.cles = S.cles.filter(function (c) { return /^(source|reservoir):/.test(c); }); }
-        if (reseau) { dessinerListes(); }
+        if (choixPlan) { choixPlan.limiter(genresPermis()); }
         change();
     });
     $('aoForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('aoComparer').disabled) { comparer(demande()); } });
@@ -309,9 +315,12 @@
         if (c('#aoLancer')) { lancerNormale(); }
         if (c('#aoModifier')) {
             S.plie = !S.plie;
+            // Modifier l'arrêt se fait sur le plan ; ranger les choix ramène au thème que l'on lisait.
+            if (!S.plie && choixPlan) { retour = S.onglet; S.onglet = 'plan'; } else if (S.plie && S.onglet === 'plan' && retour) { S.onglet = retour; }
             dessinerResultats();
             if (!S.plie) { ($('aoTypes').querySelector(':checked') || $('aoTypes').querySelector('input')).focus(); }
         }
+        if (c('#aoVersPlan')) { allerAuPlan(); }
         if ((x = c('[data-onglet]'))) { S.onglet = x.dataset.onglet; dessinerResultats(); racine.querySelector('[data-onglet="' + S.onglet + '"]').focus(); }
         if ((x = c('[data-debut]')) && !S.calcul) {
             var d = Object.assign({}, S.r.demande), duree = d.b - d.a;
@@ -370,8 +379,8 @@
         reference = lu.reference;
         lu.ouvrages.forEach(function (o) { parCle[o.cle] = o; });
         plan = F.plan(lu);
-        if (plan) { choixPlan = window.HPArretPlan.creer({ plan: plan, milieu: F.milieu, rond: F.rond, choisis: function () { return S.cles; }, basculer: basculer, annoncer: placerBulle }); }
-        dessinerListes();
+        recherche = window.HPArretChoix.creer({ ouvrages: lu.ouvrages, permis: genresPermis, choisis: function () { return S.cles; }, choisir: choisirTrouve });
+        if (plan) { choixPlan = window.HPArretPlan.creer({ plan: plan, recherche: recherche.element, milieu: F.milieu, rond: F.rond, choisis: function () { return S.cles; }, basculer: basculer, annoncer: placerBulle }); choixPlan.limiter(genresPermis()); } else { $('aoSansPlan').appendChild(recherche.element); }
         dessinerChoix();
         dessinerResultats();
         if (reference.etat === 'en_cours') { suivre(); }

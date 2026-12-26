@@ -42,16 +42,6 @@ def _modele(tmp_path, options, conduites):
     return str(chemin)
 
 
-@pytest.mark.parametrize("description, attendu", [
-    ("PEHD PN16 posé en 2012", "PEHD"), ("main;ductile iron;1980", "Fonte ductile"), ("Fonte grise", "Fonte"), ("PVC 110", "PVC"),
-    ("Amiante ciment", "Amiante-ciment"), ("Acier revêtu", "Acier"), ("Piquage RV 800", None), ("", None),
-])
-def test_materiau_lu_seulement_s_il_est_nomme(tmp_path, description, attendu):
-    chemin = _modele(tmp_path, "UNITS LPS\nHEADLOSS H-W", f"P1 R A 100 200 130 0 Open ;{description}")
-    lien = next(x for x in parse_inp_file(chemin)[1] if x["id"] == "P1")
-    assert lien.get("materiau") == attendu and lien["rugosite"] == 130
-
-
 def test_rugosite_de_darcy_en_millimetres_quelle_que_soit_l_unite(tmp_path):
     conduite = "P1 R A 100 8 0.5 0 Open ;"
     for options, attendu in (("UNITS LPS\nHEADLOSS D-W", 0.5), ("UNITS GPM\nHEADLOSS D-W", 0.1524), ("UNITS GPM\nHEADLOSS H-W", 0.5)):
@@ -61,18 +51,15 @@ def test_rugosite_de_darcy_en_millimetres_quelle_que_soit_l_unite(tmp_path):
 
 
 def test_lineaire_trois_repartitions_du_meme_total():
-    r = _node("""
-        const liens = [[50, 1000, 100, 'PVC'], [100, 2000, 140, 'Fonte'], [300, 3000, 140, ''], [NaN, 500, NaN, 'PVC']]
-            .map(l => ({ diametre: l[0], longueur: l[1], rugosite: l[2], materiau: l[3] }));
-        const vus = x => { const r = D.lineaire({ liens: x, repartitionV: [{ libelle: 'v', n: x.length, valeur: 6.5 }] }, { formule_perte: 'H-W' });
-            return { titres: r.groupes.map(g => g.titre), totaux: r.groupes.map(g => +g.lignes.reduce((t, l) => t + l.valeur, 0).toFixed(3)), noms: r.groupes.map(g => g.lignes.map(l => l.libelle)), note: r.note }; };
-        return [vus(liens), vus(liens.map(l => Object.assign({}, l, { materiau: '' })))];""")
-    nomme, muet = r
-    assert nomme["titres"][-1] == "Par matériau" and nomme["noms"][2] == ["Fonte", "PVC", "Non indiqué"]
-    assert nomme["noms"][1] == ["DN 50 et moins", "DN 100", "DN 300 et plus", "Diamètre absent"]
-    assert muet["titres"][-1] == "Par rugosité (coefficient de Hazen-Williams)" and muet["noms"][2] == ["100", "140", "Rugosité absente"]
-    assert "ne nomme pas le matériau" in muet["note"]
-    assert nomme["totaux"] == muet["totaux"] == [6.5, 6.5, 6.5]
+    """La troisième répartition est toujours la rugosité du modèle (ADR 0034), quelle que soit la formule de perte de charge."""
+    titres, totaux, noms, autres = _node("""
+        const liens = [[50, 1000, 100], [100, 2000, 140], [300, 3000, 140], [NaN, 500, NaN]].map(l => ({ diametre: l[0], longueur: l[1], rugosite: l[2] }));
+        const lire = f => D.lineaire({ liens: liens, repartitionV: [{ libelle: 'v', n: 4, valeur: 6.5 }] }, { formule_perte: f }).groupes, g = lire('H-W');
+        return [g.map(x => x.titre), g.map(x => +x.lignes.reduce((t, l) => t + l.valeur, 0).toFixed(3)), g.map(x => x.lignes.map(l => l.libelle)), ['D-W', 'C-M', undefined].map(f => lire(f)[2].titre)];""")
+    assert titres == ["Par vitesse de pointe", "Par diamètre intérieur", "Par rugosité (coefficient de Hazen-Williams)"]
+    assert noms[1] == ["DN 50 et moins", "DN 100", "DN 300 et plus", "Diamètre absent"] and noms[2] == ["100", "140", "Rugosité absente"]
+    assert totaux == [6.5, 6.5, 6.5]
+    assert autres == ["Par rugosité (en mm)", "Par rugosité (coefficient de Manning)", "Par rugosité (valeur du modèle)"]
 
 
 def test_classes_de_diametre_identiques_au_plan_d_arret():
@@ -102,10 +89,10 @@ def test_point_non_alimente_dit_quoi_faire_a_chacun():
     r = _node("""
         const ch = { cible: 'B', source: 'S', heure: 10, seule: false, modePDA: false, points: [{ pression_m: 30 }, { pression_m: 8 }], pire: { i: 1, segment: 'C1', perte: 14.4, longueur: 0.172 } };
         const ctx = { reseau: { links: [{ id: 'C1', type: 'pipe', diameter: 70 }] }, demande: { multiplicateur: 1.5, courbe: Array(24).fill(2) } };
-        return [D.conseil(ch, ctx), D.conseil(Object.assign({}, ch, { seule: true, points: [{ pression_m: 30 }, { pression_m: -1742 }], pire: { i: 1, segment: 'C1', perte: 1772, longueur: 0.172 } }), ctx), D.conseil(Object.assign({}, ch, { heure: NaN, pire: null }), {})];""")
+        return [D.conseil(ch, ctx), D.conseil(Object.assign({}, ch, { seule: true, points: [{ pression_m: 30 }, { pression_m: -1742 }], pire: { i: 1, segment: 'C1', perte: 1772, longueur: 0.172 } }), ctx), D.conseil(Object.assign({}, ch, { heure: NaN, pire: null, modePDA: true }), {})];""")
     ensemble, seule, sans = ({"tout": k["sens"] + " ".join(" ".join(x) for x in k["faire"]), **k} for k in r)
     for k in (ensemble, seule, sans):
-        assert [x[0] for x in k["faire"]] == ["Exploitant", "Bureau d'études", "Débit réellement livré"]
+        assert [x[0] for x in k["faire"]] == ["Exploitant", "Bureau d'études", "Eau réellement reçue"]
         assert "NaN" not in k["tout"] and "undefined" not in k["tout"]
     # Toutes les sources ouvertes : la source n'est pas mise en cause, la demande et la conduite le sont.
     assert "Toutes les sources sont ouvertes" in ensemble["sens"] and ensemble["titre"].endswith("B à 10 h")
@@ -114,6 +101,9 @@ def test_point_non_alimente_dit_quoi_faire_a_chacun():
     # Perte sans réalité physique (pression aval impossible) : la conduite est nommée, aucun chiffre n'est donné.
     assert "conduite C1 (DN 70), la plus forte perte" in seule["tout"] and "1772" not in seule["tout"]
     assert sans["titre"].endswith("B")
+    # Le calcul reste celui d'EPANET ; le manque de ressource se chiffre dans « Arrêt d'ouvrage ».
+    assert all("« Arrêt d'ouvrage » calcule l'eau que chaque point reçoit" in k["tout"] for k in (ensemble, seule, sans))
+    assert "impose toute la demande" in ensemble["tout"] and "impose toute la demande" not in sans["tout"]
 
 
 def test_element_choisi_ramene_dans_la_vue_agrandie():
