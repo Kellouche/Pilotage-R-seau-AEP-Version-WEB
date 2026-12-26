@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Cartes et classes de vitesse de window.HPAnalyse, séparées de hp-analyse.js pour rester
  *         sous 600 lignes : carte des heures hors plage par jonction, classes de vitesse de pointe
  *         (bornes 0,1 et 0,3 m/s gardées sous le seuil d'autocurage), répartition du linéaire,
@@ -47,14 +47,8 @@
         });
         var total = nombre(options.total, 0);
         if (!(total > 0)) { total = Math.max.apply(null, [1].concat(Object.keys(durees || {}).map(function (id) { return nombre((durees[id] || {}).sous, 0); }))); }
-        var hc = function (v) { return fr(v, v % 1 ? 1 : 0); };
-        var classes = [
-            { max: 0, jeton: '--hp-ok-mark', libelle: '0 h' },
-            { max: total * 0.25, jeton: '--hp-warn-mark', libelle: 'jusqu\'à ' + hc(total * 0.25) + ' h' },
-            { max: total * 0.5, jeton: '--hp-series-2', libelle: hc(total * 0.25) + ' à ' + hc(total * 0.5) + ' h' },
-            { max: Infinity, jeton: '--hp-crit-mark', libelle: 'plus de ' + hc(total * 0.5) + ' h' }
-        ];
-        var classe = function (h) { for (var i = 0; i < classes.length; i++) { if (h <= classes[i].max) { return classes[i]; } } return classes[classes.length - 1]; };
+        var classes = classesDuree(total);
+        var classe = function (h) { return classes[rangDuree(h, classes)]; };
         var groupes = {}, aDessus = false, aSources = false;
         pts.forEach(function (n) {
             var dd = durees[n.id] || {}, source = n.type && n.type !== 'junction';
@@ -92,6 +86,18 @@
             cadre: { minX: minX, maxX: maxX, minY: minY, maxY: maxY }
         };
     }
+    /* Classes de durée sous le seuil : la carte et la répartition en pourcentage lisent les mêmes. */
+    function classesDuree(total) {
+        var hc = function (v) { return fr(v, v % 1 ? 1 : 0); };
+        return [
+            { max: 0, jeton: '--hp-ok-mark', libelle: '0 h' },
+            { max: total * 0.25, jeton: '--hp-warn-mark', libelle: 'jusqu\'à ' + hc(total * 0.25) + ' h' },
+            { max: total * 0.5, jeton: '--hp-series-2', libelle: hc(total * 0.25) + ' à ' + hc(total * 0.5) + ' h' },
+            { max: Infinity, jeton: '--hp-crit-mark', libelle: 'plus de ' + hc(total * 0.5) + ' h' }
+        ];
+    }
+    function rangDuree(h, classes) { for (var i = 0; i < classes.length; i++) { if (h <= classes[i].max) { return i; } } return classes.length - 1; }
+
     // ---------- Classes de vitesse de pointe et répartition du linéaire ----------
     /* Mêmes classes et mêmes couleurs que core/figures_vitesses.py (publication). */
     var CLASSES_VITESSE = [
@@ -123,13 +129,20 @@
         return classes[classes.length - 1];
     }
     /* Barres horizontales du linéaire par classe : km, pourcentage et effectif écrits. */
-    function repartition(svg, lignes, total) {
+    function repartition(svg, lignes, total) { repartitions(svg, [{ lignes: lignes }], total); }
+    /* Plusieurs répartitions du même linéaire, l'une sous l'autre, à la même échelle : [{ titre (facultatif), lignes }]. */
+    function repartitions(svg, groupes, total) {
         svg.textContent = '';
-        var c = couleurs(), W = o.largeur(svg, 640), serre = W < 520, pas = serre ? 42 : 30, g = serre ? 4 : 150, d = serre ? 150 : 210, H = 18 + lignes.length * pas;   // serré : le nom passe au-dessus de sa barre
-        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        var m = Math.max.apply(null, lignes.map(function (l) { return l.valeur; }).concat([0])) || 1;
-        lignes.forEach(function (l, i) {
-            var y = 8 + i * pas + (serre ? 12 : 0), larg = l.valeur / m * (W - g - d);
+        var c = couleurs(), W = o.largeur(svg, 640), serre = W < 520, pas = serre ? 42 : (groupes.length > 1 ? 25 : 30), g = serre ? 4 : 150, d = serre ? 172 : 210, haut = 0, places = [];   // serré : le nom passe au-dessus de sa barre
+        groupes.forEach(function (gr) {
+            if (gr.titre) { etiquette(svg, 4, haut + 18, gr.titre, 'start', c.encre).setAttribute('font-weight', '600'); haut += 24; }
+            gr.lignes.forEach(function (l, i) { places.push([l, haut + 8 + i * pas + (serre ? 12 : 0)]); });
+            haut += 14 + gr.lignes.length * pas;
+        });
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (haut + 4));
+        var m = Math.max.apply(null, places.map(function (p) { return p[0].valeur; }).concat([0])) || 1;
+        places.forEach(function (place) {
+            var l = place[0], y = place[1], larg = l.valeur / m * (W - g - d);
             etiquette(svg, serre ? g : g - 8, serre ? y - 1 : y + 14, l.libelle, serre ? 'start' : 'end');
             var barre = el('rect', { x: g, y: y + 4, width: Math.max(1, larg), height: 14, rx: 3, fill: l.couleur }, svg);
             var pct = total > 0 ? l.valeur / total * 100 : 0;
@@ -197,4 +210,7 @@
     A.classesVitesse = classesVitesse;
     A.classeVitesse = classeVitesse;
     A.repartition = repartition;
+    A.repartitions = repartitions;
+    A.classesDuree = classesDuree;
+    A.rangDuree = rangDuree;
 }());

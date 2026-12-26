@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-23
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-26
  * Objet : Exports de la galerie des sorties (window.HPGalerieExport) : image PNG de la figure telle
  *         qu'elle est affichée (cadrage compris, avec titre, légende, échelle et nord) à 300 points
  *         par pouce, et tableau CSV des seules valeurs tracées. Aucun appel au serveur, aucune valeur
@@ -31,11 +31,10 @@
     function serie(heures, valeurs, titre) {
         return valeurs && valeurs.length ? { entetes: ['Heure (h)', titre], lignes: heures.map(function (h, i) { return [h, valeurs[i]]; }) } : null;
     }
-    function repartition(lignes, total) {
-        return lignes.length ? {
-            entetes: ['Classe de vitesse', 'Linéaire (km)', 'Part du linéaire (%)', 'Conduites'],
-            lignes: lignes.map(function (l) { return [l.libelle, l.valeur, total > 0 ? l.valeur / total * 100 : null, l.n]; })
-        } : null;
+    function repartition(groupes, total) {
+        var lignes = [];
+        groupes.forEach(function (g) { g.lignes.forEach(function (l) { lignes.push([g.titre, l.libelle, l.valeur, total > 0 ? l.valeur / total * 100 : null, l.n]); }); });
+        return lignes.length ? { entetes: ['Répartition', 'Classe', 'Linéaire (km)', 'Part du linéaire (%)', 'Conduites'], lignes: lignes } : null;
     }
     /* Chemin non alimenté : ses pressions ne sont pas physiques et ne sont pas tracées, donc pas de tableau. */
     function profil(ch) {

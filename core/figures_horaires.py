@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-24
+Date de modification : 2026-12-26
 Objet : Figures horaires de publication (pression et vitesse) : enveloppe horaire du réseau,
         élément le plus défavorable et carte des durées hors plage. Aucun calcul hydraulique
         nouveau : les séries et les seuils viennent des résultats déjà produits. L'habillage
@@ -365,7 +365,7 @@ def figure_noeud_defavorable(sim, seuils, chemin, element: Optional[str] = None,
     ax.set_ylabel("Pression (m)")
     ax.grid(True, ls="--", alpha=0.3)
     _legende_exterieure(ax)
-    habiller_figure(fig, titre, note_pied=f"{element}{' (sans abonné)' if element in sans else ''} · {len(heures)} instants")
+    habiller_figure(fig, f"{titre} : {element}", note_pied=f"{element}{' (sans abonné)' if element in sans else ''} · {len(heures)} instants")
     chemin = sauvegarder_figure(fig, chemin, dpi=300)
     plt.close(fig)
     return str(chemin)
@@ -392,7 +392,7 @@ def _classe_duree(heures: float, total: float):
 
 
 def figure_carte_durees(durees, geometrie, seuils, chemin,
-                        titre: str = "Heures sous le seuil minimal par nœud",
+                        titre: str = "Heures sous la pression minimale par nœud",
                         total: Optional[float] = None) -> str:
     """Carte des nœuds colorés par les heures passées sous le seuil de pression.
 

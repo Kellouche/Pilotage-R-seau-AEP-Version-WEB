@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-25
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Carte des interventions de la galerie (window.HPInterventions) : où intervenir, quoi faire, pour quel défaut
  *         mesuré, dans quel ordre, et l'effet quand EPANET l'a calculé. Les actions, leurs codes et leur ordre sont ceux
  *         de la page de résultats (HPResultatsDonnees.deriver) ; les défauts viennent des séries du calcul ; l'effet,
@@ -214,6 +214,13 @@
         });
     }
 
+    /* Points d'un lieu sur le plan : le trajet du couloir s'il y en a un, puis le repère. */
+    function etendue(svg, rang) {
+        var g = svg.querySelector('.hp-intervention[data-lieu="' + rang + '"]'), trait = g && g.querySelector('polyline'), repere = g && g.querySelector('circle');
+        var pts = trait ? trait.getAttribute('points').split(' ').map(function (p) { return p.split(',').map(Number); }) : [];
+        return repere ? pts.concat([[+repere.getAttribute('cx'), +repere.getAttribute('cy')]]) : pts;
+    }
+
     // ---------- Panneau de lecture ----------
     function resume(I) {
         if (!I.lieux.length) { return I.raison; }
@@ -283,6 +290,7 @@
                 if (actif && montrer) { b.scrollIntoView({ block: 'nearest' }); }
             });
             designer(svg, choisi);
+            if (choisi && svg.hpOutils) { svg.hpOutils.montrer(etendue(svg, choisi)); }
         }
         zone.querySelectorAll('button[data-lieu]').forEach(function (b) { b.addEventListener('click', function () { choisir(Number(b.dataset.lieu), false); }); });
         svg.addEventListener('click', function (ev) {

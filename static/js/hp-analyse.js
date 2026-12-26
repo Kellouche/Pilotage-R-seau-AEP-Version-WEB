@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Bibliothèque de lecture des résultats (window.HPAnalyse), utilisée par hp-resultats.js :
  *         histogramme à seuils, courbe horaire à l'échelle de l'élément, enveloppe du réseau
  *         (centiles, médiane, maximum, heure critique ou heure de pointe), cartes et classes de
@@ -183,8 +183,9 @@
     function courbe(svg, serie, heures, lo, hi, unite, options) {
         options = options || {};
         svg.textContent = '';
-        var c = couleurs(), W = largeur(svg, 600), H = Math.max(hauteur(svg, 200, 0.34, 340), nombre(options.hauteur, 0)), g = 44, d = 12, t = 10, b = 24;
+        var c = couleurs(), W = largeur(svg, 600), H = Math.max(hauteur(svg, 200, 0.34, 340), nombre(options.hauteur, 0)), g = 44, d = 12, t = options.titre ? 34 : 10, b = 24;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        if (options.titre) { etiquette(svg, g, 17, options.titre, 'start', c.encre).setAttribute('font-weight', '600'); }
         if (!serie || !serie.length || !heures || !heures.length) { etiquette(svg, W / 2, H / 2, 'Série horaire indisponible', 'middle'); return null; }
         var n = Math.min(serie.length, heures.length), vals = serie.slice(0, n);
         if (n < 2) { return permanent(svg, vals[0], lo, hi, unite); }

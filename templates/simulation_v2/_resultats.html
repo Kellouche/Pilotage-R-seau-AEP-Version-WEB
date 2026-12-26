@@ -5,12 +5,12 @@
   Projet : HydroPilot SaaS (AEP)
   Auteur : Dr Abdelhakim KELLOUCHE
   Date de création : 2026-12-17
-  Date de modification : 2026-12-25
+  Date de modification : 2026-12-26
   Objet : Vue résultats (/simulation/<projet>/resultats), lue comme une décision. Barre latérale
           encre (sommaire et tableau de bord : pastille d'état et chiffre clé par entrée) et quatre
-          groupes : 1. Décision (verdict, confiance, priorités immédiates, décision du coordinateur),
+          groupes : 1. Décision (verdict, confiance, décision du coordinateur),
           2. Diagnostic (pressions, vitesses, chemins critiques, pompes et réservoirs : constat → preuve → détail →
-          implications), 3. Leviers (actions par horizon avec retour terrain, variantes, thèses des
+          implications), 3. Leviers (actions par horizon, les trois priorités en premier, avec retour terrain, variantes, thèses des
           agents), 4. Fiabilité (données terrain, hypothèses et seuils, ce qui ferait monter la
           confiance). Listes de choix des nœuds et des conduites hors plage (barre latérale ; thème
           sur mobile). Plans à grille graduée x, y et barre d'outils (zoom, échelle, curseur). Rempli par hp-resultats.js à partir des résultats réellement produits par le
@@ -76,7 +76,7 @@
         </div>
         <nav class="hp-res-nav__sommaire" aria-label="Sections des résultats">
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDecision"><b>1</b>Décision</a>
-                {{ entree('resVerdict', 'Verdict') }}{{ entree('resConfiance', 'Confiance') }}{{ entree('resPriorites', 'Priorités immédiates') }}{{ entree('resCoordinateur', 'Décision du coordinateur') }}</div>
+                {{ entree('resVerdict', 'Verdict') }}{{ entree('resConfiance', 'Confiance') }}{{ entree('resCoordinateur', 'Décision du coordinateur') }}</div>
             <div class="hp-res-nav__groupe"><a class="hp-res-nav__groupe-titre" href="#resDiagnostic"><b>2</b>Diagnostic</a>
                 {{ entree('theme-pressions', 'Pressions') }}{{ choix('pressions', 'Nœud à examiner', 'Rechercher', 'nav') }}
                 {{ entree('theme-vitesses', 'Vitesses') }}{{ choix('vitesses', 'Conduite à examiner', 'Rechercher', 'nav') }}
@@ -137,12 +137,6 @@
                     <div class="hp-avertissements__tete"><h3 id="resAvertissementsTitre">Avertissements</h3>
                         <a href="{{ url_for('simulation.simulation', project_id=project_id) }}">Modifier les paramètres</a></div>
                     <ul class="hp-avis" id="resAvertissementsListe"></ul>
-                </section>
-
-                <section class="hp-res-bloc" id="resPriorites" aria-labelledby="resPrioritesTitre">
-                    <h3 class="hp-res-bloc__titre" id="resPrioritesTitre">Priorités immédiates <small>0 à 24 h</small></h3>
-                    <ol class="hp-res-priorites" id="resPrioritesListe"></ol>
-                    <p class="hp-res-vide" id="resPrioritesVide" hidden>Les agents ne proposent aucune action immédiate.</p>
                 </section>
 
                 <section class="hp-res-bloc hp-res-coordinateur" id="resCoordinateur" aria-labelledby="resCoordTitre">

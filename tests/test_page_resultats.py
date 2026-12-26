@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-17
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Atelier de simulation et page de résultats distincte (/simulation/<projet>/resultats) :
         rendu des deux vues pour l'organisation propriétaire, 404 discret (ADR 0002) pour une
         autre organisation ou un projet inconnu ; redirection des anciens tableaux de bord
@@ -109,11 +109,14 @@ def test_vue_resultats_quatre_groupes_et_quatre_themes(client):
     _connecter(client, "ingenieur.a@regie-eaux.test")
     page = client.get("/simulation/reseau-a/resultats").get_data(as_text=True)
     for ancre in ["resDecision", "resDiagnostic", "resLeviers", "resFiabilite",
-                  "resVerdict", "resConfiance", "resPriorites", "resCoordinateur",
+                  "resVerdict", "resConfiance", "resCoordinateur",
                   "theme-pressions", "theme-vitesses", "theme-chemins", "theme-ouvrages",
                   "resActions", "resVariantes", "resTheses", "resDonnees", "resHypotheses", "resAmeliorer"]:
         assert f'id="{ancre}"' in page
         assert f'href="#{ancre}"' in page, f"entrée de sommaire manquante : {ancre}"
+    # Les trois priorités ouvrent « Actions par horizon » : plus de bloc à part en tête de page.
+    code = (RACINE / "static" / "js" / "hp-resultats.js").read_text(encoding="utf-8")
+    assert "resPriorites" not in page and "resPriorites" not in code and "hp-res-action--priorite" in code
     # « Chemins critiques » a sa propre disposition (ADR 0018) et ne garde que les implications ; « Pompes et réservoirs »
     # se termine par les points à vérifier sur le terrain.
     for etape, nombre in {"Constat": 3, "Preuve": 3, "Détail": 3, "Implications": 3, "À vérifier": 1}.items():

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Routes de la galerie des sorties graphiques (Blueprint) :
         - GET /galerie/<projet>/figures            : figures classées (thèmes, titres, doublons,
                                                      figures écartées) et documents du calcul ;
@@ -197,7 +197,7 @@ def _profils_chute_pression(project_id: str) -> list[dict]:
             cle = (ligne.get('scenario', ''), ligne.get('source', ''), ligne.get('cible', ''))
             groupe = groupes.setdefault(cle, {
                 'fichier': Path(fichier['chemin']).name,
-                'scenario': cle[0], 'source': cle[1], 'cible': cle[2], 'points': [],
+                'scenario': cle[0], 'source': cle[1], 'cible': cle[2], 'heure_h': _dixieme(ligne.get('heure_h')), 'points': [],
             })
             groupe['points'].append({
                 'noeud': ligne.get('noeud', ''),

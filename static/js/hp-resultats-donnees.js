@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-24
+ * Date de modification : 2026-12-26
  * Objet : Données dérivées de la page de résultats (window.HPResultatsDonnees), séparées de
  *         hp-resultats.js (rendu) pour rester sous 600 lignes : lectures des résultats réels
  *         (pressions, vitesses, chemins, actions), aucune valeur inventée. Consommé par
@@ -80,7 +80,8 @@
                 h: A.dureeHors(seriesV[id], heures, function (v) { return v > s.vmax; }),
                 ferme: !!infos.ferme && pointe < 0.001,
                 classe: classe ? classe.cle : '', libelle: classe ? classe.libelle : '', couleur: classe ? classe.couleur : '',
-                longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN)
+                longueur: num(infos.length, NaN), diametre: num(infos.diameter, NaN),
+                rugosite: num(infos.rugosite, NaN), materiau: infos.materiau || ''
             };
         }).filter(function (l) { return isFinite(l.max); });
         d.surV = d.liens.filter(function (l) { return l.max > s.vmax; }).sort(function (a, b) { return b.h - a.h || b.max - a.max; });

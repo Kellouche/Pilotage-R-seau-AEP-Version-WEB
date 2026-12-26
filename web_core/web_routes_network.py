@@ -3,7 +3,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-18
+Date de modification : 2026-12-26
 Objet : Routes Flask des données réseau (INP) et des chemins critiques (Blueprint).
         /network_data est cloisonnée par organisation (require_project_access) et ne fabrique
         plus de pressions : elle expose seulement la géométrie lue dans le .inp.
@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify
 
 from core.erreurs_publiques import detail_public
-from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats, unites_modele
+from core.inp_parser import parse_inp_file, normalize_coordinates, find_inp_file, get_network_stats, formule_perte, unites_modele
 from core.critical_paths import build_critical_paths_geo, build_critical_paths_list
 from core.results_manager import load_results, ResultsNotFoundError
 from core.auth_decorators import resolve_actor, require_feature, require_project_access
@@ -71,6 +71,7 @@ def get_network_data(project_id):
         stats = get_network_stats(nodes, links)
         unite_modele, unites_us = unites_modele(inp_path)
         vapeur = seuil_du_modele(inp_path)
+        formule = formule_perte(inp_path)
 
         # Nettoyer le fichier temporaire si créé
         if temp_inp_path and temp_inp_path.exists():
@@ -87,6 +88,7 @@ def get_network_data(project_id):
             'stats': stats,
             'unites_modele': unite_modele,
             'unites_us': unites_us,
+            'formule_perte': formule,
             'pression_vapeur_m': vapeur,
         })
 

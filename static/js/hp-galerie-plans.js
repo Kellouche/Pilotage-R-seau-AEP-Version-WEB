@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-19
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Cartes en plan de la galerie des sorties (js/hp-galerie.js) : reconnaissance du type de
  *         carte d'après le nom du fichier, dessin sur la scène partagée (HPCarte, HPPlans,
  *         HPPlanOutils) et chiffres clés mesurés de chaque carte. Mêmes calculs que la page de
@@ -199,9 +199,10 @@
             if (type === 'durees') {
                 var durees = d.abonnes.map(function (n) { return n.sous; }).filter(isFinite);
                 var maxSous = durees.length ? Math.max.apply(null, durees) : NaN;
-                cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage' });
-                cles.push({ valeur: fr(d.sousToujours), unite: '', libelle: 'Sous le seuil toute la journée' });
-                if (isFinite(maxSous)) { cles.push({ valeur: fr(maxSous), unite: 'h', libelle: 'Durée maximale sous le seuil' }); }
+                var mini = fr(d.s.min) + ' m';
+                cles.push({ valeur: fr(d.sousA), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' sous ' + mini + ' de pression' });
+                cles.push({ valeur: fr(d.sousToujours), unite: '', libelle: 'Sous ' + mini + ' pendant toute la période' });
+                if (isFinite(maxSous)) { cles.push({ valeur: fr(maxSous), unite: 'h', libelle: 'Durée maximale sous ' + mini }); }
             } else if (type === 'non_conformites') {
                 cles.push({ valeur: fr(d.horsA.length), unite: '/ ' + fr(d.abonnes.length), libelle: (d.distinct ? 'Nœuds desservis' : 'Jonctions') + ' hors plage' });
                 cles.push({ valeur: fr(d.surP), unite: '', libelle: 'Au-dessus du seuil haut' });

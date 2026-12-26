@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Note de résultats (templates/report.html) — remplissage à partir des résultats réels :
  *         /get_project_results/<projet>, /network_data/<projet> et /galerie/<projet>/figures.
  *         Mêmes dérivations que la page de résultats (hp-resultats.js) : aucun chiffre saisi à la
@@ -236,8 +236,8 @@
             var scene4 = window.HPPlans ? window.HPPlans.scene('notePlanModele') : null;
             if (scene4) {
                 cadre4.appendChild(scene4);
-                scene4.querySelector('.hp-res-scene__hud strong').textContent = 'Heures sous le seuil minimal par nœud';
-                scene4.querySelector('.hp-res-scene__hud span').textContent = 'durée hors plage de chaque nœud';
+                scene4.querySelector('.hp-res-scene__hud strong').textContent = 'Heures sous la pression minimale par nœud';
+                scene4.querySelector('.hp-res-scene__hud span').textContent = 'nombre d\'heures où chaque nœud manque de pression';
                 var svg4 = scene4.querySelector('[data-role="plan"]');
                 var durees4 = {};
                 noeuds.forEach(function (x) {

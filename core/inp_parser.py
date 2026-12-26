@@ -10,6 +10,7 @@ Fournit :
 """
 
 import os
+import re
 from collections import defaultdict
 
 
@@ -64,6 +65,19 @@ def _non_nul(mot) -> bool:
         return False
 
 
+# Matériaux reconnus dans la description d'une conduite (texte après « ; ») ; aucun autre indice n'est interprété.
+MATERIAUX = tuple((re.compile(motif, re.IGNORECASE), nom) for motif, nom in (
+    (r"\b(pehd|hdpe|poly[ée]thyl[èe]ne|pe ?(80|100))\b", "PEHD"), (r"\b(u?pvc|pvc-?[uo])\b", "PVC"),
+    (r"fonte ductile|ductile iron", "Fonte ductile"), (r"fonte|cast iron", "Fonte"), (r"\b(acier|steel)\b", "Acier"),
+    (r"amiante|asbestos", "Amiante-ciment"), (r"\b(b[ée]ton|concrete)\b", "Béton"), (r"plasti(que|c)\b", "Plastique"),
+))
+
+
+def _materiau(description):
+    """Matériau nommé dans la description d'une conduite ; chaîne vide s'il n'y est pas."""
+    return next((nom for motif, nom in MATERIAUX if motif.search(description)), "")
+
+
 def parse_inp_file(inp_path):
     """Parse un fichier INP EPANET et retourne les éléments du réseau, en unités métriques (m, mm).
 
@@ -73,13 +87,15 @@ def parse_inp_file(inp_path):
     Returns:
         tuple: (nodes, links, coordinates)
             - nodes: liste de dicts {id, type, x, y, ...} ; `desservi` pour une jonction qui a une demande
-            - links: liste de dicts {id, from, to, type} ; `ferme` pour une conduite fermée dans le modèle
+            - links: liste de dicts {id, from, to, type} ; `ferme` pour une conduite fermée dans le modèle ;
+              `rugosite` (coefficient, ou mm pour Darcy-Weisbach) et `materiau` si la description de la conduite le nomme
             - coordinates: dict {node_id: {x, y}}
     """
     nodes = []
     links = []
     coordinates = {}
     longueur, diametre = (0.3048, 25.4) if unites_modele(inp_path)[1] else (1.0, 1.0)   # pieds, pouces
+    rugosite = 0.3048 if longueur != 1.0 and formule_perte(inp_path) == 'D-W' else 1.0   # millièmes de pied vers mm
     demandes, fermes = {}, set()   # [DEMANDS] remplace la demande de [JUNCTIONS] ; [STATUS] peut fermer une conduite
 
     with open(inp_path, 'r', encoding='utf-8') as f:
@@ -146,8 +162,12 @@ def parse_inp_file(inp_path):
                     try:
                         lien['length'] = float(parts[3]) * longueur
                         lien['diameter'] = float(parts[4]) * diametre
+                        lien['rugosite'] = round(float(parts[5]) * rugosite, 6)
                     except (IndexError, ValueError):
                         pass
+                    materiau = _materiau(line.partition(';')[2])
+                    if materiau:
+                        lien['materiau'] = materiau
                     if 'CLOSED' in (mot.upper() for mot in line.split(';', 1)[0].split()[6:]):
                         fermes.add(link_id)
                     links.append(lien)
@@ -316,6 +336,16 @@ def get_network_stats(nodes, links):
 MARQUE_RESTITUTION = ';HP_RESTITUTION_S'
 
 UNITES_US = {"CFS", "GPM", "MGD", "IMGD", "AFD"}
+
+
+def formule_perte(inp_path):
+    """Formule de perte de charge du modèle : « H-W » (défaut d'EPANET), « D-W » ou « C-M »."""
+    try:
+        with open(inp_path, 'r', encoding='utf-8', errors='ignore') as f:
+            trouve = re.search(r"^\s*headloss\s+([hdc]-[wm])", f.read(), re.IGNORECASE | re.MULTILINE)
+    except OSError:
+        return ""
+    return trouve.group(1).upper() if trouve else "H-W"
 
 
 def unites_modele(inp_path):

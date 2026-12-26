@@ -2,7 +2,7 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-18
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Galerie des sorties graphiques (templates/outputs_viewer.html), présentation à onglets :
  *         rail des thèmes à gauche (classement, titres, doublons et figures écartées décidés côté
  *         serveur : core/galerie_sorties.py), une seule figure en grand au centre, panneau de lecture
@@ -11,7 +11,8 @@
  *         profils de perte de charge interactifs : js/hp-galerie-profil.js ;
  *         exports PNG et CSV de la figure affichée : js/hp-galerie-export.js ;
  *         bilan de demande des scénarios source seule en PDA (ADR 0009) ;
- *         carte des interventions : js/hp-galerie-interventions.js ;
+ *         carte des interventions : js/hp-galerie-interventions.js ; chemin du nœud le plus défavorable, classes en
+ *         pourcentage, linéaire par vitesse, diamètre et matériau : js/hp-galerie-details.js ;
  *         images à lire à pleine résolution d'un clic. Aucun seuil ni aucune valeur par défaut.
  */
 (function () {
@@ -36,7 +37,7 @@
         }
         return derivees;
     }
-    var Profil = window.HPGalerieProfil;
+    var Profil = window.HPGalerieProfil, Details = window.HPGalerieDetails;
     var Plans = window.HPGaleriePlans.creer({ plans: function () { return plansDonnees; }, donnees: donnees });
 
     var lire = function (url) {
@@ -184,6 +185,7 @@
         $('galLecture').hidden = true;
         $('galLectureAuto').hidden = true;
         $('galEffetBloc').hidden = true;
+        $('galClassesBloc').hidden = true;
         $('galListeTitre').textContent = 'Chemins';
         var cles = [], plans = (plansDonnees || {}).plans || {};
         var profils = plans.profils_chute_pression, bilan = plans.bilan_epanet;
@@ -191,6 +193,7 @@
             scene.classList.add('gal-scene--carte');
             cles = Plans.chiffres(f);
             tableau = scene.querySelector('svg[data-role="plan"]') ? Plans.tableau(f) : null;
+            montrerClasses(f);
             $('galScenario').textContent = Plans.scenario(f);
             $('galScenario').hidden = !$('galScenario').textContent;
             var legende = scene.querySelector('[data-role="legende"]');
@@ -226,13 +229,15 @@
             Profil.afficher(f, {
                 svg: svgP, profils: profils, bilan: bilan, liste: $('galListe'), legende: $('galLegende'),
                 lo: A.nombre(p.seuil, NaN), hi: A.nombre(p.seuil_max, NaN), hauteur: function () { return hauteurCourbe(720); },
+                contexte: { largeur: function () { return scene.clientWidth; }, reseau: plansDonnees.reseau, demande: ((plansDonnees.resultats || {}).simulation_metadata || {}).demande },
                 ajuster: function (fn) { ajuster(svgP, fn); },
                 surChemin: function (lesCles, phrase, chemin) {
                     tableau = Export.profil(chemin);
                     $('galCsv').hidden = !tableau;
                     afficherChiffres(lesCles);
                     $('galLecture').textContent = phrase;
-                    $('galLecture').hidden = !phrase;
+                    if (chemin.nonSatisfaite) { $('galLecture').insertAdjacentHTML('beforeend', (phrase ? ' ' : '') + '<a href="/arret/' + P + '">Ouvrir « Arrêt d\'ouvrage »</a>'); }
+                    $('galLecture').hidden = !phrase && !chemin.nonSatisfaite;
                 }
             });
             $('galListeBloc').hidden = !$('galListe').children.length;
@@ -259,6 +264,16 @@
         $('galListeBloc').hidden = !$('galListe').children.length;
         $('galLegendeBloc').hidden = !$('galLegende').children.length;
         $('galNotesBloc').hidden = !$('galNotes').children.length;
+    }
+
+    /* Carte des durées : part des nœuds dans chaque classe de la légende. */
+    var classes = [];
+    function montrerClasses(f) {
+        var d = donnees();
+        classes = d && Plans.typePlan(f) === 'durees' ? Details.classesDurees(d) : [];
+        $('galClassesTitre').textContent = d ? 'Part des ' + d.nomsP + ' selon le temps passé sous ' + fr(d.s.min) + ' m' : '';
+        $('galClasses').innerHTML = Details.classesHtml(classes);
+        $('galClassesBloc').hidden = !classes.length;
     }
 
     /* Carte des interventions : résumé, effet calculé et liste ordonnée des lieux. */
@@ -354,7 +369,9 @@
             if (d.pire) {
                 var lu = window.HPLecture.pression(d.lecture, d.pire.id), rep = lu ? lu.repere : s;
                 montrerLecture(lu);
-                ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, rep.min, rep.max, 'm', Object.assign({}, rep, { hauteur: haut(600) })); });
+                $('galTitre').textContent = f.titre + ' : ' + d.pire.id;
+                montrerTrajet(d, reseau);
+                ajuster(svg, function () { A.courbe(svg, d.seriesP[d.pire.id], d.heures, rep.min, rep.max, 'm', Object.assign({}, rep, { hauteur: haut(600), titre: d.pire.id + ' · pression au sol (m)' })); });
                 tableau = Export.serie(d.heures, d.seriesP[d.pire.id], 'Pression de ' + d.pire.id + ' (m)');
                 mesures.push('pression minimale ' + fr(d.pire.min, 1) + ' m · ' + d.pire.id
                     + (isFinite(d.heurePire) ? ' · ' + fr(d.heurePire) + ' h' : ''));
@@ -380,8 +397,15 @@
             }
             if (isFinite(A.nombre(pointe, NaN))) { cles.push({ valeur: vc(A.nombre(pointe, NaN)), unite: 'h', libelle: 'Heure de pointe de la demande' }); }
         } else if (/^vitesses_lineaire_classes/.test(nom)) {
-            ajuster(svg, function () { A.repartition(svg, d.repartitionV, d.totalKm); });
-            tableau = Export.repartition(d.repartitionV, d.totalKm);
+            var lin = Details.lineaire(d, reseau), avisLin = document.createElement('li');
+            $('galTitre').textContent = f.titre + ' : ' + (/matériau/.test(lin.groupes[lin.groupes.length - 1].titre) ? 'vitesse, diamètre et matériau' : 'vitesse, diamètre et rugosité');
+            $('galSous').textContent = 'Trois lectures du même linéaire : km, part et nombre de conduites';
+            avisLin.textContent = lin.note;
+            $('galNotes').appendChild(avisLin);
+            svg.classList.add('gal-courbe--texte');
+            svg.hpLargeur = Math.max(300, Math.min(720, scene.clientWidth));
+            ajuster(svg, function () { A.repartitions(svg, lin.groupes, d.totalKm); });
+            tableau = Export.repartition(lin.groupes, d.totalKm);
             mesures.push(fr(d.totalKm, 1) + ' km · ' + fr(d.liens.length) + ' conduites');
             cles.push({ valeur: fr(d.totalKm, 1), unite: 'km', libelle: 'Linéaire total' });
             cles.push({ valeur: fr(d.liens.length), unite: '', libelle: 'Conduites' });
@@ -393,6 +417,30 @@
         var lecture = mesures.join(' · ');
         svg.setAttribute('aria-label', lecture ? f.titre + ' : ' + lecture : f.titre);
         return cles;
+    }
+
+    /* Chemin de l'eau jusqu'au nœud le plus défavorable, à l'heure de son minimum : ses points, sa source, sa longueur. */
+    var trajetPire = null;
+    function montrerTrajet(d, reseau) {
+        trajets = trajets || (window.HPChemins ? window.HPChemins.preparer(d, reseau) : null);
+        var serie = (d.seriesP[d.pire.id] || []).map(Number), i = serie.indexOf(Math.min.apply(null, serie)), quand = window.HPLecture.heure(d.heures[i]);
+        trajetPire = trajets ? window.HPTrajet.trajet(trajets, null, d.pire.id, i) : null;
+        $('galListeTitre').textContent = 'Chemin de l\'eau à ' + quand;
+        if (!trajetPire) {
+            $('galSous').textContent = 'Pression horaire';
+            $('galListe').innerHTML = '<p class="gal-trajet">' + (trajets ? 'À cette heure, aucune source n\'amène l\'eau jusqu\'à ce nœud.' : 'Chemin non déterminé : pressions et vitesses horaires indisponibles.') + '</p>';
+            return;
+        }
+        var t = trajetPire, k = ordre.findIndex(function (x) { return /^ligne_piezometrique/.test(nomFichier(x.chemin)); });
+        $('galSous').textContent = 'Alimenté par ' + t.source + ' · ' + fr(t.longueur / 1000, 1) + ' km · ' + fr(t.points.length - 1) + ' tronçon' + (t.points.length > 2 ? 's' : '');
+        $('galListe').innerHTML = Details.cheminHtml(t);
+        if (k < 0 || !trajets.top.some(function (e) { return e.id === t.cible; })) { return; }
+        var bouton = document.createElement('button');
+        bouton.type = 'button';
+        bouton.className = 'btn btn-outline-secondary btn-sm';
+        bouton.textContent = 'Voir la ligne piézométrique de ce chemin';
+        bouton.addEventListener('click', function () { choixTrajet = { cible: t.cible, source: t.source, i: i }; afficher(k); });
+        $('galListe').appendChild(bouton);
     }
 
     /* Ligne piézométrique : mêmes trajets, mêmes choix et même graphe que la page de résultats. */
@@ -453,7 +501,9 @@
         var lue = $('galLectureAuto').hidden ? null : $('galLectureAuto').querySelector('.hp-lecture__titre');
         var I = Plans.interventions(ordre[courant]);
         if (I) { return window.HPInterventions.mentions(I).concat($('galSeuils').textContent, origine); }
-        var phrase = /^ligne_piezometrique/.test(nomFichier(ordre[courant].chemin)) ? $('galLecture').textContent : '';
+        var nomFigure = nomFichier(ordre[courant].chemin), phrase = /^ligne_piezometrique/.test(nomFigure) ? $('galLecture').textContent : '';
+        if (/^pression_noeud_defavorable/.test(nomFigure) && trajetPire) { phrase = Details.cheminTexte(trajetPire); }
+        if (!$('galClassesBloc').hidden) { phrase = $('galClassesTitre').textContent + '. ' + Details.classesTexte(classes) + '.'; }
         return [phrase, $('galScenario').hidden ? '' : $('galScenario').textContent, lue ? 'Lecture : ' + lue.textContent : ''].concat(notes, $('galSeuils').textContent, origine);
     }
     $('galPng').addEventListener('click', function () {
@@ -471,7 +521,7 @@
         bouton.disabled = true;
         etat('Préparation de l\'image…');
         var image = Export.png({
-            svg: svg, titre: f.titre, sous: $('galSous').textContent, mentions: mentions(),
+            svg: svg, titre: $('galTitre').textContent, sous: $('galSous').textContent, mentions: mentions(),
             scene: plan ? plan.closest('.hp-res-scene') : null,
             legendes: [plan ? scene.querySelector('[data-role="legende"]') : null, $('galLegende'), plan && !Plans.interventions(f) ? $('galListe') : null]
         });

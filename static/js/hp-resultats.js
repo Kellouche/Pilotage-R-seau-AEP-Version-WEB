@@ -2,12 +2,12 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Vue résultats lue comme une décision (gabarit simulation_v2/_resultats.html) :
  *         barre latérale (pastille d'état et chiffre clé), 1. Décision, 2. Diagnostic (pressions,
  *         vitesses, chemins critiques : constat → preuve → détail → implications ; listes de choix
  *         des nœuds et conduites hors plage, courbe à l'échelle de l'élément), 3. Leviers
- *         (actions par horizon avec retour terrain, variantes, thèses), 4. Fiabilité.
+ *         (actions par horizon, les trois priorités en premier, avec retour terrain, variantes, thèses), 4. Fiabilité.
  *         Lecture seule : résultats publiés par « hp:resultats » (loadResults), réseau par
  *         « hp:reseau » (hp-poste.js). Données dérivées : hp-resultats-donnees.js ; chemins critiques :
  *         hp-resultats-chemins.js ; plans :
@@ -57,14 +57,6 @@
         return defauts && st[0] === 'ok' ? STATUT.ALERTE : st;
     }
     function etatTheme(sec, etat, libelle) { var e = role(sec, 'etat'); e.dataset.etat = etat; e.textContent = libelle; }
-
-    // Geste principal d'une action immédiate, pour distinguer deux priorités sur le même problème.
-    var GESTES = [[/recherche de fuite|contr[ôo]le fuite/i, 'recherche de fuite'], [/purge/i, 'purge'], [/rinçage/i, 'rinçage'],
-        [/consigne/i, 'consigne'], [/sectorisation/i, 'sectorisation'], [/sollicitation/i, 'sollicitation'], [/renforcement/i, 'renforcement'], [/vannes?/i, 'vannes']];
-    function geste(phrase) {
-        for (var i = 0; i < GESTES.length; i++) { if (GESTES[i][0].test(phrase)) { return GESTES[i][1]; } }
-        return '';
-    }
 
     var lectureSeule = Boolean((document.querySelector('.hp-poste') || { dataset: {} }).dataset.lecture);
     /* Un seul écran de saisie : « Données terrain » de l'atelier, ouvert sur les éléments de l'action. */
@@ -122,24 +114,6 @@
             $('resConfiance').hidden = false;
         }
         nav('resConfiance', niveau[0], niveau[1]);
-
-        var ol = $('resPrioritesListe');
-        ol.textContent = '';
-        d.priorites.forEach(function (a, i) {
-            var li = document.createElement('li');
-            li.className = 'hp-res-priorite';
-            li.id = 'action-' + a.code;
-            var phrase = a.modele.replace(/^[^:]*\{\}[^:]*:\s*/, '').replace(/\{\}/g, '…');
-            var titre = (a.modele.indexOf(':') > 0 ? a.modele.split(':')[0] : '').replace(/\s*(sur|de)?\s*\{\}\s*/g, '').trim() || THEMES[a.theme];
-            var g = geste(phrase);
-            li.innerHTML = '<div class="hp-res-priorite__tete"><span class="hp-res-priorite__rang" aria-label="Priorité ' + (i + 1) + '">' + (i + 1) + '</span><span class="hp-res-priorite__theme">' + esc(titre + (g ? ' · ' + g : '')) + '</span></div>'
-                + '<p class="hp-res-priorite__texte">' + esc(phrase.charAt(0).toUpperCase() + phrase.slice(1)) + '</p>'
-                + '<div class="hp-res-priorite__elements">' + a.elements.map(function (e) { return '<a class="hp-res-element" href="#theme-' + a.theme + '" data-viser="' + esc(e) + '" data-theme="' + a.theme + '">' + esc(e) + '</a>'; }).join('') + '</div>'
-                + '<div class="hp-res-priorite__pied">' + boutonRetour(a) + '</div>';
-            ol.appendChild(li);
-        });
-        $('resPrioritesVide').hidden = d.priorites.length > 0;
-        nav('resPriorites', d.priorites.length ? st[0] : 'ok', fr(d.priorites.length));
 
         var decision = nettoyer((dr.agent_conference || {}).coordinator_decision);
         $('resCoordTexte').textContent = decision || 'Le coordinateur n\'a pas formulé de décision pour ce calcul.';
@@ -343,20 +317,12 @@
             col.dataset.horizon = h[1];
             col.innerHTML = '<header class="hp-res-horizon__tete"><h4>' + h[2] + '</h4><small>' + h[3] + '</small><b>' + fr(nbBrut) + ' ' + pluriel(nbBrut, 'proposition') + '</b></header><ol class="hp-res-horizon__liste"></ol>';
             var ol = col.querySelector('ol');
-            if (h[1] === 'I' && d.priorites.length) {
-                var renvoi = document.createElement('li');
-                renvoi.className = 'hp-res-horizon__renvoi';
-                renvoi.innerHTML = (d.priorites.length > 1 ? 'Les ' + fr(d.priorites.length) + ' premières actions sont' : 'La première action est')
-                    + ' en tête de page, dans les <a href="#resPriorites">priorités immédiates</a>.';
-                ol.appendChild(renvoi);
-            }
             d.parHorizon[h[1]].forEach(function (a) {
-                if (d.priorites.indexOf(a) >= 0) { return; }
-                var li = document.createElement('li');
-                li.className = 'hp-res-action';
+                var li = document.createElement('li'), rang = d.priorites.indexOf(a) + 1;   // les trois premières actions immédiates sont les priorités
+                li.className = 'hp-res-action' + (rang ? ' hp-res-action--priorite' : '');
                 li.id = 'action-' + a.code;
-                li.innerHTML = '<div class="hp-res-action__tete"><span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.libelle + '</span><span class="hp-res-action__agent">' + esc(a.agent) + '</span><a class="hp-res-action__theme" href="#theme-' + a.theme + '">' + THEMES[a.theme] + '</a></div>'
-                    + '<p class="hp-res-action__texte">' + esc(a.texte) + '</p><div class="hp-res-action__pied">' + boutonRetour(a) + '</div>';
+                li.innerHTML = '<div class="hp-res-action__tete">' + (rang ? '<span class="hp-res-action__rang">Priorité ' + rang + '</span>' : '<span class="hp-res-code" data-horizon="' + a.horizon + '">' + a.libelle + '</span>') + '<span class="hp-res-action__agent">' + esc(a.agent) + '</span><a class="hp-res-action__theme" href="#theme-' + a.theme + '">' + THEMES[a.theme] + '</a></div>'
+                    + '<p class="hp-res-action__texte">' + esc(a.texte) + '</p>' + (rang ? '<div class="hp-res-action__elements">' + a.elements.map(function (e) { return '<a class="hp-res-element" href="#theme-' + a.theme + '" data-viser="' + esc(e) + '" data-theme="' + a.theme + '">' + esc(e) + '</a>'; }).join('') + '</div>' : '') + '<div class="hp-res-action__pied">' + boutonRetour(a) + '</div>';
                 ol.appendChild(li);
             });
             if (!ol.children.length) { ol.innerHTML = '<li class="hp-res-vide">Aucune action à cet horizon.</li>'; }

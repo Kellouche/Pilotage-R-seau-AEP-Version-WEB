@@ -879,6 +879,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
 - [x] S Profils de référence publiés, pour un modèle sans courbe horaire (demande du propriétaire, 25/12/2026) : mesures de Biskra et
       ville de 10 000 à 50 000 habitants, source citée ; 24 h proposées si le fichier ne prévoit qu'un instant
       ([ADR 0032](adr/0032-profils-de-reference.md)).
+- [x] M Six remarques du propriétaire sur les résultats (26/12/2026) : nœud le plus défavorable nommé avec son chemin ; point non alimenté :
+      ce qu'il signifie et ce que l'exploitant et le bureau d'études ont à faire ; carte agrandie qui suit l'élément choisi ; « Heures sous
+      la pression minimale » avec la part des nœuds par classe ; linéaire par vitesse, diamètre et matériau
+      ([ADR 0033](adr/0033-materiau-des-conduites.md)) ; les trois priorités en tête d'« Actions par horizon ».
+- [ ] M Option « demande selon la pression » (PDA) pour la simulation normale : aujourd'hui, seuls « Arrêt d'ouvrage » et le calcul de chaque
+      source seule donnent le débit réellement livré. À décider par le propriétaire.
 - [ ] M Scénarios « panne de pompe », « sécheresse » et « incendie » : retirés du choix, car un facteur global de demande ne
       les représente pas. À modéliser dans EPANET : pompe fermée (`[STATUS]`, sans ses commandes), niveau de source
       abaissé, débit d'incendie ajouté à un nœud avec contrôle de la pression résiduelle.

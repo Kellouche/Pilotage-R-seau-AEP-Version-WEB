@@ -2,13 +2,14 @@
  * Projet : HydroPilot SaaS (AEP)
  * Auteur : Dr Abdelhakim KELLOUCHE
  * Date de création : 2026-12-17
- * Date de modification : 2026-12-25
+ * Date de modification : 2026-12-26
  * Objet : Outils des plans de la vue résultats (window.HPPlanOutils) : grille graduée en
  *         coordonnées du modèle (axes x et y), barre d'outils (zoom avant, zoom arrière, vue
  *         d'ensemble, échelle graphique, position du curseur en x et y), déplacement du plan à la
  *         souris (glisser) et zoom Ctrl + molette centré sur le curseur. Le plan est dessiné par
  *         hp-carte.js (svg.hpRepere) ; les coordonnées affichées sont celles du fichier .inp.
  *         Coordonnées en pieds (modèle américain) : axes en pieds, échelle graphique en mètres.
+ *         Un élément choisi hors de la vue agrandie y est amené, sans changer le zoom (svg.hpOutils.montrer).
  *         Barres de défilement facultatives : [data-role="defil-x"] et [data-role="defil-y"].
  */
 (function () {
@@ -199,6 +200,18 @@
             borner();
             appliquer();
         }
+        /* Vue agrandie : amène les points voulus à l'écran, zoom inchangé ; rien ne bouge s'ils y sont déjà.
+           Trop étendus pour la vue, le dernier point (l'arrivée) l'emporte. */
+        function montrer(points) {
+            if (!points.length || base[2] / vue[2] <= 1.01) { return; }
+            var bords = [0, 1].map(function (a) { var v = points.map(function (p) { return p[a]; }); return [Math.min.apply(null, v), Math.max.apply(null, v)]; });
+            var visible = bords.every(function (b, a) { var marge = vue[a + 2] * 0.06; return b[0] >= vue[a] + marge && b[1] <= vue[a] + vue[a + 2] - marge; });
+            if (visible) { return; }
+            var tient = bords.every(function (b, a) { return b[1] - b[0] <= vue[a + 2] * 0.88; }), fin = points[points.length - 1];
+            [0, 1].forEach(function (a) { vue[a] = (tient ? (bords[a][0] + bords[a][1]) / 2 : fin[a]) - vue[a + 2] / 2; });
+            borner();
+            appliquer();
+        }
         function versPlan(ev) {
             var p = svg.createSVGPoint();
             p.x = ev.clientX; p.y = ev.clientY;
@@ -223,12 +236,16 @@
         svg.addEventListener('pointerdown', function (ev) {
             if (ev.button !== 0 || base[2] / vue[2] <= 1.01) { return; }
             ev.preventDefault();   // pas de sélection de texte pendant le glisser
-            glisse = { x: ev.clientX, y: ev.clientY, vue: vue.slice(), ppu: pixelsParUnite() };
-            svg.setPointerCapture(ev.pointerId);
-            svg.classList.add('is-glisse');
+            glisse = { x: ev.clientX, y: ev.clientY, vue: vue.slice(), ppu: pixelsParUnite(), parti: false };
         });
         svg.addEventListener('pointermove', function (ev) {
-            if (glisse) {
+            // Le plan ne prend la souris qu'une fois tiré : un simple clic reste sur l'élément visé.
+            if (glisse && !glisse.parti && Math.hypot(ev.clientX - glisse.x, ev.clientY - glisse.y) > 3) {
+                glisse.parti = true;
+                svg.setPointerCapture(ev.pointerId);
+                svg.classList.add('is-glisse');
+            }
+            if (glisse && glisse.parti) {
                 vue[0] = glisse.vue[0] - (ev.clientX - glisse.x) / glisse.ppu;
                 vue[1] = glisse.vue[1] - (ev.clientY - glisse.y) / glisse.ppu;
                 borner();
@@ -242,15 +259,20 @@
         function lacher() { glisse = null; svg.classList.remove('is-glisse'); }
         svg.addEventListener('pointerup', lacher);
         svg.addEventListener('pointercancel', lacher);
-        svg.addEventListener('pointerleave', function () { if (!glisse) { sortieCurseur.textContent = 'x — · y —'; } });
+        svg.addEventListener('pointerleave', function () {
+            if (glisse && !glisse.parti) { glisse = null; }
+            if (!glisse) { sortieCurseur.textContent = 'x — · y —'; }
+        });
         if (window.ResizeObserver) { new ResizeObserver(function () { dessinerGrille(); }).observe(svg); }
 
         appliquer();
-        return {
+        svg.hpOutils = {
+            montrer: montrer,
             rafraichir: function () { symboles(base[2] / vue[2]); },
             /* Après un nouveau dessin dans le même svg : grille, zoom et position conservés. */
             reprendre: function () { svg.insertBefore(grille, svg.firstChild); appliquer(); }
         };
+        return svg.hpOutils;
     }
 
     /* Échelle graphique et flèche du nord sur un plan exporté (version papier de la note).

@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-18
-Date de modification : 2026-12-24
+Date de modification : 2026-12-26
 Objet : Galerie des sorties graphiques — classement des figures produites par le calcul.
         Titres français et thèmes dans l'ordre de lecture unique (pressions, vitesses, chemins
         critiques, interventions, annexes), doublons repérés par empreinte, figures écartées (méthode défectueuse,
@@ -41,7 +41,7 @@ ECART_CALCUL_ANTERIEUR_S = 3600
 # [motif du nom de fichier, thème, titre, sous-titre ({0} = source captée par le motif)]
 # Les identifiants de source peuvent contenir des tirets (R-1) : les motifs les acceptent.
 REGLES = (
-    (r"carte_heures_sous_seuil", "pressions", "Heures sous le seuil minimal", "durée hors plage de chaque jonction"),
+    (r"carte_heures_sous_seuil", "pressions", "Heures sous la pression minimale", "nombre d'heures où chaque nœud manque de pression"),
     (r"non_conformites", "pressions", "Non-conformités de pression", "situation actuelle sur la période simulée"),
     (r"pressions_enveloppe", "pressions", "Pressions horaires", "enveloppe : 10e-90e centile, médiane, maximum"),
     (r"pression_noeud_defavorable", "pressions", "Nœud le plus défavorable", "pression horaire du nœud de plus basse pression"),
@@ -110,12 +110,17 @@ def decrire(chemin: str) -> dict:
 
 # Courbes et carte des interventions que la page dessine elle-même avec le dernier calcul : toujours proposées, sans fichier image.
 COURBES_DE_LA_PAGE = ("pressions_enveloppe.png", "pression_noeud_defavorable.png", "vitesses_enveloppe.png",
-                      "ligne_piezometrique_chemin_critique.png", "recommandations.png")
+                      "vitesses_lineaire_classes.png", "ligne_piezometrique_chemin_critique.png", "recommandations.png")
+# La page y montre plus que l'image du calcul : trois répartitions au lieu d'une.
+SOUS_TITRES_DE_LA_PAGE = {"vitesses_lineaire_classes.png": "par vitesse, diamètre et matériau"}
 
 
 def courbes_de_la_page() -> list[dict]:
     """Titre, thème et rang des courbes toujours proposées ; la page les affiche si le calcul a des séries horaires."""
-    return [{"chemin": nom, **decrire(nom)} for nom in COURBES_DE_LA_PAGE]
+    courbes = [{"chemin": nom, **decrire(nom)} for nom in COURBES_DE_LA_PAGE]
+    for courbe in courbes:
+        courbe["sous"] = SOUS_TITRES_DE_LA_PAGE.get(courbe["chemin"], courbe["sous"])
+    return courbes
 
 
 def empreinte_et_dimensions(octets: bytes) -> tuple[str, tuple[int, int]]:
