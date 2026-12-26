@@ -33,6 +33,23 @@
       "chemin": "metrics.variants.selected"
      }
     ]
+   },
+   {
+    "adr": "0036",
+    "date": "2026-12-26T18:00:00",
+    "motif": "Agrandissement des conduites limitantes essayé dans EPANET et ajouté aux variantes ; hydraulique inchangée.",
+    "points": [
+     {
+      "apres": 2,
+      "avant": 1,
+      "chemin": "metrics.variants.count"
+     },
+     {
+      "apres": "Variante 2 - Agrandissement des conduites limitantes",
+      "avant": "Variante 1 - Investissement Hydraulique",
+      "chemin": "metrics.variants.selected"
+     }
+    ]
    }
   ],
   "frozen_at": "2026-10-25T10:04:53+00:00",
@@ -5513,8 +5530,8 @@
    "worst_pressure_under_pct": 52.0
   },
   "variants": {
-   "count": 1,
-   "selected": "Variante 1 - Investissement Hydraulique"
+   "count": 2,
+   "selected": "Variante 2 - Agrandissement des conduites limitantes"
   }
  },
  "run": {

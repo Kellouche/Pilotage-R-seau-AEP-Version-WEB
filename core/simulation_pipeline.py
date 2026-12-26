@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Pipeline de simulation desktop multi-agents (EPANET, expertise, variantes, rapports et sorties).
         Les figures et CSV synthétiques du calcul sont supprimés (phase 6c).
         Profils critiques des scénarios source seule calculés en demande dépendante de la pression
@@ -43,6 +43,7 @@ from core.network_map import export_non_conformity_map, export_recommended_map
 from core.orchestrator import run_dialogue, select_best_round
 from core.pressure_map_overlay import export_pressure_drop_map
 from core.profils_critiques import ecrire_profils_ensemble
+from core.renforcement_cible import avis as avis_conduites_limitantes, chercher_agrandissements, variante_conduites_limitantes
 from core.reporting import (
     actions_exploitation,
     actions_techniques,
@@ -775,6 +776,20 @@ def execute_simulation(args, progress_cb=None):
             agent_variant_assessment.extend(hydraulic_notes or [])
             variant_defs = variant_defs_legacy
 
+        # --- Conduites limitantes : chaque agrandissement est essayé dans EPANET avant d'être proposé (ADR 0036) ---
+        if pressure_kpi_current["mean_rate"] > 0:
+            _progress(progress_cb, 52, "Phase FUTURE - essais des conduites limitantes...")
+            try:
+                recherche = chercher_agrandissements(args.inp, args.seuil, args.seuil_max, args.time_step_s)
+                if recherche["avant"]:
+                    agent_variant_assessment.append(avis_conduites_limitantes(recherche, args.seuil))
+                limitantes = variante_conduites_limitantes(recherche, len(variant_defs) + 1, args.seuil)
+                if limitantes:
+                    variant_defs = [*variant_defs, limitantes]
+            except Exception as exc:
+                logger.warning("Conduites limitantes non essayées", exc_info=True)
+                agent_variant_assessment.append(f"Agent Hydraulicien: conduites limitantes non essayées ({type(exc).__name__}).")
+
         # --- Simulation de chaque variante (séquentiel, INP isolés) ---
         for i, variant in enumerate(variant_defs, start=1):
             v_label = variant.get("label", f"Variante {i}")
@@ -820,7 +835,7 @@ def execute_simulation(args, progress_cb=None):
                     time_step_s=args.time_step_s,
                     modele_tel_quel=True,
                 )
-                v_rounds = essayer(max_rounds=args.max_rounds)
+                v_rounds = essayer(max_rounds=1 if variant.get("design", {}).get("reglages_inchanges") else args.max_rounds)
                 if not v_rounds:
                     continue
                 v_final = select_best_round(v_rounds, args.seuil, args.seuil_max)

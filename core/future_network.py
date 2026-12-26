@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-03-27
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Fabrication du modèle d'une variante : demande, pompe, régulateurs de pression, diamètres, rugosité
         et réservoirs. N'est annoncé que ce qui se trouve dans le modèle remis à EPANET.
 """
@@ -22,6 +22,7 @@ from core.organes_variante import (
     conduites_limitantes,
     ecrire,
     hazen_williams,
+    index_des_liens,
     poser_regulateur,
     programmer_regulateur,
     rehabiliter,
@@ -45,38 +46,6 @@ def _top_ratio(items):
         except Exception:
             continue
     return max(vals) if vals else 0.0
-
-
-def _build_link_index(wn):
-    node_ids = [str(x) for x in wn.getNodeNameID()]
-    node_types = [str(x).upper() for x in wn.getNodeType()]
-    link_ids = [str(x) for x in wn.getLinkNameID()]
-    link_types = [str(x).upper() for x in wn.getLinkType()]
-    link_nodes = wn.getLinkNodesIndex()
-
-    idx_to_node = {i + 1: node_ids[i] for i in range(len(node_ids))}
-    idx_to_node_type = {i + 1: node_types[i] for i in range(len(node_types))}
-    by_node = {}
-    edges = {}
-    for i, lid in enumerate(link_ids):
-        n1i = int(link_nodes[i][0])
-        n2i = int(link_nodes[i][1])
-        n1 = idx_to_node.get(n1i)
-        n2 = idx_to_node.get(n2i)
-        t1 = idx_to_node_type.get(n1i, "")
-        t2 = idx_to_node_type.get(n2i, "")
-        edges[lid] = {
-            "type": link_types[i],
-            "from": n1,
-            "to": n2,
-            "from_type": t1,
-            "to_type": t2,
-        }
-        if n1:
-            by_node.setdefault(n1, []).append(lid)
-        if n2:
-            by_node.setdefault(n2, []).append(lid)
-    return edges, by_node
 
 
 def _hhmm_from_hour(hour_value):
@@ -163,7 +132,7 @@ def build_future_inp(
         under_ratio = _top_ratio(under_items)
         over_ratio = _top_ratio(over_items)
 
-        edges, by_node = _build_link_index(wn)
+        edges, by_node = index_des_liens(wn)
         has_pump = bool([str(x) for x in wn.getLinkPumpNameID()])
 
         vname = str(variant_name or "reglage").strip().lower()
@@ -191,7 +160,7 @@ def build_future_inp(
             )
 
         # 1) Ajustement pompe
-        if pump_id is not None:
+        if pump_id is not None and not design.get("reglages_inchanges"):
             pump_idx = wn.getLinkIndex(pump_id)
             if str(mode_pompe).lower() == "speed":
                 c0 = _safe_float(consigne, 1.0)
@@ -279,6 +248,11 @@ def build_future_inp(
                 change = None if lid in created_prv_ids else agrandir(wn, lid, factor)
                 if change:
                     actions.append(f"{lid}: diamètre augmenté de {change[0]:.1f} à {change[1]:.1f} mm (renforcement sous-pression).")
+
+        # 3-bis) Conduites limitantes choisies par essais (ADR 0036) : diamètre exact, effet déjà calculé.
+        for lid, dn, libelle in design.get("agrandissements") or []:
+            if ecrire(wn.getLinkDiameter, wn.setLinkDiameter, wn.getLinkIndex(lid), float(dn)):
+                actions.append(libelle)
 
         # 4) Sous-pression diffuse et massive: variante d'investissement globale.
         #    On renforce un ensemble plus large de conduites pour rendre la variante future

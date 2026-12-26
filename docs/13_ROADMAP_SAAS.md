@@ -954,10 +954,12 @@ l'org de l'utilisateur et son rôle. Les lecture/écriture disque directes dispa
       n'est pas dans le modèle. Même règle pour un réservoir, dont le modèle donne le radier. Pressions, pertes et bilan inchangés.
 - [ ] M Variantes : surpresseur, horaires de pompage et variateur proposés par les agents mais non simulés ; il faut une
       courbe de pompe et un emplacement (à traiter avec les scénarios de pompes).
-- [ ] H Variantes : la conduite limitante n'est pas proposée (relevé le 26/12/2026). Sur SC2026-Base, la variante retenue réduit la demande
-      à 92 % ; agrandir la seule conduite `wLink_14` (771 m, DN 164 → 200) ramène de 349 à 0 le nombre de points sous 20 m, contrôlé par un
-      calcul EPANET séparé, et les chemins critiques la désignent déjà. Même manque sur AKID_LOTFI13-Base. Touche les agents : accord du
-      propriétaire nécessaire, à traiter avec l'espace « Exploitation » (programme de travaux ordonné, chaque étape calculée).
+- [x] H Variantes : conduites limitantes proposées par l'agent hydraulicien (26/12/2026, ADR 0036). Chaque agrandissement est essayé dans
+      EPANET, au plus petit diamètre nominal utile, et son effet est relu dans le modèle livré. SC2026-Base : la seule conduite `wLink_14`
+      (771 m, 164 → 200 mm) ramène de 349 à 0 le nombre de points passant sous 20 m ; variante retenue. AKID_LOTFI13-Base : 8 conduites, 748 m,
+      371 → 296 points ; la variante qui réduit la demande à 82 % garde le meilleur score, la page cite les deux.
+- [ ] M Variantes : le score compare des travaux (diamètres) à une réduction de la demande de tout le réseau, qui n'est pas un ouvrage ;
+      à revoir avec l'espace « Exploitation » (relevé le 26/12/2026 sur AKID_LOTFI13-Base).
 - [ ] M Variantes et verdicts des agents déjà calculés : à refaire en relançant le calcul du projet (rien n'est effacé).
 - [ ] M Figures du calcul : écart avant/après d'une variante simulée — reporté au travail sur les variantes
       (décision du 18/12/2026 ; l'haltère actuelle des variantes suffit d'ici là). La carte des vitesses

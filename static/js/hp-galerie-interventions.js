@@ -18,6 +18,7 @@
     };
     // Phrases d'agent qui constatent l'absence de défaut persistant : ce ne sont pas des interventions.
     var MAINTIEN = /pas de persistance majeure|^maintenir la (?:consigne|conduite actuelle)/i;
+    var TRAVAIL = /^(\S+): (diamètre augmenté de .* \(calcul EPANET\)\.)$/;
     var NS = 'http://www.w3.org/2000/svg';
 
     function s(n) { return n > 1 ? 's' : ''; }
@@ -113,6 +114,14 @@
                 });
             });
         });
+        // Travaux que l'agent a essayés dans EPANET (ADR 0036) : chacun est un lieu, avec son effet propre.
+        (((d.dr.kpis || {}).comparatif_futur || {}).future_actions || []).forEach(function (a) {
+            var m = String(a).match(TRAVAIL), lieu = m && index[m[1]];
+            if (!m || noeuds[m[1]]) { return; }
+            if (!lieu) { lieu = index[m[1]] = { cle: m[1], ids: [m[1]], type: 'lien', horizon: 'S', etapes: [] }; lieux.push(lieu); }
+            lieu.calcule = true;
+            lieu.etapes.push({ horizon: 'S', code: 'Travaux calculés', agent: 'Hydraulicien', texte: phrase(virgule(m[2])), source: String(a) });
+        });
         lieux.forEach(function (l, i) {
             var tout = l.etapes.map(function (e) { return e.source; }).join(' '), id = l.ids[0];
             l.rang = i + 1;
@@ -165,7 +174,7 @@
 
     /* Repères numérotés sur le plan neutre déjà dessiné ; renvoie les entrées de légende. */
     function dessiner(svg, modele, I, d, reseau, jeton) {
-        var cadre = svg.hpCadre, pos = {}, ends = {}, memo = {}, presents = {}, couloirs = false;
+        var cadre = svg.hpCadre, pos = {}, ends = {}, memo = {}, presents = {}, couloirs = false, travaux = false;
         if (!cadre) { return []; }
         modele.noeuds.forEach(function (n) { pos[n.id] = n; });
         modele.liens.forEach(function (l) { ends[l.id] = [l.a, l.b]; });
@@ -177,7 +186,7 @@
             if (!pts.length) { l.absent = true; return null; }
             return { x: pts.reduce(function (t, p) { return t + px(p.x); }, 0) / pts.length, y: pts.reduce(function (t, p) { return t + py(p.y); }, 0) / pts.length };
         });
-        I.lieux.slice().reverse().forEach(function (l) {
+        I.lieux.slice().reverse().sort(function (a, b) { return !!a.calcule - !!b.calcule; }).forEach(function (l) {   // travaux calculés par-dessus le couloir
             var p = places[l.rang - 1], couleur = jeton(HORIZONS[l.horizon].couleur);
             if (!p) { return; }
             presents[l.horizon] = true;
@@ -188,6 +197,11 @@
                     couloirs = true;
                     el('polyline', { points: pts.map(function (q) { return px(q.x).toFixed(1) + ',' + py(q.y).toFixed(1); }).join(' '), fill: 'none', stroke: couleur, 'stroke-width': 3.4, 'stroke-opacity': 0.75, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
                 }
+            }
+            if (l.calcule && (ends[l.ids[0]] || []).every(function (id) { return pos[id]; })) {
+                var e = ends[l.ids[0]].map(function (id) { return pos[id]; });
+                travaux = true;
+                el('polyline', { points: e.map(function (q) { return px(q.x).toFixed(1) + ',' + py(q.y).toFixed(1); }).join(' '), fill: 'none', stroke: couleur, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, g);
             }
             el('circle', { class: 'hp-intervention__visee', cx: p.x, cy: p.y, r: 20, fill: 'none', stroke: clair, 'stroke-width': 2.5 }, g);
             el('circle', { cx: p.x, cy: p.y, r: 8, fill: couleur, stroke: fond, 'stroke-width': 2 }, g);
@@ -200,7 +214,8 @@
         });
         return Object.keys(HORIZONS).filter(function (h) { return presents[h]; }).map(function (h) {
             return { libelle: HORIZONS[h].libelle + ' (' + HORIZONS[h].delai + ')', couleur: jeton(HORIZONS[h].couleur) };
-        }).concat(couloirs ? [{ libelle: 'Couloir à traiter', couleur: jeton(HORIZONS.C.couleur), forme: 'trait' }] : []);
+        }).concat(couloirs ? [{ libelle: 'Couloir à traiter', couleur: jeton(HORIZONS.C.couleur), forme: 'trait' }] : [])
+            .concat(travaux ? [{ libelle: 'Conduite à agrandir, effet calculé', couleur: jeton(HORIZONS.S.couleur), forme: 'trait' }] : []);
     }
 
     function nomLieu(l) { return l.type === 'couloir' ? 'Couloir ' + l.cle : (l.type === 'lien' ? 'Conduite ' : 'Nœud ') + l.cle; }
@@ -253,7 +268,7 @@
             }).join('') + '</tbody></table>'
             + (e.contenu.length ? '<p class="gal-effet__note">Ce qui a été simulé : ' + e.contenu.map(function (t) { return esc(t); }).join(' ') + '</p>' : '')
             + (e.ecartees ? '<p class="gal-effet__note">Les manœuvres horaires annoncées avec cette variante ne sont pas reprises ici : ' + (e.verifie ? 'elles ne figurent pas dans le modèle simulé.' : 'le modèle simulé est introuvable, on ne peut pas vérifier qu\'elles y étaient.') + '</p>' : '')
-            + (I.lieux.length ? '<p class="gal-effet__note">Les interventions de la liste n\'ont pas été simulées une par une : leur effet propre n\'est pas connu.</p>' : '');
+            + (I.lieux.some(function (l) { return !l.calcule; }) ? '<p class="gal-effet__note">Les ' + (I.lieux.some(function (l) { return l.calcule; }) ? 'autres ' : '') + 'interventions de la liste n\'ont pas été simulées une par une : leur effet propre n\'est pas connu.</p>' : '');
     }
 
     function etapesHtml(etapes) {
@@ -320,7 +335,7 @@
             liste.push(l.rang + '. ' + nomLieu(l) + ' — ' + l.defauts.map(function (x) { return x.texte; }).join(' ') + ' ' + l.etapes[0].code + ' : ' + l.etapes[0].texte);
         });
         liste.push(e ? 'Effet calculé par EPANET, variante « ' + e.nom + ' », temps hors plage en moyenne : ' + e.lignes.map(function (l) { return l.nom.toLowerCase() + ' ' + fr(l.avant, 1) + ' % → ' + fr(l.apres, 1) + ' %'; }).join(' ; ') + '.'
-            + (I.lieux.length ? ' Interventions non simulées une par une.' : '') : 'Aucun effet calculé : pas de variante simulée par EPANET.');
+            + (I.lieux.some(function (l) { return !l.calcule; }) ? ' ' + (I.lieux.some(function (l) { return l.calcule; }) ? 'Autres interventions' : 'Interventions') + ' non simulées une par une.' : '') : 'Aucun effet calculé : pas de variante simulée par EPANET.');
         return liste;
     }
 

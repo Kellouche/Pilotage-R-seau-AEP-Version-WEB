@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Carte des interventions de la galerie (static/js/hp-galerie-interventions.js, exécuté par node) : lieux, défaut
         mesuré, ordre, effet de la variante et raison quand il n'y a rien à faire ; modèle d'un projet dont le nom contient
         « future » ; manœuvres annoncées seulement si elles sont écrites ; consignes d'un réseau sans pompe.
@@ -109,6 +109,24 @@ def test_effet_seulement_ce_que_epanet_a_calcule():
     par_noeud = _variante(final_analysis={"node_non_conformity": [{"node": "J2", "rate_pct": 48}]}, future_node_non_conformity={"J2": 36})
     assert _analyser(_resultats(IMMEDIAT, **par_noeud))["I"]["lieux"][1]["effet"] == {"avant": 48, "apres": 36}
     assert "Aucun effet calculé" in _analyser(_resultats(IMMEDIAT))["effet"]
+
+
+@sans_node
+def test_conduite_a_agrandir_est_un_lieu_avec_son_effet():
+    variante = _variante()
+    variante["kpis"]["comparatif_futur"]["future_actions"] = [
+        "C2: diamètre augmenté de 110 à 150 mm sur 100 m ; points passant sous 20 m : 2 → 0, pression la plus basse : 7.5 m → 29.0 m (calcul EPANET).",
+        "C1: diamètre augmenté de 110.0 à 137.5 mm (renforcement sous-pression)."]     # facteur fixe : effet propre inconnu
+    r = _analyser(_resultats(IMMEDIAT, **variante))
+    lieu = r["I"]["lieux"][-1]
+    assert [x["cle"] for x in r["I"]["lieux"]] == ["J3", "J2", "C2"]
+    assert (lieu["rang"], lieu["type"], lieu["horizon"], lieu["calcule"]) == (3, "lien", "S", True)
+    assert lieu["etapes"][0]["texte"] == ("Diamètre augmenté de 110 à 150 mm sur 100 m ; points passant sous 20 m : 2 → 0, "
+                                          "pression la plus basse : 7,5 m → 29,0 m (calcul EPANET).")
+    assert "Les autres interventions de la liste n'ont pas été simulées" in r["effet"]
+    assert "Autres interventions non simulées une par une." in r["mentions"][-1]
+    seul = _analyser(_resultats(**variante))
+    assert [x["cle"] for x in seul["I"]["lieux"]] == ["C2"] and "simulées une par une" not in seul["effet"]
 
 
 @sans_node

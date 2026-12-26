@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-24
-Date de modification : 2026-12-24
+Date de modification : 2026-12-26
 Objet : Calculs d'EPANET déjà faits pendant le travail en cours. Une simulation demande dix fois le même calcul
         (plans, audit, profils, ouvrages…) : il est rendu depuis la mémoire si le modèle ouvert dans EPANET est
         dans un état strictement identique. Rien n'est gardé d'un travail à l'autre.
@@ -32,6 +32,17 @@ def calculs_en_memoire():
     precedente, _memoire = _memoire, OrderedDict()
     try:
         yield _memoire
+    finally:
+        _memoire = precedente
+
+
+@contextmanager
+def sans_memoire():
+    """Essais en série, dont aucun ne resservira : ils ne doivent pas chasser les calculs gardés."""
+    global _memoire
+    precedente, _memoire = _memoire, None
+    try:
+        yield
     finally:
         _memoire = precedente
 

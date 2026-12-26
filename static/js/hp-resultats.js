@@ -344,10 +344,13 @@
             // Ce qui est dans le modèle simulé, et à part ce que les agents proposent sans qu'EPANET l'ait calculé.
             var contenu = (cf.future_actions || []).filter(Boolean).map(function (t) { return String(t).replace(/(\d)\.(\d)/g, '$1,$2'); });
             var nonSimulees = (cf.agent_assessment || []).map(function (t) { return (String(t).match(/proposition non simulée, son effet n'est pas calculé : ([\s\S]*)$/) || [])[1]; }).filter(Boolean);
+            // Conduites limitantes essayées par l'agent : dites même quand une autre variante est retenue (ADR 0036).
+            var limitantes = v.key === 'conduites_limitantes' ? null : (cf.agent_assessment || []).map(function (t) { return (String(t).match(/^Agent Hydraulicien: (.*conduites? .*(?:sous|successifs).*)$/) || [])[1]; }).filter(Boolean)[0];
             corps.innerHTML = '<div class="hp-res-variantes"><div class="hp-res-compare">' + ligne('Pression', 'pressure') + ligne('Vitesse', 'velocity')
                 + '<p class="hp-res-compare__legende"><span><i data-serie="avant"></i>situation actuelle</span><span><i data-serie="apres"></i>avec la variante</span></p></div>'
                 + '<div class="hp-res-variante"><h4>' + esc(v.label || v.key) + (v.label === bloc.selected ? ' <span class="hp-res-etat" data-etat="ok">retenue</span>' : '') + '</h4>'
                 + (contenu.length ? '<ul>' + contenu.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
+                + (limitantes ? '<p class="hp-res-variante__score">' + esc(limitantes.charAt(0).toUpperCase() + limitantes.slice(1).replace(/(\d)\.(\d)/g, '$1,$2')) + '</p>' : '')
                 + (nonSimulees.length ? '<p class="hp-res-variante__score">Proposé mais non simulé, effet inconnu : ' + nonSimulees.map(esc).join(' ') + '</p>' : '')
                 + '<p class="hp-res-variante__score">Score de la variante : ' + fr(v.score, 1) + ' · ' + fr(liste.length) + ' ' + pluriel(liste.length, 'variante simulée', 'variantes simulées') + '</p></div></div>';
             corps.querySelectorAll('svg[data-avant]').forEach(function (svg) {

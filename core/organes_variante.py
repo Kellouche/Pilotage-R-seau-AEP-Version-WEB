@@ -2,7 +2,7 @@
 Projet : HydroPilot SaaS (AEP)
 Auteur : Dr Abdelhakim KELLOUCHE
 Date de création : 2026-12-25
-Date de modification : 2026-12-25
+Date de modification : 2026-12-26
 Objet : Modifications d'un réseau ouvert pour fabriquer une variante. Chaque valeur écrite est relue dans
         EPANET : une modification refusée ou sans effet n'est jamais annoncée. EPyT attend le numéro de
         l'élément puis la valeur ; l'ordre inverse modifie sans erreur un autre élément.
@@ -46,6 +46,38 @@ def rehabiliter(wn, conduite, facteur) -> bool:
 
 def hazen_williams(wn) -> bool:
     return str(wn.getOptionsHeadLossFormula()).upper() == 'HW'
+
+
+def index_des_liens(wn):
+    node_ids = [str(x) for x in wn.getNodeNameID()]
+    node_types = [str(x).upper() for x in wn.getNodeType()]
+    link_ids = [str(x) for x in wn.getLinkNameID()]
+    link_types = [str(x).upper() for x in wn.getLinkType()]
+    link_nodes = wn.getLinkNodesIndex()
+
+    idx_to_node = {i + 1: node_ids[i] for i in range(len(node_ids))}
+    idx_to_node_type = {i + 1: node_types[i] for i in range(len(node_types))}
+    by_node = {}
+    edges = {}
+    for i, lid in enumerate(link_ids):
+        n1i = int(link_nodes[i][0])
+        n2i = int(link_nodes[i][1])
+        n1 = idx_to_node.get(n1i)
+        n2 = idx_to_node.get(n2i)
+        t1 = idx_to_node_type.get(n1i, "")
+        t2 = idx_to_node_type.get(n2i, "")
+        edges[lid] = {
+            "type": link_types[i],
+            "from": n1,
+            "to": n2,
+            "from_type": t1,
+            "to_type": t2,
+        }
+        if n1:
+            by_node.setdefault(n1, []).append(lid)
+        if n2:
+            by_node.setdefault(n2, []).append(lid)
+    return edges, by_node
 
 
 def conduites_alimentant(wn, noeuds, liens, par_noeud) -> list:

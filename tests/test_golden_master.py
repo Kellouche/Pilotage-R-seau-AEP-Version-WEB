@@ -31,11 +31,18 @@ def test_golden_master_results_unchanged():
 def test_evolution_decidee_ne_vaut_que_pour_les_calculs_anterieurs():
     """Un calcul fait après la décision doit donner les nouvelles valeurs ; hors décision, la photo ne bouge jamais."""
     photo = gm.load_reference(PROJECT)
-    points = photo["meta"]["evolutions"][0]["points"]
-    assert gm.photo_a_la_date(photo, "2026-12-25T08:00:00") == photo == gm.photo_a_la_date(photo, None)
+    evolutions = photo["meta"]["evolutions"]
+    assert [e["adr"] for e in evolutions] == ["0022", "0036"]
+    assert gm.photo_a_la_date(photo, "2026-12-27T08:00:00") == photo == gm.photo_a_la_date(photo, None)
+    recente = gm.photo_a_la_date(photo, "2026-12-26T08:00:00")
+    ecarts = gm.compare(photo, recente["metrics"], gm.load_tolerances()).failures
+    assert sorted(c for c, *_ in ecarts) == ["metrics.variants.count", "metrics.variants.selected"]
+    points = evolutions[0]["points"]
     ancienne = gm.photo_a_la_date(photo, "2026-10-25T14:53:25")
     ecarts = gm.compare(photo, ancienne["metrics"], gm.load_tolerances()).failures
-    assert sorted((c, r, n) for c, r, n, _ in ecarts) == sorted((p["chemin"], p["apres"], p["avant"]) for p in points)
+    valeurs = {c: n for c, _, n, _ in ecarts}
+    assert {p["chemin"]: p["avant"] for p in points}.items() <= valeurs.items()
+    assert set(valeurs) - {p["chemin"] for p in points} == {"metrics.variants.count"}     # ADR 0036, plus récent
     assert len(points) == 4 and not any("nodes_" in p["chemin"] or "summary" in p["chemin"] for p in points)
 
 
